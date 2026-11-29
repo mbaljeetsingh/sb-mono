@@ -58,6 +58,7 @@ keystore lives outside the repo at
 `android/keystore.properties.example`), so it survives worktrees.
 
 Ship to TestFlight / Play internal testing first; real-device QA happens there.
+Store form answers and review notes live in [`store/`](./store/).
 
 ## How the native build differs from web
 
@@ -100,17 +101,12 @@ serves a cached web build for the native task.
 
 ## Open items
 
-- **Android deep-link fingerprint** — replace
-  `PLAY_APP_SIGNING_SHA256_REPLACE_ME` in `apps/app/public/.well-known/assetlinks.json`
-  with the Play App Signing key's SHA-256 (Play Console → App integrity; add
-  the upload/debug key's too for sideloaded builds). Android links fall back to
-  the website until then. iOS also needs Associated Domains enabled on the
-  App ID in the Apple Developer portal.
-
+- **iOS Associated Domains** must be enabled on the App ID in the Apple
+  Developer portal for Universal Links to work.
 - **Signing + store listings** — Apple team / provisioning, Play upload key.
   Signing material is gitignored; never commit it.
 - **Social sign-in is out of scope for v1** — email/password only; Google and
-  Apple buttons render disabled on both forms. Enabling them needs np-mono's
+  Apple buttons are hidden in the native build (disabled on web). Enabling them needs np-mono's
   `native-auth.ts` deep-link flow (`@capacitor/browser` +
   `com.beejaysoft.scoreboard://auth/callback`, allow-listed in Supabase).
 - **Password reset** in the app opens the web `/auth/forgot-password` in the

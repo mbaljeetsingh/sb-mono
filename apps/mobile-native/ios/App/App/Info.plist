@@ -24,6 +24,12 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
+	<key>NSCameraUsageDescription</key>
+	<string>Scoreboard uses the camera only when you choose to take a profile photo or record a match video. Match videos stay on your device.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Scoreboard uses the microphone only to record sound with a match video you choose to film. The video stays on your device.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Scoreboard adds a rendered match video to your photo library only if you choose to save it there.</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>UIApplicationSceneManifest</key>
