@@ -8,6 +8,7 @@ import GoogleIcon from '~/components/icons/GoogleIcon.vue';
 import AppleIcon from '~/components/icons/AppleIcon.vue';
 import AppLogo from '~/components/common/AppLogo.vue';
 import { useAuth } from '~/composables/useAuth';
+import { isNativePlatform } from '~/lib/native';
 
 const {
   email,
@@ -20,6 +21,7 @@ const {
 } = useAuth();
 
 const success = ref(false);
+const isNative = isNativePlatform();
 
 const handleSignup = async () => {
   const result = await signUp();
@@ -120,37 +122,41 @@ const handleSignup = async () => {
               {{ isSubmitting ? 'Creating account...' : 'Sign up' }}
             </Button>
 
-            <div class="my-2 flex items-center gap-3">
-              <Separator class="flex-1" />
-              <span class="text-xs text-muted-foreground"
-                >Or continue with</span
-              >
-              <Separator class="flex-1" />
-            </div>
+            <!-- Hidden in the native shell: App Review rejects visible buttons
+                 that do nothing (Guideline 2.1). -->
+            <template v-if="!isNative">
+              <div class="my-2 flex items-center gap-3">
+                <Separator class="flex-1" />
+                <span class="text-xs text-muted-foreground"
+                  >Or continue with</span
+                >
+                <Separator class="flex-1" />
+              </div>
 
-            <!-- Disabled until social sign-in lands (np-mono's native-auth
+              <!-- Disabled until social sign-in lands (np-mono's native-auth
                  flow). Google and Apple ship together: App Store 4.8 requires
                  Sign in with Apple wherever another social login is offered. -->
-            <div class="grid grid-cols-2 gap-3">
-              <Button
-                type="button"
-                variant="outline"
-                :disabled="true"
-                :title="'Google sign-in coming soon'"
-              >
-                <GoogleIcon :size="16" class="mr-2" />
-                Google
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                :disabled="true"
-                :title="'Apple sign-in coming soon'"
-              >
-                <AppleIcon :size="16" class="mr-2" />
-                Apple
-              </Button>
-            </div>
+              <div class="grid grid-cols-2 gap-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  :disabled="true"
+                  :title="'Google sign-in coming soon'"
+                >
+                  <GoogleIcon :size="16" class="mr-2" />
+                  Google
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  :disabled="true"
+                  :title="'Apple sign-in coming soon'"
+                >
+                  <AppleIcon :size="16" class="mr-2" />
+                  Apple
+                </Button>
+              </div>
+            </template>
           </div>
           <div class="mt-4 text-center text-sm">
             Already have an account?

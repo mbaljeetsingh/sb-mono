@@ -2,6 +2,7 @@ import posthog from 'posthog-js';
 import { defineNuxtPlugin, useRouter, useRuntimeConfig } from '#app';
 import { isNativePlatform } from '../lib/native';
 import { setPostHog } from '../lib/posthog';
+import { beforeSend, scrubPath } from '../lib/posthog-privacy';
 
 export default defineNuxtPlugin(() => {
   const config = useRuntimeConfig();
@@ -23,6 +24,11 @@ export default defineNuxtPlugin(() => {
     capture_pageview: false,
     capture_pageleave: true,
     autocapture: true,
+    // Tapped text can be a player name (recent-player chips on /new) — see
+    // lib/posthog-privacy.ts for what else is stripped before sending.
+    mask_all_text: true,
+    mask_all_element_attributes: true,
+    before_send: beforeSend,
   });
 
   // Hand the initialized client to lib/posthog so trackEvent()/getPostHog()
@@ -33,6 +39,6 @@ export default defineNuxtPlugin(() => {
   // so capture $pageview on every route change, including the initial one.
   const router = useRouter();
   router.afterEach((to) => {
-    posthog.capture('$pageview', { path: to.fullPath });
+    posthog.capture('$pageview', { path: scrubPath(to.fullPath) });
   });
 });
