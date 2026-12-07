@@ -1,3 +1,4 @@
+import { LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import {
   type CourtZone,
   doublesFor,
@@ -10,7 +11,6 @@ import { useFormContext, useWatch } from 'react-hook-form';
 import { toast } from '@/components/ui/toast';
 import { writeStorage } from '@/hooks/use-local-storage';
 import type { useRecentPlayers } from '@/hooks/use-recent-players';
-import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import type { NewMatchValues, Slot } from './new-match-form';
 
 export type Editing = {

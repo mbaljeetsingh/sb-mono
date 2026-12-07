@@ -1,3 +1,4 @@
+import { bestOfOptions, gamesToWinOf } from '@sb/sync';
 import {
   getPreset,
   presetsForSport,
@@ -10,7 +11,6 @@ import {
 import { useFormContext, useWatch } from 'react-hook-form';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SectionLabel } from '@/features/match/section-label';
-import { bestOfOptions, gamesToWinOf } from '@/lib/new-match-format';
 import { cn } from '@/lib/utils';
 import type { NewMatchValues } from './new-match-form';
 import type { SetFormat } from './use-set-format';

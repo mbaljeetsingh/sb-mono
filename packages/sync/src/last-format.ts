@@ -4,12 +4,16 @@ import {
   type SportPresetId,
   sportPresets,
 } from '@sb/engine';
-import { isPresetId } from '@sb/sync';
-import { SPORTS, type SportId } from './sports';
+import { isPresetId } from './match-row/derive';
 
-// The format half of /new (sport, singles/doubles, preset, match length) and
-// its sticky copy in `sb:last-format`. Pure, so stale stored values are
-// validated back against the registry in one testable place.
+// The format half of setup (sport, singles/doubles, preset, match length) and
+// its sticky copy in `sb:last-format`, the same on the web and in the Expo
+// app. Pure, so stale stored values are validated back against the registry
+// in one testable place.
+
+/** Every sport the apps score: the registry's sports. */
+export type SportId =
+  'badminton' | 'tennis' | 'padel' | 'pickleball' | 'table-tennis' | 'squash';
 
 export type FormatChoice = {
   sport: SportId;
@@ -33,7 +37,7 @@ export const LAST_FORMAT_KEY = 'sb:last-format';
 const FALLBACK_PRESET: SportPresetId = 'badminton-21';
 
 const isSportId = (value: unknown): value is SportId =>
-  SPORTS.some((s) => s.id === value && s.enabled);
+  typeof value === 'string' && value in defaultPresetBySport;
 
 const defaultPreset = (sport: SportId): SportPresetId =>
   defaultPresetBySport[sport] ?? FALLBACK_PRESET;

@@ -90,3 +90,14 @@ export {
   removeName,
   suggestNames,
 } from './recent-players';
+export {
+  bestOfOptions,
+  type FormatChoice,
+  formatForSport,
+  gamesToWinOf,
+  LAST_FORMAT_KEY,
+  seedFormat,
+  type SportId,
+  type StoredFormat,
+  toStoredFormat,
+} from './last-format';

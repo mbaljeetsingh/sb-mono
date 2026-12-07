@@ -5,7 +5,7 @@ import {
   gamesToWinOf,
   seedFormat,
   toStoredFormat,
-} from './new-match-format';
+} from './last-format';
 
 describe('seedFormat', () => {
   it('falls back to badminton singles, single game', () => {

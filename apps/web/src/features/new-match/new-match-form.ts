@@ -10,14 +10,12 @@ import {
   isPresetId,
   type PlayerNames,
   namesInPlay,
-} from '@sb/sync';
-import { z } from 'zod';
-import type { MatchInsert, RematchSource } from '@/data/match-create';
-import {
   type FormatChoice,
   formatForSport,
   gamesToWinOf,
-} from '@/lib/new-match-format';
+} from '@sb/sync';
+import { z } from 'zod';
+import type { MatchInsert, RematchSource } from '@/data/match-create';
 import { type SportId, sportIdFromPreset } from '@/lib/sports';
 
 export type Slot = keyof PlayerNames;

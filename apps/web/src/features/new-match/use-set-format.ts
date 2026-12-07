@@ -1,12 +1,12 @@
-import { doublesFor } from '@sb/court';
-import { useFormContext } from 'react-hook-form';
-import { writeStorage } from '@/hooks/use-local-storage';
 import {
   type FormatChoice,
   formatForSport,
   LAST_FORMAT_KEY,
   toStoredFormat,
-} from '@/lib/new-match-format';
+} from '@sb/sync';
+import { doublesFor } from '@sb/court';
+import { useFormContext } from 'react-hook-form';
+import { writeStorage } from '@/hooks/use-local-storage';
 import type { SportId } from '@/lib/sports';
 import type { NewMatchValues } from './new-match-form';
 
