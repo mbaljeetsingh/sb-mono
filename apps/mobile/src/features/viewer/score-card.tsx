@@ -46,8 +46,8 @@ export function ScoreCard({
       >
         <View className="flex-1" />
         {past.map((_, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
           <Text
+            // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
             key={i}
             className={cn(pastW, 'text-center text-sm text-muted-foreground')}
           >
