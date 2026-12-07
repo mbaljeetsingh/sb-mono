@@ -175,7 +175,7 @@ function SquashHalves({
             className="flex flex-1 items-center justify-center"
           >
             {isEmpty(zone) && (
-              <span className="size-24">
+              <span className="flex size-24 items-center justify-center">
                 <AddPrompt />
               </span>
             )}
