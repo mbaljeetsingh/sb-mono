@@ -10,7 +10,11 @@ import { MatchListItem } from './match-list-item';
 import { useMatchList } from './use-match-list';
 
 const SignInLink = () => (
-  <Link to="/auth/signin" className="underline">
+  <Link
+    to="/auth/signin"
+    search={{ redirect: '/matches' }}
+    className="underline"
+  >
     Sign in
   </Link>
 );
