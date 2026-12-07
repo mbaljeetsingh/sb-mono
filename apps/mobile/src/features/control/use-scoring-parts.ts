@@ -1,0 +1,173 @@
+import {
+  completedGames,
+  gameEndBoundary,
+  type GameEndBoundary,
+  openServeBox,
+  otherSide,
+  partnerSwaps,
+  pointChip,
+  pointWords,
+  scoreLabel,
+  serverNumber,
+  setGames,
+  type SideId,
+  stripLabel,
+  swapWindows,
+  undoSummary,
+  unitNoun,
+} from '@sb/engine';
+import { useMemo } from 'react';
+
+import { useOnline } from '@/lib/use-online';
+import { sportLabel, sportOf } from '@/lib/sports';
+import type { ContextModel } from './context-actions';
+import type { ScoringCourtModel } from './scoring-court';
+import type { RailInfo } from './team-rail';
+import type { ControlActions } from './use-control-actions';
+import type { ControlMatch } from './use-control-match';
+import type { ControlPrefs } from './use-control-prefs';
+
+const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
+
+/** Everything the scoring layouts draw, derived once from the match.
+ *  Mirrors apps/web's use-scoring-parts.tsx; the read-outs live in
+ *  @sb/engine so both say the same words. */
+export function useScoringParts(
+  control: ControlMatch,
+  prefs: ControlPrefs,
+  act: ControlActions
+) {
+  const { row, match } = control;
+  const { state, config, events, preset } = match;
+  const { names, access, scorer, meta } = row;
+  const isOnline = useOnline();
+  const sport = sportOf(preset.sport);
+  const isSquash = sport === 'squash';
+  const unit = unitNoun(config);
+  const windows = swapWindows(events, state);
+  const nearSide: SideId = prefs.sidesSwapped ? 'B' : 'A';
+  const canAct = access.canScore && scorer.isActive;
+  const reduce = preset.reducer;
+
+  const who = useMemo(() => {
+    const team = (side: SideId) =>
+      names.teamNames[key(side)]?.trim() || `Team ${side}`;
+    const player = (side: SideId, slot: 1 | 2) =>
+      names.players[`${key(side)}${slot}`]?.trim() || team(side);
+    return { team, player };
+  }, [names.teamNames, names.players]);
+  const { team } = who;
+
+  const rail = (side: SideId): RailInfo => {
+    const chip = pointChip(state, side);
+    return {
+      side,
+      name: team(side),
+      gamesWon: state.gamesWon[key(side)],
+      gamesToWin: config.gamesToWin,
+      setGames: setGames(state, config, side),
+      point: chip && !state.matchOver ? pointWords(chip) : null,
+    };
+  };
+  const rails = { A: rail('A'), B: rail('B') };
+  const pointSide = (['A', 'B'] as const).find((s) => rails[s].point);
+
+  const isOver = state.matchOver;
+  const isBoundary = (state.betweenGames || isOver) && !windows.isPreMatch;
+  const isPaused = isBoundary || !!state.timeout || state.suspended;
+  const isBetween = state.betweenGames && !isOver;
+  const number = serverNumber(state, config, state.servingSide);
+  const court: ScoringCourtModel = {
+    sport,
+    isDoubles: meta.isDoubles,
+    nearSide,
+    seat: state,
+    names: {
+      teamNames: { a: team('A'), b: team('B') },
+      playerNames: names.players,
+    },
+    scores: {
+      a: String(scoreLabel(state, config, 'A')),
+      b: String(scoreLabel(state, config, 'B')),
+    },
+    colorId: prefs.courtColors[sport],
+    isPaused,
+    chipLabels: number ? { serving: `Serving · ${number}` } : undefined,
+    onZone: (zone) => {
+      if (zone.kind === 'half') act.tap(zone.side);
+    },
+  };
+
+  const boundary: GameEndBoundary | null =
+    isBoundary && canAct
+      ? gameEndBoundary(events, reduce, config, state, team)
+      : null;
+
+  const isTableTennisChoice =
+    config.serveRule === 'alternate' && state.doubles && !windows.isPreMatch;
+  const context: ContextModel = {
+    isPreMatch: windows.isPreMatch && !isOver,
+    showEnds:
+      !isSquash &&
+      (windows.isPreMatch || windows.isGameStart || windows.isEndsChangeDue),
+    isEndsChangeDue: windows.isEndsChangeDue,
+    serveFirstName: team(otherSide(state.servingSide)),
+    serveBox: openServeBox(state, config),
+    setChoice:
+      state.awaitingSetChoice && !isOver
+        ? {
+            chooser: team(otherSide(state.servingSide)),
+            at: config.setChoiceAt ?? 8,
+          }
+        : null,
+    partnerSwaps: partnerSwaps({
+      state,
+      windows,
+      isDoubles: meta.isDoubles,
+      isTableTennisChoice,
+      canEditMatch: access.canEditMatch,
+      players: names.players,
+      nearSide,
+    }),
+  };
+
+  const length =
+    config.gamesToWin <= 1
+      ? `one ${unit}`
+      : `best of ${config.gamesToWin * 2 - 1} ${unit}s`;
+  return {
+    sport,
+    isSquash,
+    /** Squash shares one court: there are no ends to change. */
+    canChangeEnds: !isSquash,
+    unit,
+    nearSide,
+    canAct,
+    court,
+    rails,
+    pointPill: pointSide
+      ? {
+          side: pointSide,
+          text: `${rails[pointSide].point}, ${team(pointSide)}`,
+        }
+      : null,
+    // Between games the court still shows the finished game, so the strip
+    // names it and the guard bar says the rest.
+    completed: isBetween ? state.games.slice(0, -1) : completedGames(state),
+    title: isBetween
+      ? `${unit === 'set' ? 'Set' : 'Game'} ${state.games.length}`
+      : (stripLabel(state, unit) ?? 'Match complete'),
+    heading: {
+      a: team('A'),
+      b: team('B'),
+      description: `${sportLabel(sport)} ${meta.isDoubles ? 'doubles' : 'singles'}, ${length}.`,
+    },
+    undo: undoSummary(events, reduce, config, team),
+    boundary,
+    breakSeconds: preset.breakSeconds,
+    context: access.canScore && !boundary ? context : null,
+    live: { isOver, pending: match.pendingCount, isOnline },
+  };
+}
+
+export type ScoringParts = ReturnType<typeof useScoringParts>;

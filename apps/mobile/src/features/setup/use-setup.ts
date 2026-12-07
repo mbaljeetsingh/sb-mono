@@ -1,0 +1,86 @@
+import {
+  type CourtZone,
+  doublesFor,
+  isInPlay,
+  type Slot,
+  slotForZone,
+  zoneForSlot,
+} from '@sb/court';
+import type { Players } from '@sb/engine';
+import {
+  type FormatChoice,
+  formatForSport,
+  LAST_FORMAT_KEY,
+  type SportId,
+  seedFormat,
+  toStoredFormat,
+} from '@sb/sync';
+import { useState } from 'react';
+
+import { readPref, writePref } from '@/lib/prefs';
+
+// Setup's state: the format (sticky per device in `sb:last-format`, as on
+// the web) and who stands where. Names on court decide singles or doubles;
+// names are never remembered into the boxes, only offered by the picker.
+
+const NO_PLAYERS: Players = { a1: '', a2: '', b1: '', b2: '' };
+const isAnything = (_: unknown): _ is unknown => true;
+
+export type Editing = { slot: Slot; zone: CourtZone };
+
+export function useSetup() {
+  const [format, setFormatState] = useState<FormatChoice>(() =>
+    seedFormat(readPref(LAST_FORMAT_KEY, null, isAnything))
+  );
+  const [players, setPlayers] = useState<Players>(NO_PLAYERS);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const isDoubles = doublesFor(format.sport, players);
+
+  const save = (next: FormatChoice, nextPlayers: Players) =>
+    writePref(
+      LAST_FORMAT_KEY,
+      toStoredFormat({
+        ...next,
+        isDoubles: doublesFor(next.sport, nextPlayers),
+      })
+    );
+
+  const setFormat = (patch: Partial<FormatChoice>) => {
+    const next = { ...format, ...patch };
+    setFormatState(next);
+    save(next, players);
+  };
+
+  const setName = (slot: Slot, name: string) => {
+    const next = { ...players, [slot]: name.trim() };
+    setPlayers(next);
+    save(format, next);
+    setEditing(null);
+  };
+
+  return {
+    format,
+    players,
+    isDoubles,
+    editing,
+    setFormat,
+    /** A new sport brings its official format; names on court stay. */
+    setSport: (sport: SportId) => setFormat(formatForSport(sport, false)),
+    /** The slot a tap fills, given who is on court now. */
+    slotAt: (zone: CourtZone) => slotForZone(zone, players, isDoubles),
+    open: (zone: CourtZone) => {
+      const slot = slotForZone(zone, players, isDoubles);
+      setEditing({
+        slot,
+        zone: zone.kind === 'box' ? zoneForSlot(slot) : zone,
+      });
+    },
+    close: () => setEditing(null),
+    currentName: (slot: Slot) =>
+      isInPlay(slot, isDoubles) ? players[slot].trim() : '',
+    place: setName,
+    clear: (slot: Slot) => setName(slot, ''),
+  };
+}
+
+export type Setup = ReturnType<typeof useSetup>;

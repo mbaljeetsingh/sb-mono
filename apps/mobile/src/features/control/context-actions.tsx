@@ -1,0 +1,134 @@
+import type { PartnerSwap, SideId } from '@sb/engine';
+import { ArrowLeftRight, Repeat } from 'lucide-react-native';
+import type { LucideIcon } from 'lucide-react-native';
+import { Pressable, View } from 'react-native';
+
+import { Icon } from '@/components/ui/icon';
+import { Text } from '@/components/ui/text';
+import { cn } from '@/lib/utils';
+
+// The choices that are only open for a moment: before the first rally (ends,
+// first server, which partner starts right), when ends are due, squash's
+// service box at the start of a hand and its set-one / set-two call at 8-all.
+
+export type ContextModel = {
+  isPreMatch: boolean;
+  /** Offer the ends swap: before play, at a game's start, or when due. */
+  showEnds: boolean;
+  isEndsChangeDue: boolean;
+  serveFirstName: string;
+  serveBox: 'left' | 'right' | null;
+  setChoice: { chooser: string; at: number } | null;
+  partnerSwaps: PartnerSwap[];
+};
+
+export type ContextHandlers = {
+  onSwapEnds: () => void;
+  onSwapServer: () => void;
+  onServeBox: () => void;
+  onSetChoice: (to: number) => void;
+  onSwapPartners: (side: SideId) => void;
+};
+
+const hasContextActions = (m: ContextModel) =>
+  m.showEnds ||
+  m.isPreMatch ||
+  !!m.serveBox ||
+  !!m.setChoice ||
+  m.partnerSwaps.length > 0;
+
+export function ContextActions({
+  model,
+  on,
+}: {
+  model: ContextModel;
+  on: ContextHandlers;
+}) {
+  if (!hasContextActions(model)) return null;
+  const { setChoice } = model;
+  return (
+    <View className="flex-row flex-wrap items-center gap-2">
+      {model.showEnds && (
+        <Action
+          icon={ArrowLeftRight}
+          label={model.isEndsChangeDue ? 'Change ends now' : 'Change ends'}
+          isStrong={model.isEndsChangeDue}
+          onPress={on.onSwapEnds}
+        />
+      )}
+      {model.isPreMatch && (
+        <Action
+          icon={Repeat}
+          label="Switch server"
+          hint={`Hand the first serve to ${model.serveFirstName}`}
+          onPress={on.onSwapServer}
+        />
+      )}
+      {model.serveBox && (
+        <Action
+          icon={ArrowLeftRight}
+          label={`Serve from ${model.serveBox} box`}
+          onPress={on.onServeBox}
+        />
+      )}
+      {setChoice && (
+        <>
+          <Text className="w-full text-xs font-semibold text-muted-foreground">
+            {setChoice.at}-all. {setChoice.chooser} chooses
+          </Text>
+          {[1, 2].map((n) => (
+            <Action
+              key={n}
+              label={`Set ${n === 1 ? 'one' : 'two'}, to ${setChoice.at + n}`}
+              onPress={() => on.onSetChoice(setChoice.at + n)}
+            />
+          ))}
+        </>
+      )}
+      {model.partnerSwaps.map(({ side, label }) => (
+        <Action
+          key={side}
+          icon={ArrowLeftRight}
+          iconClassName={side === 'A' ? 'text-team-a-text' : 'text-team-b-text'}
+          label={label}
+          onPress={() => on.onSwapPartners(side)}
+        />
+      ))}
+    </View>
+  );
+}
+
+function Action({
+  icon,
+  iconClassName,
+  label,
+  hint,
+  isStrong = false,
+  onPress,
+}: {
+  icon?: LucideIcon;
+  iconClassName?: string;
+  label: string;
+  hint?: string;
+  isStrong?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityHint={hint}
+      onPress={onPress}
+      className={cn(
+        'h-11 min-w-0 flex-row items-center justify-center gap-2 rounded-xl px-3 active:opacity-80',
+        isStrong ? 'bg-secondary' : 'border border-border'
+      )}
+      // Two to a row, growing to fill it (doubles can offer four).
+      style={{ flexGrow: 1, flexBasis: '40%' }}
+    >
+      {icon && <Icon as={icon} size={16} className={iconClassName} />}
+      <Text numberOfLines={1} className="shrink text-sm font-medium">
+        {label}
+      </Text>
+    </Pressable>
+  );
+}

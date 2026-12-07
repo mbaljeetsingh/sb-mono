@@ -1,5 +1,5 @@
-import { MatchesScreen } from '@/features/matches/matches-screen';
+import { SetupScreen } from '@/features/setup/setup-screen';
 
-export default function MatchesRoute() {
-  return <MatchesScreen />;
+export default function SetupRoute() {
+  return <SetupScreen />;
 }

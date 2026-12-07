@@ -1,248 +1,186 @@
-/**
- * A bare /m/[id]/control: two tap zones, undo, the score from useMatchState.
- * Keeps the screen awake while open. A placeholder for the redesign.
- * One active scorer at a time: the first write claims a free slot, and while
- * another device holds it the screen is view-only with a take-over action.
- */
-import {
-  type RacquetConfig,
-  type RacquetState,
-  type SideId,
-  applyRacquetUndo,
-  pointLabel,
-} from '@sb/engine';
-import { useMatchRow, useMatchState } from '@sb/sync/react';
-import * as Haptics from 'expo-haptics';
+import { serveSignature } from '@sb/engine';
+import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
-import { Undo2 } from 'lucide-react-native';
-import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { View } from 'react-native';
 
-import { Button } from '@/components/ui/button';
-import { Icon } from '@/components/ui/icon';
-import { Text } from '@/components/ui/text';
-import { type ScorerMode, scorerGate } from '@/lib/scorer-gate';
-import { cn } from '@/lib/utils';
+import { haptics } from '@/lib/haptics';
+import { useLayoutMode } from '@/lib/layout-mode';
+import { scorerGate } from '@/lib/scorer-gate';
+import { ContextActions } from './context-actions';
+import { GameEndBar } from './game-end-bar';
+import { MoreSheet } from './more-sheet';
+import { PauseBanner } from './pause-banner';
+import { ScoreCorrectSheet } from './score-correct-sheet';
+import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
+import type { ScoringView } from './scoring-chrome';
+import { LandscapeLayout, PortraitLayout } from './scoring-layouts';
+import { StatusBadges } from './strip-pills';
+import { TossDialog } from './toss-dialog';
+import { useControlActions } from './use-control-actions';
+import { useControlMatch } from './use-control-match';
+import { useControlPrefs } from './use-control-prefs';
+import { useScoringParts } from './use-scoring-parts';
 
-export function ControlScreen({ matchId }: { matchId: string }) {
+type SheetKind = 'more' | 'correct' | 'match' | null;
+
+/** The scorer's court on /m/[id]. The court is the input surface; the
+ *  phone's orientation picks the layout around it. */
+export function ControlScreen({
+  matchId,
+  presentedToken,
+  onFinish,
+  onWatch,
+  renderMatchSheet,
+}: {
+  matchId: string;
+  presentedToken: string | null;
+  /** Finish on the match-over guard: show the result. */
+  onFinish: () => void;
+  /** This device can't score: show the read-only viewer instead. */
+  onWatch: () => void;
+  /** The match sheet (share, QR, settings), opened from the Match button. */
+  renderMatchSheet?: (isOpen: boolean, onClose: () => void) => React.ReactNode;
+}) {
+  const control = useControlMatch(matchId, presentedToken);
+  const { row, match } = control;
+  const prefs = useControlPrefs(matchId);
+  const act = useControlActions(control, prefs);
+  const parts = useScoringParts(control, prefs, act);
+  const { mode } = useLayoutMode();
+  const [sheet, setSheet] = useState<SheetKind>(null);
+  const { state, config, events, loaded } = match;
+  const { names, access, scorer, meta } = row;
   useKeepAwake();
-  const { state, config, events, loaded, pendingCount, append, replace } =
-    useMatchState(matchId);
-  const { status, deleted, meta, names, scorer, access, claimScoring } =
-    useMatchRow(matchId);
+  useServeHaptic(serveSignature(state, config), loaded);
+
   const gate = scorerGate({
-    status,
+    status: row.status,
     canScore: access.canScore,
     activeDeviceId: scorer.deviceId,
     isActive: scorer.isActive,
   });
-  const claimFreeSlot = useClaimFreeSlot(() => claimScoring(access.writeToken));
-  // Every write goes through here: a free slot is claimed alongside it, not
-  // awaited, so scoring stays offline-first.
-  const write = (fn: () => void) => {
-    if (gate.shouldClaim) claimFreeSlot();
-    fn();
-  };
-  useSeedMatchStart(matchId, loaded && gate.canSeed, events.length, () =>
-    write(() =>
-      append({
-        type: 'match.start',
-        serverSide: 'A',
-        serverCourt: 'right',
-        isDoubles: meta.isDoubles,
-      })
-    )
-  );
+  const showToss =
+    !prefs.tossSeen &&
+    loaded &&
+    row.status === 'ready' &&
+    parts.canAct &&
+    events.length === 1 &&
+    events[0]?.type === 'match.start';
+  const close = () => setSheet(null);
+  const correct = () => setSheet('correct');
 
-  if (status === 'missing' || deleted)
-    return (
-      <View className="flex-1 items-center justify-center p-6">
-        <Text selectable className="text-center text-muted-foreground">
-          This match doesn't exist (any more).
-        </Text>
-      </View>
-    );
-  if (!loaded) return <ActivityIndicator className="flex-1" />;
-
-  const canTap =
-    gate.canWrite && !state.matchOver && !state.timeout && !state.suspended;
-  const canUndo = gate.canWrite && events.some((e) => e.type !== 'match.start');
-
-  const score = (side: SideId) => {
-    if (!canTap) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    write(() => append({ type: 'point', side }));
-  };
-  const undo = () => {
-    if (!canUndo) return;
-    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    write(() => replace(applyRacquetUndo([...events])));
-  };
-  const takeOver = () => {
-    const failed = () =>
-      Alert.alert(
-        "Couldn't take over scoring",
-        'Check the connection and try again.'
-      );
-    claimScoring(access.writeToken)
-      .then((ok) => ok || failed())
-      .catch(failed);
+  const view: ScoringView = {
+    parts,
+    on: {
+      undo: act.undo,
+      correct,
+      more: () => setSheet('more'),
+      openMatch: () => setSheet('match'),
+    },
+    slots: {
+      overlay:
+        loaded && gate.mode === 'view-only' ? (
+          <ViewOnlyOverlay onWatch={onWatch} />
+        ) : gate.mode === 'take-over' ? (
+          <TakeOverOverlay onClaim={act.claimScoring} />
+        ) : null,
+      banner: (
+        <PauseBanner
+          timeout={state.timeout}
+          isSuspended={state.suspended}
+          name={(side) => (side === 'A' ? parts.heading.a : parts.heading.b)}
+          onEndTimeout={act.endTimeout}
+        />
+      ),
+      badges: (
+        <StatusBadges
+          state={state}
+          events={events}
+          setChoiceAt={config.setChoiceAt ?? 8}
+        />
+      ),
+      context: parts.context && (
+        <ContextActions
+          model={parts.context}
+          on={{
+            onSwapEnds: act.swapEnds,
+            onSwapServer: act.swapServer,
+            onServeBox: act.chooseServeBox,
+            onSetChoice: act.chooseGameTarget,
+            onSwapPartners: act.swapPartners,
+          }}
+        />
+      ),
+      guard: parts.boundary && (
+        <GameEndBar
+          boundary={parts.boundary}
+          events={events}
+          breakSeconds={parts.breakSeconds}
+          isCompact={mode === 'compact-landscape'}
+          onUndo={act.undo}
+          onNext={state.matchOver ? onFinish : act.startNextGame}
+          onChangeEnds={
+            !state.matchOver && !parts.isSquash ? act.flipEnds : undefined
+          }
+        />
+      ),
+    },
   };
 
   return (
-    <View className="flex-1 gap-3 p-3">
-      <TapZone
-        side="A"
-        name={names.teamNames.a}
-        state={state}
-        config={config}
-        disabled={!canTap}
-        onPress={score}
+    <View className="flex-1 bg-background">
+      {mode === 'compact-landscape' ? (
+        <LandscapeLayout view={view} />
+      ) : (
+        <PortraitLayout view={view} />
+      )}
+      {showToss && (
+        <TossDialog
+          // Picking the starting partners edits the row; co-scorers can't.
+          isDoubles={meta.isDoubles && access.canEditMatch}
+          teamNames={names.teamNames}
+          players={names.players}
+          onCommit={act.commitToss}
+          onSkip={() => prefs.setTossSeen(true)}
+        />
+      )}
+      <MoreSheet
+        isOpen={sheet === 'more'}
+        onClose={close}
+        sport={parts.sport}
+        colorId={prefs.courtColors[parts.sport]}
+        canScore={access.canScore}
+        onPickColor={(id) => prefs.setCourtColor(parts.sport, id)}
+        onChangeEnds={parts.canChangeEnds ? act.flipEnds : undefined}
+        onCorrect={correct}
+        onHome={() => router.replace('/')}
       />
-      <TapZone
-        side="B"
-        name={names.teamNames.b}
-        state={state}
-        config={config}
-        disabled={!canTap}
-        onPress={score}
+      <ScoreCorrectSheet
+        isOpen={sheet === 'correct'}
+        onClose={close}
+        games={state.games}
+        gamesWon={state.gamesWon}
+        gamesToWin={config.gamesToWin}
+        unit={parts.unit}
+        names={names.teamNames}
+        onApply={(games, gamesWon) => {
+          act.correctScore(games, gamesWon);
+          close();
+        }}
       />
-      <View className="flex-row items-center justify-between gap-3 pb-6">
-        <Text variant="muted" accessibilityLiveRegion="polite">
-          {statusLine(state, gate.mode, pendingCount)}
-        </Text>
-        {gate.mode === 'take-over' ? (
-          <Button size="lg" onPress={takeOver}>
-            <Text>Score from this device</Text>
-          </Button>
-        ) : gate.mode === 'score' ? (
-          <Button
-            variant="outline"
-            size="lg"
-            disabled={!canUndo}
-            onPress={undo}
-            accessibilityLabel="Undo last point"
-          >
-            <Icon as={Undo2} size={18} />
-            <Text>Undo</Text>
-          </Button>
-        ) : null}
-      </View>
+      {renderMatchSheet?.(sheet === 'match', close)}
     </View>
   );
 }
 
-/**
- * Write the opening match.start once this device knows the match is empty:
- * after the first reconcile and the row have loaded, never before (a
- * co-scorer's events may still be on their way, and match.start resets the
- * score). Once per match id, so a re-run before the append lands can't double it.
- */
-function useSeedMatchStart(
-  matchId: string,
-  canSeed: boolean,
-  eventCount: number,
-  seed: () => void
-) {
-  const seededFor = useRef<string | null>(null);
+/** A selection tick when the serve changes hands or courts, so the operator
+ *  feels it without looking. Silent until the match has loaded. */
+function useServeHaptic(signature: string, isLoaded: boolean) {
+  const previous = useRef(signature);
   useEffect(() => {
-    if (!canSeed || eventCount !== 0 || seededFor.current === matchId) return;
-    seededFor.current = matchId;
-    seed();
-  }, [matchId, canSeed, eventCount, seed]);
-}
-
-/**
- * Claim the free active-scorer slot, at most one request at a time. Not
- * latched: a claim that fails (offline) is retried by the next write, and
- * once one lands the row says the slot is ours and writes stop asking.
- */
-function useClaimFreeSlot(claim: () => Promise<boolean>) {
-  const inFlight = useRef(false);
-  return () => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    claim()
-      .catch((error: unknown) =>
-        console.warn('[control] could not claim scoring', error)
-      )
-      .finally(() => {
-        inFlight.current = false;
-      });
-  };
-}
-
-function statusLine(state: RacquetState, mode: ScorerMode, pending: number) {
-  if (mode === 'take-over') return 'Another device is scoring';
-  if (mode === 'view-only') return "View only: you can't score this match";
-  if (state.matchOver)
-    return `Final · ${state.winner === 'A' ? 'Side A' : 'Side B'} wins`;
-  if (pending > 0) return `${pending} waiting to sync`;
-  return 'Synced';
-}
-
-function TapZone({
-  side,
-  name,
-  state,
-  config,
-  disabled,
-  onPress,
-}: {
-  side: SideId;
-  name: string;
-  state: RacquetState;
-  config: RacquetConfig;
-  disabled: boolean;
-  onPress: (side: SideId) => void;
-}) {
-  const key = side === 'A' ? 'a' : 'b';
-  const current = state.betweenGames
-    ? { a: 0, b: 0 }
-    : (state.games.at(-1) ?? { a: 0, b: 0 });
-  const big =
-    config.scoring === 'tennis'
-      ? pointLabel(
-          state.betweenGames ? { a: 0, b: 0 } : state.points,
-          side,
-          state.inTiebreak,
-          config
-        )
-      : String(current[key]);
-  const isServing = !state.matchOver && state.servingSide === side;
-  const unit = config.scoring === 'tennis' ? 'Sets' : 'Games';
-  return (
-    // A full-area tap zone: custom geometry, so a Pressable rather than Button.
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`Point to ${name || `side ${side}`}`}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={() => onPress(side)}
-      className={cn(
-        'flex-1 items-center justify-center gap-2 rounded-2xl',
-        side === 'A'
-          ? 'bg-team-a-soft active:bg-team-a/30'
-          : 'bg-team-b-soft active:bg-team-b/30'
-      )}
-    >
-      <Text className="text-lg font-semibold">
-        {name || `Side ${side}`}
-        {isServing ? ' •' : ''}
-      </Text>
-      <Text
-        className={cn(
-          'text-score-xl font-bold',
-          side === 'A' ? 'text-team-a' : 'text-team-b'
-        )}
-        style={{ fontVariant: ['tabular-nums'] }}
-      >
-        {big}
-      </Text>
-      <Text variant="muted">
-        {unit} {state.gamesWon[key]}
-        {config.scoring === 'tennis' ? ` · Games ${current[key]}` : ''}
-      </Text>
-    </Pressable>
-  );
+    if (previous.current === signature) return;
+    previous.current = signature;
+    if (isLoaded) haptics.select();
+  }, [signature, isLoaded]);
 }

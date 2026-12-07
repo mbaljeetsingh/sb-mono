@@ -7,11 +7,12 @@ import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
+import { Toaster } from '@/components/toast';
 import { supabase } from '@/data/supabase';
 import { nativeConnectivity } from '@/lib/connectivity';
 import { deviceId } from '@/lib/device';
-import { useColors } from '@/lib/theme';
 import { syncStore } from '@/lib/storage';
+import { useColors } from '@/lib/theme';
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -39,16 +40,37 @@ export default function RootLayout() {
           },
         }}
       >
-        <StatusBar style="auto" />
+        {/* Explicit, not "auto": a closing page sheet leaves iOS on dark text. */}
+        <StatusBar style={scheme === 'light' ? 'dark' : 'light'} />
         <Stack
           screenOptions={{
             contentStyle: { backgroundColor: colors.background },
+            headerShadowVisible: false,
           }}
         >
-          <Stack.Screen name="index" options={{ title: 'Matches' }} />
-          <Stack.Screen name="new" options={{ title: 'New match' }} />
-          <Stack.Screen name="m/[id]/control" options={{ title: 'Score' }} />
+          {/* The court screens draw their own chrome, edge to edge. */}
+          <Stack.Screen
+            name="index"
+            options={{ headerShown: false, title: 'Setup' }}
+          />
+          <Stack.Screen
+            name="m/[id]/index"
+            options={{ headerShown: false, title: 'Match' }}
+          />
+          <Stack.Screen
+            name="m/[id]/control"
+            options={{ headerShown: false }}
+          />
+          <Stack.Screen name="new" options={{ headerShown: false }} />
+          <Stack.Screen name="history" options={{ title: 'History' }} />
+          <Stack.Screen name="profile" options={{ title: 'Profile' }} />
+          <Stack.Screen name="auth/signin" options={{ title: 'Sign in' }} />
+          <Stack.Screen
+            name="auth/signup"
+            options={{ title: 'Create account' }}
+          />
         </Stack>
+        <Toaster />
       </ThemeProvider>
     </SyncProvider>
   );
