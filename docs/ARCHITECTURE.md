@@ -432,7 +432,7 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 ## 13. Monorepo + apps split
 
-`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. The port keeps every URL path, every `sb:*` storage key and value format, and the Supabase schema, so OBS sources, auth redirects, queued offline events and the Capacitor shell carry over unchanged. Framework-free code (`packages/engine`, `packages/shared`) is shared by both. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel.
+`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. It keeps the Supabase schema (additive changes only until cutover, since production still runs `apps/app`) and, for now, the URL paths; it does not read anything `apps/app` stored on a device. Framework-free code (`packages/engine`, `packages/shared`) is shared by both. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel.
 
 ## 14. Open architectural questions
 
