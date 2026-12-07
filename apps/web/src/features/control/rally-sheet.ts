@@ -93,7 +93,10 @@ export function rallySheet(
   };
 }
 
+/** The game in play; between sets the next set opens with game 1, not the
+ *  finished set's games + 1. */
 const gameNumber = (state: RacquetState) => {
+  if (state.betweenGames) return 1;
   const unit = currentUnit(state);
   return unit.a + unit.b + 1;
 };

@@ -82,7 +82,11 @@ export function ControlScreen({
     parts.isSquash,
     parts.nearSide
   );
-  useScoringKeys(parts.canAct && !sheet && !showToss, {
+  // On desktop the match sheet is the side panel, not a modal: a 'match'
+  // left open from a narrower window must not switch the keys off.
+  const isModalOpen =
+    sheet !== null && !(sheet === 'match' && mode === 'desktop');
+  useScoringKeys(parts.canAct && !isModalOpen && !showToss, {
     f: () => act.tap(first),
     j: () => act.tap(second),
     z: act.undo,

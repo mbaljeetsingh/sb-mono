@@ -1,7 +1,6 @@
 // Court-color variants for the playing surface. A per-DEVICE operator
-// preference (localStorage `sb:court-color`, sport → variant id), same class
-// of thing as `sb:control-layout`: it changes how this operator's screen
-// looks, so it never syncs. Curated venue colors only — a free color picker
+// preference (localStorage `sb:court-color`, sport → variant id): it
+// changes how this operator's screen looks, so it never syncs. Curated venue colors only — a free color picker
 // invites unreadable courts and breaks the tuned line contrast.
 //
 // Variant ids are stored on devices: add ids, never rename or drop one.

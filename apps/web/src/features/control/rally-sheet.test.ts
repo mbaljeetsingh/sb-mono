@@ -62,6 +62,11 @@ describe('rallySheet', () => {
     ]);
   });
 
+  it("opens the next set at game 1, not the finished set's games + 1", () => {
+    const s = sheet('tennis-official', 'A'.repeat(24), false);
+    expect(s.title).toBe('Game 1, point by point');
+  });
+
   it('writes table tennis scores under the winner', () => {
     const s = sheet('table-tennis', 'AB', false);
     expect(s.kind).toBe('winner');
