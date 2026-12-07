@@ -35,9 +35,9 @@ export function RenameField({
   };
 
   return (
-    <label className="group/name relative flex min-w-0 flex-1 items-center">
-      <span className="sr-only">Name of this OBS link</span>
+    <div className="group/name relative flex min-w-0 flex-1 items-center">
       <Input
+        aria-label="Name of this OBS link"
         value={draft}
         maxLength={DYNAMIC_URL_NAME_MAX}
         placeholder="e.g. Court 1 stream"
@@ -56,6 +56,6 @@ export function RenameField({
         aria-hidden="true"
         className="pointer-events-none absolute right-3 size-3.5 text-fg-subtle group-focus-within/name:hidden"
       />
-    </label>
+    </div>
   );
 }
