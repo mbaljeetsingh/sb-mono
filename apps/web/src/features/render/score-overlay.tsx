@@ -33,9 +33,10 @@ export function ScoreOverlay({
   const frameWidth = BROADCAST_WIDTH / OVERLAY_SIZES[size];
   const scale = width > 0 ? width / frameWidth : 0;
   const Theme = theme.component;
+  // Broadcast colours, as on /overlay: dark mode must not tint the video.
   return (
     <div
-      className="absolute top-0 left-0 origin-top-left"
+      className="light absolute top-0 left-0 origin-top-left"
       style={{
         width: frameWidth,
         height: scale > 0 ? height / scale : 0,

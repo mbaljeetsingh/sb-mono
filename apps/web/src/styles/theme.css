@@ -139,7 +139,10 @@
   --animate-glow-b: glow-b 1.6s ease-in-out infinite;
 }
 
-:root {
+/* .light re-scopes the light values under a dark page: the render page burns
+ * the overlay into video in broadcast (light) colours whatever the UI mode. */
+:root,
+.light {
   /* shadcn-vue chrome (light) — warm parchment + deep court green.
    * Light is the fallback mode; dark below is the default (see nuxt.config
    * colorMode.fallback). */
