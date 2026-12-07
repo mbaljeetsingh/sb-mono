@@ -17,7 +17,6 @@
     "@capacitor/core": "^8.3.4",
     "@capacitor/splash-screen": "^8.0.1",
     "@hookform/resolvers": "^5.2.2",
-    "@mantine/hooks": "^9.9.0",
     "@sb/engine": "workspace:*",
     "@sb/shared": "workspace:*",
     "@sb/sync": "workspace:*",
