@@ -13,8 +13,11 @@
 //     Deleted ids are tombstoned and persisted: no reconcile, realtime echo or
 //     stale device can resurrect an undone point, and the remote delete is
 //     re-issued until a fetch confirms it.
-//  5. pendingCount = local events not yet seen remotely. Nothing persists a
-//     "synced" flag; the diff is the queue, so a reload recomputes it.
+//  5. pendingCount = local events not yet seen remotely; the diff is the
+//     queue. The ids seen remotely are persisted (`sb:confirmed:{id}`) so a
+//     device that missed an undo (closed, offline, dropped socket) can tell a
+//     point deleted elsewhere — confirmed before, missing now — from one it
+//     never pushed, and drops the first instead of pushing it back.
 //
 // Match rows are created only by /new. If the row is missing, pushes fail
 // with an FK violation (terminal) instead of backfilling a stub row.
@@ -151,8 +154,14 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   let events: MatchEvent[] = [];
   let loaded = false;
   // Ids confirmed in Supabase — by the last fetch, a successful push, or a
-  // realtime INSERT. Pending = events whose id isn't here.
+  // realtime INSERT (never anything else: an id here that the server lacks
+  // reads as "deleted elsewhere"). Pending = events whose id isn't here.
+  // Persisted for local events, so it survives a reload.
   let remoteIds = new Set<string>();
+  // The confirmed ids last written to the store, joined.
+  let savedConfirmed = '';
+  // Whether any fetch has answered since start.
+  let hasFetched = false;
   // Ids deleted on this device. Persisted; never merged back.
   let tombstones = new Set<string>();
   // Tombstoned ids whose remote delete no fetch has confirmed yet.
@@ -193,6 +202,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       state.set({ events, loaded, pendingCount });
     }
     if (!disposed) syncStatus?.setPending(matchId, pendingCount);
+    persistConfirmed();
   };
 
   // Writes are chained so they land in the order they were issued, whatever
@@ -208,6 +218,18 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   const persistEvents = () => enqueueWrite(storageKeys.events(matchId), events);
   const persistTombstones = () =>
     enqueueWrite(storageKeys.tombstones(matchId), [...tombstones]);
+
+  // Not before hydration: the set doesn't hold the stored ids yet.
+  const persistConfirmed = () => {
+    if (!hydrated || disposed) return;
+    const confirmed = events
+      .filter((e) => remoteIds.has(e.id))
+      .map((e) => e.id);
+    const joined = confirmed.join();
+    if (joined === savedConfirmed) return;
+    savedConfirmed = joined;
+    enqueueWrite(storageKeys.confirmed(matchId), confirmed);
+  };
 
   const setEvents = (next: MatchEvent[]) => {
     events = next;
@@ -266,9 +288,14 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   };
 
   const reconcileOnce = async () => {
+    // Snapshot before fetching: an event confirmed by then is in the fetch
+    // unless someone deleted it. Taken after, a push landing mid-fetch would
+    // look deleted.
+    const confirmedBefore = new Set(remoteIds);
     const remote = await fetchEvents(supabase, matchId);
     if (disposed) return;
     if (!remote) return; // offline / failing: the retry tick tries again.
+    hasFetched = true;
     const remoteSet = new Set(remote.map((e) => e.id));
 
     // Deletes confirmed gone leave the retry set; anything tombstoned but still
@@ -280,6 +307,21 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       .filter((e) => tombstones.has(e.id))
       .map((e) => e.id);
     if (undeleted.length) issueDelete(undeleted);
+
+    // Confirmed before, missing now: undone on another device while this one
+    // missed the announcement. Pushing it back would resurrect the point.
+    // Checked per id (the fetch is capped by PostgREST's max_rows); whatever
+    // survives is still there or couldn't be checked — confirmed either way,
+    // never re-pushed.
+    const vanished = events
+      .filter((e) => confirmedBefore.has(e.id) && !remoteSet.has(e.id))
+      .map((e) => e.id);
+    if (vanished.length) {
+      await dropDeleted(vanished);
+      if (disposed) return;
+      for (const id of vanished)
+        if (events.some((e) => e.id === id)) remoteSet.add(id);
+    }
 
     // Pull — never tombstoned ids, or an undo resurrects on the next pass.
     mergeIn(remote);
@@ -333,23 +375,27 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     markRemote(event.id);
   };
 
-  // Anyone who can open the match can broadcast on its topic, so an
-  // announcement is only a hint: check the server before dropping anything.
-  // Acting on it blindly would let a viewer of an owned match make the
-  // owner's device delete real points (its reconcile re-deletes tombstones).
-  const onDeleteAnnounced = async (announced: string[]) => {
-    const candidates = [...new Set(announced)].filter(
-      (id) => !tombstones.has(id)
-    );
+  // Drops events deleted on another device. The ids are only a hint — anyone
+  // who can open the match can broadcast on its topic — so each is checked on
+  // the server first. Acting blindly would let a viewer of an owned match make
+  // the owner's device delete real points (its reconcile re-deletes
+  // tombstones). A local event is dropped only if it was confirmed before the
+  // check: an unpushed one is pending, not deleted, even if its push lands
+  // while the check is in flight.
+  const dropDeleted = async (ids: readonly string[]) => {
+    const candidates = [...new Set(ids)].filter((id) => !tombstones.has(id));
     if (!candidates.length) return;
+    const confirmedBefore = new Set(
+      candidates.filter((id) => remoteIds.has(id))
+    );
     const present = await fetchExistingIds(supabase, matchId, candidates);
     if (disposed || !present) return;
     const gone: string[] = [];
     for (const id of candidates) {
       if (present.has(id)) continue; // not deleted (or a forged announcement)
       const isLocal = events.some((e) => e.id === id);
-      // A local event the server never confirmed is unpushed, not deleted.
-      if (isLocal ? remoteIds.has(id) : reconciling) gone.push(id);
+      if (isLocal ? confirmedBefore.has(id) && remoteIds.has(id) : reconciling)
+        gone.push(id);
       // Not local and no fetch in flight: nothing could resurrect it.
     }
     if (!gone.length) return;
@@ -413,7 +459,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       .on('broadcast', { event: DELETED_EVENT }, ({ payload }) => {
         const ids = (payload as { ids?: unknown } | undefined)?.ids;
         if (disposed || !Array.isArray(ids)) return;
-        void onDeleteAnnounced(
+        void dropDeleted(
           ids.filter((id): id is string => typeof id === 'string')
         );
       })
@@ -435,17 +481,22 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   // ─── Lifecycle ──────────────────────────────────────────────────────────
 
   const hydrate = async () => {
-    const [stored, storedTombstones] = await Promise.all([
+    const [stored, storedTombstones, storedConfirmed] = await Promise.all([
       store.get<MatchEvent[]>(storageKeys.events(matchId)),
       store.get<string[]>(storageKeys.tombstones(matchId)),
+      store.get<string[]>(storageKeys.confirmed(matchId)),
     ]).catch((error: unknown) => {
       console.warn('[sync] reading the local event log failed', error);
-      return [undefined, undefined] as const;
+      return [undefined, undefined, undefined] as const;
     });
     if (disposed) return;
-    // Union with anything appended before hydration finished.
+    // Union with anything appended (and confirmed) before hydration finished.
     if (storedTombstones?.length)
       tombstones = new Set([...tombstones, ...storedTombstones]);
+    if (storedConfirmed?.length) {
+      savedConfirmed = storedConfirmed.join();
+      remoteIds = new Set([...storedConfirmed, ...remoteIds]);
+    }
     const merged = new Map<string, MatchEvent>();
     for (const e of [...(stored ?? []), ...events]) {
       if (!tombstones.has(e.id)) merged.set(e.id, e);
@@ -475,6 +526,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       markLoaded();
       retryTimer = setInterval(() => {
         const hasPending =
+          !hasFetched ||
           events.some((e) => !remoteIds.has(e.id)) ||
           pendingDeletes.size > 0 ||
           remoteIds.size === 0;

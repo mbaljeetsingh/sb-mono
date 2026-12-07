@@ -1,6 +1,8 @@
 /**
  * A bare /m/[id]/control: two tap zones, undo, the score from useMatchState.
  * Keeps the screen awake while open. A placeholder for the redesign.
+ * One active scorer at a time: the first write claims a free slot, and while
+ * another device holds it the screen is view-only with a take-over action.
  */
 import {
   type RacquetConfig,
@@ -14,30 +16,42 @@ import * as Haptics from 'expo-haptics';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Undo2 } from 'lucide-react-native';
 import { useEffect, useRef } from 'react';
-import { ActivityIndicator, Pressable, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, View } from 'react-native';
 
 import { Button } from '@/components/ui/button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
+import { type ScorerMode, scorerGate } from '@/lib/scorer-gate';
 import { cn } from '@/lib/utils';
 
 export function ControlScreen({ matchId }: { matchId: string }) {
   useKeepAwake();
   const { state, config, events, loaded, pendingCount, append, replace } =
     useMatchState(matchId);
-  const { status, deleted, meta, names, scorer } = useMatchRow(matchId);
-  useSeedMatchStart(
-    matchId,
-    loaded && status === 'ready',
-    events.length,
-    scorer.isActive,
-    () =>
+  const { status, deleted, meta, names, scorer, access, claimScoring } =
+    useMatchRow(matchId);
+  const gate = scorerGate({
+    status,
+    canScore: access.canScore,
+    activeDeviceId: scorer.deviceId,
+    isActive: scorer.isActive,
+  });
+  const claimFreeSlot = useClaimFreeSlot(() => claimScoring(access.writeToken));
+  // Every write goes through here: a free slot is claimed alongside it, not
+  // awaited, so scoring stays offline-first.
+  const write = (fn: () => void) => {
+    if (gate.shouldClaim) claimFreeSlot();
+    fn();
+  };
+  useSeedMatchStart(matchId, loaded && gate.canSeed, events.length, () =>
+    write(() =>
       append({
         type: 'match.start',
         serverSide: 'A',
         serverCourt: 'right',
         isDoubles: meta.isDoubles,
       })
+    )
   );
 
   if (status === 'missing' || deleted)
@@ -51,19 +65,28 @@ export function ControlScreen({ matchId }: { matchId: string }) {
   if (!loaded) return <ActivityIndicator className="flex-1" />;
 
   const canTap =
-    scorer.isActive && !state.matchOver && !state.timeout && !state.suspended;
-  const canUndo =
-    scorer.isActive && events.some((e) => e.type !== 'match.start');
+    gate.canWrite && !state.matchOver && !state.timeout && !state.suspended;
+  const canUndo = gate.canWrite && events.some((e) => e.type !== 'match.start');
 
   const score = (side: SideId) => {
     if (!canTap) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-    append({ type: 'point', side });
+    write(() => append({ type: 'point', side }));
   };
   const undo = () => {
     if (!canUndo) return;
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-    replace(applyRacquetUndo([...events]));
+    write(() => replace(applyRacquetUndo([...events])));
+  };
+  const takeOver = () => {
+    const failed = () =>
+      Alert.alert(
+        "Couldn't take over scoring",
+        'Check the connection and try again.'
+      );
+    claimScoring(access.writeToken)
+      .then((ok) => ok || failed())
+      .catch(failed);
   };
 
   return (
@@ -86,18 +109,24 @@ export function ControlScreen({ matchId }: { matchId: string }) {
       />
       <View className="flex-row items-center justify-between gap-3 pb-6">
         <Text variant="muted" accessibilityLiveRegion="polite">
-          {statusLine(state, scorer.isActive, pendingCount)}
+          {statusLine(state, gate.mode, pendingCount)}
         </Text>
-        <Button
-          variant="outline"
-          size="lg"
-          disabled={!canUndo}
-          onPress={undo}
-          accessibilityLabel="Undo last point"
-        >
-          <Icon as={Undo2} size={18} />
-          <Text>Undo</Text>
-        </Button>
+        {gate.mode === 'take-over' ? (
+          <Button size="lg" onPress={takeOver}>
+            <Text>Score from this device</Text>
+          </Button>
+        ) : gate.mode === 'score' ? (
+          <Button
+            variant="outline"
+            size="lg"
+            disabled={!canUndo}
+            onPress={undo}
+            accessibilityLabel="Undo last point"
+          >
+            <Icon as={Undo2} size={18} />
+            <Text>Undo</Text>
+          </Button>
+        ) : null}
       </View>
     </View>
   );
@@ -111,27 +140,41 @@ export function ControlScreen({ matchId }: { matchId: string }) {
  */
 function useSeedMatchStart(
   matchId: string,
-  isReady: boolean,
+  canSeed: boolean,
   eventCount: number,
-  isActive: boolean,
   seed: () => void
 ) {
   const seededFor = useRef<string | null>(null);
   useEffect(() => {
-    if (
-      !isReady ||
-      eventCount !== 0 ||
-      !isActive ||
-      seededFor.current === matchId
-    )
-      return;
+    if (!canSeed || eventCount !== 0 || seededFor.current === matchId) return;
     seededFor.current = matchId;
     seed();
-  }, [matchId, isReady, eventCount, isActive, seed]);
+  }, [matchId, canSeed, eventCount, seed]);
 }
 
-function statusLine(state: RacquetState, isActive: boolean, pending: number) {
-  if (!isActive) return 'Another device is scoring';
+/**
+ * Claim the free active-scorer slot, at most one request at a time. Not
+ * latched: a claim that fails (offline) is retried by the next write, and
+ * once one lands the row says the slot is ours and writes stop asking.
+ */
+function useClaimFreeSlot(claim: () => Promise<boolean>) {
+  const inFlight = useRef(false);
+  return () => {
+    if (inFlight.current) return;
+    inFlight.current = true;
+    claim()
+      .catch((error: unknown) =>
+        console.warn('[control] could not claim scoring', error)
+      )
+      .finally(() => {
+        inFlight.current = false;
+      });
+  };
+}
+
+function statusLine(state: RacquetState, mode: ScorerMode, pending: number) {
+  if (mode === 'take-over') return 'Another device is scoring';
+  if (mode === 'view-only') return "View only: you can't score this match";
   if (state.matchOver)
     return `Final · ${state.winner === 'A' ? 'Side A' : 'Side B'} wins`;
   if (pending > 0) return `${pending} waiting to sync`;
