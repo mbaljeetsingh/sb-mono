@@ -75,7 +75,9 @@ export function GameEndBar({
           </Button>
         )}
       </div>
-      <p className="text-[13px] leading-snug text-muted-foreground">
+      {/* A phone on its side has no height to spare: the title and the
+          buttons say enough, and the score above must stay in view. */}
+      <p className="text-[13px] leading-snug text-muted-foreground [@media(max-height:500px)]:hidden">
         {boundary.detail}
       </p>
       <div className="flex gap-2">
