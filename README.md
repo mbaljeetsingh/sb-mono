@@ -62,7 +62,7 @@ cp apps/app/.env.example apps/app/.env
 
 # 4. Apply migrations to your Supabase project
 supabase link --project-ref YOUR-PROJECT-REF
-supabase db push
+supabase db push --remote
 
 # 5. Run
 pnpm --filter @sb/app dev
