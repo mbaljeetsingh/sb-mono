@@ -25,6 +25,7 @@ import { Route as AuthSigninRouteImport } from './routes/auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
+import { Route as MIdSavedRouteImport } from './routes/m/$id/saved'
 import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
 
 const AppRoute = AppRouteImport.update({
@@ -106,6 +107,11 @@ const MSplatRoute = MSplatRouteImport.update({
   path: '/m/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MIdSavedRoute = MIdSavedRouteImport.update({
+  id: '/m/$id/saved',
+  path: '/m/$id/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
   id: '/m/$id/',
   path: '/m/$id/',
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/auth/signup': typeof AuthSignupRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/': typeof AppIndexRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/_app/': typeof AppIndexRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/dev/themes'
     | '/m/$'
+    | '/m/$id/saved'
     | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/'
+    | '/m/$id/saved'
     | '/m/$id'
   id:
     | '__root__'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/_app/'
+    | '/m/$id/saved'
     | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -231,6 +243,7 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DevThemesRoute: typeof DevThemesRoute
   MSplatRoute: typeof MSplatRoute
+  MIdSavedRoute: typeof MIdSavedRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -347,6 +360,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$id/saved': {
+      id: '/m/$id/saved'
+      path: '/m/$id/saved'
+      fullPath: '/m/$id/saved'
+      preLoaderRoute: typeof MIdSavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app/m/$id/': {
       id: '/_app/m/$id/'
       path: '/m/$id'
@@ -406,6 +426,7 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DevThemesRoute: DevThemesRoute,
   MSplatRoute: MSplatRoute,
+  MIdSavedRoute: MIdSavedRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

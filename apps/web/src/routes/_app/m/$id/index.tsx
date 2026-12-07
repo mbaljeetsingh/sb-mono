@@ -1,7 +1,12 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { MatchHubScreen } from '@/features/match/match-hub-screen';
 
-// PLACEHOLDER until the match hub is ported (apps/app/pages/m/[id]/index.vue).
 export const Route = createFileRoute('/_app/m/$id/')({
-  component: () => <PlaceholderScreen title="Match" />,
+  head: () => ({ meta: [{ title: 'Match · Scoreboard' }] }),
+  component: MatchHubRoute,
 });
+
+function MatchHubRoute() {
+  const { id } = Route.useParams();
+  return <MatchHubScreen key={id} matchId={id} />;
+}
