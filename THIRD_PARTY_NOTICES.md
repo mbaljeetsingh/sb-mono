@@ -5,7 +5,8 @@ material under its own licence.
 
 ## Sport icons
 
-`packages/themes/src/sport-icon.vue` contains SVG path data from:
+`packages/themes/src/sport-icon.vue` and its React port
+`packages/themes-react/src/components/sport-icon.tsx` contain SVG path data from:
 
 - **Material Symbols** — badminton, padel, pickleball, tennis (`sports_tennis`).
   Copyright Google LLC. Licensed under the Apache License, Version 2.0.
