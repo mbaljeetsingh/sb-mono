@@ -1,9 +1,9 @@
+import { dynamicUrls } from '@sb/sync';
 import { Check, Copy, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import type { DynamicUrl } from '@/data/dynamic-urls';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { dynamicUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 import { NowShowing } from './now-showing';
 import { RenameField } from './rename-field';

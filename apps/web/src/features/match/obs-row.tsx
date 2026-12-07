@@ -1,3 +1,4 @@
+import { dynamicUrls } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Cast, Check, Infinity as InfinityIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { dynamicUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 import type { QrTarget } from './qr-dialog';
 import { copyLink } from './share-link';

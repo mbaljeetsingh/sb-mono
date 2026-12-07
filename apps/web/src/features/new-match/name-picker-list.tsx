@@ -1,3 +1,4 @@
+import { suggestNames } from '@sb/sync';
 import { UserMinus, UserPlus } from 'lucide-react';
 import { type RefObject, useRef, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -10,7 +11,6 @@ import {
 } from '@/components/ui/command';
 import { useLongPress } from '@/hooks/use-long-press';
 import { useVibrate } from '@/hooks/use-vibrate';
-import { suggestNames } from '@/lib/recent-players';
 
 // The picker's body: a name field over the recent players, filtered as you
 // type. Enter or "Use …" places the typed name; a recent name places itself.

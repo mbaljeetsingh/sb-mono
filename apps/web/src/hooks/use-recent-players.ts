@@ -1,11 +1,11 @@
-import { useCallback, useMemo } from 'react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
 import {
   addRecentNames,
   isNameList,
   normalizeNames,
   removeName,
-} from '@/lib/recent-players';
+} from '@sb/sync';
+import { useCallback, useMemo } from 'react';
+import { useLocalStorage } from '@/hooks/use-local-storage';
 
 // Names typed on this device, most recent first: the suggestion chips on
 // /new. Device-local by design (names of third parties stay off the server).

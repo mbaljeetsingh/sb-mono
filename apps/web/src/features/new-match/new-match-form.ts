@@ -9,6 +9,7 @@ import {
   DEFAULT_SCOREBOARD_THEME,
   isPresetId,
   type PlayerNames,
+  namesInPlay,
 } from '@sb/sync';
 import { z } from 'zod';
 import type { MatchInsert, RematchSource } from '@/data/match-create';
@@ -17,7 +18,6 @@ import {
   formatForSport,
   gamesToWinOf,
 } from '@/lib/new-match-format';
-import { namesInPlay } from '@/lib/recent-players';
 import { type SportId, sportIdFromPreset } from '@/lib/sports';
 
 export type Slot = keyof PlayerNames;

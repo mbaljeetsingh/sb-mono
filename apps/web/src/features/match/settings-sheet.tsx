@@ -1,6 +1,6 @@
 import { joinNames } from '@sb/engine';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { MatchMeta } from '@sb/sync';
+import { type MatchMeta, namesInPlay } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -15,7 +15,6 @@ import {
 import { toast } from '@/components/ui/toast';
 import { FormField } from '@/features/auth/form-field';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
-import { namesInPlay } from '@/lib/recent-players';
 import { SectionLabel } from './section-label';
 
 const settingsSchema = z.object({

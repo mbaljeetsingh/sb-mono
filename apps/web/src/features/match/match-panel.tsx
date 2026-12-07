@@ -1,3 +1,4 @@
+import { matchUrls } from '@sb/sync';
 import type { ThemeSurface } from '@sb/themes-react';
 import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
@@ -14,7 +15,6 @@ import {
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import { matchUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 import { sportIdFromPreset } from '@/lib/sports';
 import { useAuthStore } from '@/stores/auth';

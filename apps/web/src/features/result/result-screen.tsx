@@ -1,3 +1,4 @@
+import { matchUrls } from '@sb/sync';
 import { unitNoun } from '@sb/engine';
 import { Link } from '@tanstack/react-router';
 import { Plus, Repeat2, Settings2, Share2, Undo2 } from 'lucide-react';
@@ -8,7 +9,6 @@ import { MatchSheet } from '@/features/match/match-sheet';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@/features/viewer/use-match-view';
-import { matchUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 import { gameSheets } from './game-sheets';
 import { ResultTitle } from './result-title';

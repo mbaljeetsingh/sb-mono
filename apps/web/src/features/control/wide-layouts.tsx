@@ -1,9 +1,9 @@
+import { matchUrls } from '@sb/sync';
 import { ArrowLeftRight, PencilLine, Share2 } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { MatchConsole } from '@/features/match/match-console';
 import { shareLink } from '@/features/match/share-link';
-import { matchUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';

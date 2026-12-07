@@ -1,3 +1,4 @@
+import { matchUrls } from '@sb/sync';
 import { unitNoun } from '@sb/engine';
 import { Share2, Smartphone, Tv } from 'lucide-react';
 import { GetTheApp } from '@/components/get-the-app';
@@ -5,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { RallySheetCard } from '@/features/control/rally-sheet-card';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
 import { shareLink } from '@/features/match/share-link';
-import { matchUrls } from '@/lib/match-urls';
 import { isNative, publicOrigin } from '@/lib/native';
 import { ScoreCard } from './score-card';
 import { useMatchView } from './use-match-view';
