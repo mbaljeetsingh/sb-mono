@@ -25,6 +25,10 @@ import { Route as AuthSigninRouteImport } from './routes/auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
+import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
+import { Route as MIdOverlayRouteImport } from './routes/m/$id/overlay'
+import { Route as MIdScoreboardRouteImport } from './routes/m/$id/scoreboard'
+import { Route as AppDIdIndexRouteImport } from './routes/_app/d/$id/index'
 import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
 
 const AppRoute = AppRouteImport.update({
@@ -106,6 +110,26 @@ const MSplatRoute = MSplatRouteImport.update({
   path: '/m/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const DIdOverlayRoute = DIdOverlayRouteImport.update({
+  id: '/d/$id/overlay',
+  path: '/d/$id/overlay',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MIdOverlayRoute = MIdOverlayRouteImport.update({
+  id: '/m/$id/overlay',
+  path: '/m/$id/overlay',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MIdScoreboardRoute = MIdScoreboardRouteImport.update({
+  id: '/m/$id/scoreboard',
+  path: '/m/$id/scoreboard',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppDIdIndexRoute = AppDIdIndexRouteImport.update({
+  id: '/d/$id/',
+  path: '/d/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
   id: '/m/$id/',
   path: '/m/$id/',
@@ -128,6 +152,10 @@ export interface FileRoutesByFullPath {
   '/auth/signup': typeof AuthSignupRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/d/$id/overlay': typeof DIdOverlayRoute
+  '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/d/$id/': typeof AppDIdIndexRoute
   '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -146,6 +174,10 @@ export interface FileRoutesByTo {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/': typeof AppIndexRoute
+  '/d/$id/overlay': typeof DIdOverlayRoute
+  '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/d/$id': typeof AppDIdIndexRoute
   '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
@@ -166,6 +198,10 @@ export interface FileRoutesById {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/_app/': typeof AppIndexRoute
+  '/d/$id/overlay': typeof DIdOverlayRoute
+  '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/_app/d/$id/': typeof AppDIdIndexRoute
   '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -186,6 +222,10 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/dev/themes'
     | '/m/$'
+    | '/d/$id/overlay'
+    | '/m/$id/overlay'
+    | '/m/$id/scoreboard'
+    | '/d/$id/'
     | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +244,10 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/'
+    | '/d/$id/overlay'
+    | '/m/$id/overlay'
+    | '/m/$id/scoreboard'
+    | '/d/$id'
     | '/m/$id'
   id:
     | '__root__'
@@ -223,6 +267,10 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/_app/'
+    | '/d/$id/overlay'
+    | '/m/$id/overlay'
+    | '/m/$id/scoreboard'
+    | '/_app/d/$id/'
     | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -231,6 +279,9 @@ export interface RootRouteChildren {
   AppRoute: typeof AppRouteWithChildren
   DevThemesRoute: typeof DevThemesRoute
   MSplatRoute: typeof MSplatRoute
+  DIdOverlayRoute: typeof DIdOverlayRoute
+  MIdOverlayRoute: typeof MIdOverlayRoute
+  MIdScoreboardRoute: typeof MIdScoreboardRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -347,6 +398,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/d/$id/overlay': {
+      id: '/d/$id/overlay'
+      path: '/d/$id/overlay'
+      fullPath: '/d/$id/overlay'
+      preLoaderRoute: typeof DIdOverlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/m/$id/overlay': {
+      id: '/m/$id/overlay'
+      path: '/m/$id/overlay'
+      fullPath: '/m/$id/overlay'
+      preLoaderRoute: typeof MIdOverlayRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/m/$id/scoreboard': {
+      id: '/m/$id/scoreboard'
+      path: '/m/$id/scoreboard'
+      fullPath: '/m/$id/scoreboard'
+      preLoaderRoute: typeof MIdScoreboardRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/d/$id/': {
+      id: '/_app/d/$id/'
+      path: '/d/$id'
+      fullPath: '/d/$id/'
+      preLoaderRoute: typeof AppDIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/m/$id/': {
       id: '/_app/m/$id/'
       path: '/m/$id'
@@ -385,6 +464,7 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppDIdIndexRoute: typeof AppDIdIndexRoute
   AppMIdIndexRoute: typeof AppMIdIndexRoute
 }
 
@@ -396,6 +476,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppDIdIndexRoute: AppDIdIndexRoute,
   AppMIdIndexRoute: AppMIdIndexRoute,
 }
 
@@ -406,6 +487,9 @@ const rootRouteChildren: RootRouteChildren = {
   AppRoute: AppRouteWithChildren,
   DevThemesRoute: DevThemesRoute,
   MSplatRoute: MSplatRoute,
+  DIdOverlayRoute: DIdOverlayRoute,
+  MIdOverlayRoute: MIdOverlayRoute,
+  MIdScoreboardRoute: MIdScoreboardRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

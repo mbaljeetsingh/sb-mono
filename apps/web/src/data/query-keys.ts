@@ -19,6 +19,8 @@ export const queryKeys = {
   dynamicUrls: {
     all: dynamicUrls,
     list: (userId: string) => [...dynamicUrls, userId] as const,
+    /** The owner's recent matches offered on a URL's setup page. */
+    bindable: (userId: string) => [...dynamicUrls, 'bindable', userId] as const,
   },
   profile: {
     all: profile,
