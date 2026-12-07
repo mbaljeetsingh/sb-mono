@@ -6,7 +6,7 @@ import {
   type Reduce,
   type SideId,
 } from '@sb/engine';
-import { type ComponentRef, useMemo, useRef } from 'react';
+import { type ComponentRef, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -42,7 +42,13 @@ export function RallySheetCard({
  *  scrolls to keep the latest in view. Also the finished match's record. */
 export function SheetCard({ sheet }: { sheet: RallySheet }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
+  const [viewWidth, setViewWidth] = useState(0);
   const columns = Math.max(sheet.marks.length + 1, MIN_COLUMNS);
+  // Scrolled to the end, the left edge lands on a column line, not through
+  // the middle of a number.
+  const overflow = columns * CELL - viewWidth;
+  const tail =
+    viewWidth && overflow > 0 ? (CELL - (overflow % CELL)) % CELL : 0;
   const teamBreak = sheet.rows.findIndex((r) => r.side === 'B');
   const rowClass = (r: number) =>
     cn(
@@ -84,9 +90,11 @@ export function SheetCard({ sheet }: { sheet: RallySheet }) {
           ref={scroller}
           horizontal
           showsHorizontalScrollIndicator={false}
+          onLayout={(e) => setViewWidth(e.nativeEvent.layout.width)}
           onContentSizeChange={() =>
             scroller.current?.scrollToEnd({ animated: false })
           }
+          contentContainerStyle={{ paddingRight: tail }}
           className="flex-1"
         >
           <View>
