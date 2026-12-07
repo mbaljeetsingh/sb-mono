@@ -1,5 +1,5 @@
 export default {
-  '*.{ts,vue,css,json}': ['prettier --write'],
+  '*.{ts,tsx,vue,css,json}': ['prettier --write'],
   // Keep generated Supabase types in lockstep with migrations — a schema
   // change can never land without its regenerated types.
   'supabase/migrations/*.sql': () => [

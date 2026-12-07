@@ -3,3 +3,7 @@
 layers/ui/components/ui/*
 # Generated Supabase schema types (`pnpm supabase:types`).
 packages/shared/src/types/supabase.ts
+
+# Generated: TanStack Router plugin and shadcn CLI own these files.
+apps/web/src/routeTree.gen.ts
+apps/web/src/components/ui/

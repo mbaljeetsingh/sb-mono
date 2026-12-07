@@ -1,0 +1,24 @@
+{
+  "name": "@sb/themes-react",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Broadcast themes (overlay + scoreboard) as React components. Replaces @sb/themes at cutover.",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sb/engine": "workspace:*"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "~5.9.3"
+  }
+}

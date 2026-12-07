@@ -1,0 +1,32 @@
+{
+  "name": "@sb/sync",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Local-first match data: event log, outbox, Supabase sync and live match rows. Framework-free core, React bindings in ./react.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./react": "./src/react/index.ts",
+    "./idb": "./src/storage/idb.ts"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sb/engine": "workspace:*",
+    "@sb/shared": "workspace:*",
+    "@supabase/supabase-js": "^2.101.1",
+    "idb-keyval": "^6.2.4",
+    "ulid": "^2.3.0"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@types/react": "catalog:",
+    "react": "catalog:",
+    "typescript": "~5.9.3",
+    "vitest": "^4.0.18"
+  }
+}

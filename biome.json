@@ -7,7 +7,12 @@
   },
   "files": {
     "ignoreUnknown": true,
-    "ignore": ["apps/web/src/components/ui/**", "apps/web/src/routeTree.gen.ts"]
+    "ignore": [
+      "apps/web/src/components/ui/**",
+      "apps/web/src/routeTree.gen.ts",
+      ".claude/**",
+      "supabase/.temp/**"
+    ]
   },
   "formatter": {
     "enabled": false
