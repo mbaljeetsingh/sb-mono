@@ -23,6 +23,7 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-pas
 import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as AuthSigninRouteImport } from './routes/auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
+import { Route as DevCourtRouteImport } from './routes/dev.court'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
 import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
@@ -103,6 +104,11 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const DevCourtRoute = DevCourtRouteImport.update({
+  id: '/dev/court',
+  path: '/dev/court',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DevThemesRoute = DevThemesRouteImport.update({
   id: '/dev/themes',
   path: '/dev/themes',
@@ -168,6 +174,7 @@ export interface FileRoutesByFullPath {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
@@ -192,6 +199,7 @@ export interface FileRoutesByTo {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/': typeof AppIndexRoute
@@ -219,6 +227,7 @@ export interface FileRoutesById {
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/_app/': typeof AppIndexRoute
@@ -247,6 +256,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/dev/court'
     | '/dev/themes'
     | '/m/$'
     | '/d/$id/overlay'
@@ -271,6 +281,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/dev/court'
     | '/dev/themes'
     | '/m/$'
     | '/'
@@ -297,6 +308,7 @@ export interface FileRouteTypes {
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/dev/court'
     | '/dev/themes'
     | '/m/$'
     | '/_app/'
@@ -313,6 +325,7 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  DevCourtRoute: typeof DevCourtRoute
   DevThemesRoute: typeof DevThemesRoute
   MSplatRoute: typeof MSplatRoute
   DIdOverlayRoute: typeof DIdOverlayRoute
@@ -421,6 +434,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth/signup'
       preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof AuthRouteRoute
+    }
+    '/dev/court': {
+      id: '/dev/court'
+      path: '/dev/court'
+      fullPath: '/dev/court'
+      preLoaderRoute: typeof DevCourtRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/dev/themes': {
       id: '/dev/themes'
@@ -546,6 +566,7 @@ const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  DevCourtRoute: DevCourtRoute,
   DevThemesRoute: DevThemesRoute,
   MSplatRoute: MSplatRoute,
   DIdOverlayRoute: DIdOverlayRoute,
