@@ -1,0 +1,64 @@
+import type { CourtNames } from '@/features/court/court-seat';
+import type { CourtZone } from '@/features/court/court-types';
+import { legalDoubles } from '@/lib/new-match-format';
+import { joinNames } from '@/lib/partner-swap';
+import type { SportId } from '@/lib/sports';
+import type { NewMatchValues, Slot } from './new-match-form';
+
+// The setup court's model: which name field a tapped box fills, and how the
+// names on court decide singles or doubles. One player per side is singles,
+// a partner on either side makes it doubles (where the sport allows both).
+
+type Players = NewMatchValues['players'];
+
+const teamKey = (side: 'A' | 'B') => (side === 'A' ? 'a' : 'b');
+
+/** The field a tapped zone fills. Setup draws `openingSeat`, where each
+ *  team's player 1 stands in its right court and the partner in its left. */
+export const slotForZone = (zone: CourtZone): Slot =>
+  `${teamKey(zone.side)}${zone.kind === 'box' && zone.court === 'left' ? 2 : 1}`;
+
+export const isPartnerSlot = (slot: Slot) => slot.endsWith('2');
+
+/** Singles or doubles, from who is on court. */
+export const doublesFor = (sport: SportId, players: Players): boolean =>
+  legalDoubles(sport, !!(players.a2.trim() || players.b2.trim()));
+
+/** The court's names: joined pairs in doubles, the same encoding
+ *  `toMatchInsert` writes, since the court reads team names in singles. */
+export const courtNamesOf = (isDoubles: boolean, p: Players): CourtNames => ({
+  teamNames: {
+    a: isDoubles ? joinNames(p.a1, p.a2) : p.a1.trim(),
+    b: isDoubles ? joinNames(p.b1, p.b2) : p.b1.trim(),
+  },
+  playerNames: isDoubles ? p : { ...p, a2: '', b2: '' },
+});
+
+/** Whether a slot's name is on court now. Partners count only in doubles. */
+export const isInPlay = (slot: Slot, isDoubles: boolean) =>
+  isDoubles || !isPartnerSlot(slot);
+
+/** Names already on court, except the one being edited: the picker hides
+ *  them, since nobody plays against themselves. */
+export const namesOnCourt = (
+  players: Players,
+  isDoubles: boolean,
+  editing: Slot | null
+): string[] =>
+  (Object.keys(players) as Slot[])
+    .filter((slot) => slot !== editing && isInPlay(slot, isDoubles))
+    .map((slot) => players[slot].trim())
+    .filter(Boolean);
+
+/** The picker's heading for a slot. */
+export function pickerTitle(
+  slot: Slot,
+  players: Players,
+  isDoubles: boolean
+): string {
+  const current = isInPlay(slot, isDoubles) ? players[slot].trim() : '';
+  if (current) return `Change ${current}`;
+  const mateSlot = `${slot[0]}${slot[1] === '1' ? 2 : 1}` as Slot;
+  const mate = isInPlay(mateSlot, isDoubles) ? players[mateSlot].trim() : '';
+  return mate ? `Partner of ${mate}` : 'Add a player';
+}
