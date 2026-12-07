@@ -6,7 +6,8 @@
   "description": "Broadcast themes (overlay + scoreboard) as React components. Replaces @sb/themes at cutover.",
   "exports": {
     ".": "./src/index.ts",
-    "./sport-icon-paths": "./src/components/sport-icon-paths.ts"
+    "./sport-icon-paths": "./src/components/sport-icon-paths.ts",
+    "./catalog": "./src/catalog.ts"
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
