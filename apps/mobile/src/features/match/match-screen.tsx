@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { View } from 'react-native';
 
 import { ControlScreen } from '@/features/control/control-screen';
+import { ResultScreen } from '@/features/result/result-screen';
+import { ViewerScreen } from '@/features/viewer/viewer-screen';
 import { presentedToken as rememberToken } from '@/lib/presented-token';
 import { MatchNotFound } from './match-not-found';
-import { ScoreHere } from './score-here';
+import { MatchSheet } from './match-sheet';
 import { useScoredHere } from './use-scored-here';
 
 /**
@@ -58,9 +60,9 @@ export function MatchScreen({
 
   if (loaded && state.matchOver && (!isScorer || isResultOpen)) {
     return (
-      <ScoreHere
+      <ResultScreen
         matchId={matchId}
-        onScoreHere={
+        onBackToCourt={
           isScorer && row.access.canScore
             ? () => setResultOpen(false)
             : undefined
@@ -70,7 +72,7 @@ export function MatchScreen({
   }
   if (!isScorer) {
     return (
-      <ScoreHere
+      <ViewerScreen
         matchId={matchId}
         onScoreHere={row.access.canScore ? scoreHere : undefined}
       />
@@ -82,6 +84,9 @@ export function MatchScreen({
       presentedToken={token}
       onFinish={() => setResultOpen(true)}
       onWatch={() => setWatching(true)}
+      renderMatchSheet={(isOpen, onClose) => (
+        <MatchSheet matchId={matchId} isOpen={isOpen} onClose={onClose} />
+      )}
     />
   );
 }

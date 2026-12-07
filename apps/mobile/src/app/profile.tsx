@@ -1,5 +1,5 @@
-import { View } from 'react-native';
+import { ProfileScreen } from '@/features/profile/profile-screen';
 
-export default function Placeholder() {
-  return <View />;
+export default function ProfileRoute() {
+  return <ProfileScreen />;
 }

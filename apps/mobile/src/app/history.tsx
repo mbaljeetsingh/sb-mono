@@ -1,5 +1,5 @@
-import { View } from 'react-native';
+import { HistoryScreen } from '@/features/history/history-screen';
 
-export default function Placeholder() {
-  return <View />;
+export default function HistoryRoute() {
+  return <HistoryScreen />;
 }

@@ -17,15 +17,17 @@ import { NamePicker } from './name-picker';
 import { describeZone, SetupCourt } from './setup-court';
 import { SportPicker } from './sport-picker';
 import { useCreateMatch } from './use-create-match';
+import { useRematch } from './use-rematch';
 import { useSetup } from './use-setup';
 
 /**
  * / as the Floor setup: the sport, the court to put players on, the format
  * beside it, then Start. The format comes back from the last match on this
- * device; names never do (the picker offers them).
+ * device; names never do (the picker offers them). `rematchId` fills the
+ * court from a finished match.
  */
-export function SetupScreen() {
-  const setup = useSetup();
+export function SetupScreen({ rematchId }: { rematchId?: string }) {
+  const setup = useSetup(useRematch(rematchId));
   const recent = useRecentPlayers();
   const { create, isCreating } = useCreateMatch(recent.remember);
   const { orientation } = useLayoutMode();

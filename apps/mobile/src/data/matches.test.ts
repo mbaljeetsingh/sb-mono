@@ -4,6 +4,7 @@ import {
   type MatchListRow,
   mergeMatchLists,
   missingNames,
+  rematchSetup,
 } from './matches';
 
 const players = (a1 = '', a2 = '', b1 = '', b2 = '') => ({ a1, a2, b1, b2 });
@@ -78,13 +79,50 @@ describe('missingNames', () => {
 });
 
 describe('mergeMatchLists', () => {
-  const row = (id: string, created_at: string) =>
-    ({ id, created_at }) as MatchListRow;
+  const row = (id: string, updated_at: string) =>
+    ({ id, updated_at }) as MatchListRow;
   it('keeps each match once, newest first', () => {
     const merged = mergeMatchLists(
       [row('a', '2026-01-01'), row('b', '2026-03-01')],
       [row('b', '2026-03-01'), row('c', '2026-02-01')]
     );
     expect(merged.map((r) => r.id)).toEqual(['b', 'c', 'a']);
+  });
+});
+
+describe('rematchSetup', () => {
+  const source = {
+    sport_preset: 'badminton-21',
+    config: { gamesToWin: 2 },
+    is_doubles: true,
+    players: { a1: 'Ann', a2: 'Ben', b1: 'Cat', b2: 'Dan' },
+    team_name_a: 'Ann / Ben',
+    team_name_b: 'Cat / Dan',
+  };
+
+  it('replays the format and the four players', () => {
+    expect(rematchSetup(source)).toEqual({
+      format: {
+        sport: 'badminton',
+        isDoubles: true,
+        preset: 'badminton-21',
+        bestOf: 3,
+      },
+      players: players('Ann', 'Ben', 'Cat', 'Dan'),
+    });
+  });
+
+  it('takes singles names from the team names, partners empty', () => {
+    const out = rematchSetup({
+      ...source,
+      is_doubles: false,
+      config: {},
+      team_name_a: 'Alice',
+      team_name_b: null,
+      players: { a1: 'Old', b1: 'Bob' },
+    });
+    expect(out.players).toEqual(players('Alice', '', 'Bob'));
+    // No stored length: the sport's own.
+    expect(out.format.bestOf).toBe(3);
   });
 });

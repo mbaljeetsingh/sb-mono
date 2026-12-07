@@ -1,5 +1,5 @@
-import { View } from 'react-native';
+import { SigninScreen } from '@/features/auth/signin-screen';
 
-export default function Placeholder() {
-  return <View />;
+export default function SigninRoute() {
+  return <SigninScreen />;
 }

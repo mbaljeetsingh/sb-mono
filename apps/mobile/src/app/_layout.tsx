@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'react-native';
 
 import { Toaster } from '@/components/toast';
+import { ClaimOnSignIn } from '@/features/auth/claim-on-sign-in';
 import { supabase } from '@/data/supabase';
 import { nativeConnectivity } from '@/lib/connectivity';
 import { deviceId } from '@/lib/device';
@@ -71,6 +72,7 @@ export default function RootLayout() {
           />
         </Stack>
         <Toaster />
+        <ClaimOnSignIn />
       </ThemeProvider>
     </SyncProvider>
   );

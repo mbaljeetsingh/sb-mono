@@ -1,5 +1,5 @@
-import { View } from 'react-native';
+import { SignupScreen } from '@/features/auth/signup-screen';
 
-export default function Placeholder() {
-  return <View />;
+export default function SignupRoute() {
+  return <SignupScreen />;
 }

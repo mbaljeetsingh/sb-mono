@@ -18,6 +18,7 @@ import {
 import { useState } from 'react';
 
 import { readPref, writePref } from '@/lib/prefs';
+import type { RematchSetup } from './use-rematch';
 
 // Setup's state: the format (sticky per device in `sb:last-format`, as on
 // the web) and who stands where. Names on court decide singles or doubles;
@@ -28,12 +29,20 @@ const isAnything = (_: unknown): _ is unknown => true;
 
 export type Editing = { slot: Slot; zone: CourtZone };
 
-export function useSetup() {
+/** `rematch`, once it arrives, replaces the court: same format, same
+ *  players, ready to start. */
+export function useSetup(rematch: RematchSetup | null = null) {
   const [format, setFormatState] = useState<FormatChoice>(() =>
     seedFormat(readPref(LAST_FORMAT_KEY, null, isAnything))
   );
   const [players, setPlayers] = useState<Players>(NO_PLAYERS);
   const [editing, setEditing] = useState<Editing | null>(null);
+  const [applied, setApplied] = useState<RematchSetup | null>(null);
+  if (rematch && rematch !== applied) {
+    setApplied(rematch);
+    setFormatState(rematch.format);
+    setPlayers(rematch.players);
+  }
   const isDoubles = doublesFor(format.sport, players);
 
   const save = (next: FormatChoice, nextPlayers: Players) =>

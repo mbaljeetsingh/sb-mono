@@ -1,0 +1,25 @@
+import { type RacquetConfig, type RacquetState, unitNoun } from '@sb/engine';
+
+import { sportLabel } from '@/lib/sports';
+
+/** "Badminton doubles, best of 3 games." */
+export function matchDescription(
+  sport: string,
+  isDoubles: boolean,
+  config: RacquetConfig
+): string {
+  const unit = unitNoun(config);
+  const length =
+    config.gamesToWin <= 1
+      ? `one ${unit}`
+      : `best of ${config.gamesToWin * 2 - 1} ${unit}s`;
+  return `${sportLabel(sport)} ${isDoubles ? 'doubles' : 'singles'}, ${length}.`;
+}
+
+/** "Game 2 at 14–12." while live; empty before the first point and after. */
+export function standingLine(state: RacquetState, config: RacquetConfig) {
+  const game = state.games.at(-1);
+  if (!game || state.matchOver || (game.a === 0 && game.b === 0)) return '';
+  const word = unitNoun(config) === 'set' ? 'Set' : 'Game';
+  return `${word} ${state.games.length} at ${game.a}–${game.b}.`;
+}
