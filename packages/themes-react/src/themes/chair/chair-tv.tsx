@@ -67,7 +67,7 @@ export function ChairTv(props: ThemeProps) {
                   fontSize: u(26),
                   height: u(34),
                   gap: u(6),
-                  maxWidth: u(420),
+                  maxWidth: u(400),
                 }}
               >
                 {s.isServing && (
