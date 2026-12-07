@@ -7,6 +7,7 @@ import { ulid } from 'ulid';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { createSyncClient } from './client';
 import { resolveWriteAccess } from './match-row/access';
+import { storageKeys } from './storage/keys';
 import { createMemoryStore } from './storage/memory';
 
 // No @types/node in this package; read the environment loosely.
@@ -17,13 +18,13 @@ const url = env.SB_SUPABASE_URL ?? 'http://127.0.0.1:54421';
 const key =
   env.SB_SUPABASE_KEY ?? 'sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH';
 
-const device = (deviceId: string) => {
+const device = (deviceId: string, store = createMemoryStore()) => {
   const supabase = createClient<Database>(url, key, {
     auth: { persistSession: false },
   });
   return createSyncClient({
     supabase,
-    store: createMemoryStore(),
+    store,
     deviceId,
     lingerMs: 0,
   });
@@ -116,6 +117,65 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
       await a.deleteMatch(matchId);
       await until('step 7', () => rowB.getSnapshot().deleted);
       expect(resolveWriteAccess(rowB.getSnapshot(), null).canScore).toBe(false);
+    }, 30_000);
+
+    it('a device that was closed during an undo drops the point on reopen', async () => {
+      const id = ulid();
+      const viewerStore = createMemoryStore();
+      const scorer = device('itest-c');
+      let viewer = device('itest-d', viewerStore);
+      const remoteIds = async () =>
+        (
+          await scorer.supabase.from('events').select('id').eq('match_id', id)
+        ).data?.map((r) => r.id);
+      try {
+        const { error } = await scorer.supabase.from('matches').insert({
+          id,
+          sport_family: 'racquet',
+          sport_preset: 'badminton-21',
+          config: { gamesToWin: 1 },
+        });
+        expect(error).toBeNull();
+        const logA = scorer.eventLogs.acquire(id).instance;
+        const logB = viewer.eventLogs.acquire(id).instance;
+        await Promise.all([logA.whenLoaded(), logB.whenLoaded()]);
+        await new Promise((r) => setTimeout(r, 1_000));
+
+        const start = logA.append({
+          type: 'match.start',
+          serverSide: 'A',
+          serverCourt: 'right',
+        });
+        logA.append({ type: 'point', side: 'A' });
+        await until(
+          'viewer has both',
+          () => logB.getSnapshot().events.length === 2
+        );
+        let confirmed: string[] | undefined;
+        await vi.waitFor(async () => {
+          confirmed = await viewerStore.get(storageKeys.confirmed(id));
+          expect(confirmed).toHaveLength(2);
+        });
+
+        viewer.dispose(); // closed: misses the announcement
+        logA.replace([start]);
+        await vi.waitFor(async () =>
+          expect(await remoteIds()).toEqual([start.id])
+        );
+
+        viewer = device('itest-d', viewerStore);
+        const reopened = viewer.eventLogs.acquire(id).instance;
+        await reopened.whenLoaded();
+        expect(reopened.getSnapshot().events.map((e) => e.id)).toEqual([
+          start.id,
+        ]);
+        await new Promise((r) => setTimeout(r, 1_500));
+        expect(await remoteIds()).toEqual([start.id]);
+      } finally {
+        scorer.dispose();
+        viewer.dispose();
+        await scorer.supabase.from('matches').delete().eq('id', id);
+      }
     }, 30_000);
   }
 );

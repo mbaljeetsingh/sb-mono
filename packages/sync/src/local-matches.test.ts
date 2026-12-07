@@ -71,6 +71,7 @@ describe('local matches', () => {
     const store = createMemoryStore();
     await store.set(storageKeys.events('m1'), []);
     await store.set(storageKeys.tombstones('m1'), ['x']);
+    await store.set(storageKeys.confirmed('m1'), ['y']);
     const client = createSyncClient({
       supabase: fake.client,
       store,
@@ -84,7 +85,7 @@ describe('local matches', () => {
     await expect(client.deleteMatch('m1')).rejects.toMatchObject({
       code: '42501',
     });
-    expect(await store.keys()).toHaveLength(3);
+    expect(await store.keys()).toHaveLength(4);
     await client.deleteMatch('m1');
     expect(fake.tables.matches.has('m1')).toBe(false);
     expect(await store.keys()).toEqual([]);
