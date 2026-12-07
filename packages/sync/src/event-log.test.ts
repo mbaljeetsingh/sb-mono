@@ -516,6 +516,133 @@ describe('realtime', () => {
   });
 });
 
+describe('undo missed by this device', () => {
+  // Times this event was pushed (direct upserts), across every device.
+  const upserts = (id: string) =>
+    fake.operations.filter(
+      (op) => op.kind === 'upsert' && (op.payload as { id?: string }).id === id
+    ).length;
+
+  const scorerAndViewer = async (
+    viewerOptions: Partial<EventLogOptions> = {}
+  ) => {
+    const viewer = await started(viewerOptions);
+    const scorer = await started({
+      supabase: fake.connect().client,
+      store: createMemoryStore(),
+      deviceId: 'dev-2',
+      newId: sequentialIds('s'),
+    });
+    const a = scorer.append(start);
+    clock += 1_000;
+    const b = scorer.append({ type: 'point', side: 'A' });
+    await settle();
+    expect(ids(viewer)).toEqual([a.id, b.id]);
+    expect(upserts(b.id)).toBe(1);
+    return { viewer, scorer, a, b };
+  };
+
+  it('drops it on reconnect instead of pushing it back', async () => {
+    const { viewer, scorer, a, b } = await scorerAndViewer();
+    fake.realtime = false; // the viewer's socket is down: no announcement
+    scorer.replace([a]);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id, b.id]);
+    fake.realtime = true;
+    fake.rejoinAll();
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+    expect(fake.eventIds(MATCH)).toEqual([a.id]);
+    expect(upserts(b.id)).toBe(1);
+    expect(await store.get(storageKeys.tombstones(MATCH))).toEqual([b.id]);
+    expect(viewer.getSnapshot().pendingCount).toBe(0);
+  });
+
+  it('drops it when the tab reopens after a reload', async () => {
+    const { viewer, scorer, a, b } = await scorerAndViewer();
+    expect(await store.get(storageKeys.confirmed(MATCH))).toEqual([a.id, b.id]);
+    viewer.dispose();
+    scorer.replace([a]);
+    await settle();
+    expect(fake.eventIds(MATCH)).toEqual([a.id]);
+    const reopened = await started();
+    expect(ids(reopened)).toEqual([a.id]);
+    expect(fake.eventIds(MATCH)).toEqual([a.id]);
+    expect(upserts(b.id)).toBe(1);
+    expect(await store.get(storageKeys.confirmed(MATCH))).toEqual([a.id]);
+    expect(await store.get(storageKeys.tombstones(MATCH))).toEqual([b.id]);
+  });
+
+  it('after a reload, pushes events that were never confirmed', async () => {
+    await store.set(storageKeys.events(MATCH), [
+      ev('e-1'),
+      ev('e-2', { type: 'point', side: 'B' }),
+    ]);
+    // e-1 reached the server before the reload and was deleted since; e-2 never left.
+    await store.set(storageKeys.confirmed(MATCH), ['e-1']);
+    const log = await started();
+    expect(ids(log)).toEqual(['e-2']);
+    expect(fake.eventIds(MATCH)).toEqual(['e-2']);
+    expect(log.getSnapshot().pendingCount).toBe(0);
+    expect(await store.get(storageKeys.confirmed(MATCH))).toEqual(['e-2']);
+  });
+
+  it('never drops an event whose push lands while an announcement is verified', async () => {
+    const log = await started();
+    fake.fail({ kind: 'upsert' });
+    const pending = log.append(start);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(1);
+    const peer = fake
+      .connect()
+      .client.channel(`match-events:${MATCH}`)
+      .subscribe();
+    await settle();
+    // The verify query runs before the push lands but answers after it.
+    fake.holdResponses({ kind: 'select', table: 'events' }, { onlyNext: true });
+    await peer.send({
+      type: 'broadcast',
+      event: 'events-deleted',
+      payload: { ids: [pending.id] },
+    });
+    await settle();
+    await log.reconcile(); // the retried push lands
+    expect(fake.eventIds(MATCH)).toEqual([pending.id]);
+    fake.releaseResponses();
+    await settle();
+    expect(ids(log)).toEqual([pending.id]);
+    expect(await store.get(storageKeys.tombstones(MATCH))).toBeUndefined();
+    await log.reconcile();
+    await settle();
+    expect(fake.eventIds(MATCH)).toEqual([pending.id]);
+  });
+
+  it('keeps everything while offline throughout, then catches up', async () => {
+    const connectivity = createTestConnectivity(true);
+    const viewerFake = fake.connect();
+    const { viewer, scorer, a, b } = await scorerAndViewer({
+      supabase: viewerFake.client,
+      connectivity,
+    });
+    viewerFake.offline = true;
+    connectivity.set(false);
+    fake.realtime = false; // the announcement can't reach it either
+    scorer.replace([a]);
+    await settle();
+    expect(fake.eventIds(MATCH)).toEqual([a.id]);
+    await viewer.reconcile();
+    await settle();
+    expect(ids(viewer)).toEqual([a.id, b.id]); // unknown, not deleted
+    viewerFake.offline = false;
+    fake.realtime = true;
+    connectivity.set(true);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+    expect(fake.eventIds(MATCH)).toEqual([a.id]);
+    expect(upserts(b.id)).toBe(1);
+  });
+});
+
 describe('cross-tab', () => {
   it('mirrors appends and undos to sibling tabs', async () => {
     const hub = createMemoryChannelHub();
