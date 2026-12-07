@@ -1,5 +1,5 @@
 import type { GameScore, RacquetState } from '@sb/engine';
-import { ArrowUpDown, Undo2 } from 'lucide-react';
+import { Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,8 +10,8 @@ import {
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
 
-// The two boundary dialogs. Neither dismisses on Escape or an outside tap:
-// each is a decision the operator must make explicitly.
+// The end-of-match dialog, opened from the game-end bar's Finish. It doesn't
+// dismiss on Escape or an outside tap: the operator decides explicitly.
 
 function BoundaryDialog({
   eyebrow,
@@ -69,61 +69,6 @@ function UndoButton({ onUndo }: { onUndo: () => void }) {
       <Undo2 />
       Undo last point
     </Button>
-  );
-}
-
-export function GameOverDialog({
-  unit,
-  gameNumber,
-  winnerName,
-  game,
-  gamesWon,
-  sidesSwapped,
-  showEnds,
-  onSwapEnds,
-  onStartNext,
-  onUndo,
-}: {
-  unit: string;
-  gameNumber: number;
-  winnerName: string;
-  game: GameScore;
-  gamesWon: GameScore;
-  sidesSwapped: boolean;
-  showEnds: boolean;
-  onSwapEnds: () => void;
-  onStartNext: () => void;
-  onUndo: () => void;
-}) {
-  const Unit = unit.charAt(0).toUpperCase() + unit.slice(1);
-  return (
-    <BoundaryDialog
-      eyebrow={`${Unit} ${gameNumber} complete`}
-      title={`${winnerName} wins`}
-    >
-      <Scoreline a={Math.max(game.a, game.b)} b={Math.min(game.a, game.b)} />
-      <p className="text-sm text-fg-muted">
-        Match standing{' '}
-        <span className="font-semibold text-foreground">
-          {gamesWon.a}–{gamesWon.b}
-        </span>
-      </p>
-      <div className="flex flex-col gap-2">
-        {showEnds && (
-          <Button variant="outline" size="lg" onClick={onSwapEnds}>
-            <ArrowUpDown />
-            Swap ends
-            {sidesSwapped && (
-              <span className="text-[11px] text-fg-subtle">· swapped</span>
-            )}
-          </Button>
-        )}
-        <Button size="lg" className="h-12 font-semibold" onClick={onStartNext}>
-          Start {Unit} {gameNumber + 1}
-        </Button>
-        <UndoButton onUndo={onUndo} />
-      </div>
-    </BoundaryDialog>
   );
 }
 
