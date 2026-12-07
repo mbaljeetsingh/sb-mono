@@ -34,3 +34,16 @@ export async function uploadAvatar(
 
   return publicUrl;
 }
+
+/** Every file in the user's avatar folder. */
+export async function listAvatarPaths(userId: string): Promise<string[]> {
+  const { data, error } = await supabase.storage.from(BUCKET).list(userId);
+  if (error) throw error;
+  return data.map((file) => `${userId}/${file.name}`);
+}
+
+export async function removeAvatars(paths: readonly string[]) {
+  if (!paths.length) return;
+  const { error } = await supabase.storage.from(BUCKET).remove([...paths]);
+  if (error) throw error;
+}
