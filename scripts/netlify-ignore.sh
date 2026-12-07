@@ -30,8 +30,10 @@ case "$APP" in
   web)
     PATHS=(
       "apps/web/"
+      "packages/engine/"
       "packages/shared/"
-      "layers/ui/"
+      "packages/sync/"
+      "packages/themes-react/"
     )
     ;;
   *)
