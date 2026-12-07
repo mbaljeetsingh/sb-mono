@@ -14,6 +14,9 @@ export const queryKeys = {
     /** The /matches list. */
     list: (userId: string | null) =>
       [...matches, 'list', userId ?? 'device'] as const,
+    /** Status + scoreline for one page of the /matches list. */
+    summaries: (matchIds: readonly string[]) =>
+      [...matches, 'summaries', ...matchIds] as const,
   },
   /** The signed-in user's dynamic overlay URLs. */
   dynamicUrls: {

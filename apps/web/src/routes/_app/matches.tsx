@@ -1,8 +1,7 @@
 import { createFileRoute } from '@tanstack/react-router';
-import { PlaceholderScreen } from '@/components/placeholder-screen';
+import { MatchesScreen } from '@/features/matches/matches-screen';
 
-// PLACEHOLDER until the match list is ported (apps/app/pages/matches.vue).
 export const Route = createFileRoute('/_app/matches')({
   head: () => ({ meta: [{ title: 'Matches · Scoreboard' }] }),
-  component: () => <PlaceholderScreen title="Matches" />,
+  component: MatchesScreen,
 });
