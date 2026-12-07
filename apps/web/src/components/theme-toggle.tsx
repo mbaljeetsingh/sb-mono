@@ -31,7 +31,12 @@ export function ThemeToggle() {
     <DropdownMenu>
       <DropdownMenuTrigger
         render={
-          <Button variant="ghost" size="icon-sm" aria-label="Toggle theme" />
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-9 rounded-full text-fg-muted"
+            aria-label="Toggle theme"
+          />
         }
       >
         <Current />

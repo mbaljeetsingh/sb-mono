@@ -1,13 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
 import { FieldError, FieldGroup } from '@/components/ui/field';
 import { toast } from '@/components/ui/toast';
 import { FormField } from '@/features/auth/form-field';
@@ -17,6 +10,7 @@ import {
 } from '@/features/auth/schemas';
 import { errorMessage } from '@/lib/errors';
 import { updatePassword } from '@/stores/auth';
+import { ProfileSection } from './profile-section';
 
 export function ChangePasswordCard() {
   const form = useForm<UpdatePasswordValues>({
@@ -36,16 +30,14 @@ export function ChangePasswordCard() {
   });
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Change password</CardTitle>
-        <CardDescription>
-          Updates immediately. You'll stay signed in.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <form noValidate onSubmit={onSubmit}>
-          <FieldGroup>
+    <ProfileSection
+      id="password"
+      title="Password"
+      description="Takes effect at once. You stay signed in on this device."
+    >
+      <form noValidate onSubmit={onSubmit}>
+        <FieldGroup className="gap-4">
+          <div className="grid gap-4 sm:grid-cols-2">
             <FormField
               id="newPassword"
               label="New password"
@@ -62,17 +54,18 @@ export function ChangePasswordCard() {
               error={errors.confirmPassword}
               {...form.register('confirmPassword')}
             />
-            <FieldError>{errors.root?.message}</FieldError>
-            <Button
-              type="submit"
-              disabled={isSubmitting}
-              className="self-start"
-            >
-              {isSubmitting ? 'Updating…' : 'Update password'}
-            </Button>
-          </FieldGroup>
-        </form>
-      </CardContent>
-    </Card>
+          </div>
+          <FieldError>{errors.root?.message}</FieldError>
+          <Button
+            type="submit"
+            variant="secondary"
+            disabled={isSubmitting}
+            className="h-11 self-start px-4"
+          >
+            {isSubmitting ? 'Updating…' : 'Update password'}
+          </Button>
+        </FieldGroup>
+      </form>
+    </ProfileSection>
   );
 }

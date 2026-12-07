@@ -23,7 +23,10 @@ function CheckYourEmail({ email }: { email: string }) {
         <span className="font-medium text-foreground">{email}</span>. Click it
         to finish creating your account, then come back here to sign in.
       </p>
-      <Link to="/auth/signin" className="text-sm underline underline-offset-4">
+      <Link
+        to="/auth/signin"
+        className="text-sm font-semibold underline-offset-4 hover:underline"
+      >
         Back to sign in
       </Link>
     </div>
@@ -64,7 +67,7 @@ export function SignupForm() {
     <div className="flex flex-col gap-6">
       <AuthHeading
         title="Sign up"
-        description="Create a new Scoreboard account"
+        description="Scoring never needs an account. One keeps your match history and OBS links."
       />
       <form noValidate onSubmit={onSubmit}>
         <FieldGroup>
@@ -102,7 +105,12 @@ export function SignupForm() {
             {...form.register('confirmPassword')}
           />
           <FieldError>{errors.root?.message}</FieldError>
-          <Button type="submit" disabled={isSubmitting} className="w-full">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="mt-1 h-12 w-full text-[15px] font-semibold"
+          >
             {isSubmitting ? 'Creating account…' : 'Sign up'}
           </Button>
           <SocialSignIn />

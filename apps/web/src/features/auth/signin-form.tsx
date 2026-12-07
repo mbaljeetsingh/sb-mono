@@ -13,7 +13,8 @@ import { type SignInValues, signInSchema } from './schemas';
 import { SocialSignIn } from './social-sign-in';
 
 function ForgotPasswordLink() {
-  const className = 'ml-auto text-sm underline-offset-4 hover:underline';
+  const className =
+    'ml-auto text-sm text-fg-muted underline-offset-4 hover:text-foreground hover:underline';
   // In the shell the reset runs on the web: the PKCE verifier lives in the
   // WebView, so a reset link (which opens in the phone's browser) could never
   // be exchanged there. Starting it in that browser keeps the two together.
@@ -57,7 +58,7 @@ export function SigninForm({ redirect }: { redirect?: string }) {
     <div className="flex flex-col gap-6">
       <AuthHeading
         title="Sign in"
-        description="Enter your email below to sign in to your account"
+        description="Your matches, history and OBS links, on any device."
       />
       <form noValidate onSubmit={onSubmit}>
         <FieldGroup>
@@ -80,7 +81,12 @@ export function SigninForm({ redirect }: { redirect?: string }) {
             {...form.register('password')}
           />
           <FieldError>{errors.root?.message}</FieldError>
-          <Button type="submit" disabled={isSubmitting} className="w-full">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="mt-1 h-12 w-full text-[15px] font-semibold"
+          >
             {isSubmitting ? 'Signing in…' : 'Sign in'}
           </Button>
           <SocialSignIn />

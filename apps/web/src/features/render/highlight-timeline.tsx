@@ -45,13 +45,13 @@ export function HighlightTimeline({
         {Object.entries(anchors).map(([game, anchor]) => (
           <span
             key={game}
-            className="pointer-events-none absolute top-0 h-12 border-l border-border-strong pl-1 font-mono text-[9px] text-fg-subtle"
+            className="pointer-events-none absolute top-0 h-12 border-l border-border-strong pl-1 text-[10px] font-medium text-fg-subtle"
             style={{ left: pct(anchor.videoMs) }}
           >
             G{Number(game) + 1}
           </span>
         ))}
-        <span className="pointer-events-none absolute inset-x-0 top-6 h-4 rounded bg-surface-2" />
+        <span className="pointer-events-none absolute inset-x-0 top-6 h-4 rounded-full bg-secondary" />
         {highlights?.cards.map((card) => (
           <button
             key={card.id}
@@ -79,10 +79,10 @@ export function HighlightTimeline({
           style={{ left: pct(playback.currentMs) }}
         />
       </div>
-      <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-fg-subtle">
+      <div className="mt-2 flex items-center justify-between text-xs text-fg-subtle tabular-nums">
         <span>0:00</span>
         {highlights && (
-          <div className="hidden items-center gap-3.5 font-sans sm:flex">
+          <div className="hidden items-center gap-3.5 sm:flex">
             {LEGEND.map((item) => (
               <span key={item.label} className="flex items-center gap-1.5">
                 <span className={cn('size-2 rounded-full', item.bandClass)} />
