@@ -42,8 +42,9 @@ export function FormatRail({
   const isVertical = orientation === 'vertical';
   const isGrid = !isVertical && presets.length > 2;
   const item = cn(
-    'h-11 flex-1 font-semibold tabular-nums',
-    isVertical && 'px-1'
+    'h-11 font-semibold tabular-nums',
+    // flex-1 would set a zero basis down a column and squash the item.
+    isVertical ? 'px-1' : 'flex-1'
   );
   const presetText = isNumeric ? 'text-[15px]' : 'text-[13px]';
 
