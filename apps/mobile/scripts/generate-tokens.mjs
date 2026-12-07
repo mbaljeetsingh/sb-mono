@@ -34,11 +34,19 @@ const decls = (body) =>
   ]);
 
 const themeInline = block('@theme inline');
-const light = decls(block(':root', themeInline.end).body);
-const dark = decls(block('.dark,').body);
+const lightRoot = block(':root', themeInline.end);
+// The Floor mats sit in a second :root block, the same in both modes.
+const mats = decls(block(':root', lightRoot.end + 1).body);
+const light = [...decls(lightRoot.body), ...mats];
+// Dark overrides only what it names; everything else keeps its light value.
+const darkOverrides = new Map(decls(block('.dark,').body));
+const dark = [
+  ...light.map(([name, value]) => [name, darkOverrides.get(name) ?? value]),
+  ...[...darkOverrides].filter(([name]) => !light.some(([n]) => n === name)),
+];
 
 // Literal colours only: a native style prop cannot resolve var() or calc().
-const isColor = (v) => /^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v);
+const isColor = (v) => /^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v) || v === 'transparent';
 
 // Utility tokens: every colour alias, plus the score sizes. Radii are computed
 // from --radius rather than copied, because their calc() is web-only.
