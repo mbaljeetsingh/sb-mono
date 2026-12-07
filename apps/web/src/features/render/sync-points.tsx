@@ -36,9 +36,9 @@ export function SyncPoints({
       }
     >
       <p className="mb-3 text-sm leading-relaxed text-fg-muted">
-        Scrub to the moment the first rally of each game is won, then tap Sync.
-        Do it for every game, even in one continuous recording, so each game’s
-        score lines up with its footage.
+        Scrub to the moment the first rally of each game is won, then tap Sync
+        here. Do it for every game, even in one continuous recording, so each
+        game’s score lines up with its footage.
       </p>
       {total === 0 && (
         <p className="text-sm text-fg-muted">This match has no points yet.</p>
