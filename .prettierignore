@@ -7,3 +7,8 @@ packages/shared/src/types/supabase.ts
 # Generated: TanStack Router plugin and shadcn CLI own these files.
 apps/web/src/routeTree.gen.ts
 apps/web/src/components/ui/
+
+# Generated: React Native Reusables components and the token files
+# (apps/mobile/scripts/generate-tokens.mjs).
+apps/mobile/src/components/ui/
+apps/mobile/src/theme/
