@@ -102,7 +102,6 @@ export async function encodeVideo(
           quality: new Quality({
             bitrate: Math.max(2_000_000, Math.min(20_000_000, px * 4)),
           }),
-          hardwareAcceleration: 'prefer-hardware',
           process:
             overlays.length > 0 ? drawOverlays(overlays, startSec) : undefined,
         };
