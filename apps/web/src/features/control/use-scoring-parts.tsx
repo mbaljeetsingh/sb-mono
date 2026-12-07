@@ -23,6 +23,7 @@ import type { ScoringCourtModel } from './scoring-court';
 import {
   BREAK_SECONDS,
   boundaryTitle,
+  earlyEndUndo,
   scoreLine,
   scoringCall,
   serveSentence,
@@ -110,6 +111,7 @@ export function useScoringParts(
 
   const title = boundaryTitle(state, config);
   const lastWinner = lastPointWinner(events) ?? title.winner ?? 'A';
+  const early = earlyEndUndo(events, state, reduce, config, lastWinner);
   const boundary: Boundary | null =
     isBoundary && canAct
       ? {
@@ -126,7 +128,8 @@ export function useScoringParts(
                     ', '
                   )}. Court taps are paused, so check the last rally before you finish.`
             : `${scoreLine(state, config, title.winner ?? 'A')}, ${standing(state, config, team)}. Court taps are paused until ${unit} ${state.games.length + 1} starts, so a stray tap can’t score it.`,
-          backTo: `Back to ${undoTarget(events, reduce, config, lastWinner)}`,
+          undoLabel: early?.label ?? 'Undo point',
+          backTo: `Back to ${early ? early.backTo : undoTarget(events, reduce, config, lastWinner)}`,
           isMatchOver: isOver,
           nextLabel: isOver
             ? 'Finish'
@@ -199,7 +202,7 @@ export function useScoringParts(
       b: team('B'),
       description: `${sportLabel} ${meta.isDoubles ? 'doubles' : 'singles'}, ${length}.`,
     },
-    undo: undoSummary(events, reduce, config, team),
+    undo: early ? early.summary : undoSummary(events, reduce, config, team),
     boundary,
     breakSeconds: BREAK_SECONDS[sport],
     context: access.canScore && !boundary ? context : null,

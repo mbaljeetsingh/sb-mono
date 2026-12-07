@@ -72,6 +72,58 @@ export function undoSummary(
   return `${what} to ${team(event.side)}, ${scoreLine(after, config, event.side)}`;
 }
 
+/** Index of the walkover, retirement or disqualification that ended the
+ *  match early, or -1. Undo takes that back: the engine's undo only trims
+ *  rallies, game ends and corrections, so it would remove an earlier rally
+ *  and leave the match over. */
+export function earlyEndIndex(
+  events: readonly MatchEvent[],
+  state: RacquetState
+): number {
+  if (!state.matchOver || !state.endReason || state.endReason === 'normal') {
+    return -1;
+  }
+  return events.findLastIndex(
+    (e) =>
+      e.type === 'walkover' ||
+      e.type === 'retirement' ||
+      e.type === 'default' ||
+      (e.type === 'penalty' && e.card === 'black')
+  );
+}
+
+const EARLY_END_NOUN = {
+  walkover: 'walkover',
+  retirement: 'retirement',
+  default: 'disqualification',
+} as const;
+
+/** What Undo does once the match ended early: "Undo walkover", the line for
+ *  the Undo button, and the score it goes back to. null otherwise. */
+export function earlyEndUndo(
+  events: readonly MatchEvent[],
+  state: RacquetState,
+  reduce: Reduce,
+  config: RacquetConfig,
+  first: SideId
+): { label: string; summary: string; backTo: string } | null {
+  const index = earlyEndIndex(events, state);
+  if (index < 0 || !state.endReason || state.endReason === 'normal') {
+    return null;
+  }
+  const noun = EARLY_END_NOUN[state.endReason];
+  const before = reduce(
+    (events as RacquetEvent[]).filter((_, i) => i !== index),
+    config
+  );
+  const backTo = scoreLine(before, config, first);
+  return {
+    label: `Undo ${noun}`,
+    summary: `${capital(noun)}, back to ${backTo}`,
+    backTo,
+  };
+}
+
 /** The score Undo goes back to, with the last rally's winner first. */
 export function undoTarget(
   events: readonly MatchEvent[],

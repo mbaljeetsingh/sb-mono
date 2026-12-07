@@ -24,9 +24,11 @@ export function ScoreCard({
   /** The live score as displayed (tennis: 15, 30, Ad); ignored once over. */
   current: Record<SideId, string>;
 }) {
-  const past = state.matchOver ? state.games : completedGames(state);
+  // Between games the finished game is already in `past`, and a walkover
+  // before the first rally leaves no game worth a column.
+  const past = completedGames(state);
   const word = unit === 'set' ? 'Set' : 'Game';
-  const hasLive = !state.matchOver;
+  const hasLive = !state.matchOver && !state.betweenGames;
   // Three or more columns don't fit "Game 1" on a phone: number them, and
   // keep the word for screen readers.
   const isTight = past.length + (hasLive ? 1 : 0) > 2;

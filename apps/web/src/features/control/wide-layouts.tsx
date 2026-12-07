@@ -60,12 +60,14 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           {slots.guard ?? (
             <>
               <CallCard {...parts.call} className="flex-1" />
-              <UndoButton
-                summary={parts.undo}
-                onUndo={on.undo}
-                onCorrect={on.correct}
-                className="h-16"
-              />
+              {parts.canScore && (
+                <UndoButton
+                  summary={parts.undo}
+                  onUndo={on.undo}
+                  onCorrect={on.correct}
+                  className="h-16"
+                />
+              )}
             </>
           )}
         </div>
@@ -146,13 +148,15 @@ function DesktopControls({ view }: { view: ScoringView }) {
   const { parts, on } = view;
   return (
     <div className="flex shrink-0 items-center gap-3">
-      <UndoButton
-        summary={parts.undo}
-        onUndo={on.undo}
-        onCorrect={on.correct}
-        keycap="Z"
-        className="w-[36%] max-w-[26rem]"
-      />
+      {parts.canScore && (
+        <UndoButton
+          summary={parts.undo}
+          onUndo={on.undo}
+          onCorrect={on.correct}
+          keycap="Z"
+          className="w-[36%] max-w-[26rem]"
+        />
+      )}
       {parts.canChangeEnds && (
         <Button
           variant="secondary"

@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   breakLabel,
   boundaryTitle,
+  earlyEndUndo,
   scoringCall,
   serveSentence,
   standing,
@@ -61,6 +62,32 @@ describe('undoSummary', () => {
     expect(undoSummary(won.events, won.reduce, won.config, team)).toBe(
       'Game to Arjun / Ravi, 1–0'
     );
+  });
+});
+
+describe('earlyEndUndo', () => {
+  const ended = (end: Record<string, unknown>) => {
+    const m = match('badminton-21', 'AAB');
+    const events = [
+      ...m.events,
+      { ...end, id: 'end', ts: 99_000 },
+    ] as MatchEvent[];
+    return { ...m, events, state: m.reduce([...events] as never, m.config) };
+  };
+
+  it('takes back the retirement, not the rally before it', () => {
+    const m = ended({ type: 'retirement', retiring: 'B' });
+    expect(earlyEndUndo(m.events, m.state, m.reduce, m.config, 'A')).toEqual({
+      label: 'Undo retirement',
+      summary: 'Retirement, back to 2–1',
+      backTo: '2–1',
+    });
+  });
+
+  it('is null for a match won on the court', () => {
+    const m = match('badminton-21', 'A'.repeat(42), false);
+    expect(m.state.matchOver).toBe(true);
+    expect(earlyEndUndo(m.events, m.state, m.reduce, m.config, 'A')).toBeNull();
   });
 });
 

@@ -86,7 +86,9 @@ export function ControlScreen({
     f: () => act.tap(first),
     j: () => act.tap(second),
     z: act.undo,
-    e: () => parts.canChangeEnds && act.flipEnds(),
+    // swapEnds: pre-match the ends swap also hands over the first serve,
+    // as the Change ends button beside the court does.
+    e: () => parts.canChangeEnds && act.swapEnds(),
     c: correct,
   });
 
@@ -101,7 +103,7 @@ export function ControlScreen({
     on: {
       undo: act.undo,
       correct,
-      changeEnds: act.flipEnds,
+      changeEnds: act.swapEnds,
       openMatch: () => setSheet('match'),
       events: parts.canScore ? () => setSheet('events') : undefined,
     },
@@ -114,7 +116,7 @@ export function ControlScreen({
           onPickColor={(id) =>
             prefs.setCourtColors((c) => ({ ...c, [parts.sport]: id }))
           }
-          onChangeEnds={parts.canChangeEnds ? act.flipEnds : undefined}
+          onChangeEnds={parts.canChangeEnds ? act.swapEnds : undefined}
           onCorrect={correct}
           onEvents={() => setSheet('events')}
           onFormat={access.canEditMatch ? () => setSheet('format') : undefined}

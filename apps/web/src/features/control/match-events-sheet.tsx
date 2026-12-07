@@ -78,7 +78,7 @@ export function MatchEventsSheet({
         onOpenChange(next);
       }}
       title="Timeouts, cards and more"
-      description="Each one is saved as an event, so Undo takes it back."
+      description="Each one is saved as an event. Undo takes back an early end; a timeout or card stays until you correct it."
     >
       <div className="flex flex-col gap-6">
         <Section title="Pause">

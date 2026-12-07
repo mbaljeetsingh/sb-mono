@@ -1,5 +1,5 @@
 import { Pencil } from 'lucide-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { DYNAMIC_URL_NAME_MAX, type DynamicUrl } from '@/data/dynamic-urls';
@@ -17,8 +17,15 @@ export function RenameField({
   onRename: (id: string, name: string) => Promise<void>;
 }) {
   const [draft, setDraft] = useState(url.name);
+  // Escape blurs to cancel, and blur commits; the draft it reset hasn't
+  // re-rendered yet, so the blur must be told to skip.
+  const isCancelling = useRef(false);
 
   const commit = async () => {
+    if (isCancelling.current) {
+      isCancelling.current = false;
+      return;
+    }
     const next = draft.trim();
     if (!next || next === url.name) {
       setDraft(url.name);
@@ -47,6 +54,7 @@ export function RenameField({
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
           if (event.key === 'Escape') {
+            isCancelling.current = true;
             setDraft(url.name);
             event.currentTarget.blur();
           }

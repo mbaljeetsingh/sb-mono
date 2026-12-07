@@ -41,13 +41,18 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
           <>
             {slots.context}
             <div className="flex gap-2.5">
-              <UndoButton
-                summary={parts.undo}
-                onUndo={on.undo}
-                onCorrect={on.correct}
-                className="flex-1"
+              {parts.canScore && (
+                <UndoButton
+                  summary={parts.undo}
+                  onUndo={on.undo}
+                  onCorrect={on.correct}
+                  className="flex-1"
+                />
+              )}
+              <MatchButton
+                onClick={on.openMatch}
+                className={parts.canScore ? undefined : 'flex-1'}
               />
-              <MatchButton onClick={on.openMatch} />
             </div>
           </>
         )}
@@ -88,12 +93,14 @@ export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
             <div className="pt-1.5">{slots.guard}</div>
           ) : (
             <div className="flex items-start gap-2 pt-1.5">
-              <UndoButton
-                summary={parts.undo}
-                onUndo={on.undo}
-                onCorrect={on.correct}
-                className="w-[46%] max-w-96"
-              />
+              {parts.canScore && (
+                <UndoButton
+                  summary={parts.undo}
+                  onUndo={on.undo}
+                  onCorrect={on.correct}
+                  className="w-[46%] max-w-96"
+                />
+              )}
               <div className="flex min-w-0 flex-1 justify-center">
                 {slots.context}
               </div>

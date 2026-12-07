@@ -17,6 +17,8 @@ export type Boundary = {
   lead: string;
   winner: { side: SideId; name: string } | null;
   detail: string;
+  /** "Undo point", or "Undo walkover" when the match ended early. */
+  undoLabel: string;
   backTo: string;
   isMatchOver: boolean;
   nextLabel: string;
@@ -84,7 +86,7 @@ export function GameEndBar({
         <BarButton
           className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
           icon={<Undo2 />}
-          label="Undo point"
+          label={boundary.undoLabel}
           detail={boundary.backTo}
           onClick={onUndo}
         />
