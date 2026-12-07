@@ -27,6 +27,18 @@ export function ScoreCard({
   const past = state.matchOver ? state.games : completedGames(state);
   const word = unit === 'set' ? 'Set' : 'Game';
   const hasLive = !state.matchOver;
+  // Three or more columns don't fit "Game 1" on a phone: number them, and
+  // keep the word for screen readers.
+  const isTight = past.length + (hasLive ? 1 : 0) > 2;
+  const heading = (n: number) =>
+    isTight ? (
+      <>
+        <span className="sr-only">{word} </span>
+        {n}
+      </>
+    ) : (
+      `${word} ${n}`
+    );
   return (
     <section className="rounded-3xl bg-card px-5 py-4 text-card-foreground">
       <table className="w-full border-separate border-spacing-y-1">
@@ -36,14 +48,17 @@ export function ScoreCard({
               <span className="sr-only">Team</span>
             </th>
             {past.map((_, i) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
-              <th key={i} className="w-14 text-center font-normal">
-                {word} {i + 1}
+              <th
+                // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+                key={i}
+                className="w-14 text-center font-normal whitespace-nowrap"
+              >
+                {heading(i + 1)}
               </th>
             ))}
             {hasLive && (
-              <th className="w-20 text-right font-normal">
-                {word} {state.games.length}
+              <th className="w-20 text-right font-normal whitespace-nowrap">
+                {heading(state.games.length)}
               </th>
             )}
           </tr>
