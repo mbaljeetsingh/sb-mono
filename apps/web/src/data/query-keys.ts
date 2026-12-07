@@ -4,6 +4,7 @@
 const matches = ['matches'] as const;
 const dynamicUrls = ['dynamic-urls'] as const;
 const profile = ['profile'] as const;
+const render = ['render'] as const;
 
 export const queryKeys = {
   matches: {
@@ -27,5 +28,11 @@ export const queryKeys = {
   },
   profile: {
     all: profile,
+  },
+  render: {
+    all: render,
+    /** A match's event log as loaded for replay (tombstone-filtered, one-shot). */
+    replayEvents: (matchId: string) =>
+      [...render, 'replay-events', matchId] as const,
   },
 } as const;
