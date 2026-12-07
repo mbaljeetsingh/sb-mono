@@ -1,7 +1,7 @@
+import { openingSeat } from '@sb/court';
 import { useEffect, useState } from 'react';
 import { AppLogo } from '@/components/app-logo';
 import { Court } from '@/features/court/court';
-import { openingSeat } from '@/features/court/court-seat';
 import { cn } from '@/lib/utils';
 import { AUTH_SLIDES, slideNames } from './auth-slides';
 

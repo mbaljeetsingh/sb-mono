@@ -47,8 +47,8 @@ export type ThemeProps = {
   meta?: ThemeMeta;
   /**
    * The match's event log, for themes that draw the run of play (one mark
-   * per rally). Optional: hosts without the log (previews, the render page)
-   * leave it out and those themes skip the strip.
+   * per rally). Optional: hosts without the log (theme previews) leave it
+   * out and those themes skip the strip.
    */
   events?: readonly RacquetEvent[];
 };
