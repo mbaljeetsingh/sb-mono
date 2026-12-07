@@ -86,7 +86,7 @@ export function rallySheet(
       : `${unitNoun(config) === 'set' ? 'Set' : 'Game'} ${now.games.length}, rally by rally`,
     note:
       kind === 'server'
-        ? 'New score goes under the next server, as on a BWF score sheet'
+        ? `New score goes under the next server${config.sport === 'badminton' ? ', as on a BWF score sheet' : ''}`
         : 'Each point is written under the side that won it',
     rows,
     marks: marks.map((m) => ({ row: rowOf(m.side, m.slot), text: m.text })),

@@ -1,7 +1,5 @@
 import type { RacquetState, SideId } from '@sb/engine';
 import type { PlayerNames } from '@sb/sync';
-import type { Cell } from './court-cells';
-import type { Orientation } from './court-geometry';
 import type { SwapWindows } from './control-derive';
 
 export type PartnerSwap = { side: SideId; label: string };
@@ -19,8 +17,7 @@ export function partnerSwaps({
   isTableTennisChoice,
   canEditMatch,
   players,
-  cellsFor,
-  orientationFor,
+  nearSide,
 }: {
   state: RacquetState;
   windows: SwapWindows;
@@ -28,8 +25,8 @@ export function partnerSwaps({
   isTableTennisChoice: boolean;
   canEditMatch: boolean;
   players: PlayerNames;
-  cellsFor: (side: SideId) => Cell[];
-  orientationFor: (side: SideId) => Orientation;
+  /** The team drawn at the near end of the court (bottom, or left). */
+  nearSide: SideId;
 }): PartnerSwap[] {
   if (!isDoubles || !(windows.isPreMatch || windows.isGameStart)) return [];
   const sides: SideId[] = isTableTennisChoice
@@ -41,16 +38,26 @@ export function partnerSwaps({
     side,
     label: isTableTennisChoice
       ? serveChoiceLabel(state, players, side)
-      : swapLabel(cellsFor(side), orientationFor(side)),
+      : swapLabel(state, players, side, side !== nearSide),
   }));
 }
 
-/** Names in screen order: the top/right team's courts are drawn reversed. */
-function swapLabel(cells: Cell[], orientation: Orientation): string {
-  const names = cells.map((c) => c.label).filter(Boolean);
-  if (names.length !== 2) return 'Swap partners';
-  const isReversed = orientation === 'top' || orientation === 'right';
-  return (isReversed ? names.reverse() : names).join(' ⇄ ');
+/** The pair in screen order. Each team's left court is on the screen's left
+ *  (top, in landscape) at the near end; the far team faces the other way. */
+function swapLabel(
+  state: RacquetState,
+  players: PlayerNames,
+  side: SideId,
+  isFar: boolean
+): string {
+  const key = side === 'A' ? 'a' : 'b';
+  const onRight = state.partnerOnRight[key];
+  const names = [
+    players[`${key}${onRight === 1 ? 2 : 1}`],
+    players[`${key}${onRight}`],
+  ].map((n) => n?.trim() ?? '');
+  if (!names.every(Boolean)) return 'Swap partners';
+  return (isFar ? names.reverse() : names).join(' ⇄ ');
 }
 
 function serveChoiceLabel(
