@@ -1,14 +1,18 @@
+import { POINTER_SLOP_PX } from '@/lib/recent-players';
 import { type PointerEvent, useEffect, useRef } from 'react';
 
-const SLOP_PX = 10;
-
 /**
- * Long-press on an element that keeps its ordinary click for the short tap.
- * The tap must stay a native click (keyboard-reachable, the browser's own tap
- * slop); call `consumeLongPress()` in onClick to ignore the click a browser
- * still delivers after a long press.
+ * Long-press on an element that keeps its ordinary click for the short tap
+ * (keyboard-reachable, the browser's own tap slop). Moving past the slop (a
+ * pan) cancels the press; it shares POINTER_SLOP_PX with the chip row's
+ * drag-to-pan so a pan never both swallows a tap and fires a removal. Call
+ * `consumeLongPress()` in onClick to ignore the click a browser still
+ * delivers after a long press.
  */
-export function useLongPress(onLongPress: () => void, delayMs = 400) {
+export function useLongPress(
+  onLongPress: () => void,
+  { delay = 400, slop = POINTER_SLOP_PX } = {}
+) {
   const callback = useRef(onLongPress);
   callback.current = onLongPress;
   const timer = useRef<number | undefined>(undefined);
@@ -31,13 +35,13 @@ export function useLongPress(onLongPress: () => void, delayMs = 400) {
           hasFired.current = true;
           origin.current = null;
           callback.current();
-        }, delayMs);
+        }, delay);
       },
       onPointerMove(event: PointerEvent) {
         const start = origin.current;
         if (
           start &&
-          Math.hypot(event.clientX - start.x, event.clientY - start.y) > SLOP_PX
+          Math.hypot(event.clientX - start.x, event.clientY - start.y) > slop
         )
           cancel();
       },

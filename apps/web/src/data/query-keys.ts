@@ -35,4 +35,8 @@ export const queryKeys = {
     replayEvents: (matchId: string) =>
       [...render, 'replay-events', matchId] as const,
   },
+  newMatch: {
+    /** A finished match's settings, prefilling /new?rematch=. */
+    rematch: (matchId: string) => ['new-match', 'rematch', matchId] as const,
+  },
 } as const;

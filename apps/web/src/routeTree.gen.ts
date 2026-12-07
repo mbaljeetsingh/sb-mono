@@ -28,6 +28,7 @@ import { Route as MSplatRouteImport } from './routes/m/$'
 import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
 import { Route as MIdControlRouteImport } from './routes/m/$id/control'
 import { Route as MIdOverlayRouteImport } from './routes/m/$id/overlay'
+import { Route as MIdSavedRouteImport } from './routes/m/$id/saved'
 import { Route as MIdScoreboardRouteImport } from './routes/m/$id/scoreboard'
 import { Route as AppDIdIndexRouteImport } from './routes/_app/d/$id/index'
 import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
@@ -127,6 +128,11 @@ const MIdOverlayRoute = MIdOverlayRouteImport.update({
   path: '/m/$id/overlay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MIdSavedRoute = MIdSavedRouteImport.update({
+  id: '/m/$id/saved',
+  path: '/m/$id/saved',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MIdScoreboardRoute = MIdScoreboardRouteImport.update({
   id: '/m/$id/scoreboard',
   path: '/m/$id/scoreboard',
@@ -167,6 +173,7 @@ export interface FileRoutesByFullPath {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
   '/m/$id/render': typeof AppMIdRenderRoute
   '/d/$id/': typeof AppDIdIndexRoute
@@ -191,6 +198,7 @@ export interface FileRoutesByTo {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
   '/m/$id/render': typeof AppMIdRenderRoute
   '/d/$id': typeof AppDIdIndexRoute
@@ -217,6 +225,7 @@ export interface FileRoutesById {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
   '/_app/m/$id/render': typeof AppMIdRenderRoute
   '/_app/d/$id/': typeof AppDIdIndexRoute
@@ -243,6 +252,7 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/saved'
     | '/m/$id/scoreboard'
     | '/m/$id/render'
     | '/d/$id/'
@@ -267,6 +277,7 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/saved'
     | '/m/$id/scoreboard'
     | '/m/$id/render'
     | '/d/$id'
@@ -292,6 +303,7 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/saved'
     | '/m/$id/scoreboard'
     | '/_app/m/$id/render'
     | '/_app/d/$id/'
@@ -306,6 +318,7 @@ export interface RootRouteChildren {
   DIdOverlayRoute: typeof DIdOverlayRoute
   MIdControlRoute: typeof MIdControlRoute
   MIdOverlayRoute: typeof MIdOverlayRoute
+  MIdSavedRoute: typeof MIdSavedRoute
   MIdScoreboardRoute: typeof MIdScoreboardRoute
 }
 
@@ -444,6 +457,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MIdOverlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$id/saved': {
+      id: '/m/$id/saved'
+      path: '/m/$id/saved'
+      fullPath: '/m/$id/saved'
+      preLoaderRoute: typeof MIdSavedRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$id/scoreboard': {
       id: '/m/$id/scoreboard'
       path: '/m/$id/scoreboard'
@@ -531,6 +551,7 @@ const rootRouteChildren: RootRouteChildren = {
   DIdOverlayRoute: DIdOverlayRoute,
   MIdControlRoute: MIdControlRoute,
   MIdOverlayRoute: MIdOverlayRoute,
+  MIdSavedRoute: MIdSavedRoute,
   MIdScoreboardRoute: MIdScoreboardRoute,
 }
 export const routeTree = rootRouteImport
