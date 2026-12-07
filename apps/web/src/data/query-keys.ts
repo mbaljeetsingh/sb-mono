@@ -23,4 +23,8 @@ export const queryKeys = {
   profile: {
     all: profile,
   },
+  newMatch: {
+    /** A finished match's settings, prefilling /new?rematch=. */
+    rematch: (matchId: string) => ['new-match', 'rematch', matchId] as const,
+  },
 } as const;
