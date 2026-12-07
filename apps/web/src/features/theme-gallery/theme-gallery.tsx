@@ -59,7 +59,11 @@ export function ThemeGallery({ sampleId }: ThemeGalleryProps) {
                   <span className="font-medium">{entry.manifest.name}</span>
                   <Link
                     to="/dev/themes"
-                    search={{ sample: sample.id, theme: entry.manifest.id }}
+                    search={{
+                      sample: sample.id,
+                      theme: entry.manifest.id,
+                      surface,
+                    }}
                     className={cn(
                       buttonVariants({ variant: 'link', size: 'xs' })
                     )}
@@ -76,11 +80,22 @@ export function ThemeGallery({ sampleId }: ThemeGalleryProps) {
   );
 }
 
-type ThemeFullSizeProps = { sampleId: string; themeId: string };
+type ThemeFullSizeProps = {
+  sampleId: string;
+  themeId: string;
+  /** For a theme on both surfaces; defaults to the first it supports. */
+  surface?: ThemeSurface;
+};
 
 /** One theme at its real size, filling the viewport like the live surfaces. */
-export function ThemeFullSize({ sampleId, themeId }: ThemeFullSizeProps) {
-  const surface = themes[themeId]?.manifest.supports[0] ?? 'overlay';
+export function ThemeFullSize({
+  sampleId,
+  themeId,
+  surface: wanted,
+}: ThemeFullSizeProps) {
+  const supports = themes[themeId]?.manifest.supports ?? [];
+  const surface =
+    wanted && supports.includes(wanted) ? wanted : (supports[0] ?? 'overlay');
   const Theme = getTheme(themeId, surface).component;
   return (
     <div
