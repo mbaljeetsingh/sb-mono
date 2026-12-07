@@ -1,0 +1,563 @@
+// Event log for one match — local-first, synced to Supabase.
+//
+//  1. The KeyValueStore (IndexedDB on the web) holds the log, so points
+//     survive tab crashes and venue WiFi. Read once on start.
+//  2. Supabase `events` is the cross-device source of truth. Reconcile diffs
+//     ids: pushes local-only events, merges remote-only ones. It runs on start,
+//     whenever the realtime channel (re)joins, when connectivity returns, when
+//     the write token changes, and every 10 s while anything is unconfirmed.
+//  3. A cross-tab channel (BroadcastChannel) mirrors writes to sibling tabs on
+//     the same device, faster than a realtime round trip.
+//  4. append() writes memory → store → sibling tabs → fire-and-forget push.
+//     replace() (undo, restart) drops events locally and deletes them remotely.
+//     Deleted ids are tombstoned and persisted: no reconcile, realtime echo or
+//     stale device can resurrect an undone point, and the remote delete is
+//     re-issued until a fetch confirms it.
+//  5. pendingCount = local events not yet seen remotely. Nothing persists a
+//     "synced" flag; the diff is the queue, so a reload recomputes it.
+//
+// Match rows are created only by /new. If the row is missing, pushes fail
+// with an FK violation (terminal) instead of backfilling a stub row.
+
+import { monotonicFactory } from 'ulid';
+import { createObservable } from './internal/observable';
+import type { SyncSupabaseClient } from './remote/client';
+import {
+  byId,
+  deleteEvents,
+  eventFromRow,
+  fetchEvents,
+  pushEvent,
+} from './remote/events';
+import { storageKeys } from './storage/keys';
+import type { SyncStatusStore } from './sync-status';
+import type {
+  Connectivity,
+  CrossTabChannel,
+  CrossTabChannelFactory,
+  KeyValueStore,
+  MatchEvent,
+  NewMatchEvent,
+  ReadableStore,
+} from './types';
+
+/**
+ * Local guard against fat-finger double taps: a `point` for the same side
+ * within this window is dropped. Not a cross-device dedup (the active-scorer
+ * lock is); compared as an absolute difference because events from another
+ * device may carry timestamps ahead of this clock.
+ */
+export const POINT_DEDUP_WINDOW_MS = 250;
+/** Retry cadence while events or deletes are unconfirmed. */
+export const SYNC_RETRY_INTERVAL_MS = 10_000;
+/** Realtime broadcast announcing deleted event ids to other devices. */
+const DELETED_EVENT = 'events-deleted';
+
+export type EventLogSnapshot = {
+  /** Sorted by id (ULID), which is replay order. */
+  events: readonly MatchEvent[];
+  /**
+   * True once the store and Supabase have both contributed — after the first
+   * reconcile, whether or not the network answered. Decisions like "is this
+   * match fresh, should I write match.start?" must wait for it, or a scorer
+   * opening a fresh browser stamps a phantom match.start before the real
+   * events arrive.
+   */
+  loaded: boolean;
+  /** Events written here that Supabase hasn't confirmed. 0 until loaded. */
+  pendingCount: number;
+};
+
+export interface EventLog extends ReadableStore<EventLogSnapshot> {
+  readonly matchId: string;
+  /** Hydrate from the store, open channels, reconcile. Idempotent. */
+  start(): void;
+  /** Resolves once `loaded` is true (never, if disposed first). */
+  whenLoaded(): Promise<void>;
+  /** Stamp id + ts and add the event. Returns the stored event — or, for a
+   *  duplicate point inside the dedup window, the one already kept. */
+  append(event: NewMatchEvent): MatchEvent;
+  /** Make the log equal `next`: removed ids are tombstoned and deleted
+   *  remotely, new ones are pushed. Used by undo and restart. */
+  replace(next: readonly MatchEvent[]): void;
+  clear(): void;
+  /**
+   * Route writes through the token RPCs (`append_event_with_token`,
+   * `delete_events_with_token`). Only for co-scorers on a match they don't
+   * own; owners and anonymous-match writers keep `null` (RLS path).
+   */
+  setWriteToken(token: string | null): void;
+  /** Diff with Supabase now. Concurrent calls coalesce into one extra pass. */
+  reconcile(): Promise<void>;
+  /** Stop all I/O. Persisted data stays; a new log for the id picks it up. */
+  dispose(): void;
+}
+
+export type EventLogOptions = {
+  matchId: string;
+  supabase: SyncSupabaseClient;
+  store: KeyValueStore;
+  deviceId: string;
+  channelFactory?: CrossTabChannelFactory;
+  connectivity?: Connectivity;
+  syncStatus?: SyncStatusStore;
+  writeToken?: string | null;
+  /** Clock, for tests. */
+  now?: () => number;
+  /** Event id generator; defaults to a monotonic ULID so same-ms appends keep order. */
+  newId?: () => string;
+  retryIntervalMs?: number;
+};
+
+type CrossTabMessage =
+  | { type: 'append'; event: MatchEvent }
+  | { type: 'replace'; events: MatchEvent[]; removed: string[] };
+
+const isCrossTabMessage = (m: unknown): m is CrossTabMessage => {
+  if (typeof m !== 'object' || m === null) return false;
+  const msg = m as Partial<Record<string, unknown>>;
+  if (msg.type === 'append')
+    return typeof msg.event === 'object' && msg.event !== null;
+  return (
+    msg.type === 'replace' &&
+    Array.isArray(msg.events) &&
+    Array.isArray(msg.removed)
+  );
+};
+
+const INITIAL: EventLogSnapshot = {
+  events: [],
+  loaded: false,
+  pendingCount: 0,
+};
+
+export const createEventLog = (options: EventLogOptions): EventLog => {
+  const {
+    matchId,
+    supabase,
+    store,
+    deviceId,
+    channelFactory,
+    connectivity,
+    syncStatus,
+    now = Date.now,
+    newId = monotonicFactory(),
+    retryIntervalMs = SYNC_RETRY_INTERVAL_MS,
+  } = options;
+  let writeToken = options.writeToken ?? null;
+
+  const state = createObservable(INITIAL);
+  let events: MatchEvent[] = [];
+  let loaded = false;
+  // Ids confirmed in Supabase — by the last fetch, a successful push, or a
+  // realtime INSERT. Pending = events whose id isn't here.
+  let remoteIds = new Set<string>();
+  // Ids deleted on this device. Persisted; never merged back.
+  let tombstones = new Set<string>();
+  // Tombstoned ids whose remote delete no fetch has confirmed yet.
+  const pendingDeletes = new Set<string>();
+
+  let started = false;
+  let disposed = false;
+  let crossTab: CrossTabChannel | null = null;
+  let unsubscribeCrossTab: (() => void) | null = null;
+  let realtime: ReturnType<SyncSupabaseClient['channel']> | null = null;
+  let retryTimer: ReturnType<typeof setInterval> | null = null;
+  let unsubscribeConnectivity: (() => void) | null = null;
+  let reconciling: Promise<void> | null = null;
+  let reconcileAgain = false;
+  let markLoaded: () => void = () => {};
+  const loadedPromise = new Promise<void>((resolve) => {
+    markLoaded = resolve;
+  });
+
+  // ─── State + persistence ────────────────────────────────────────────────
+
+  const countPending = () => {
+    if (!loaded) return 0;
+    let n = 0;
+    for (const e of events) if (!remoteIds.has(e.id)) n++;
+    return n;
+  };
+
+  const emit = () => {
+    const pendingCount = countPending();
+    const prev = state.getSnapshot();
+    if (
+      prev.events !== events ||
+      prev.loaded !== loaded ||
+      prev.pendingCount !== pendingCount
+    ) {
+      state.set({ events, loaded, pendingCount });
+    }
+    if (!disposed) syncStatus?.setPending(matchId, pendingCount);
+  };
+
+  // Writes are chained so they land in the order they were issued, whatever
+  // the store does internally.
+  let writes: Promise<void> = Promise.resolve();
+  const enqueueWrite = (key: string, value: unknown) => {
+    writes = writes
+      .then(() => store.set(key, value))
+      .catch((error: unknown) =>
+        console.warn('[sync] local write failed', key, error)
+      );
+  };
+  const persistEvents = () => enqueueWrite(storageKeys.events(matchId), events);
+  const persistTombstones = () =>
+    enqueueWrite(storageKeys.tombstones(matchId), [...tombstones]);
+
+  const setEvents = (next: MatchEvent[]) => {
+    events = next;
+    persistEvents();
+  };
+
+  const addTombstones = (ids: readonly string[]) => {
+    const fresh = ids.filter((id) => !tombstones.has(id));
+    if (!fresh.length) return;
+    tombstones = new Set([...tombstones, ...fresh]);
+    persistTombstones();
+  };
+
+  /** Adds events not already present or tombstoned. Returns whether any were. */
+  const mergeIn = (incoming: readonly MatchEvent[]): boolean => {
+    const have = new Set(events.map((e) => e.id));
+    const fresh = incoming.filter(
+      (e) => !have.has(e.id) && !tombstones.has(e.id)
+    );
+    if (!fresh.length) return false;
+    setEvents([...events, ...fresh].sort(byId));
+    return true;
+  };
+
+  const removeIds = (ids: ReadonlySet<string>) => {
+    if (!events.some((e) => ids.has(e.id))) return;
+    setEvents(events.filter((e) => !ids.has(e.id)));
+  };
+
+  const markRemote = (id: string) => {
+    if (remoteIds.has(id)) return;
+    remoteIds = new Set(remoteIds).add(id);
+    emit();
+  };
+
+  // ─── Remote ─────────────────────────────────────────────────────────────
+
+  const push = async (event: MatchEvent) => {
+    const result = await pushEvent(supabase, {
+      matchId,
+      deviceId,
+      writeToken,
+      event,
+    });
+    if (result === 'ok' && !disposed) markRemote(event.id);
+    return result;
+  };
+
+  const issueDelete = (ids: string[]) => {
+    for (const id of ids) pendingDeletes.add(id);
+    void deleteEvents(supabase, { matchId, writeToken, ids }).then((ok) => {
+      if (ok && !disposed) announceDeleted(ids);
+    });
+  };
+
+  const reconcileOnce = async () => {
+    const remote = await fetchEvents(supabase, matchId);
+    if (disposed) return;
+    if (!remote) return; // offline / failing: the retry tick tries again.
+    const remoteSet = new Set(remote.map((e) => e.id));
+
+    // Deletes confirmed gone leave the retry set; anything tombstoned but still
+    // present remotely (failed delete, or a stale device pushed it back) gets
+    // the delete re-issued.
+    for (const id of pendingDeletes)
+      if (!remoteSet.has(id)) pendingDeletes.delete(id);
+    const undeleted = remote
+      .filter((e) => tombstones.has(e.id))
+      .map((e) => e.id);
+    if (undeleted.length) issueDelete(undeleted);
+
+    // Pull — never tombstoned ids, or an undo resurrects on the next pass.
+    mergeIn(remote);
+    remoteIds = remoteSet;
+    emit();
+
+    // Push sequentially, so a dead network doesn't fan out a request per event.
+    for (const event of events.filter((e) => !remoteSet.has(e.id))) {
+      if (disposed) return;
+      // Undone while an earlier push was in flight: pushing it would resurrect it.
+      if (tombstones.has(event.id) || !events.includes(event)) continue;
+      const result = await push(event);
+      // Network down: back off until the next trigger. A terminal rejection
+      // (RLS, FK) can never land and must not block the events behind it.
+      if (result === 'retryable') break;
+    }
+  };
+
+  const reconcile = (): Promise<void> => {
+    if (disposed) return Promise.resolve();
+    if (reconciling) {
+      reconcileAgain = true;
+      return reconciling;
+    }
+    reconciling = (async () => {
+      try {
+        do {
+          reconcileAgain = false;
+          await reconcileOnce();
+        } while (reconcileAgain && !disposed);
+      } catch (error: unknown) {
+        console.warn('[sync] reconcile failed', error);
+      } finally {
+        reconciling = null;
+      }
+    })();
+    return reconciling;
+  };
+
+  // ─── Incoming: realtime + sibling tabs ──────────────────────────────────
+
+  const onRemoteInsert = (row: unknown) => {
+    const event = eventFromRow(row as Parameters<typeof eventFromRow>[0]);
+    // Something (a stale device, a push that raced the undo) wrote back an
+    // event deleted here: delete it again now rather than at the next reconcile.
+    if (tombstones.has(event.id)) {
+      issueDelete([event.id]);
+      return;
+    }
+    if (mergeIn([event])) emit();
+    markRemote(event.id);
+  };
+
+  const onRemoteDelete = (id: string) => {
+    const isLocal = events.some((e) => e.id === id);
+    // Tombstone even when the id isn't here yet if a reconcile is in flight:
+    // its fetch may predate the delete and would otherwise merge the event
+    // back and push it to Supabase again.
+    if (isLocal || reconciling) addTombstones([id]);
+    if (!isLocal) return;
+    removeIds(new Set([id]));
+    if (remoteIds.has(id)) {
+      remoteIds = new Set(remoteIds);
+      remoteIds.delete(id);
+    }
+    emit();
+  };
+
+  const onCrossTab = (message: unknown) => {
+    if (disposed || !isCrossTabMessage(message)) return;
+    if (message.type === 'append') {
+      if (mergeIn([message.event])) emit();
+      return;
+    }
+    addTombstones(message.removed);
+    removeIds(new Set(message.removed));
+    mergeIn(message.events);
+    emit();
+  };
+
+  // One channel per match, on a topic every device shares:
+  //  - postgres_changes INSERT for events written anywhere;
+  //  - a broadcast for deletions. A filtered postgres_changes DELETE is never
+  //    delivered: without REPLICA IDENTITY FULL (a schema change) the old
+  //    record carries only the id, so `match_id=eq.…` can't match. Unfiltered
+  //    would push every delete in the database to every viewer. So the device
+  //    that deletes announces it once the delete has landed.
+  const subscribeRealtime = async () => {
+    const topic = `match-events:${matchId}`;
+    // The registry keeps one live log per match, so a channel already on
+    // this topic is a disposed predecessor still closing — reusing it would
+    // fail ("cannot add callbacks after subscribe()").
+    await Promise.all(
+      supabase
+        .getChannels()
+        .filter((c) => c.topic === `realtime:${topic}`)
+        .map((c) => supabase.removeChannel(c))
+    );
+    if (disposed) return;
+    realtime = supabase
+      .channel(topic, { config: { broadcast: { self: false } } })
+      .on(
+        'postgres_changes',
+        {
+          event: 'INSERT',
+          schema: 'public',
+          table: 'events',
+          filter: `match_id=eq.${matchId}`,
+        },
+        (payload) => {
+          if (!disposed) onRemoteInsert(payload.new);
+        }
+      )
+      .on('broadcast', { event: DELETED_EVENT }, ({ payload }) => {
+        const ids = (payload as { ids?: unknown } | undefined)?.ids;
+        if (disposed || !Array.isArray(ids)) return;
+        for (const id of ids) if (typeof id === 'string') onRemoteDelete(id);
+      })
+      // (Re)joining — first join or after a dropped socket — may have missed
+      // changes; diff again. Before the first load this coalesces with it.
+      .subscribe((status) => {
+        if (status === 'SUBSCRIBED') void reconcile();
+      });
+  };
+
+  const announceDeleted = (ids: string[]) => {
+    void realtime?.send({
+      type: 'broadcast',
+      event: DELETED_EVENT,
+      payload: { ids },
+    });
+  };
+
+  // ─── Lifecycle ──────────────────────────────────────────────────────────
+
+  const hydrate = async () => {
+    const [stored, storedTombstones] = await Promise.all([
+      store.get<MatchEvent[]>(storageKeys.events(matchId)),
+      store.get<string[]>(storageKeys.tombstones(matchId)),
+    ]).catch((error: unknown) => {
+      console.warn('[sync] reading the local event log failed', error);
+      return [undefined, undefined] as const;
+    });
+    if (disposed) return;
+    // Union with anything appended before hydration finished.
+    if (storedTombstones?.length)
+      tombstones = new Set([...tombstones, ...storedTombstones]);
+    const merged = new Map<string, MatchEvent>();
+    for (const e of [...(stored ?? []), ...events]) {
+      if (!tombstones.has(e.id)) merged.set(e.id, e);
+    }
+    events = [...merged.values()].sort(byId);
+    if (events.length !== (stored?.length ?? 0)) persistEvents();
+    emit();
+  };
+
+  const start = () => {
+    if (started || disposed) return;
+    started = true;
+    void (async () => {
+      await hydrate();
+      if (disposed) return;
+      if (channelFactory) {
+        crossTab = channelFactory(`sb-match-${matchId}`);
+        unsubscribeCrossTab = crossTab.subscribe(onCrossTab);
+      }
+      await subscribeRealtime();
+      if (disposed) return;
+      await reconcile();
+      if (disposed) return;
+      loaded = true;
+      emit();
+      markLoaded();
+      retryTimer = setInterval(() => {
+        const hasPending =
+          events.some((e) => !remoteIds.has(e.id)) ||
+          pendingDeletes.size > 0 ||
+          remoteIds.size === 0;
+        if (hasPending) void reconcile();
+      }, retryIntervalMs);
+      unsubscribeConnectivity =
+        connectivity?.subscribe((isOnline) => {
+          if (isOnline) void reconcile();
+        }) ?? null;
+    })();
+  };
+
+  // ─── Writes ─────────────────────────────────────────────────────────────
+
+  const append = (input: NewMatchEvent): MatchEvent => {
+    const event = { ...input, id: newId(), ts: now() } as MatchEvent;
+
+    if (event.type === 'point') {
+      const side = event.side;
+      const recent = events.find(
+        (e) =>
+          e.type === 'point' &&
+          e.side === side &&
+          Math.abs(event.ts - e.ts) < POINT_DEDUP_WINDOW_MS
+      );
+      if (recent) {
+        console.warn(
+          '[sync] dropping duplicate point within',
+          POINT_DEDUP_WINDOW_MS,
+          'ms',
+          {
+            kept: recent.id,
+            dropped: event.id,
+          }
+        );
+        return recent;
+      }
+    }
+
+    setEvents([...events, event].sort(byId));
+    // "Scored on this device" — drives the anonymous /matches list and
+    // claim-on-sign-in. Only the tap path sets it; realtime and sibling tabs
+    // don't, so passive screens never list the match.
+    enqueueWrite(storageKeys.scored(matchId), now());
+    emit();
+    crossTab?.postMessage({ type: 'append', event } satisfies CrossTabMessage);
+    // Fire and forget — on failure the event stays pending for the retry tick.
+    void push(event);
+    return event;
+  };
+
+  const replace = (next: readonly MatchEvent[]) => {
+    const before = new Set(events.map((e) => e.id));
+    const nextIds = new Set(next.map((e) => e.id));
+    const removed = events.filter((e) => !nextIds.has(e.id)).map((e) => e.id);
+    const kept = next.filter((e) => !tombstones.has(e.id));
+    const added = kept.filter((e) => !before.has(e.id));
+
+    // Tombstone before broadcasting or deleting, so nothing can re-merge the
+    // removed ids in between.
+    addTombstones(removed);
+    setEvents([...kept].sort(byId));
+    if (removed.length) {
+      remoteIds = new Set(remoteIds);
+      for (const id of removed) remoteIds.delete(id);
+    }
+    emit();
+    crossTab?.postMessage({
+      type: 'replace',
+      events: events.slice(),
+      removed,
+    } satisfies CrossTabMessage);
+    // Propagate the undo so other devices (the OBS laptop) roll back too. On
+    // failure the ids stay in pendingDeletes and reconcile retries.
+    if (removed.length) issueDelete(removed);
+    for (const event of added) void push(event);
+  };
+
+  const dispose = () => {
+    if (disposed) return;
+    disposed = true;
+    unsubscribeCrossTab?.();
+    crossTab?.close();
+    if (realtime) void supabase.removeChannel(realtime);
+    if (retryTimer) clearInterval(retryTimer);
+    unsubscribeConnectivity?.();
+    // The events are still in the store; the next log for this match
+    // recomputes pending. Clear this one's contribution so it can't linger.
+    syncStatus?.setPending(matchId, 0);
+  };
+
+  return {
+    matchId,
+    getSnapshot: state.getSnapshot,
+    subscribe: state.subscribe,
+    start,
+    whenLoaded: () => loadedPromise,
+    append,
+    replace,
+    clear: () => replace([]),
+    setWriteToken(token) {
+      if (token === writeToken) return;
+      writeToken = token;
+      // Events rejected on the old path can land on the new one.
+      if (started && loaded) void reconcile();
+    },
+    reconcile,
+    dispose,
+  };
+};
