@@ -53,6 +53,9 @@
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.classList.add(theme);
         document.documentElement.style.colorScheme = theme;
+        // OBS sources: transparent from the first paint, not once React runs.
+        if (/\/overlay\/?$/.test(location.pathname))
+          document.documentElement.classList.add('transparent-page');
       })();
     </script>
   </head>
