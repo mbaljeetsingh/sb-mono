@@ -9,9 +9,9 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
+import { Route as AppIndexRouteImport } from './routes/_app/index'
 import { Route as AppDeleteAccountRouteImport } from './routes/_app/delete-account'
 import { Route as AppMatchesRouteImport } from './routes/_app/matches'
 import { Route as AppNewRouteImport } from './routes/_app/new'
@@ -26,11 +26,6 @@ import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as MSplatRouteImport } from './routes/m/$'
 import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
 
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
@@ -39,6 +34,11 @@ const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppIndexRoute = AppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppDeleteAccountRoute = AppDeleteAccountRouteImport.update({
   id: '/delete-account',
@@ -107,8 +107,8 @@ const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/': typeof AppIndexRoute
   '/delete-account': typeof AppDeleteAccountRoute
   '/matches': typeof AppMatchesRoute
   '/new': typeof AppNewRoute
@@ -124,7 +124,6 @@ export interface FileRoutesByFullPath {
   '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/delete-account': typeof AppDeleteAccountRoute
   '/matches': typeof AppMatchesRoute
@@ -138,11 +137,11 @@ export interface FileRoutesByTo {
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
   '/m/$': typeof MSplatRoute
+  '/': typeof AppIndexRoute
   '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
-  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
   '/_app/delete-account': typeof AppDeleteAccountRoute
@@ -157,13 +156,14 @@ export interface FileRoutesById {
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
   '/m/$': typeof MSplatRoute
+  '/_app/': typeof AppIndexRoute
   '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/'
     | '/auth'
+    | '/'
     | '/delete-account'
     | '/matches'
     | '/new'
@@ -179,7 +179,6 @@ export interface FileRouteTypes {
     | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
-    | '/'
     | '/auth'
     | '/delete-account'
     | '/matches'
@@ -193,10 +192,10 @@ export interface FileRouteTypes {
     | '/auth/signin'
     | '/auth/signup'
     | '/m/$'
+    | '/'
     | '/m/$id'
   id:
     | '__root__'
-    | '/'
     | '/auth'
     | '/_app'
     | '/_app/delete-account'
@@ -211,11 +210,11 @@ export interface FileRouteTypes {
     | '/auth/signin'
     | '/auth/signup'
     | '/m/$'
+    | '/_app/'
     | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
-  IndexRoute: typeof IndexRoute
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
   MSplatRoute: typeof MSplatRoute
@@ -223,13 +222,6 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -243,6 +235,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/': {
+      id: '/_app/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof AppIndexRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/delete-account': {
       id: '/_app/delete-account'
@@ -365,6 +364,7 @@ interface AppRouteChildren {
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
+  AppIndexRoute: typeof AppIndexRoute
   AppMIdIndexRoute: typeof AppMIdIndexRoute
 }
 
@@ -375,13 +375,13 @@ const AppRouteChildren: AppRouteChildren = {
   AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
+  AppIndexRoute: AppIndexRoute,
   AppMIdIndexRoute: AppMIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
-  IndexRoute: IndexRoute,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
   MSplatRoute: MSplatRoute,
