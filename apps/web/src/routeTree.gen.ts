@@ -10,22 +10,65 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
+import { Route as AppDeleteAccountRouteImport } from './routes/_app/delete-account'
+import { Route as AppMatchesRouteImport } from './routes/_app/matches'
+import { Route as AppNewRouteImport } from './routes/_app/new'
+import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
+import { Route as AppProfileRouteImport } from './routes/_app/profile'
+import { Route as AppTermsRouteImport } from './routes/_app/terms'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as AuthResetPasswordRouteImport } from './routes/auth/reset-password'
 import { Route as AuthSigninRouteImport } from './routes/auth/signin'
 import { Route as AuthSignupRouteImport } from './routes/auth/signup'
+import { Route as MSplatRouteImport } from './routes/m/$'
+import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/auth',
   path: '/auth',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppDeleteAccountRoute = AppDeleteAccountRouteImport.update({
+  id: '/delete-account',
+  path: '/delete-account',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMatchesRoute = AppMatchesRouteImport.update({
+  id: '/matches',
+  path: '/matches',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppNewRoute = AppNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppPrivacyRoute = AppPrivacyRouteImport.update({
+  id: '/privacy',
+  path: '/privacy',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppProfileRoute = AppProfileRouteImport.update({
+  id: '/profile',
+  path: '/profile',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTermsRoute = AppTermsRouteImport.update({
+  id: '/terms',
+  path: '/terms',
+  getParentRoute: () => AppRoute,
 } as any)
 const AuthCallbackRoute = AuthCallbackRouteImport.update({
   id: '/callback',
@@ -52,68 +95,130 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRouteRoute,
 } as any)
+const MSplatRoute = MSplatRouteImport.update({
+  id: '/m/$',
+  path: '/m/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
+  id: '/m/$id/',
+  path: '/m/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/delete-account': typeof AppDeleteAccountRoute
+  '/matches': typeof AppMatchesRoute
+  '/new': typeof AppNewRoute
+  '/privacy': typeof AppPrivacyRoute
+  '/profile': typeof AppProfileRoute
+  '/terms': typeof AppTermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/m/$': typeof MSplatRoute
+  '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/delete-account': typeof AppDeleteAccountRoute
+  '/matches': typeof AppMatchesRoute
+  '/new': typeof AppNewRoute
+  '/privacy': typeof AppPrivacyRoute
+  '/profile': typeof AppProfileRoute
+  '/terms': typeof AppTermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/m/$': typeof MSplatRoute
+  '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/_app': typeof AppRouteWithChildren
+  '/_app/delete-account': typeof AppDeleteAccountRoute
+  '/_app/matches': typeof AppMatchesRoute
+  '/_app/new': typeof AppNewRoute
+  '/_app/privacy': typeof AppPrivacyRoute
+  '/_app/profile': typeof AppProfileRoute
+  '/_app/terms': typeof AppTermsRoute
   '/auth/callback': typeof AuthCallbackRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
   '/auth/reset-password': typeof AuthResetPasswordRoute
   '/auth/signin': typeof AuthSigninRoute
   '/auth/signup': typeof AuthSignupRoute
+  '/m/$': typeof MSplatRoute
+  '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
     | '/auth'
+    | '/delete-account'
+    | '/matches'
+    | '/new'
+    | '/privacy'
+    | '/profile'
+    | '/terms'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/m/$'
+    | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/delete-account'
+    | '/matches'
+    | '/new'
+    | '/privacy'
+    | '/profile'
+    | '/terms'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/m/$'
+    | '/m/$id'
   id:
     | '__root__'
     | '/'
     | '/auth'
+    | '/_app'
+    | '/_app/delete-account'
+    | '/_app/matches'
+    | '/_app/new'
+    | '/_app/privacy'
+    | '/_app/profile'
+    | '/_app/terms'
     | '/auth/callback'
     | '/auth/forgot-password'
     | '/auth/reset-password'
     | '/auth/signin'
     | '/auth/signup'
+    | '/m/$'
+    | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
+  AppRoute: typeof AppRouteWithChildren
+  MSplatRoute: typeof MSplatRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -125,12 +230,61 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
       fullPath: '/auth'
       preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/delete-account': {
+      id: '/_app/delete-account'
+      path: '/delete-account'
+      fullPath: '/delete-account'
+      preLoaderRoute: typeof AppDeleteAccountRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/matches': {
+      id: '/_app/matches'
+      path: '/matches'
+      fullPath: '/matches'
+      preLoaderRoute: typeof AppMatchesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/new': {
+      id: '/_app/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof AppNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/privacy': {
+      id: '/_app/privacy'
+      path: '/privacy'
+      fullPath: '/privacy'
+      preLoaderRoute: typeof AppPrivacyRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/profile': {
+      id: '/_app/profile'
+      path: '/profile'
+      fullPath: '/profile'
+      preLoaderRoute: typeof AppProfileRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/terms': {
+      id: '/_app/terms'
+      path: '/terms'
+      fullPath: '/terms'
+      preLoaderRoute: typeof AppTermsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/auth/callback': {
       id: '/auth/callback'
@@ -167,6 +321,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthSignupRouteImport
       parentRoute: typeof AuthRouteRoute
     }
+    '/m/$': {
+      id: '/m/$'
+      path: '/m/$'
+      fullPath: '/m/$'
+      preLoaderRoute: typeof MSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/m/$id/': {
+      id: '/_app/m/$id/'
+      path: '/m/$id'
+      fullPath: '/m/$id/'
+      preLoaderRoute: typeof AppMIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -190,9 +358,33 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
   AuthRouteRouteChildren,
 )
 
+interface AppRouteChildren {
+  AppDeleteAccountRoute: typeof AppDeleteAccountRoute
+  AppMatchesRoute: typeof AppMatchesRoute
+  AppNewRoute: typeof AppNewRoute
+  AppPrivacyRoute: typeof AppPrivacyRoute
+  AppProfileRoute: typeof AppProfileRoute
+  AppTermsRoute: typeof AppTermsRoute
+  AppMIdIndexRoute: typeof AppMIdIndexRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppDeleteAccountRoute: AppDeleteAccountRoute,
+  AppMatchesRoute: AppMatchesRoute,
+  AppNewRoute: AppNewRoute,
+  AppPrivacyRoute: AppPrivacyRoute,
+  AppProfileRoute: AppProfileRoute,
+  AppTermsRoute: AppTermsRoute,
+  AppMIdIndexRoute: AppMIdIndexRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthRouteRoute: AuthRouteRouteWithChildren,
+  AppRoute: AppRouteWithChildren,
+  MSplatRoute: MSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
