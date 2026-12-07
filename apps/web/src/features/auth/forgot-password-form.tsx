@@ -54,7 +54,7 @@ export function ForgotPasswordForm() {
     <div className="flex flex-col gap-6">
       <AuthHeading
         title="Forgot your password?"
-        description="Enter the email you signed up with — we'll send a reset link."
+        description="Enter the email you signed up with and we'll send a reset link."
       />
       <form noValidate onSubmit={onSubmit}>
         <FieldGroup>

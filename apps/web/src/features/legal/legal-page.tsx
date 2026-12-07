@@ -31,7 +31,7 @@ export function LegalPage({
   children: ReactNode;
 }) {
   return (
-    <div className="mx-auto grid w-full max-w-5xl gap-8 px-3 pt-5 pb-16 sm:px-0 sm:pt-10 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-16">
+    <div className="mx-auto grid w-full max-w-5xl gap-8 px-3 pt-5 pb-16 sm:px-0 sm:pt-10 lg:grid-cols-[15rem_minmax(0,1fr)] lg:gap-16">
       <aside className="lg:sticky lg:top-[calc(5rem+env(safe-area-inset-top))] lg:self-start">
         <nav
           aria-label="Legal"
