@@ -8,8 +8,8 @@ import {
   type SideFilter,
 } from './clip-cards';
 
-/** The highlight reel's clips and choices. Selection stores exclusions only,
- *  so a recomputed list (new anchor, added clip) keeps what was chosen. */
+// Selection stores exclusions only, so a recomputed list (new anchor, added
+// clip) keeps what was already chosen.
 export function useHighlights(
   clips: readonly VideoHighlightClip[],
   durationMs: number
@@ -75,3 +75,5 @@ export function useHighlights(
     remove,
   };
 }
+
+export type Highlights = ReturnType<typeof useHighlights>;

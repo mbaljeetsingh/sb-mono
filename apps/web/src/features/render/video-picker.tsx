@@ -5,8 +5,6 @@ type VideoPickerProps = Omit<ComponentProps<typeof Button>, 'onClick'> & {
   onFiles: (files: File[]) => void;
 };
 
-/** A button that opens the file picker. Several files are allowed: the page
- *  loads the one whose recording time fits the match. */
 export function VideoPicker({ onFiles, ...buttonProps }: VideoPickerProps) {
   const input = useRef<HTMLInputElement>(null);
   return (

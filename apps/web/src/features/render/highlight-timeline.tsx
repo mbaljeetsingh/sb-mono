@@ -3,46 +3,39 @@ import type { MouseEvent } from 'react';
 import { clipKindMeta, formatClockMs } from '@/lib/highlight-clips';
 import type { AnchorMap } from '@/lib/render-sync';
 import type { ClipCard } from './clip-cards';
+import type { Highlights } from './use-highlights';
+import type { Playback } from './use-playback';
 
 type HighlightTimelineProps = {
-  durationMs: number;
-  currentMs: number;
+  playback: Playback;
   anchors: AnchorMap;
-  /** Clip bands; empty outside the highlight reel. */
-  cards: readonly ClipCard[];
-  isSelected: (id: string) => boolean;
-  activeId: string | null;
-  onSeek: (ms: number) => void;
-  onSelect: (card: ClipCard) => void;
+  /** Null outside the highlight reel: no clip bands. */
+  highlights: Highlights | null;
+  onPreview: (card: ClipCard) => void;
 };
 
 const LEGEND = Object.values(clipKindMeta);
 
-/**
- * What the native controls can't show: per-game sync ticks, clip bands and
- * the playhead. Click seeks. Not a slider role on purpose — it isn't keyboard
- * operable, and the native controls already seek from the keyboard.
- */
+// What the native controls can't show: per-game sync ticks, clip bands and
+// the playhead. Not a slider role on purpose — it isn't keyboard operable, and
+// the native controls already seek from the keyboard.
 export function HighlightTimeline({
-  durationMs,
-  currentMs,
+  playback,
   anchors,
-  cards,
-  isSelected,
-  activeId,
-  onSeek,
-  onSelect,
+  highlights,
+  onPreview,
 }: HighlightTimelineProps) {
+  const { durationMs } = playback;
   const pct = (ms: number) =>
-    durationMs > 0
-      ? `${Math.min(100, Math.max(0, (ms / durationMs) * 100))}%`
-      : '0%';
+    `${durationMs > 0 ? Math.min(100, Math.max(0, (ms / durationMs) * 100)) : 0}%`;
 
   const onTrackClick = (e: MouseEvent<HTMLDivElement>) => {
-    if (durationMs <= 0) return;
     const rect = e.currentTarget.getBoundingClientRect();
-    const ratio = (e.clientX - rect.left) / rect.width;
-    onSeek(Math.min(1, Math.max(0, ratio)) * durationMs);
+    const ratio = Math.min(
+      1,
+      Math.max(0, (e.clientX - rect.left) / rect.width)
+    );
+    if (durationMs > 0) playback.seek(ratio * durationMs);
   };
 
   return (
@@ -59,7 +52,7 @@ export function HighlightTimeline({
           </span>
         ))}
         <span className="pointer-events-none absolute inset-x-0 top-6 h-4 rounded bg-surface-2" />
-        {cards.map((card) => (
+        {highlights?.cards.map((card) => (
           <button
             key={card.id}
             type="button"
@@ -67,8 +60,8 @@ export function HighlightTimeline({
             className={cn(
               'absolute top-6 h-4 rounded-[3px] transition-opacity',
               clipKindMeta[card.kind].bandClass,
-              !isSelected(card.id) && 'opacity-35',
-              card.id === activeId && 'ring-2 ring-foreground/50'
+              !highlights.isSelected(card.id) && 'opacity-35',
+              card.id === highlights.activeId && 'ring-2 ring-foreground/50'
             )}
             // Clips are seconds long on a long track; keep them tappable.
             style={{
@@ -77,18 +70,18 @@ export function HighlightTimeline({
             }}
             onClick={(e) => {
               e.stopPropagation();
-              onSelect(card);
+              onPreview(card);
             }}
           />
         ))}
         <span
           className="pointer-events-none absolute top-2 h-10 w-0.5 rounded-full bg-foreground"
-          style={{ left: pct(currentMs) }}
+          style={{ left: pct(playback.currentMs) }}
         />
       </div>
       <div className="mt-1.5 flex items-center justify-between font-mono text-[10px] text-fg-subtle">
         <span>0:00</span>
-        {cards.length > 0 && (
+        {highlights && (
           <div className="hidden items-center gap-3.5 font-sans sm:flex">
             {LEGEND.map((item) => (
               <span key={item.label} className="flex items-center gap-1.5">

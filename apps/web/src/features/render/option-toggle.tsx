@@ -15,7 +15,6 @@ type OptionToggleProps<T extends string> = {
   size?: 'sm' | 'default';
 };
 
-/** A single-choice toggle group that always keeps one option pressed. */
 export function OptionToggle<T extends string>({
   label,
   value,

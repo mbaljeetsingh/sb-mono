@@ -10,15 +10,14 @@ import {
 export type Recording = {
   file: File;
   url: string;
-  /** name|size — keys saved anchors and the per-file workspace. */
   key: string;
   time: RecordingTime | null;
 };
 
 type MatchWindow = { startMs: number; endMs: number } | null;
 
-/** The local video file being rendered. Picking several files loads the one
- *  whose container timestamps fit the match best; nothing is decoded. */
+// Picking several files loads the one whose container timestamps fit the
+// match best; nothing is decoded.
 export function useRecording(window: MatchWindow) {
   const [recording, setRecording] = useState<Recording | null>(null);
   // A newer pick supersedes a slow ranking or metadata read still in flight.
@@ -45,7 +44,6 @@ export function useRecording(window: MatchWindow) {
     });
   };
 
-  /** Resolves the mounted file's key, or null when superseded or empty. */
   const pick = async (files: File[]): Promise<string | null> => {
     const seq = ++pickSeq.current;
     const [first] = files;

@@ -1,24 +1,16 @@
-// In-browser composite render with WebCodecs: decode the source, draw each
-// frame plus the overlay snapshot active at its timestamp, re-encode as H.264
-// and mux to MP4 with the source's AAC audio passed through untouched. Runs on
-// the device's hardware codecs; nothing is uploaded.
+// Composite render with WebCodecs on the device's hardware codecs: decode the
+// source, draw each frame plus the overlay snapshot active at its timestamp,
+// re-encode as H.264 and mux to MP4, passing the AAC audio through untouched.
 
 import { ArrayBufferTarget, Muxer } from 'mp4-muxer';
-import { type DemuxedSample, demuxMp4 } from './demux-mp4';
+import { type Demuxed, type DemuxedSample, demuxMp4 } from './demux-mp4';
 
 export type OverlaySnapshot = { videoTimeSec: number; bitmap: ImageBitmap };
-
-export type EncodeOptions = {
-  file: Blob;
-  /** Ascending by videoTimeSec; empty exports clean footage. */
-  overlays: OverlaySnapshot[];
-  /** Clip window in source seconds; output is rebased to start at 0. */
-  range?: { startSec: number; endSec: number };
-  onProgress?: (ratio: number) => void;
-};
+type Range = { startSec: number; endSec: number };
 
 const US = 1_000_000;
 const MAX_QUEUE = 20;
+const WHOLE: Range = { startSec: 0, endSec: Number.POSITIVE_INFINITY };
 
 export const isWebCodecsSupported = (): boolean =>
   typeof window !== 'undefined' &&
@@ -26,7 +18,7 @@ export const isWebCodecsSupported = (): boolean =>
   'VideoDecoder' in window;
 
 // The AVC level must cover the resolution or Chrome rejects the config.
-const avcCodecFor = (width: number, height: number): string => {
+const avcCodecFor = (width: number, height: number) => {
   const px = width * height;
   if (px <= 1280 * 720) return 'avc1.42E01F';
   if (px <= 1920 * 1088) return 'avc1.4D4028';
@@ -34,56 +26,75 @@ const avcCodecFor = (width: number, height: number): string => {
   return 'avc1.640033';
 };
 
-const overlayAt = (overlays: OverlaySnapshot[], tSec: number) => {
-  let active = overlays[0];
-  for (const o of overlays) {
-    if (o.videoTimeSec > tSec) break;
-    active = o;
-  }
-  return active;
-};
+const overlayAt = (overlays: OverlaySnapshot[], tSec: number) =>
+  overlays.findLast((o) => o.videoTimeSec <= tSec) ?? overlays[0];
 
 const tick = () => new Promise((resolve) => setTimeout(resolve, 10));
 
 // Delta frames need the keyframe before the in-point; frames decoded only to
 // reach it are dropped at draw time.
-const samplesInRange = (
-  samples: DemuxedSample[],
-  timescale: number,
-  startUs: number,
-  endUs: number
-): DemuxedSample[] => {
-  const us = (s: DemuxedSample) => (s.cts * US) / timescale;
+const samplesIn = ({ samples, timescale }: Demuxed, range: Range) => {
+  const sec = (s: DemuxedSample) => s.cts / timescale;
   const last = samples.at(-1);
-  if (!last || us(last) + (last.duration * US) / timescale <= startUs) {
+  if (!last || sec(last) + last.duration / timescale <= range.startSec) {
     throw new Error('The clip starts after the recording ends.');
   }
-  let key = 0;
-  samples.forEach((s, i) => {
-    if (us(s) <= startUs && s.isSync) key = i;
-  });
-  const subset = samples.slice(key).filter((s) => us(s) <= endUs);
+  const key = samples.findLastIndex(
+    (s) => s.isSync && sec(s) <= range.startSec
+  );
+  const subset = samples
+    .slice(Math.max(0, key))
+    .filter((s) => sec(s) <= range.endSec);
   if (subset.length === 0) throw new Error('The clip has no video frames.');
   return subset;
 };
 
-export async function encodeVideo({
-  file,
-  overlays,
-  range,
-  onProgress,
-}: EncodeOptions): Promise<Blob> {
+const muxAudio = (
+  muxer: Muxer<ArrayBufferTarget>,
+  src: Demuxed,
+  range: Range
+) => {
+  const a = src.audio;
+  if (!a) return;
+  const meta = {
+    decoderConfig: {
+      codec: 'mp4a.40.2',
+      sampleRate: a.sampleRate,
+      numberOfChannels: a.channels,
+      description: a.config,
+    },
+  };
+  const start = range.startSec * a.timescale;
+  for (const s of a.samples) {
+    if (s.cts + s.duration <= start || s.cts > range.endSec * a.timescale) {
+      continue;
+    }
+    const at = (Math.max(0, s.cts - start) * US) / a.timescale;
+    const duration = (s.duration * US) / a.timescale;
+    muxer.addAudioChunkRaw(
+      s.data,
+      s.isSync ? 'key' : 'delta',
+      at,
+      duration,
+      meta
+    );
+  }
+};
+
+/** `overlays` ascending by time (empty = clean footage); a `range` cuts a clip
+ *  and rebases it to start at 0. */
+export async function encodeVideo(
+  file: Blob,
+  overlays: OverlaySnapshot[],
+  range: Range = WHOLE,
+  onProgress?: (ratio: number) => void
+): Promise<Blob> {
   if (!isWebCodecsSupported()) {
     throw new Error('This browser can’t encode video (no WebCodecs).');
   }
   const src = await demuxMp4(file);
   const { width, height, timescale } = src;
-  const startUs = range ? range.startSec * US : 0;
-  const endUs = range ? range.endSec * US : Number.POSITIVE_INFINITY;
-  const samples = range
-    ? samplesInRange(src.samples, timescale, startUs, endUs)
-    : src.samples;
-
+  const samples = range === WHOLE ? src.samples : samplesIn(src, range);
   const encoderConfig: VideoEncoderConfig = {
     codec: avcCodecFor(width, height),
     width,
@@ -122,20 +133,22 @@ export async function encodeVideo({
     // together so audio stays in sync.
     firstTimestampBehavior: 'cross-track-offset',
   });
-
   // Explicit sRGB: some Chromium builds throw building a VideoFrame from a
   // canvas whose colorSpace is undefined.
-  const canvas = new OffscreenCanvas(width, height);
-  const ctx = canvas.getContext('2d', { colorSpace: 'srgb' });
+  const ctx = new OffscreenCanvas(width, height).getContext('2d', {
+    colorSpace: 'srgb',
+  });
   if (!ctx) throw new Error('Canvas 2D is unavailable.');
 
   let failure: unknown = null;
+  const fail = (error: unknown) => {
+    failure ??= error;
+  };
   let chunks = 0;
   let processed = 0;
-  // Encoders only attach decoderConfig to the first chunk; the muxer reads it
-  // from every chunk, so keep re-sending it.
+  // Encoders attach decoderConfig to the first chunk only; the muxer wants it
+  // on every chunk.
   let firstMeta: EncodedVideoChunkMetadata | undefined;
-
   const encoder = new VideoEncoder({
     output: (chunk, meta) => {
       if (meta?.decoderConfig) firstMeta = meta;
@@ -143,25 +156,24 @@ export async function encodeVideo({
         muxer.addVideoChunk(chunk, meta?.decoderConfig ? meta : firstMeta);
         chunks += 1;
       } catch (error: unknown) {
-        failure ??= error;
+        fail(error);
       }
     },
-    error: (e) => {
-      failure ??= e;
-    },
+    error: fail,
   });
   encoder.configure(encoderConfig);
 
+  const startUs = range.startSec * US;
   const decoder = new VideoDecoder({
     output: (frame) => {
       const ts = frame.timestamp;
       const duration = frame.duration ?? US / 30;
       try {
-        if (ts + duration <= startUs || ts > endUs) return;
+        if (ts + duration <= startUs || ts > range.endSec * US) return;
         ctx.drawImage(frame, 0, 0, width, height);
         const overlay = overlayAt(overlays, ts / US);
         if (overlay) ctx.drawImage(overlay.bitmap, 0, 0, width, height);
-        const composed = new VideoFrame(canvas, {
+        const composed = new VideoFrame(ctx.canvas, {
           timestamp: Math.max(0, ts - startUs),
           duration,
         });
@@ -173,9 +185,7 @@ export async function encodeVideo({
         if (processed % 30 === 0) onProgress?.(processed / samples.length);
       }
     },
-    error: (e) => {
-      failure ??= e;
-    },
+    error: fail,
   });
   decoder.configure(decoderConfig);
 
@@ -198,39 +208,14 @@ export async function encodeVideo({
       })
     );
   }
-  const keepFirst = (error: unknown) => {
-    failure ??= error;
-  };
-  await decoder.flush().catch(keepFirst);
-  await encoder.flush().catch(keepFirst);
+  await decoder.flush().catch(fail);
+  await encoder.flush().catch(fail);
   decoder.close();
   encoder.close();
   if (failure) throw failure;
   if (chunks === 0) throw new Error('No frames were encoded.');
   onProgress?.(1);
-
-  if (src.audio) {
-    const a = src.audio;
-    const startAu = range ? range.startSec * a.timescale : 0;
-    const endAu = range ? range.endSec * a.timescale : Number.POSITIVE_INFINITY;
-    const decoderConfig = {
-      codec: 'mp4a.40.2',
-      sampleRate: a.sampleRate,
-      numberOfChannels: a.channels,
-      description: a.description,
-    };
-    for (const s of a.samples) {
-      if (s.cts + s.duration <= startAu || s.cts > endAu) continue;
-      muxer.addAudioChunkRaw(
-        s.data,
-        s.isSync ? 'key' : 'delta',
-        (Math.max(0, s.cts - startAu) * US) / a.timescale,
-        (s.duration * US) / a.timescale,
-        { decoderConfig }
-      );
-    }
-  }
-
+  muxAudio(muxer, src, range);
   muxer.finalize();
   return new Blob([muxer.target.buffer], { type: 'video/mp4' });
 }

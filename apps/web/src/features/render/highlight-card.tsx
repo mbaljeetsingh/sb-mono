@@ -4,33 +4,30 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { clipKindMeta, formatClockMs } from '@/lib/highlight-clips';
 import type { ClipCard } from './clip-cards';
+import type { Highlights } from './use-highlights';
+import type { RenderExport } from './use-render-export';
 
 type HighlightCardProps = {
   card: ClipCard;
   thumbnail: string | null;
-  isSelected: boolean;
-  /** Export progress for this clip (0–1), or null when it isn't exporting. */
-  ratio: number | null;
-  isBusy: boolean;
+  highlights: Highlights;
+  exporter: RenderExport;
+  withScore: boolean;
   onPreview: () => void;
-  onToggle: () => void;
-  onDownload: () => void;
-  /** Only manual clips can be removed; derived ones are just deselected. */
-  onRemove?: () => void;
 };
 
 export function HighlightCard({
   card,
   thumbnail,
-  isSelected,
-  ratio,
-  isBusy,
+  highlights,
+  exporter,
+  withScore,
   onPreview,
-  onToggle,
-  onDownload,
-  onRemove,
 }: HighlightCardProps) {
   const kind = clipKindMeta[card.kind];
+  const isSelected = highlights.isSelected(card.id);
+  const { job, isSupported } = exporter;
+  const isBusy = !isSupported || job !== null;
   return (
     <div
       className={cn(
@@ -72,13 +69,13 @@ export function HighlightCard({
             Preview
           </Button>
           <div className="flex items-center gap-1.5">
-            {onRemove && (
+            {card.kind === 'manual' && (
               <Button
                 variant="ghost"
                 size="icon-sm"
                 aria-label="Remove clip"
                 disabled={isBusy}
-                onClick={onRemove}
+                onClick={() => highlights.remove(card.id)}
               >
                 <X />
               </Button>
@@ -87,7 +84,7 @@ export function HighlightCard({
               variant="outline"
               size="sm"
               disabled={isBusy}
-              onClick={onDownload}
+              onClick={() => void exporter.renderClip(card, withScore)}
             >
               <Download />
               Download
@@ -97,16 +94,16 @@ export function HighlightCard({
               size="icon-sm"
               aria-label="Include in selection"
               aria-pressed={isSelected}
-              onClick={onToggle}
+              onClick={() => highlights.toggle(card.id)}
             >
               {isSelected && <Check />}
             </Button>
           </div>
         </div>
-        {ratio !== null && (
+        {job?.target === card.id && (
           <Progress
             aria-label="Export progress"
-            value={ratio * 100}
+            value={job.ratio * 100}
             className="mt-2"
           />
         )}

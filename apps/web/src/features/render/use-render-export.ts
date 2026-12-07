@@ -11,19 +11,10 @@ import {
   type OverlaySnapshot,
 } from './encode-video';
 
-/** What's exporting: 'full' or a clip id, and how far along (0–1). */
-export type ExportJob = { target: string; ratio: number };
-
-type Options = {
-  file: File;
-  plan: readonly SnapshotPlanEntry[];
-  capture: (
-    plan: readonly SnapshotPlanEntry[],
-    onProgress: (ratio: number) => void
-  ) => Promise<OverlaySnapshot[]>;
-  /** Stop playback so the operator can't race the capture. */
-  beforeExport: () => void;
-};
+type Capture = (
+  plan: readonly SnapshotPlanEntry[],
+  onProgress: (ratio: number) => void
+) => Promise<OverlaySnapshot[]>;
 
 // Overlay capture is the short first phase; encoding dominates.
 const CAPTURE_SHARE = 0.2;
@@ -37,18 +28,25 @@ const download = (blob: Blob, filename: string) => {
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 };
 
-const baseName = (file: File) => file.name.replace(/\.[^.]+$/, '') || 'match';
+const fail = (what: string) => (error: unknown) => {
+  console.warn(`[render] ${what}`, error);
+  toast.error(what, { description: errorMessage(error) });
+};
 
-export function useRenderExport({
-  file,
-  plan,
-  capture,
-  beforeExport,
-}: Options) {
-  const [job, setJob] = useState<ExportJob | null>(null);
+export function useRenderExport(
+  file: File,
+  plan: readonly SnapshotPlanEntry[],
+  capture: Capture,
+  beforeExport: () => void
+) {
+  /** What's exporting — 'full' or a clip id — and how far along (0–1). */
+  const [job, setJob] = useState<{ target: string; ratio: number } | null>(
+    null
+  );
   const [output, setOutput] = useState<{ blob: Blob; url: string } | null>(
     null
   );
+  const baseName = file.name.replace(/\.[^.]+$/, '') || 'match';
 
   useEffect(() => {
     if (!output) return;
@@ -59,39 +57,31 @@ export function useRenderExport({
     target: string,
     overlayPlan: readonly SnapshotPlanEntry[],
     range?: { startSec: number; endSec: number }
-  ): Promise<Blob> => {
+  ) => {
     beforeExport();
-    setJob({ target, ratio: 0 });
+    const report = (ratio: number) => setJob({ target, ratio });
+    report(0);
     let overlays: OverlaySnapshot[] = [];
     try {
-      overlays = await capture(overlayPlan, (r) =>
-        setJob({ target, ratio: r * CAPTURE_SHARE })
+      overlays = await capture(overlayPlan, (r) => report(r * CAPTURE_SHARE));
+      return await encodeVideo(file, overlays, range, (r) =>
+        report(CAPTURE_SHARE + r * (1 - CAPTURE_SHARE))
       );
-      return await encodeVideo({
-        file,
-        overlays,
-        range,
-        onProgress: (r) =>
-          setJob({ target, ratio: CAPTURE_SHARE + r * (1 - CAPTURE_SHARE) }),
-      });
     } finally {
       for (const o of overlays) o.bitmap.close();
       setJob(null);
     }
   };
 
-  const renderFull = async () => {
-    try {
-      const blob = await run('full', plan);
-      setOutput({ blob, url: URL.createObjectURL(blob) });
-      toast.success('Render complete');
-    } catch (error: unknown) {
-      console.warn('[render] full render failed', error);
-      toast.error('Render failed', { description: errorMessage(error) });
-    }
-  };
+  const renderFull = () =>
+    run('full', plan)
+      .then((blob) => {
+        setOutput({ blob, url: URL.createObjectURL(blob) });
+        toast.success('Render complete');
+      })
+      .catch(fail('Render failed'));
 
-  /** Clean clips skip the overlay, so they need no anchor either. */
+  // Clean clips skip the overlay, so they need no anchor either.
   const renderClip = async (card: ClipCard, withScore: boolean) => {
     const range = { startSec: card.startMs / 1000, endSec: card.endMs / 1000 };
     const overlayPlan = withScore
@@ -101,15 +91,11 @@ export function useRenderExport({
       toast.error('Sync at least one game before exporting clips with score');
       return;
     }
-    try {
-      const blob = await run(card.id, overlayPlan, range);
-      const at = formatClockMs(card.startMs).replace(':', 'm');
-      const suffix = withScore ? '' : '-clean';
-      download(blob, `${baseName(file)}-${card.kind}-${at}s${suffix}.mp4`);
-    } catch (error: unknown) {
-      console.warn('[render] clip failed', error);
-      toast.error('Clip export failed', { description: errorMessage(error) });
-    }
+    const at = formatClockMs(card.startMs).replace(':', 'm');
+    const name = `${baseName}-${card.kind}-${at}s${withScore ? '' : '-clean'}.mp4`;
+    await run(card.id, overlayPlan, range)
+      .then((blob) => download(blob, name))
+      .catch(fail('Clip export failed'));
   };
 
   const renderClips = async (
@@ -129,9 +115,11 @@ export function useRenderExport({
     job,
     outputUrl: output?.url ?? null,
     downloadOutput: () =>
-      output && download(output.blob, `${baseName(file)}-overlay.mp4`),
+      output && download(output.blob, `${baseName}-overlay.mp4`),
     renderFull,
     renderClip,
     renderClips,
   };
 }
+
+export type RenderExport = ReturnType<typeof useRenderExport>;

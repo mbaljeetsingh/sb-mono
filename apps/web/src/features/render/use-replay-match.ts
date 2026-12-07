@@ -8,8 +8,6 @@ import { queryKeys } from '@/data/query-keys';
 import { buildHighlightClips, type HighlightClip } from '@/lib/highlight-clips';
 import { firstPointPerGame, matchWindow } from '@/lib/render-sync';
 
-/** Everything the render page derives from the match: the replay log, the
- *  rules it reduces with, and how the overlay is drawn. */
 export type ReplayMatch = {
   events: MatchEvent[];
   preset: SportPresetId;

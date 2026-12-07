@@ -6,20 +6,19 @@ import type { ClipCard } from './clip-cards';
 import { UnsupportedNote } from './export-progress';
 import { HighlightCard } from './highlight-card';
 import { OptionToggle } from './option-toggle';
-import type { useHighlights } from './use-highlights';
-import type { useRenderExport } from './use-render-export';
+import type { Highlights } from './use-highlights';
+import type { RenderExport } from './use-render-export';
 import { useThumbnails } from './use-thumbnails';
 
 type HighlightsPanelProps = {
   url: string;
-  highlights: ReturnType<typeof useHighlights>;
-  exporter: ReturnType<typeof useRenderExport>;
+  highlights: Highlights;
+  exporter: RenderExport;
   teamNames: { a: string; b: string };
   onPreview: (card: ClipCard) => void;
 };
 
-/** Auto-picked and hand-marked clips, each exported as its own MP4 — with
- *  the score burned in, or clean for editing elsewhere. */
+// Each clip exports as its own MP4 — score burned in, or clean for editing.
 export function HighlightsPanel({
   url,
   highlights,
@@ -28,22 +27,24 @@ export function HighlightsPanel({
   onPreview,
 }: HighlightsPanelProps) {
   const [withScore, setWithScore] = useState(true);
-  const { cards, selected, isSelected } = highlights;
+  const { cards, selected } = highlights;
   const thumbs = useThumbnails(cards);
-  const { job, isSupported } = exporter;
   const totalMs = selected.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
-  const plural = selected.length === 1 ? '' : 's';
+  const empty = (text: string) => (
+    <p className="rounded-lg border border-dashed border-border-strong bg-surface p-8 text-center text-sm text-fg-muted">
+      {text}
+    </p>
+  );
 
   return (
     <section className="space-y-3">
-      {/* Seeks for thumbnails so the operator's playhead never jumps. */}
+      {/* Thumbnails seek this copy so the operator's playhead never jumps. */}
       <video {...thumbs.videoProps} src={url} muted preload="auto" hidden />
-      {!isSupported && <UnsupportedNote />}
+      {!exporter.isSupported && <UnsupportedNote />}
       {!highlights.hasClips ? (
-        <p className="rounded-lg border border-dashed border-border-strong bg-surface p-8 text-center text-sm text-fg-muted">
-          No highlights yet — sync a game above and clips will appear here, or
-          scrub to a moment and add one at the playhead.
-        </p>
+        empty(
+          'No highlights yet — sync a game above and clips will appear here, or scrub to a moment and add one at the playhead.'
+        )
       ) : (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -57,19 +58,15 @@ export function HighlightsPanel({
                 { value: 'B', label: teamNames.b || 'Team B' },
               ]}
             />
-            <div className="flex items-center gap-2">
-              <span className="text-xs text-fg-muted">
-                {selected.length} of {cards.length} selected
-              </span>
+            <div className="flex items-center gap-2 text-xs text-fg-muted">
+              {selected.length} of {cards.length} selected
               <Button variant="ghost" size="sm" onClick={highlights.toggleAll}>
                 {highlights.allSelected ? 'Clear' : 'Select all'}
               </Button>
             </div>
           </div>
           {cards.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-border bg-surface p-6 text-center text-sm text-fg-muted">
-              No clips for this side in the synced games.
-            </p>
+            empty('No clips for this side in the synced games.')
           ) : (
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {cards.map((card) => (
@@ -77,17 +74,10 @@ export function HighlightsPanel({
                   key={card.id}
                   card={card}
                   thumbnail={thumbs.thumbnailOf(card)}
-                  isSelected={isSelected(card.id)}
-                  ratio={job?.target === card.id ? job.ratio : null}
-                  isBusy={!isSupported || job !== null}
+                  highlights={highlights}
+                  exporter={exporter}
+                  withScore={withScore}
                   onPreview={() => onPreview(card)}
-                  onToggle={() => highlights.toggle(card.id)}
-                  onDownload={() => void exporter.renderClip(card, withScore)}
-                  onRemove={
-                    card.kind === 'manual'
-                      ? () => highlights.remove(card.id)
-                      : undefined
-                  }
                 />
               ))}
             </div>
@@ -103,15 +93,18 @@ export function HighlightsPanel({
               ]}
             />
             <span className="text-[13px] text-fg-subtle">
-              {formatClockMs(totalMs)} total · each clip downloads as its own
-              MP4
+              {formatClockMs(totalMs)} total · each clip is its own MP4
             </span>
             <Button
-              disabled={!isSupported || selected.length === 0 || job !== null}
+              disabled={
+                !exporter.isSupported ||
+                !selected.length ||
+                exporter.job !== null
+              }
               onClick={() => void exporter.renderClips(selected, withScore)}
             >
               <Download />
-              Download {selected.length} clip{plural}
+              Download {selected.length} clip{selected.length === 1 ? '' : 's'}
             </Button>
           </div>
           <p className="text-[11px] text-fg-subtle">

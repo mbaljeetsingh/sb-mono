@@ -2,8 +2,6 @@ import { type SyntheticEvent, useState } from 'react';
 
 type VideoEvent = SyntheticEvent<HTMLVideoElement>;
 
-/** The operator's video element: playhead, duration, native size, and the
- *  props that keep them in sync. */
 export function usePlayback() {
   const [video, setVideo] = useState<HTMLVideoElement | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
@@ -39,7 +37,7 @@ export function usePlayback() {
     else video.pause();
   };
 
-  /** Exact playhead, read from the element rather than the last timeupdate. */
+  // The element's own clock, not the last (coarse) timeupdate.
   const playheadMs = () => (video ? video.currentTime * 1000 : currentMs);
 
   return {
@@ -54,3 +52,5 @@ export function usePlayback() {
     pause: () => video?.pause(),
   };
 }
+
+export type Playback = ReturnType<typeof usePlayback>;

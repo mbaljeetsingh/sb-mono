@@ -12,7 +12,6 @@ export type OverlaySize = keyof typeof OVERLAY_SIZES;
 
 type ScoreOverlayProps = {
   match: ReplayMatch;
-  /** Event time to show; null before any sync shows the opening state. */
   atMs: number | null;
   width: number;
   height: number;

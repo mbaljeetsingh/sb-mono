@@ -1,16 +1,15 @@
 import { Download, Film } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExportProgress, UnsupportedNote } from './export-progress';
-import type { useRenderExport } from './use-render-export';
+import type { RenderExport } from './use-render-export';
 
 type FullRenderPanelProps = {
-  exporter: ReturnType<typeof useRenderExport>;
+  exporter: RenderExport;
   frameCount: number;
   syncedCount: number;
   totalGames: number;
 };
 
-/** The whole recording with the score burned in. */
 export function FullRenderPanel({
   exporter,
   frameCount,

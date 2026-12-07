@@ -10,11 +10,6 @@ import { useRecording } from './use-recording';
 import { useReplayMatch } from './use-replay-match';
 import { VideoPicker } from './video-picker';
 
-/**
- * Post-game render: pick a local recording, sync it to the event log game by
- * game, and export the full match or highlight clips with the score burned
- * in. Everything runs in the browser; the video is never uploaded.
- */
 export function RenderScreen({ matchId }: { matchId: string }) {
   const result = useReplayMatch(matchId);
   const match = result.status === 'ready' ? result.match : null;

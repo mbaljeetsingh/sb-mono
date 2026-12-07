@@ -14,8 +14,7 @@ type VideoStageProps = {
   size: OverlaySize;
 };
 
-/** The operator's video with the score overlay on top. The overlay fades
- *  while a mouse is over the native control bar it would otherwise cover. */
+// The overlay fades while a mouse is over the native control bar it covers.
 export function VideoStage({
   url,
   videoProps,

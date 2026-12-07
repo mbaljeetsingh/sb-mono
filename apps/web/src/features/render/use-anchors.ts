@@ -17,8 +17,7 @@ export const hasSavedAnchors = (matchId: string, fileKey: string): boolean =>
     readStorage(anchorsKey(matchId), NONE, isStoredAnchors)[fileKey] ?? EMPTY
   ).length > 0;
 
-/** Per-game sync anchors for one recording, saved per device so a revisit
- *  doesn't mean frame-hunting every game again. */
+// Saved per device so a revisit doesn't mean frame-hunting every game again.
 export function useAnchors(matchId: string, fileKey: string) {
   const [stored, setStored] = useLocalStorage(
     anchorsKey(matchId),

@@ -20,8 +20,7 @@ const clock = (ms: number) =>
     minute: '2-digit',
   });
 
-/** "Is this the right file?" from the camera's own timestamps. A hint, never
- *  a blocker: clocks skew and metadata gets stripped. */
+// A hint, never a blocker: clocks skew and metadata gets stripped.
 export function FitBanner({ time, durationMs, window }: FitBannerProps) {
   const fit = assessRecordingFit(
     time,

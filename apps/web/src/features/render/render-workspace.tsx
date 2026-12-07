@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { clipsToVideo } from '@/lib/highlight-clips';
 import { replayTimeAt } from '@/lib/render-sync';
 import { buildSnapshotPlan } from '@/lib/snapshot-plan';
+import type { ClipCard } from './clip-cards';
 import { FitBanner } from './fit-banner';
 import { FullRenderPanel } from './full-render-panel';
 import { HighlightTimeline } from './highlight-timeline';
@@ -28,8 +29,8 @@ type RenderWorkspaceProps = {
   onFiles: (files: File[]) => void;
 };
 
-/** One recording, synced to the log. Keyed by the file's fingerprint, so a
- *  different file starts clean: clips, thumbnails and exports never leak. */
+// Keyed by the file's fingerprint by its parent, so a different file starts
+// clean: clips, thumbnails and exports never leak across recordings.
 export function RenderWorkspace({
   matchId,
   match,
@@ -50,12 +51,16 @@ export function RenderWorkspace({
   );
   const highlights = useHighlights(videoClips, playback.durationMs);
   const snapshots = useOverlaySnapshots();
-  const exporter = useRenderExport({
-    file: recording.file,
+  const exporter = useRenderExport(
+    recording.file,
     plan,
-    capture: snapshots.capture,
-    beforeExport: playback.pause,
-  });
+    snapshots.capture,
+    playback.pause
+  );
+  const preview = (card: ClipCard) => {
+    highlights.setActiveId(card.id);
+    playback.seek(card.startMs);
+  };
 
   const totalGames = match.firstPoints.length;
   const syncedCount = Object.keys(anchors).length;
@@ -146,28 +151,18 @@ export function RenderWorkspace({
           )}
         </div>
         <HighlightTimeline
-          durationMs={playback.durationMs}
-          currentMs={playback.currentMs}
+          playback={playback}
           anchors={anchors}
-          cards={isHighlights ? highlights.cards : []}
-          isSelected={highlights.isSelected}
-          activeId={highlights.activeId}
-          onSeek={playback.seek}
-          onSelect={(card) => {
-            highlights.setActiveId(card.id);
-            playback.seek(card.startMs);
-          }}
+          highlights={isHighlights ? highlights : null}
+          onPreview={preview}
         />
       </section>
 
       <SyncPoints
         firstPoints={match.firstPoints}
         anchors={anchors}
-        canSync={playback.durationMs > 0}
-        onSync={(game, eventTs) =>
-          setAnchor(game, { videoMs: playback.playheadMs(), eventTs })
-        }
-        onClear={(game) => setAnchor(game, null)}
+        setAnchor={setAnchor}
+        playback={playback}
       />
 
       {isHighlights ? (
@@ -176,10 +171,7 @@ export function RenderWorkspace({
           highlights={highlights}
           exporter={exporter}
           teamNames={match.themeProps.teamNames}
-          onPreview={(card) => {
-            highlights.setActiveId(card.id);
-            playback.seek(card.startMs);
-          }}
+          onPreview={preview}
         />
       ) : (
         <FullRenderPanel
