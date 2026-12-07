@@ -80,6 +80,8 @@ export function serveArrow(
   if (end <= start) return null;
 
   const hole = avoid ? clipToRect(from, direction, avoid) : null;
+  // A clearance that ends inside the score would put the head on a numeral.
+  if (hole && end >= hole[0] && end <= hole[1]) return null;
   const spans: [number, number][] =
     hole && hole[0] < end && hole[1] > start
       ? [
@@ -96,6 +98,38 @@ export function serveArrow(
       })),
     tip: along(from, direction, end),
     direction,
+  };
+}
+
+/** `rect` moved, keeping its size, so that a plate of `clearance` centred
+ *  in it stays inside `bounds`: squash's small service box would otherwise
+ *  hang the server's plate off the court. */
+export function keepInside(
+  rect: Rect,
+  clearance: Clearance,
+  bounds: Rect
+): Rect {
+  const shift = (
+    start: number,
+    size: number,
+    half: number,
+    lo: number,
+    hi: number
+  ) => {
+    const c = start + size / 2;
+    const min = lo + half;
+    const max = hi - half;
+    const clamped = min > max ? (lo + hi) / 2 : Math.min(max, Math.max(min, c));
+    return clamped - c;
+  };
+  return {
+    ...rect,
+    x:
+      rect.x +
+      shift(rect.x, rect.w, clearance.halfW, bounds.x, bounds.x + bounds.w),
+    y:
+      rect.y +
+      shift(rect.y, rect.h, clearance.halfH, bounds.y, bounds.y + bounds.h),
   };
 }
 

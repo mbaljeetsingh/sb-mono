@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
+import { SPORTS } from '@/lib/sports';
 import { courtLayout, spotRect } from './court-layout';
 import type { Point, Rect } from './court-types';
 import {
   arrowHead,
   clipToRect,
   exitDistance,
+  keepInside,
   serveArrow,
   unionRect,
 } from './serve-arrow';
@@ -60,6 +62,56 @@ describe('serveArrow', () => {
     expect(
       serveArrow(server, receiver, band, { halfW: 9e3, halfH: 9e3 })
     ).toBeNull();
+  });
+});
+
+describe('serveArrow across every court', () => {
+  it('never puts a segment or the head on the score', () => {
+    const inside = (p: Point, r: Rect) =>
+      p.x > r.x + 1e-6 &&
+      p.x < r.x + r.w - 1e-6 &&
+      p.y > r.y + 1e-6 &&
+      p.y < r.y + r.h - 1e-6;
+    for (const { id } of SPORTS.filter((s) => s.id !== 'squash')) {
+      for (const orientation of ['portrait', 'landscape'] as const) {
+        for (const isDoubles of [false, true]) {
+          const l = courtLayout(id, isDoubles, orientation);
+          const avoid = unionRect(l.numerals.near, l.numerals.far);
+          for (const court of ['left', 'right'] as const) {
+            const s = spotRect(l, { kind: 'court', end: 'near', court });
+            const r = spotRect(l, { kind: 'court', end: 'far', court });
+            for (const k of [0.05, 0.15, 0.3, 0.5]) {
+              const c = {
+                halfW: k * l.spec.width,
+                halfH: k * l.spec.width * 0.7,
+              };
+              const arrow = serveArrow(s, r, avoid, c);
+              if (!arrow) continue;
+              expect(inside(arrow.tip, avoid)).toBe(false);
+              for (const seg of arrow.segments) {
+                expect(crosses(seg.from, seg.to, avoid)).toBe(false);
+              }
+            }
+          }
+        }
+      }
+    }
+  });
+});
+
+describe('keepInside', () => {
+  const bounds = { x: 0, y: 0, w: 100, h: 100 };
+  it('slides a rect in until the plate fits', () => {
+    const moved = keepInside(
+      { x: 0, y: 40, w: 20, h: 20 },
+      { halfW: 30, halfH: 5 },
+      bounds
+    );
+    expect(moved).toEqual({ x: 20, y: 40, w: 20, h: 20 });
+  });
+  it('leaves a rect alone when the plate already fits', () => {
+    const rect = { x: 40, y: 40, w: 20, h: 20 };
+    expect(keepInside(rect, { halfW: 5, halfH: 5 }, bounds)).toEqual(rect);
   });
 });
 

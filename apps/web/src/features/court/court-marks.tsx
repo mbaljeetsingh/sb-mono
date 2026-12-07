@@ -5,6 +5,7 @@ import { numeralPx } from './court-scale';
 import type { Placement } from './court-seat';
 import type { End } from './court-types';
 import { NamePlate, ReceivingChip, ServingChip } from './name-plate';
+import { type Clearance, keepInside } from './serve-arrow';
 
 // What sits on the painted court as HTML: the score either side of the net
 // and the players' plates. Positioned in percentages of the view box, so the
@@ -53,6 +54,7 @@ export function CourtPlates({
   placements,
   paint,
   fontPx,
+  clearance,
   chipLabels,
 }: {
   layout: CourtLayout;
@@ -60,6 +62,7 @@ export function CourtPlates({
   placements: Placement[];
   paint: CourtPaint;
   fontPx: number;
+  clearance: Clearance;
   chipLabels: ChipLabels;
 }) {
   return (
@@ -71,7 +74,10 @@ export function CourtPlates({
             key={`${p.side}-${p.name}-${JSON.stringify(p.spot)}`}
             className="pointer-events-none absolute flex flex-col items-center justify-center gap-[0.3em] p-[0.2em]"
             style={{
-              ...percentOf(layout.view, spotRect(layout, p.spot)),
+              ...percentOf(
+                layout.view,
+                keepInside(spotRect(layout, p.spot), clearance, layout.court)
+              ),
               fontSize: fontPx,
             }}
           >

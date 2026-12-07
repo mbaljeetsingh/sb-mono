@@ -92,6 +92,9 @@ export function Court({
     ? placements(seat, names, isDoubles, layout.isSquash, nearSide)
     : [];
   const fontPx = fit ? namePx(courtMinPx(layout, fit.px)) : 0;
+  const clearance = fit
+    ? plateClearance(fontPx, fit.px)
+    : { halfW: 0, halfH: 0 };
   const server = people.find((p) => p.role === 'server');
   const receiver = people.find((p) => p.role === 'receiver');
   const arrow =
@@ -100,7 +103,7 @@ export function Court({
           spotRect(layout, server.spot),
           spotRect(layout, receiver.spot),
           unionRect(layout.numerals.near, layout.numerals.far),
-          plateClearance(fontPx, fit.px)
+          clearance
         )
       : null;
   const teamNames = { A: names.teamNames.a, B: names.teamNames.b };
@@ -157,6 +160,7 @@ export function Court({
             placements={people}
             paint={paint}
             fontPx={fontPx}
+            clearance={clearance}
             chipLabels={labels}
           />
           {isBoxSetup && (
