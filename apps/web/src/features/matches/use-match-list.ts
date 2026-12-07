@@ -7,7 +7,7 @@ import {
   matchSummariesQuery,
   useLiveMatchSummaries,
 } from '@/data/matches';
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { useAuthStore } from '@/stores/auth';
 
 /**

@@ -1,4 +1,4 @@
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { cn } from '@/lib/utils';
 
 /** LIVE (pulsing) or FINAL chip with the scoreline beside it. */

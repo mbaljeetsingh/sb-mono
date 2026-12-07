@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { ulid } from 'ulid';
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { fetchMatchSummaries, readMatchConfig } from './match-summaries';
 import { queryKeys } from './query-keys';
 import { type Tables, supabase } from './supabase';

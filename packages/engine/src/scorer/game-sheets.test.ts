@@ -1,6 +1,6 @@
-import { getPreset, type SideId, type SportPresetId } from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
 import { describe, expect, it } from 'vitest';
+import { getPreset, type SportPresetId } from '../registry';
+import type { RacquetEvent, SideId } from '../sports/racquet-shared';
 import { gameSheets } from './game-sheets';
 
 const names = {
@@ -15,7 +15,7 @@ function sheets(preset: SportPresetId, winners: string) {
     ...[...winners].map((w) =>
       w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
     ),
-  ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as MatchEvent[];
+  ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as RacquetEvent[];
   return gameSheets(
     events,
     reducer as Parameters<typeof gameSheets>[1],

@@ -1,13 +1,13 @@
-import {
-  getPreset,
-  type RacquetConfig,
-  type RacquetEvent,
-  type RacquetState,
-} from '@sb/engine';
+import { getPreset } from '../registry';
+import type {
+  RacquetConfig,
+  RacquetEvent,
+  RacquetState,
+} from '../sports/racquet-shared';
 
 // Compact per-match summaries (status + scoreline) for list and card contexts:
-// the /matches rows and the landing page's recent-match card. Pure: the fetch
-// lives in data/match-summaries.ts.
+// the match history rows and the web landing page's recent-match card, on
+// web and native. Pure: each app fetches the rows and events itself.
 
 export type MatchStatus = 'ready' | 'live' | 'final';
 

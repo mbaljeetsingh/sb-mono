@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { MatchListRow } from '@/data/matches';
 import { DeleteMatchDialog } from '@/features/match/delete-match-dialog';
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime } from '@/lib/relative-time';
 import {
   type SportId,

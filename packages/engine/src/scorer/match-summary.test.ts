@@ -1,5 +1,5 @@
-import type { RacquetEvent } from '@sb/engine';
 import { describe, expect, it } from 'vitest';
+import type { RacquetEvent } from '../sports/racquet-shared';
 import {
   type SummaryInput,
   matchStatusFrom,

@@ -1,10 +1,6 @@
-import {
-  type RacquetConfig,
-  type RallySheet,
-  rallySheet,
-  type Reduce,
-} from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
+import type { RacquetConfig, RacquetEvent } from '../sports/racquet-shared';
+import { type RallySheet, rallySheet } from './rally-sheet';
+import type { Reduce } from './scoring-text';
 
 type Names = Parameters<typeof rallySheet>[3];
 
@@ -15,7 +11,7 @@ type Names = Parameters<typeof rallySheet>[3];
  * has no per-game sheets here: its record is the set table.
  */
 export function gameSheets(
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   reduce: Reduce,
   config: RacquetConfig,
   names: Names

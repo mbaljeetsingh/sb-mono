@@ -80,6 +80,7 @@ export { isTerminalError, type SyncSupabaseClient } from './remote/client';
 // Conventions both apps share: the URLs a match is shared by, and the
 // device-local recent-players list behind setup's name picker.
 export { dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
+export { fetchMatchSummaries } from './match-summaries';
 export {
   addRecentNames,
   isNameList,
