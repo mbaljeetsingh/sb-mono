@@ -13,7 +13,7 @@ export function useBroadcast(
   surface: ThemeSurface,
   themeOverride?: string
 ) {
-  const { state, config, loaded } = useMatchState(matchId);
+  const { state, config, events, loaded } = useMatchState(matchId);
   const { names, meta, theme, status } = useMatchRow(matchId);
   const props = useMemo<ThemeProps>(
     () => ({
@@ -22,8 +22,9 @@ export function useBroadcast(
       teamNames: names.teamNames,
       players: names.players,
       meta: themeMetaOf(meta),
+      events,
     }),
-    [state, config, names, meta]
+    [state, config, names, meta, events]
   );
   return {
     entry: getTheme(themeOverride || theme[surface], surface),

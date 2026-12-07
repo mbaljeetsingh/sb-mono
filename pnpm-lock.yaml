@@ -667,6 +667,9 @@ importers:
 
   packages/themes-react:
     dependencies:
+      '@sb/court':
+        specifier: workspace:*
+        version: link:../court
       '@sb/engine':
         specifier: workspace:*
         version: link:../engine
@@ -680,6 +683,9 @@ importers:
       typescript:
         specifier: ~5.9.3
         version: 5.9.3
+      vitest:
+        specifier: ^2.1.4
+        version: 2.1.9(@types/node@25.6.0)(lightningcss@1.33.0)(terser@5.46.2)
 
 packages:
 

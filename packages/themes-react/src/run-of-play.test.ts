@@ -1,0 +1,94 @@
+import {
+  getPreset,
+  type RacquetEvent,
+  type SideId,
+  type SportPresetId,
+} from '@sb/engine';
+import { describe, expect, it } from 'vitest';
+import { runOfPlay } from './run-of-play';
+
+type NewEvent = RacquetEvent extends infer E
+  ? E extends RacquetEvent
+    ? Omit<E, 'id' | 'ts'>
+    : never
+  : never;
+
+const log = (events: NewEvent[]) =>
+  events.map((e, i) => ({ ...e, id: `e${i}`, ts: i }) as RacquetEvent);
+const start = (): NewEvent => ({
+  type: 'match.start',
+  serverSide: 'A',
+  serverCourt: 'right',
+});
+const rally = (side: SideId): NewEvent => ({ type: 'point', side });
+const rallies = (winners: string) =>
+  [...winners].map((w) => rally(w as SideId));
+const run = (preset: SportPresetId, events: NewEvent[]) =>
+  runOfPlay(log(events), getPreset(preset).config);
+
+describe('runOfPlay', () => {
+  it('marks every rally of the game in play, in order', () => {
+    expect(run('badminton-21', [start(), ...rallies('ABBA')])).toEqual({
+      marks: ['a', 'b', 'b', 'a'],
+      intervalAfter: null,
+    });
+  });
+
+  it('starts a fresh strip when the next game starts', () => {
+    const game1 = rallies('A'.repeat(21));
+    expect(run('badminton-21', [start(), ...game1, ...rallies('BA')])).toEqual({
+      marks: ['b', 'a'],
+      intervalAfter: null,
+    });
+  });
+
+  it('keeps the finished game on show between games', () => {
+    const result = run('badminton-21', [start(), ...rallies('A'.repeat(21))]);
+    expect(result?.marks).toHaveLength(21);
+  });
+
+  it('marks the interval after the rally that reaches it', () => {
+    const result = run('badminton-21', [
+      start(),
+      ...rallies('BB'),
+      ...rallies('A'.repeat(11)),
+      rally('B'),
+    ]);
+    expect(result?.intervalAfter).toBe(13);
+    expect(result?.marks).toHaveLength(14);
+  });
+
+  it('gives a red card to the opponent, and ignores a yellow', () => {
+    const result = run('badminton-21', [
+      start(),
+      rally('A'),
+      { type: 'penalty', side: 'A', card: 'yellow' },
+      { type: 'penalty', side: 'A', card: 'red' },
+    ]);
+    expect(result?.marks).toEqual(['a', 'b']);
+  });
+
+  it('counts side-outs as rallies under side-out scoring', () => {
+    const result = run('pickleball-official', [start(), ...rallies('ABBA')]);
+    expect(result?.marks).toEqual(['a', 'b', 'b', 'a']);
+  });
+
+  it('has nothing for tennis-tier scoring', () => {
+    expect(run('tennis-official', [start(), ...rallies('AAAA')])).toBeNull();
+  });
+
+  it('replays a long match quickly', () => {
+    const games = [
+      ...rallies('AB'.repeat(20)),
+      ...rallies('AA'),
+      ...rallies('BA'.repeat(20)),
+      ...rallies('BB'),
+      ...rallies('AB'.repeat(20)),
+      ...rallies('AA'),
+    ];
+    const t0 = performance.now();
+    const result = run('badminton-21', [start(), ...games]);
+    expect(result?.marks).toHaveLength(42);
+    expect(performance.now() - t0).toBeLessThan(250);
+  });
+});
