@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { GitHubIcon } from '@/components/brand-icons';
+import { GetTheApp } from '@/components/get-the-app';
 import { cn } from '@/lib/utils';
 
 export const REPO_URL = 'https://github.com/mbaljeetsingh/sb-mono';
@@ -14,6 +15,7 @@ export function AppFooter({ className }: { className?: string }) {
         className
       )}
     >
+      <GetTheApp className="mx-auto mb-5 w-fit sm:mb-4" />
       <div className="mx-auto flex w-full max-w-6xl flex-col items-center justify-between gap-3 sm:flex-row">
         <p className="flex items-center gap-2">
           <span>© {new Date().getFullYear()} Scoreboard</span>
