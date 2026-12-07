@@ -140,6 +140,18 @@ export const swapWindows = (
   };
 };
 
+/** Squash: the box the server may switch to, offered only before the hand's
+ *  first rally (the server picks a box at the start of every hand). */
+export const openServeBox = (
+  state: RacquetState,
+  config: RacquetConfig
+): 'left' | 'right' | null =>
+  config.serveBox === 'choice' && state.serveRun === 0 && !state.matchOver
+    ? state.serverCourt === 'right'
+      ? 'left'
+      : 'right'
+    : null;
+
 /** Changes when the serving player (tennis, table-tennis doubles) or the
  *  service court (badminton, pickleball) does: the soft haptic cue. */
 export const serveSignature = (

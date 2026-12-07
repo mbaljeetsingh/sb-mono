@@ -2,15 +2,20 @@ import { type SideId, unitNoun } from '@sb/engine';
 import { presetLabel, seriesLabel } from '@sb/sync';
 import { useNavigate, useRouter } from '@tanstack/react-router';
 import { useState } from 'react';
-import { toast } from '@/components/ui/toast';
 import { FormatSheet } from '@/features/match/format-sheet';
+import { MatchNotFoundScreen } from '@/features/match/match-not-found-screen';
 import { useWakeLock } from '@/hooks/use-wake-lock';
 import { courtSurfaceClass } from '@/lib/court-colors';
 import { sportIdFromPreset } from '@/lib/sports';
 import { ControlFooter } from './control-footer';
 import { ControlHeader } from './control-header';
 import { ControlStrip } from './control-strip';
-import { otherSide, serveSignature, swapWindows } from './control-derive';
+import {
+  openServeBox,
+  otherSide,
+  serveSignature,
+  swapWindows,
+} from './control-derive';
 import { halfView } from './court-cells';
 import { CourtFrame, orientationOf } from './court-frame';
 import { GameOverDialog, MatchOverDialog } from './game-over-dialogs';
@@ -59,17 +64,18 @@ export function ControlScreen({ matchId }: { matchId: string }) {
   const isTableTennisChoice =
     config.serveRule === 'alternate' && state.doubles && !windows.isPreMatch;
   const lastGame = state.games.at(-1) ?? { a: 0, b: 0 };
-  const showToss = !prefs.tossSeen && loaded && canAct && windows.isPreMatch;
+  const showToss =
+    !prefs.tossSeen &&
+    loaded &&
+    row.status === 'ready' &&
+    canAct &&
+    windows.isPreMatch;
   const close = (open: boolean) => !open && setSheet(null);
   const back = () => navigate({ to: '/m/$id', params: { id: matchId } });
 
-  const claim = () =>
-    row
-      .claimScoring(access.writeToken)
-      .then(
-        (ok) => !ok && toast.error("Couldn't take over scoring. Try again.")
-      )
-      .catch(() => toast.error("Couldn't take over scoring. Try again."));
+  if (row.deleted || row.status === 'missing') {
+    return <MatchNotFoundScreen reason={row.deleted ? 'deleted' : 'bad'} />;
+  }
 
   return (
     <div className="fixed inset-0 bg-muted/40 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans sm:bg-muted">
@@ -128,7 +134,7 @@ export function ControlScreen({ matchId }: { matchId: string }) {
             loaded && !access.canScore ? (
               <ViewOnlyOverlay matchId={matchId} />
             ) : !scorer.isActive ? (
-              <TakeOverOverlay onClaim={claim} />
+              <TakeOverOverlay onClaim={act.claimScoring} />
             ) : null
           }
         />
@@ -147,15 +153,7 @@ export function ControlScreen({ matchId }: { matchId: string }) {
             onSwapServer={act.swapServer}
             onUndo={act.undo}
             onCorrect={() => setSheet('correct')}
-            serveBox={
-              config.serveBox === 'choice' &&
-              state.serveRun === 0 &&
-              !state.matchOver
-                ? state.serverCourt === 'right'
-                  ? 'left'
-                  : 'right'
-                : null
-            }
+            serveBox={openServeBox(state, config)}
             onServeBox={act.chooseServeBox}
             setChoice={
               state.awaitingSetChoice && !state.matchOver
@@ -212,7 +210,8 @@ export function ControlScreen({ matchId }: { matchId: string }) {
       )}
       {showToss && (
         <TossDialog
-          isDoubles={meta.isDoubles}
+          // Picking the starting partners edits the row; co-scorers can't.
+          isDoubles={meta.isDoubles && access.canEditMatch}
           teamNames={names.teamNames}
           players={names.players}
           onCommit={act.commitToss}

@@ -53,6 +53,14 @@ export function useControlActions(
   };
 
   return {
+    claimScoring() {
+      const failed = () =>
+        toast.error("Couldn't take over scoring. Try again.");
+      row
+        .claimScoring(row.access.writeToken)
+        .then((ok) => ok || failed())
+        .catch(failed);
+    },
     tap(side: SideId) {
       // Timeouts and suspensions pause play; cards don't.
       if (state.matchOver || state.betweenGames) return;
