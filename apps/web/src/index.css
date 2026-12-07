@@ -12,6 +12,7 @@
 
 /* Engine and shared packages render classes too. */
 @source "../../../packages/engine/src";
+@source "../../../packages/themes-react/src";
 
 /* Base body/HTML reset for app surfaces */
 html,
