@@ -6,7 +6,7 @@ import { writeStorage } from '@/hooks/use-local-storage';
 import type { useRecentPlayers } from '@/hooks/use-recent-players';
 import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import type { NewMatchValues, Slot } from './new-match-form';
-import { doublesFor, isInPlay, slotForZone } from './setup-slots';
+import { doublesFor, isInPlay, slotForZone, zoneForSlot } from './setup-slots';
 
 export type Editing = {
   slot: Slot;
@@ -43,8 +43,18 @@ export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
     isDoubles,
     players,
     editing,
-    open: (zone: CourtZone, anchor: HTMLElement | null) =>
-      setEditing({ slot: slotForZone(zone), zone, anchor }),
+    /** The slot a tap fills, given who is on court now. */
+    slotAt: (zone: CourtZone) => slotForZone(zone, players, isDoubles),
+    /** A box of an empty side edits that side's first player, drawn in its
+     *  singles opening court, so the picker points there. */
+    open: (
+      zone: CourtZone,
+      anchorFor: (zone: CourtZone) => HTMLElement | null
+    ) => {
+      const slot = slotForZone(zone, players, isDoubles);
+      const at = zone.kind === 'box' ? zoneForSlot(slot) : zone;
+      setEditing({ slot, zone: at, anchor: anchorFor(at) });
+    },
     close: () => setEditing(null),
     /** The name the picker starts from: the player standing there, if any. */
     currentName: (slot: Slot) =>

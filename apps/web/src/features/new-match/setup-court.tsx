@@ -14,7 +14,6 @@ import {
   isPartnerSlot,
   namesOnCourt,
   pickerTitle,
-  slotForZone,
 } from './setup-slots';
 import type { SetupPlayers } from './use-setup-players';
 
@@ -54,14 +53,17 @@ export function SetupCourt({
   const area = useRef<HTMLDivElement>(null);
   const { isDoubles, players, editing } = setup;
   const isSquash = sport === 'squash';
-  const isEmpty = (zone: CourtZone) => !setup.currentName(slotForZone(zone));
+  const isEmpty = (zone: CourtZone) => !setup.currentName(setup.slotAt(zone));
+  const label = (zone: CourtZone) =>
+    `${setup.currentName(setup.slotAt(zone)) || 'Add player'}, ${describe(zone, isSquash)}`;
 
   const open = (zone: CourtZone) =>
     setup.open(
       zone,
-      area.current?.querySelector<HTMLElement>(
-        `[data-zone="${zoneKey(zone)}"]`
-      ) ?? area.current
+      (at) =>
+        area.current?.querySelector<HTMLElement>(
+          `[data-zone="${zoneKey(at)}"]`
+        ) ?? area.current
     );
 
   return (
@@ -77,6 +79,7 @@ export function SetupCourt({
         colorId={courtColorOf(sport)}
         selectedZone={editing?.zone.kind === 'box' ? editing.zone : null}
         onZone={open}
+        zoneLabel={label}
         renderBox={(zone) => (
           <span
             data-zone={zoneKey(zone)}

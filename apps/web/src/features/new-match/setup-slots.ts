@@ -14,9 +14,31 @@ type Players = NewMatchValues['players'];
 const teamKey = (side: 'A' | 'B') => (side === 'A' ? 'a' : 'b');
 
 /** The field a tapped zone fills. Setup draws `openingSeat`, where each
- *  team's player 1 stands in its right court and the partner in its left. */
-export const slotForZone = (zone: CourtZone): Slot =>
-  `${teamKey(zone.side)}${zone.kind === 'box' && zone.court === 'left' ? 2 : 1}`;
+ *  team's player 1 stands in its right court and the partner in its left.
+ *  A side with nobody on it takes its first player from either box: one
+ *  name is singles, and only a second one on a side makes it doubles. */
+export const slotForZone = (
+  zone: CourtZone,
+  players?: Players,
+  isDoubles = false
+): Slot => {
+  const team = teamKey(zone.side);
+  const isPartnerBox = zone.kind === 'box' && zone.court === 'left';
+  if (isPartnerBox && players && isSideEmpty(team, players, isDoubles)) {
+    return `${team}1`;
+  }
+  return `${team}${isPartnerBox ? 2 : 1}`;
+};
+
+const isSideEmpty = (team: 'a' | 'b', players: Players, isDoubles: boolean) =>
+  !players[`${team}1`].trim() && !(isDoubles && players[`${team}2`].trim());
+
+/** The service court a slot's player is drawn in before the toss. */
+export const zoneForSlot = (slot: Slot): CourtZone => ({
+  kind: 'box',
+  side: slot[0] === 'a' ? 'A' : 'B',
+  court: isPartnerSlot(slot) ? 'left' : 'right',
+});
 
 export const isPartnerSlot = (slot: Slot) => slot.endsWith('2');
 

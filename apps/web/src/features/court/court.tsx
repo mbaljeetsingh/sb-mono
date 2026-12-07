@@ -49,6 +49,9 @@ export type CourtProps = {
   onZone?: (zone: CourtZone) => void;
   /** Setup: content drawn into a service court, over its button. */
   renderBox?: (zone: CourtZone) => ReactNode;
+  /** Accessible name of a tap zone; defaults to "Rally to {team}" (halves)
+   *  and "{team}, {court} court" (service courts). */
+  zoneLabel?: (zone: CourtZone) => string;
   className?: string;
 };
 
@@ -78,6 +81,7 @@ export function Court({
   chipLabels,
   onZone,
   renderBox,
+  zoneLabel,
   className,
 }: CourtProps) {
   const { ref, width, height } = useElementSize<HTMLDivElement>();
@@ -113,6 +117,7 @@ export function Court({
     teamNames,
     isDisabled: isPaused,
     onZone,
+    zoneLabel,
   };
   const isBoxSetup = mode === 'setup' && !layout.isSquash;
   const labels = {

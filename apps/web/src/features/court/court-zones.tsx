@@ -24,6 +24,7 @@ type ZoneProps = {
   teamNames: Record<SideId, string>;
   isDisabled: boolean;
   onZone?: (zone: CourtZone) => void;
+  zoneLabel?: (zone: CourtZone) => string;
 };
 
 /** Scoring: each half of the area around the court awards its team the
@@ -34,16 +35,19 @@ export function HalfZones({
   teamNames,
   isDisabled,
   onZone,
+  zoneLabel,
 }: ZoneProps) {
   return (
     <>
       {(['A', 'B'] as const).map((side) => {
         const zone = scoringZone(layout, endOf(side, nearSide));
+        const label =
+          zoneLabel?.({ kind: 'half', side }) ?? `Rally to ${teamNames[side]}`;
         return (
           <button
             key={side}
             type="button"
-            aria-label={`Rally to ${teamNames[side]}`}
+            aria-label={label}
             disabled={isDisabled}
             className={cn(ZONE_CLASS, 'active:bg-foreground/5')}
             style={{
@@ -71,6 +75,7 @@ export function BoxZones({
   teamNames,
   isDisabled,
   onZone,
+  zoneLabel,
   selectedZone,
   renderBox,
 }: ZoneProps & {
@@ -96,7 +101,9 @@ export function BoxZones({
             >
               <button
                 type="button"
-                aria-label={`${teamNames[side]}, ${court} court`}
+                aria-label={
+                  zoneLabel?.(zone) ?? `${teamNames[side]}, ${court} court`
+                }
                 aria-pressed={isSelected}
                 disabled={isDisabled}
                 className={cn(

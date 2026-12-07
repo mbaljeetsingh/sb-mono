@@ -15,6 +15,15 @@ describe('slotForZone', () => {
     expect(slotForZone({ kind: 'box', side: 'A', court: 'left' })).toBe('a2');
     expect(slotForZone({ kind: 'box', side: 'B', court: 'left' })).toBe('b2');
   });
+  it('puts the first player of an empty side in its singles court', () => {
+    const left = { kind: 'box', side: 'A', court: 'left' } as const;
+    expect(slotForZone(left, players())).toBe('a1');
+    expect(slotForZone(left, players('', '', 'Bina'))).toBe('a1');
+    // A second player on the side is the partner: that makes doubles.
+    expect(slotForZone(left, players('Asha'))).toBe('a2');
+    // In doubles a partner on court still owns the left box.
+    expect(slotForZone(left, players('', 'Ravi'), true)).toBe('a2');
+  });
   it('maps a squash half to the team player', () => {
     expect(slotForZone({ kind: 'half', side: 'B' })).toBe('b1');
   });
