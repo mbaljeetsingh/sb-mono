@@ -259,6 +259,8 @@ Initial mount
 
 **Same-device cross-tab sync** still uses BroadcastChannel — faster than going through Supabase Realtime when both tabs are on the same machine. Lifted from OpenScoreboard's `getBroadcastChannelName.ts` pattern.
 
+**Cross-device undo in `@sb/sync` (React port).** A filtered postgres_changes DELETE never arrives (without `REPLICA IDENTITY FULL` the old record holds only the id, so `match_id=eq.…` can't match), so the deleting device announces the ids on a Realtime broadcast (`events-deleted` on `match-events:{id}`) once the delete lands; viewers tombstone them.
+
 **Stable per-browser device id** (`localStorage:sb:device-id`) is included on every event row (`device_id` column) for provenance + debugging. Kept in localStorage (not IDB) because it must be readable synchronously at module init.
 
 **Global pending pill.** `useSyncStatus` is a module-scoped reactive store fed by `useEvents.reportPending()`. `AppHeader` renders a `SyncStatusPill` showing "Syncing N…" (online with pending) or "Offline — N queued" (offline with pending). The pill hides when `total === 0`.
@@ -430,7 +432,7 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 ## 13. Monorepo + apps split
 
-`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. The port keeps every URL path, every `sb:*` storage key and value format, and the Supabase schema, so OBS sources, auth redirects, queued offline events and the Capacitor shell carry over unchanged. Framework-free code (`packages/engine`, `packages/shared`) is shared by both.
+`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. The port keeps every URL path, every `sb:*` storage key and value format, and the Supabase schema, so OBS sources, auth redirects, queued offline events and the Capacitor shell carry over unchanged. Framework-free code (`packages/engine`, `packages/shared`) is shared by both. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel.
 
 ## 14. Open architectural questions
 
