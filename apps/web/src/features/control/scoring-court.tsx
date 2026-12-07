@@ -1,10 +1,9 @@
 import { courtLayout, fitCourt } from '@sb/court';
-import type { SideId } from '@sb/engine';
+import { type SideId, halfOrder } from '@sb/engine';
 import type { ReactNode } from 'react';
 import { Court, type CourtProps } from '@/features/court/court';
 import { useElementSize } from '@/hooks/use-element-size';
 import { cn } from '@/lib/utils';
-import { halfOrder } from './control-derive';
 import { type RailInfo, TeamRail } from './team-rail';
 
 // The court as the scoring surface: <Court> fills the box and its two halves

@@ -1,3 +1,5 @@
+import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
+import { doublesFor } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -17,7 +19,6 @@ import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
-import { LAST_FORMAT_KEY, seedFormat } from '@/lib/new-match-format';
 import { cn } from '@/lib/utils';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
@@ -29,7 +30,6 @@ import {
   rematchValues,
 } from './new-match-form';
 import { SetupCourt } from './setup-court';
-import { doublesFor } from './setup-slots';
 import { SportMenu } from './sport-menu';
 import { StartButton } from './start-button';
 import { useCreateMatch } from './use-create-match';

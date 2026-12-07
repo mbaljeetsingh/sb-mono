@@ -1,28 +1,21 @@
-import type { SideId } from '@sb/engine';
+import {
+  breakLabel,
+  type GameEndBoundary,
+  intervalSecondsLeft,
+} from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
 import { ArrowLeftRight, Play, Trophy, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@/hooks/use-now';
 import { cn } from '@/lib/utils';
-import { intervalSecondsLeft } from './control-derive';
-import { breakLabel } from './scoring-text';
 import { INVERSE } from './undo-button';
 
 // The guard after a game- or match-ending rally: court taps are paused and
 // this bar says what happened, so a stray tap can't score the next game while
 // the scorer checks. Not a dialog: the score stays in view.
 
-export type Boundary = {
-  lead: string;
-  winner: { side: SideId; name: string } | null;
-  detail: string;
-  /** "Undo point", or "Undo walkover" when the match ended early. */
-  undoLabel: string;
-  backTo: string;
-  isMatchOver: boolean;
-  nextLabel: string;
-};
+export type Boundary = GameEndBoundary;
 
 export function GameEndBar({
   boundary,

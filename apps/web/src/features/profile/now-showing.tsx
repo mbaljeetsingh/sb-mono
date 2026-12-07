@@ -1,7 +1,7 @@
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useMemo } from 'react';
 import { Button } from '@/components/ui/button';
-import { summarizeMatch } from '@/lib/match-summary';
+import { summarizeMatch } from '@sb/engine';
 import { MatchLine } from './match-line';
 
 /** What an OBS link shows right now, live, with the way to take it off. */

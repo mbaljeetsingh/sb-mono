@@ -55,6 +55,16 @@
   --color-info: var(--info);
   --color-live: var(--live);
   --color-live-soft: var(--live-soft);
+  --color-team-a-text: var(--team-a-text);
+  --color-team-b-text: var(--team-b-text);
+  --color-team-a-fill: var(--team-a-fill);
+  --color-team-a-fill-foreground: var(--team-a-fill-foreground);
+  --color-team-b-fill: var(--team-b-fill);
+  --color-team-b-fill-foreground: var(--team-b-fill-foreground);
+  --color-name-plate: var(--name-plate);
+  --color-name-plate-foreground: var(--name-plate-foreground);
+  --color-serving-chip: var(--serving-chip);
+  --color-serving-chip-foreground: var(--serving-chip-foreground);
   --color-court-badminton: var(--court-badminton);
   --color-court-tabletennis: var(--court-tabletennis);
   --color-court-tennis: var(--court-tennis);
@@ -148,6 +158,33 @@
   --court-pickleball-accent: #2a6b5c;
   --court-padel-accent: #3a6285;
   --court-squash-accent: #8a5a1f;
+  --team-a-text: #b4400c;
+  --team-b-text: #1d4ed8;
+  --team-a-fill: #ff8a2b;
+  --team-a-fill-foreground: #1d0e02;
+  --team-b-fill: #55aeff;
+  --team-b-fill-foreground: #04192e;
+  --name-plate: rgba(10, 13, 11, 0.62);
+  --name-plate-foreground: #f4f7f4;
+  --serving-chip: #f4f7f4;
+  --serving-chip-foreground: #0d221d;
+  --court-net-underlay: #141413;
+  --court-net-post: #141413;
+  --light-floor-edge: #141413;
+  --mat-badminton-green: #1a5c4c;
+  --mat-badminton-blue: #1e4f86;
+  --mat-tabletennis-blue: #1b4a7c;
+  --mat-tabletennis-red: #8a2a22;
+  --mat-tennis-hard: #2c5e86;
+  --mat-tennis-clay: #a0522d;
+  --mat-pickleball-green: #2f6a4e;
+  --mat-pickleball-blue: #245c8c;
+  --mat-padel-blue: #1f5e91;
+  --mat-padel-green: #2d6b45;
+  --mat-squash-maple: #ddb98a;
+  --court-paint: #eef4ef;
+  --court-paint-light-floor: #b3261e;
+  --court-numeral-light-floor: #141413;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -213,5 +250,32 @@
     --court-pickleball-accent: #7fd0be;
     --court-padel-accent: #93c5e8;
     --court-squash-accent: #e6bd7c;
+    --team-a-text: #ff8a2b;
+    --team-b-text: #55aeff;
+    --team-a-fill: #ff8a2b;
+    --team-a-fill-foreground: #1d0e02;
+    --team-b-fill: #55aeff;
+    --team-b-fill-foreground: #04192e;
+    --name-plate: rgba(10, 13, 11, 0.62);
+    --name-plate-foreground: #f4f7f4;
+    --serving-chip: #f4f7f4;
+    --serving-chip-foreground: #0d221d;
+    --court-net-underlay: transparent;
+    --court-net-post: #eef4ef;
+    --light-floor-edge: transparent;
+    --mat-badminton-green: #1a5c4c;
+    --mat-badminton-blue: #1e4f86;
+    --mat-tabletennis-blue: #1b4a7c;
+    --mat-tabletennis-red: #8a2a22;
+    --mat-tennis-hard: #2c5e86;
+    --mat-tennis-clay: #a0522d;
+    --mat-pickleball-green: #2f6a4e;
+    --mat-pickleball-blue: #245c8c;
+    --mat-padel-blue: #1f5e91;
+    --mat-padel-green: #2d6b45;
+    --mat-squash-maple: #ddb98a;
+    --court-paint: #eef4ef;
+    --court-paint-light-floor: #b3261e;
+    --court-numeral-light-floor: #141413;
   }
 }

@@ -1,7 +1,7 @@
+import { matchStartEvent } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useEffect, useRef } from 'react';
 import { usePresentedToken } from '@/hooks/use-presented-token';
-import { matchStartEvent } from './control-derive';
 
 /**
  * The scorer's view of a match: the row (access, names, active scorer) and

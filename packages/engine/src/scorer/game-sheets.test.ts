@@ -1,0 +1,47 @@
+import { describe, expect, it } from 'vitest';
+import { getPreset, type SportPresetId } from '../registry';
+import type { RacquetEvent, SideId } from '../sports/racquet-shared';
+import { gameSheets } from './game-sheets';
+
+const names = {
+  team: (side: SideId) => (side === 'A' ? 'Asha' : 'Bina'),
+  player: (side: SideId) => (side === 'A' ? 'Asha' : 'Bina'),
+};
+
+function sheets(preset: SportPresetId, winners: string) {
+  const { config, reducer } = getPreset(preset);
+  const events = [
+    { type: 'match.start', serverSide: 'A', serverCourt: 'right' },
+    ...[...winners].map((w) =>
+      w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
+    ),
+  ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as RacquetEvent[];
+  return gameSheets(
+    events,
+    reducer as Parameters<typeof gameSheets>[1],
+    { ...config, doubles: false },
+    names
+  );
+}
+
+describe('gameSheets', () => {
+  it('gives each game its own sheet, cut at the game-winning point', () => {
+    const out = sheets('badminton-21', `${'A'.repeat(21)}|${'B'.repeat(3)}`);
+    expect(out.map((s) => s.title)).toEqual([
+      'Game 1, rally by rally',
+      'Game 2, rally by rally',
+    ]);
+    expect(out[0]?.marks).toHaveLength(21);
+    expect(out[0]?.marks.at(-1)?.text).toBe('21');
+    expect(out[1]?.marks).toHaveLength(3);
+  });
+
+  it('skips a game that has not started', () => {
+    const out = sheets('badminton-21', `${'A'.repeat(21)}|`);
+    expect(out.map((s) => s.title)).toEqual(['Game 1, rally by rally']);
+  });
+
+  it('leaves tennis to the set table', () => {
+    expect(sheets('tennis-official', 'AAAA')).toEqual([]);
+  });
+});

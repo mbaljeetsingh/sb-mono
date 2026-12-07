@@ -1,10 +1,14 @@
-import { applyRacquetUndo, type GameScore, type SideId } from '@sb/engine';
+import {
+  type GameScore,
+  type SideId,
+  swapTeamPlayers,
+  matchStartEvent,
+  otherSide,
+  undoLog,
+} from '@sb/engine';
 import type { NewMatchEvent } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { useVibrate } from '@/hooks/use-vibrate';
-import { swapTeamPlayers } from '@/lib/partner-swap';
-import { matchStartEvent, otherSide } from './control-derive';
-import { earlyEndIndex } from './scoring-text';
 import type { ControlPrefs } from './use-control-prefs';
 import type { useControlMatch } from './use-control-match';
 
@@ -71,14 +75,7 @@ export function useControlActions(
     undo() {
       if (!canWrite()) return;
       vibrate(20);
-      // A walkover, retirement or disqualification is what Undo takes back
-      // then, not the rally before it.
-      const end = earlyEndIndex(events, state);
-      replace(
-        end >= 0
-          ? events.filter((_, i) => i !== end)
-          : applyRacquetUndo([...events])
-      );
+      replace(undoLog(events, state));
     },
     resetMatch() {
       if (!canWrite()) return;

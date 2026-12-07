@@ -1,9 +1,9 @@
+import { LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { claimMatchHere } from '@/data/scored-here';
 import { insertMatch } from '@/data/match-create';
 import { writeStorage } from '@/hooks/use-local-storage';
-import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import { useAuthStore } from '@/stores/auth';
 import { useSyncClient } from '@sb/sync/react';
 import { useNavigate } from '@tanstack/react-router';

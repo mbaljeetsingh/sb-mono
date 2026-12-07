@@ -76,3 +76,29 @@ export { createRegistry, type Lifecycle, type Registry } from './registry';
 export { createMemoryStore } from './storage/memory';
 export { storageKeys } from './storage/keys';
 export { isTerminalError, type SyncSupabaseClient } from './remote/client';
+
+// Conventions both apps share: the URLs a match is shared by, and the
+// device-local recent-players list behind setup's name picker.
+export { dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
+export { fetchMatchSummaries } from './match-summaries';
+export {
+  addRecentNames,
+  isNameList,
+  namesInPlay,
+  normalizeNames,
+  POINTER_SLOP_PX,
+  RECENT_PLAYERS_CAP,
+  removeName,
+  suggestNames,
+} from './recent-players';
+export {
+  bestOfOptions,
+  type FormatChoice,
+  formatForSport,
+  gamesToWinOf,
+  LAST_FORMAT_KEY,
+  seedFormat,
+  type SportId,
+  type StoredFormat,
+  toStoredFormat,
+} from './last-format';

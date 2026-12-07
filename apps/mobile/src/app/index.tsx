@@ -1,5 +1,9 @@
-import { MatchesScreen } from '@/features/matches/matches-screen';
+import { useLocalSearchParams } from 'expo-router';
 
-export default function MatchesRoute() {
-  return <MatchesScreen />;
+import { SetupScreen } from '@/features/setup/setup-screen';
+
+export default function SetupRoute() {
+  const { rematch } = useLocalSearchParams<{ rematch?: string }>();
+  // Keyed so a rematch starts from a fresh court.
+  return <SetupScreen key={rematch ?? 'new'} rematchId={rematch} />;
 }

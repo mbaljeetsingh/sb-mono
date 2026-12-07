@@ -1,21 +1,18 @@
+import { bestOfOptions, gamesToWinOf } from '@sb/sync';
 import {
   getPreset,
   presetsForSport,
   type SportPresetId,
   unitNoun,
+  PRESET_SHORT,
+  legalDoubles,
+  presetCopy,
 } from '@sb/engine';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SectionLabel } from '@/features/match/section-label';
-import {
-  bestOfOptions,
-  gamesToWinOf,
-  legalDoubles,
-} from '@/lib/new-match-format';
-import { presetCopy } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import type { NewMatchValues } from './new-match-form';
-import { PRESET_SHORT } from './preset-labels';
 import type { SetFormat } from './use-set-format';
 
 /**

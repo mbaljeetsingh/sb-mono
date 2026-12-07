@@ -1,33 +1,24 @@
-/**
- * The sports /new offers, in apps/app's order (apps/app/lib/sports.ts). Padel
- * has no singles format; squash is modelled as singles only.
- */
-export type SportId =
-  'badminton' | 'table-tennis' | 'tennis' | 'pickleball' | 'padel' | 'squash';
+import type { SportId } from '@sb/sync';
 
-export type SportMeta = {
-  id: SportId;
-  label: string;
-  doublesOnly?: boolean;
-  singlesOnly?: boolean;
-};
+/** The sports setup offers, in the web's order, with their labels. Padel
+ *  has no singles format; squash is modelled as singles only (the rule
+ *  itself is @sb/engine's `legalDoubles`). */
+export type { SportId };
+
+export type SportMeta = { id: SportId; label: string };
 
 export const SPORTS: readonly SportMeta[] = [
   { id: 'badminton', label: 'Badminton' },
   { id: 'table-tennis', label: 'Table tennis' },
   { id: 'tennis', label: 'Tennis' },
   { id: 'pickleball', label: 'Pickleball' },
-  { id: 'padel', label: 'Padel', doublesOnly: true },
-  { id: 'squash', label: 'Squash', singlesOnly: true },
+  { id: 'padel', label: 'Padel' },
+  { id: 'squash', label: 'Squash' },
 ];
 
-export const sportMeta = (id: string): SportMeta | undefined =>
-  SPORTS.find((s) => s.id === id);
+export const sportLabel = (id: string): string =>
+  SPORTS.find((s) => s.id === id)?.label ?? 'Match';
 
-/** Doubles as the sport allows it: forced on for padel, off for squash. */
-export const legalDoubles = (sport: SportId, wanted: boolean): boolean => {
-  const meta = sportMeta(sport);
-  if (meta?.doublesOnly) return true;
-  if (meta?.singlesOnly) return false;
-  return wanted;
-};
+/** A preset's sport as a SportId; badminton for anything unknown. */
+export const sportOf = (sport: string): SportId =>
+  SPORTS.find((s) => s.id === sport)?.id ?? 'badminton';

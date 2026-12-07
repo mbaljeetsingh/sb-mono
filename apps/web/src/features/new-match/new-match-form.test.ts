@@ -1,5 +1,5 @@
+import { formatForSport } from '@sb/sync';
 import { describe, expect, it } from 'vitest';
-import { formatForSport } from '@/lib/new-match-format';
 import {
   blankMatch,
   enteredNames,

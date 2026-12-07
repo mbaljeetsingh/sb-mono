@@ -1,5 +1,5 @@
 import { getTheme } from '@sb/themes-react';
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 
 /** Teams in their colours, live state and scoreline, and the overlay theme
  *  the match brings on air. */

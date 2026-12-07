@@ -1,11 +1,7 @@
-import { type SideId, unitNoun } from '@sb/engine';
-import { useMemo } from 'react';
-import { useOnline } from '@/hooks/use-online';
-import type { LayoutMode } from '@/lib/layout-mode';
-import { SPORTS, sportIdFromPreset } from '@/lib/sports';
 import {
+  type SideId,
+  unitNoun,
   completedGames,
-  lastPointWinner,
   openServeBox,
   otherSide,
   pointChip,
@@ -15,22 +11,21 @@ import {
   setGames,
   stripLabel,
   swapWindows,
-} from './control-derive';
-import type { ContextModel } from './context-actions';
-import type { Boundary } from './game-end-bar';
-import { partnerSwaps } from './partner-swaps';
-import type { ScoringCourtModel } from './scoring-court';
-import {
-  BREAK_SECONDS,
+  partnerSwaps,
   boundaryTitle,
-  earlyEndUndo,
   scoreLine,
   scoringCall,
   serveSentence,
-  standing,
   undoSummary,
-  undoTarget,
-} from './scoring-text';
+  gameEndBoundary,
+} from '@sb/engine';
+import { useMemo } from 'react';
+import { useOnline } from '@/hooks/use-online';
+import type { LayoutMode } from '@/lib/layout-mode';
+import { SPORTS, sportIdFromPreset } from '@/lib/sports';
+import type { ContextModel } from './context-actions';
+import type { Boundary } from './game-end-bar';
+import type { ScoringCourtModel } from './scoring-court';
 import type { RailInfo } from './team-rail';
 import type { useControlActions } from './use-control-actions';
 import type { useControlMatch } from './use-control-match';
@@ -110,31 +105,9 @@ export function useScoringParts(
   };
 
   const title = boundaryTitle(state, config);
-  const lastWinner = lastPointWinner(events) ?? title.winner ?? 'A';
-  const early = earlyEndUndo(events, state, reduce, config, lastWinner);
   const boundary: Boundary | null =
     isBoundary && canAct
-      ? {
-          lead: title.lead,
-          winner: title.winner
-            ? { side: title.winner, name: team(title.winner) }
-            : null,
-          detail: isOver
-            ? state.endReason && state.endReason !== 'normal'
-              ? `Recorded as a ${state.endReason}. Court taps are paused.`
-              : `${completedGames(state)
-                  .map((g) => `${g.a}–${g.b}`)
-                  .join(
-                    ', '
-                  )}. Court taps are paused, so check the last rally before you finish.`
-            : `${scoreLine(state, config, title.winner ?? 'A')}, ${standing(state, config, team)}. Court taps are paused until ${unit} ${state.games.length + 1} starts, so a stray tap can’t score it.`,
-          undoLabel: early?.label ?? 'Undo point',
-          backTo: `Back to ${early ? early.backTo : undoTarget(events, reduce, config, lastWinner)}`,
-          isMatchOver: isOver,
-          nextLabel: isOver
-            ? 'Finish'
-            : `Start ${unit} ${state.games.length + 1}`,
-        }
+      ? gameEndBoundary(events, reduce, config, state, team)
       : null;
 
   const isTableTennisChoice =
@@ -202,9 +175,9 @@ export function useScoringParts(
       b: team('B'),
       description: `${sportLabel} ${meta.isDoubles ? 'doubles' : 'singles'}, ${length}.`,
     },
-    undo: early ? early.summary : undoSummary(events, reduce, config, team),
+    undo: undoSummary(events, reduce, config, team),
     boundary,
-    breakSeconds: BREAK_SECONDS[sport],
+    breakSeconds: preset.breakSeconds,
     context: access.canScore && !boundary ? context : null,
     call: isBoundary
       ? {

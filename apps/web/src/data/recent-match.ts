@@ -1,4 +1,4 @@
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { queryOptions } from '@tanstack/react-query';
 import { fetchMatchSummaries, readMatchConfig } from './match-summaries';
 import { queryKeys } from './query-keys';

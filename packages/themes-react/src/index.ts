@@ -32,6 +32,7 @@ export {
 export { ServeMarker, type ServeMarkerProps } from './components/serve-marker';
 export { SportIcon, type SportIconProps } from './components/sport-icon';
 export { TeamCode, type TeamCodeProps } from './components/team-code';
+export { lookFor, looksFor, themeCatalog } from './catalog';
 export { defaultThemes, getTheme, themes, themesFor } from './registry';
 export {
   bestOfLabel,

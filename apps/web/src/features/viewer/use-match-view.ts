@@ -1,7 +1,6 @@
-import type { SideId } from '@sb/engine';
+import { type SideId, scoreLabel } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useMemo } from 'react';
-import { scoreLabel } from '@/features/control/control-derive';
 import { matchDescription } from '@/features/match/match-description';
 import { readStorage } from '@/hooks/use-local-storage';
 import { sportIdFromPreset } from '@/lib/sports';

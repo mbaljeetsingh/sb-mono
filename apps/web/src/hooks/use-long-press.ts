@@ -1,4 +1,4 @@
-import { POINTER_SLOP_PX } from '@/lib/recent-players';
+import { POINTER_SLOP_PX } from '@sb/sync';
 import { type PointerEvent, useEffect, useRef } from 'react';
 
 /**

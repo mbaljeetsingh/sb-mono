@@ -264,11 +264,27 @@ export type RacquetPresetEntry = {
    *  club variant. Exactly one per sport; drives the "Official" badge and
    *  `defaultPresetBySport`. */
   official?: boolean;
+  /** The break between games (sets, under tennis scoring) in seconds: the
+   *  game-end bar's clock. Not part of `config`, which is replayed data. */
+  breakSeconds: number;
 };
+
+// The break between games, by each sport's rules: BWF and USA Pickleball
+// two minutes, the ITF's 120 s set break, World Squash and FIP 90 s, and the
+// ITTF's one minute.
+const BREAK = {
+  badminton: 120,
+  tennis: 120,
+  pickleball: 120,
+  padel: 90,
+  squash: 90,
+  tableTennis: 60,
+} as const;
 
 const entry = (
   id: SportPresetId,
   config: RacquetConfig,
+  breakSeconds: number,
   official = false
 ): RacquetPresetEntry => ({
   id,
@@ -277,29 +293,53 @@ const entry = (
   config,
   reducer: reduceRacquet,
   official,
+  breakSeconds,
 });
 
 export const sportPresets: Record<SportPresetId, RacquetPresetEntry> = {
-  'badminton-21': entry('badminton-21', badminton21, true),
-  'badminton-15': entry('badminton-15', badminton15),
-  'tennis-official': entry('tennis-official', tennisOfficial, true),
-  'tennis-match-tiebreak': entry('tennis-match-tiebreak', tennisMatchTiebreak),
-  'tennis-fast4': entry('tennis-fast4', tennisFast4),
-  'tennis-basic': entry('tennis-basic', tennisBasic),
-  'pickleball-official': entry('pickleball-official', pickleballOfficial, true),
+  'badminton-21': entry('badminton-21', badminton21, BREAK.badminton, true),
+  'badminton-15': entry('badminton-15', badminton15, BREAK.badminton),
+  'tennis-official': entry(
+    'tennis-official',
+    tennisOfficial,
+    BREAK.tennis,
+    true
+  ),
+  'tennis-match-tiebreak': entry(
+    'tennis-match-tiebreak',
+    tennisMatchTiebreak,
+    BREAK.tennis
+  ),
+  'tennis-fast4': entry('tennis-fast4', tennisFast4, BREAK.tennis),
+  'tennis-basic': entry('tennis-basic', tennisBasic, BREAK.tennis),
+  'pickleball-official': entry(
+    'pickleball-official',
+    pickleballOfficial,
+    BREAK.pickleball,
+    true
+  ),
   'pickleball-official-15': entry(
     'pickleball-official-15',
-    pickleballOfficial15
+    pickleballOfficial15,
+    BREAK.pickleball
   ),
-  'pickleball-classic': entry('pickleball-classic', pickleballClassic),
-  'pickleball-rally': entry('pickleball-rally', pickleballRally),
-  'padel-official': entry('padel-official', padelOfficial, true),
-  'padel-star': entry('padel-star', padelStar),
-  'padel-golden': entry('padel-golden', padelGolden),
-  'table-tennis': entry('table-tennis', tableTennis, true),
-  'table-tennis-21': entry('table-tennis-21', tableTennis21),
-  'squash-par11': entry('squash-par11', squashPar11, true),
-  'squash-classic': entry('squash-classic', squashClassic),
+  'pickleball-classic': entry(
+    'pickleball-classic',
+    pickleballClassic,
+    BREAK.pickleball
+  ),
+  'pickleball-rally': entry(
+    'pickleball-rally',
+    pickleballRally,
+    BREAK.pickleball
+  ),
+  'padel-official': entry('padel-official', padelOfficial, BREAK.padel, true),
+  'padel-star': entry('padel-star', padelStar, BREAK.padel),
+  'padel-golden': entry('padel-golden', padelGolden, BREAK.padel),
+  'table-tennis': entry('table-tennis', tableTennis, BREAK.tableTennis, true),
+  'table-tennis-21': entry('table-tennis-21', tableTennis21, BREAK.tableTennis),
+  'squash-par11': entry('squash-par11', squashPar11, BREAK.squash, true),
+  'squash-classic': entry('squash-classic', squashClassic, BREAK.squash),
 };
 
 /** Default preset per sport — used when a UI just picks a sport without a specific format. */
@@ -315,6 +355,16 @@ export const defaultPresetBySport: Record<string, SportPresetId> = {
 /** Look up a preset; falls back to badminton-21 if unknown. */
 export const getPreset = (id: string | null | undefined): RacquetPresetEntry =>
   sportPresets[id as SportPresetId] ?? sportPresets['badminton-21']!;
+
+/** Singles or doubles as a sport allows it: padel is doubles only and squash
+ *  singles only here (the official preset's `doublesOnly`/`singlesOnly`);
+ *  everything else keeps the wish. */
+export const legalDoubles = (sport: string, wanted: boolean): boolean => {
+  const official = presetsForSport(sport)[0]?.config;
+  if (official?.doublesOnly) return true;
+  if (official?.singlesOnly) return false;
+  return wanted;
+};
 
 /** Presets for one sport, official first. */
 export const presetsForSport = (sport: string): RacquetPresetEntry[] =>

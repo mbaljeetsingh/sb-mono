@@ -1,5 +1,5 @@
+import { matchUrls } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
-import { matchUrls } from '@/lib/match-urls';
 import { publicOrigin } from '@/lib/native';
 
 /**
