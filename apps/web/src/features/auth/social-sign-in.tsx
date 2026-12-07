@@ -18,6 +18,7 @@ export function SocialSignIn() {
         <Button
           type="button"
           variant="outline"
+          className="h-11"
           disabled
           title="Google sign-in coming soon"
         >
@@ -27,6 +28,7 @@ export function SocialSignIn() {
         <Button
           type="button"
           variant="outline"
+          className="h-11"
           disabled
           title="Apple sign-in coming soon"
         >

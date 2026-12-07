@@ -74,7 +74,12 @@ export function UpdatePasswordForm() {
             {...form.register('confirmPassword')}
           />
           <FieldError>{errors.root?.message}</FieldError>
-          <Button type="submit" disabled={isSubmitting} className="w-full">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="mt-1 h-12 w-full text-[15px] font-semibold"
+          >
             {isSubmitting ? 'Updating…' : 'Update password'}
           </Button>
         </FieldGroup>

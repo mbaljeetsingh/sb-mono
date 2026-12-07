@@ -42,7 +42,7 @@ export function ForgotPasswordForm() {
         />
         <Link
           to="/auth/signin"
-          className="text-sm underline underline-offset-4"
+          className="text-sm font-semibold underline-offset-4 hover:underline"
         >
           Back to sign in
         </Link>
@@ -68,7 +68,12 @@ export function ForgotPasswordForm() {
             {...form.register('email')}
           />
           <FieldError>{errors.root?.message}</FieldError>
-          <Button type="submit" disabled={isSubmitting} className="w-full">
+          <Button
+            type="submit"
+            size="lg"
+            disabled={isSubmitting}
+            className="mt-1 h-12 w-full text-[15px] font-semibold"
+          >
             {isSubmitting ? 'Sending…' : 'Send reset link'}
           </Button>
         </FieldGroup>
