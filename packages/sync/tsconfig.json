@@ -5,7 +5,8 @@
     "declaration": false,
     "verbatimModuleSyntax": true,
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "target": "ES2023"
+    "target": "ES2023",
+    "jsx": "react-jsx"
   },
   "include": ["src"]
 }

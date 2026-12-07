@@ -7,7 +7,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./react": "./src/react/index.ts",
-    "./idb": "./src/storage/idb.ts"
+    "./idb": "./src/storage/idb.ts",
+    "./web": "./src/web/index.ts"
   },
   "scripts": {
     "test": "vitest run",
