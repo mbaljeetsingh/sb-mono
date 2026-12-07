@@ -78,9 +78,12 @@ async function loadDetails(
     console.warn('[auth] permissions fetch', permissions.reason);
   }
   useAuthStore.setState({
-    // A failed refresh keeps what we had rather than blanking the header.
+    // A failed refresh keeps what we had rather than blanking the header or
+    // dropping permissions (a new user already starts from empty).
     ...(profile.status === 'fulfilled' ? { profile: profile.value } : {}),
-    permissions: permissions.status === 'fulfilled' ? permissions.value : [],
+    ...(permissions.status === 'fulfilled'
+      ? { permissions: permissions.value }
+      : {}),
   });
 }
 
