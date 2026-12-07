@@ -17,6 +17,8 @@ const PUBLIC_PREFIXES = [
   '/auth/',
   // Match hub, control, scoreboard and overlay: the free scorer.
   '/m/',
+  // Dev tooling (the theme gallery); its routes 404 outside `vite dev`.
+  '/dev/',
   // "/d/" is deliberately absent: binding a dynamic URL needs an account. Its
   // overlay stays public through PUBLIC_SUFFIXES, and that split is
   // load-bearing: OBS's embedded browser is never signed in.

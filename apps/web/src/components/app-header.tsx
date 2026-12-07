@@ -1,3 +1,4 @@
+import { useSyncStatus } from '@sb/sync/react';
 import { Link } from '@tanstack/react-router';
 import { AppLogo } from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
@@ -17,12 +18,12 @@ const NAV_LINK =
 export function AppHeader() {
   const isAuthenticated = useIsAuthenticated();
   const isOnline = useOnline();
+  const { total } = useSyncStatus();
   return (
     <header className="sticky top-0 z-30 flex h-[calc(3.5rem+env(safe-area-inset-top))] w-full items-center justify-between border-b bg-background/80 pt-[env(safe-area-inset-top)] pr-[max(0.5rem,env(safe-area-inset-right))] pl-[max(0.5rem,env(safe-area-inset-left))] backdrop-blur supports-[backdrop-filter]:bg-background/60 sm:pr-[max(1rem,env(safe-area-inset-right))] sm:pl-[max(1rem,env(safe-area-inset-left))]">
       <AppLogo size="md" />
       <div className="flex items-center gap-3">
-        {/* TODO(@sb/sync): pending = unsynced events from the sync status store. */}
-        <SyncStatusPill pending={0} isOnline={isOnline} />
+        <SyncStatusPill pending={total} isOnline={isOnline} />
         <Link
           to="/matches"
           className={`${NAV_LINK} text-fg-muted data-[status=active]:text-foreground`}

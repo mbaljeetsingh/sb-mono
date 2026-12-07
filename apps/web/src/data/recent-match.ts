@@ -1,9 +1,9 @@
-import { queryOptions } from '@tanstack/react-query';
 import type { MatchSummary } from '@/lib/match-summary';
-import { listScoredMatchIds } from './local-matches';
+import { queryOptions } from '@tanstack/react-query';
 import { fetchMatchSummaries, readMatchConfig } from './match-summaries';
 import { queryKeys } from './query-keys';
-import { supabase, type Tables } from './supabase';
+import { type Tables, supabase } from './supabase';
+import { syncClient } from './sync';
 
 export type RecentMatch = Pick<
   Tables<'matches'>,
@@ -29,7 +29,7 @@ async function fetchRecentMatch(
   if (userId) {
     query = query.eq('owner_id', userId);
   } else {
-    const ids = await listScoredMatchIds();
+    const ids = await syncClient.listScoredMatchIds();
     if (!ids.length) return null;
     query = query.in('id', ids).is('owner_id', null);
   }

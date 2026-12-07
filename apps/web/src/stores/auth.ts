@@ -1,19 +1,19 @@
-import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
-import { create } from 'zustand';
 import { toast } from '@/components/ui/toast';
-import { claimAnonymousMatches } from '@/data/local-matches';
 import {
   type AppPermission,
+  type UserProfile,
   fetchMyPermissions,
   fetchProfile,
-  type UserProfile,
   updateProfile as saveProfile,
 } from '@/data/profile';
 import { queryClient } from '@/data/query-client';
 import { supabase } from '@/data/supabase';
+import { syncClient } from '@/data/sync';
 import { isGranted } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
 import { publicOrigin } from '@/lib/native';
+import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import { create } from 'zustand';
 
 // Signed-in state for the whole app. Signing in is optional (anonymous
 // scoring is the product), so `user === null` is a normal, complete state.
@@ -118,11 +118,10 @@ function applySession(
   return detailsLoaded;
 }
 
-// HOOK(@sb/sync): the claim-on-sign-in for matches this device scored
-// anonymously. claimAnonymousMatches is idempotent (it only touches rows still
-// unowned), so firing on every SIGNED_IN is safe.
+// Give the user the matches this device scored anonymously. Idempotent (only
+// rows still unowned are touched), so firing on every SIGNED_IN is safe.
 async function claimDeviceMatches(userId: string) {
-  const claimed = await claimAnonymousMatches(userId);
+  const claimed = await syncClient.claimAnonymousMatches(userId);
   if (claimed > 0) {
     toast.success(
       claimed === 1

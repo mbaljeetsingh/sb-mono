@@ -12,8 +12,7 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute('/dev/themes')({
   validateSearch: searchSchema,
-  // Dev tooling only. Reads import.meta.env directly because src/env.ts (the
-  // Zod-validated VITE_* reader) doesn't exist yet; move it there once it does.
+  // Dev tooling only: Vite's own DEV flag, not app config, so not via env.ts.
   beforeLoad: () => {
     if (!import.meta.env.DEV) throw notFound();
   },
