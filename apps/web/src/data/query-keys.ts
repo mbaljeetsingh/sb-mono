@@ -2,6 +2,8 @@
 // queries they target. Live match data is not here: it comes from @sb/sync.
 
 const matches = ['matches'] as const;
+const dynamicUrls = ['dynamic-urls'] as const;
+const profile = ['profile'] as const;
 
 export const queryKeys = {
   matches: {
@@ -9,5 +11,16 @@ export const queryKeys = {
     /** Most recent match: owned when signed in, scored on this device when not. */
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
+    /** The /matches list. */
+    list: (userId: string | null) =>
+      [...matches, 'list', userId ?? 'device'] as const,
+  },
+  /** The signed-in user's dynamic overlay URLs. */
+  dynamicUrls: {
+    all: dynamicUrls,
+    list: (userId: string) => [...dynamicUrls, userId] as const,
+  },
+  profile: {
+    all: profile,
   },
 } as const;
