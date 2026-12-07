@@ -259,7 +259,7 @@ Initial mount
 
 **Same-device cross-tab sync** still uses BroadcastChannel — faster than going through Supabase Realtime when both tabs are on the same machine. Lifted from OpenScoreboard's `getBroadcastChannelName.ts` pattern.
 
-**Cross-device undo in `@sb/sync` (React port).** A filtered postgres_changes DELETE never arrives (without `REPLICA IDENTITY FULL` the old record holds only the id, so `match_id=eq.…` can't match), so the deleting device announces the ids on a Realtime broadcast (`events-deleted` on `match-events:{id}`) once the delete lands; viewers tombstone them.
+**Cross-device undo in `@sb/sync` (React port).** A filtered postgres_changes DELETE never arrives (without `REPLICA IDENTITY FULL` the old record holds only the id, so `match_id=eq.…` can't match), so the deleting device announces the ids on a Realtime broadcast (`events-deleted` on `match-events:{id}`) once the delete lands; receivers re-check the ids against the server before dropping anything, since anyone with the URL can broadcast.
 
 **Stable per-browser device id** (`localStorage:sb:device-id`) is included on every event row (`device_id` column) for provenance + debugging. Kept in localStorage (not IDB) because it must be readable synchronously at module init.
 

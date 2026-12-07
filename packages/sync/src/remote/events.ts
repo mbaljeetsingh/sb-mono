@@ -94,21 +94,56 @@ export const pushEvent = async (
   return outcome(error, 'event upsert');
 };
 
-/** Delete events remotely. Best effort: the caller keeps the ids tombstoned
- *  and re-issues the delete until a fetch confirms they're gone. */
+/**
+ * Delete events remotely. Best effort: the caller keeps the ids tombstoned
+ * and re-issues the delete until a fetch confirms they're gone. Resolves the
+ * ids actually deleted (all requested ids on the RPC path, which doesn't say),
+ * or `null` on failure. An RLS-filtered direct delete deletes nothing.
+ */
 export const deleteEvents = async (
   supabase: SyncSupabaseClient,
   params: { matchId: string; writeToken: string | null; ids: string[] }
-): Promise<boolean> => {
+): Promise<string[] | null> => {
   const { matchId, writeToken, ids } = params;
-  if (!ids.length) return true;
-  const { error } = writeToken
-    ? await supabase.rpc('delete_events_with_token', {
-        p_match_id: matchId,
-        p_token: writeToken,
-        p_event_ids: ids,
-      })
-    : await supabase.from('events').delete().in('id', ids);
+  if (!ids.length) return [];
+  if (writeToken) {
+    const { error } = await supabase.rpc('delete_events_with_token', {
+      p_match_id: matchId,
+      p_token: writeToken,
+      p_event_ids: ids,
+    });
+    if (error) console.warn('[sync] event delete failed', error);
+    return error ? null : ids;
+  }
+  const { data, error } = await supabase
+    .from('events')
+    .delete()
+    .in('id', ids)
+    .select('id');
   if (error) console.warn('[sync] event delete failed', error);
-  return !error;
+  return error ? null : (data ?? []).map((row) => row.id);
+};
+
+const ID_CHUNK = 500;
+
+/** Which of `ids` still exist for the match, or `null` if the fetch failed. */
+export const fetchExistingIds = async (
+  supabase: SyncSupabaseClient,
+  matchId: string,
+  ids: readonly string[]
+): Promise<Set<string> | null> => {
+  const present = new Set<string>();
+  for (let i = 0; i < ids.length; i += ID_CHUNK) {
+    const { data, error } = await supabase
+      .from('events')
+      .select('id')
+      .eq('match_id', matchId)
+      .in('id', ids.slice(i, i + ID_CHUNK));
+    if (error) {
+      console.warn('[sync] verifying deleted events failed', error);
+      return null;
+    }
+    for (const row of data ?? []) present.add(row.id);
+  }
+  return present;
 };

@@ -279,7 +279,8 @@ export class FakeSupabase {
   private gate: Promise<void> | null = null;
   private responseHold: Promise<void> | null = null;
   private releaseHold: (() => void) | null = null;
-  private holdMatch: Partial<Pick<Operation, 'kind' | 'table'>> = {};
+  private holdMatch: Partial<Pick<Operation, 'kind' | 'table'>> | null = null;
+  private holdOnlyNext = false;
   private openGate: (() => void) | null = null;
   private clock = Date.parse('2026-01-01T00:00:00Z');
   /** Every request fails with a network error while true. */
@@ -433,8 +434,12 @@ export class FakeSupabase {
 
   /** Run requests but hold their responses until `releaseResponses()` —
    *  a fetch answered from a snapshot that is stale by the time it arrives. */
-  holdResponses(match: Partial<Pick<Operation, 'kind' | 'table'>> = {}) {
+  holdResponses(
+    match: Partial<Pick<Operation, 'kind' | 'table'>> = {},
+    { onlyNext = false }: { onlyNext?: boolean } = {}
+  ) {
     this.holdMatch = match;
+    this.holdOnlyNext = onlyNext;
     if (!this.responseHold) {
       this.responseHold = new Promise((resolve) => {
         this.releaseHold = resolve;
@@ -442,15 +447,23 @@ export class FakeSupabase {
     }
   }
   releaseResponses() {
+    this.holdMatch = null;
     this.releaseHold?.();
     this.responseHold = null;
     this.releaseHold = null;
   }
   async responseGate(op: Pick<Operation, 'kind' | 'table'>) {
-    const held = (Object.keys(this.holdMatch) as (keyof typeof op)[]).every(
-      (k) => this.holdMatch[k] === op[k]
-    );
-    if (this.responseHold && held) await this.responseHold;
+    const match = this.holdMatch;
+    const held =
+      !!match &&
+      (Object.keys(match) as (keyof typeof op)[]).every(
+        (k) => match[k] === op[k]
+      );
+    if (!this.responseHold || !held) return;
+    const hold = this.responseHold;
+    // onlyNext: this response waits, later ones pass.
+    if (this.holdOnlyNext) this.holdMatch = null;
+    await hold;
   }
 
   /** Hold every request until `resume()`. */

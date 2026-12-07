@@ -27,6 +27,7 @@ import {
   deleteEvents,
   eventFromRow,
   fetchEvents,
+  fetchExistingIds,
   pushEvent,
 } from './remote/events';
 import { storageKeys } from './storage/keys';
@@ -158,6 +159,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   const pendingDeletes = new Set<string>();
 
   let started = false;
+  let hydrated = false;
   let disposed = false;
   let crossTab: CrossTabChannel | null = null;
   let unsubscribeCrossTab: (() => void) | null = null;
@@ -256,9 +258,11 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
   const issueDelete = (ids: string[]) => {
     for (const id of ids) pendingDeletes.add(id);
-    void deleteEvents(supabase, { matchId, writeToken, ids }).then((ok) => {
-      if (ok && !disposed) announceDeleted(ids);
-    });
+    void deleteEvents(supabase, { matchId, writeToken, ids }).then(
+      (deleted) => {
+        if (deleted?.length && !disposed) announceDeleted(deleted);
+      }
+    );
   };
 
   const reconcileOnce = async () => {
@@ -329,17 +333,33 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     markRemote(event.id);
   };
 
-  const onRemoteDelete = (id: string) => {
-    const isLocal = events.some((e) => e.id === id);
-    // Tombstone even when the id isn't here yet if a reconcile is in flight:
-    // its fetch may predate the delete and would otherwise merge the event
-    // back and push it to Supabase again.
-    if (isLocal || reconciling) addTombstones([id]);
-    if (!isLocal) return;
-    removeIds(new Set([id]));
-    if (remoteIds.has(id)) {
-      remoteIds = new Set(remoteIds);
-      remoteIds.delete(id);
+  // Anyone who can open the match can broadcast on its topic, so an
+  // announcement is only a hint: check the server before dropping anything.
+  // Acting on it blindly would let a viewer of an owned match make the
+  // owner's device delete real points (its reconcile re-deletes tombstones).
+  const onDeleteAnnounced = async (announced: string[]) => {
+    const candidates = [...new Set(announced)].filter(
+      (id) => !tombstones.has(id)
+    );
+    if (!candidates.length) return;
+    const present = await fetchExistingIds(supabase, matchId, candidates);
+    if (disposed || !present) return;
+    const gone: string[] = [];
+    for (const id of candidates) {
+      if (present.has(id)) continue; // not deleted (or a forged announcement)
+      const isLocal = events.some((e) => e.id === id);
+      // A local event the server never confirmed is unpushed, not deleted.
+      if (isLocal ? remoteIds.has(id) : reconciling) gone.push(id);
+      // Not local and no fetch in flight: nothing could resurrect it.
+    }
+    if (!gone.length) return;
+    // Tombstoning ids that aren't here yet matters while a reconcile is in
+    // flight: its fetch may predate the delete and would merge them back.
+    addTombstones(gone);
+    const goneSet = new Set(gone);
+    removeIds(goneSet);
+    if (gone.some((id) => remoteIds.has(id))) {
+      remoteIds = new Set([...remoteIds].filter((id) => !goneSet.has(id)));
     }
     emit();
   };
@@ -362,7 +382,8 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   //    delivered: without REPLICA IDENTITY FULL (a schema change) the old
   //    record carries only the id, so `match_id=eq.…` can't match. Unfiltered
   //    would push every delete in the database to every viewer. So the device
-  //    that deletes announces it once the delete has landed.
+  //    that deletes announces the ids once the delete has landed, and
+  //    receivers verify against the server before acting.
   const subscribeRealtime = async () => {
     const topic = `match-events:${matchId}`;
     // The registry keeps one live log per match, so a channel already on
@@ -392,7 +413,9 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       .on('broadcast', { event: DELETED_EVENT }, ({ payload }) => {
         const ids = (payload as { ids?: unknown } | undefined)?.ids;
         if (disposed || !Array.isArray(ids)) return;
-        for (const id of ids) if (typeof id === 'string') onRemoteDelete(id);
+        void onDeleteAnnounced(
+          ids.filter((id): id is string => typeof id === 'string')
+        );
       })
       // (Re)joining — first join or after a dropped socket — may have missed
       // changes; diff again. Before the first load this coalesces with it.
@@ -429,6 +452,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     }
     events = [...merged.values()].sort(byId);
     if (events.length !== (stored?.length ?? 0)) persistEvents();
+    hydrated = true;
     emit();
   };
 
@@ -554,8 +578,9 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     setWriteToken(token) {
       if (token === writeToken) return;
       writeToken = token;
-      // Events rejected on the old path can land on the new one.
-      if (started && loaded) void reconcile();
+      // Events rejected on the old path can land on the new one. (Before
+      // hydration, the start sequence's own reconcile reads the new token.)
+      if (hydrated) void reconcile();
     },
     reconcile,
     dispose,

@@ -47,7 +47,7 @@ Every hook takes a match id (or `null` → an idle, empty snapshot). Components 
 - **`loaded`** turns true after the first reconcile, even offline. Gate "is this match fresh?" decisions (the /control `match.start` bootstrap) on it.
 - **`pendingCount`** = local events Supabase hasn't confirmed (0 until loaded); also reported to the global sync status.
 - **Undo** (`replace`/`clear`) tombstones removed ids (`sb:tombstones:{id}`, persisted) before deleting them remotely. Tombstoned ids are never merged back from a fetch, realtime or a sibling tab; a tombstoned id that reappears remotely is deleted again; failed deletes retry until a fetch confirms them.
-- **Cross-device deletes** travel as a realtime broadcast (`events-deleted` on `match-events:{id}`) sent once the delete lands. Postgres-changes DELETEs can't be filtered by `match_id` without `REPLICA IDENTITY FULL`, and unfiltered ones would reach every viewer of every match.
+- **Cross-device deletes** travel as a realtime broadcast (`events-deleted` on `match-events:{id}`) sent once the delete lands. Anyone who can open a match can broadcast on its topic, so receivers treat an announcement as a hint: they re-check the ids against the server and drop only events that are gone and were confirmed (never an unpushed local one). Postgres-changes DELETEs can't be filtered by `match_id` without `REPLICA IDENTITY FULL`, and unfiltered ones would reach every viewer of every match.
 - **Fat-finger guard:** a same-side `point` within 250 ms (absolute difference) of another is dropped and the kept event returned.
 - **`sb:scored:{id}`** is set by `append` and `markCreated` only — never by realtime — so watch-only screens don't list or claim the match.
 

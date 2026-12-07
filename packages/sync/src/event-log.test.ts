@@ -426,6 +426,50 @@ describe('realtime', () => {
     expect(ids(viewer)).toEqual([]);
   });
 
+  it('ignores a forged delete announcement for an event that still exists', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'u1' });
+    fake.uid = 'u1';
+    const owner = await started();
+    const kept = owner.append(start);
+    await settle();
+    // A spectator (read-only on an owned match) can still broadcast.
+    const spectator = fake
+      .connect()
+      .client.channel(`match-events:${MATCH}`)
+      .subscribe();
+    await settle();
+    await spectator.send({
+      type: 'broadcast',
+      event: 'events-deleted',
+      payload: { ids: [kept.id] },
+    });
+    await settle();
+    expect(ids(owner)).toEqual([kept.id]);
+    expect(await store.get(storageKeys.tombstones(MATCH))).toBeUndefined();
+    await owner.reconcile();
+    expect(fake.eventIds(MATCH)).toEqual([kept.id]);
+  });
+
+  it('never drops an unpushed local event on an announcement', async () => {
+    const log = await started();
+    fake.fail({ kind: 'upsert' });
+    const pending = log.append(start);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(1);
+    const peer = fake
+      .connect()
+      .client.channel(`match-events:${MATCH}`)
+      .subscribe();
+    await settle();
+    await peer.send({
+      type: 'broadcast',
+      event: 'events-deleted',
+      payload: { ids: [pending.id] },
+    });
+    await settle();
+    expect(ids(log)).toEqual([pending.id]);
+  });
+
   it('re-deletes an undone event that comes back over realtime', async () => {
     const log = await started();
     const a = log.append(start);
@@ -457,7 +501,8 @@ describe('realtime', () => {
     await settle();
     fake.realtime = true;
     expect(ids(log)).toEqual([]); // missed the INSERT
-    fake.holdResponses({ kind: 'select', table: 'events' });
+    // Hold only the reconcile fetch; the announcement's verify fetch answers first.
+    fake.holdResponses({ kind: 'select', table: 'events' }, { onlyNext: true });
     const pass = log.reconcile(); // its fetch reads r, answer delayed
     await settle();
     scorer.clear(); // the delete lands and is announced before that answer
