@@ -12,6 +12,27 @@ import type { MatchEvent, NewMatchEvent } from '@sb/sync';
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 export const otherSide = (side: SideId): SideId => (side === 'A' ? 'B' : 'A');
 
+/** The two scoring halves in screen order, first the top or left one: the
+ *  team F scores on a keyboard. The halves split across the net, except
+ *  squash's, which split its one court left and right; a portrait court
+ *  draws the near team at the bottom, so the far team's half comes first. */
+export const halfOrder = (
+  orientation: 'portrait' | 'landscape',
+  isSquash: boolean,
+  nearSide: SideId
+): [SideId, SideId] => {
+  const isStacked = (orientation === 'portrait') !== isSquash;
+  const first =
+    isStacked && orientation === 'portrait' ? otherSide(nearSide) : nearSide;
+  return [first, otherSide(first)];
+};
+
+/** "GAME PT" → "Game point", for the flag beside a team's name. */
+export const pointWords = (chip: string): string => {
+  const words = chip.replace(/PT$/, 'point').toLowerCase();
+  return words.charAt(0).toUpperCase() + words.slice(1);
+};
+
 /** Every match.start /control writes records singles vs doubles, so replaying
  *  the log scores the same everywhere without the row's help. */
 export const matchStartEvent = (

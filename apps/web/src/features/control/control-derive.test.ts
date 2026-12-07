@@ -3,10 +3,12 @@ import { matchConfig, type NewMatchEvent } from '@sb/sync';
 import { describe, expect, it } from 'vitest';
 import {
   completedGames,
+  halfOrder,
   intervalSecondsLeft,
   lastPointWinner,
   matchStartEvent,
   pointChip,
+  pointWords,
   scoreLabel,
   serveSignature,
   serverNumber,
@@ -142,5 +144,24 @@ describe('control-derive', () => {
     const anchor = events.at(-1)!.ts;
     expect(intervalSecondsLeft(events, anchor + 20_500)).toBe(40);
     expect(intervalSecondsLeft(events, anchor + 61_000)).toBeLessThanOrEqual(0);
+  });
+});
+
+describe('halfOrder', () => {
+  it('puts the far team first in portrait, the near team in landscape', () => {
+    expect(halfOrder('portrait', false, 'A')).toEqual(['B', 'A']);
+    expect(halfOrder('landscape', false, 'A')).toEqual(['A', 'B']);
+    expect(halfOrder('landscape', false, 'B')).toEqual(['B', 'A']);
+  });
+
+  it('splits squash left and right in portrait', () => {
+    expect(halfOrder('portrait', true, 'A')).toEqual(['A', 'B']);
+  });
+});
+
+describe('pointWords', () => {
+  it('spells the chip out', () => {
+    expect(pointWords('GAME PT')).toBe('Game point');
+    expect(pointWords('GOLDEN PT')).toBe('Golden point');
   });
 });
