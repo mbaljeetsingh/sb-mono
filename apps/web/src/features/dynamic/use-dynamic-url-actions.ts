@@ -1,15 +1,17 @@
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/toast';
 import {
-  bindDynamicUrl,
   type DynamicUrl,
+  bindDynamicUrl,
+  createDynamicUrl,
+  deleteDynamicUrl,
   renameDynamicUrl,
 } from '@/data/dynamic-urls';
 import { queryKeys } from '@/data/query-keys';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 
 type BindVars = { url: DynamicUrl; matchId: string | null };
 
-/** Bind (with undo) and rename for one owner's dynamic URLs. */
+/** Create, rename, delete and bind (with undo) one owner's dynamic URLs. */
 export function useDynamicUrlActions(ownerId: string) {
   const queryClient = useQueryClient();
   const listKey = queryKeys.dynamicUrls.list(ownerId);
@@ -37,6 +39,11 @@ export function useDynamicUrlActions(ownerId: string) {
       renameDynamicUrl(id, name),
     onSettled,
   });
+  const create = useMutation({
+    mutationFn: (name: string) => createDynamicUrl(ownerId, name),
+    onSettled,
+  });
+  const remove = useMutation({ mutationFn: deleteDynamicUrl, onSettled });
 
   // Undo rather than a confirm: the row tapped already shows which match and
   // score goes on air, and a dialog between every match is the friction this
@@ -67,5 +74,7 @@ export function useDynamicUrlActions(ownerId: string) {
       bindWithUndo(url, matchId, 'OBS switched to this match'),
     clear: (url: DynamicUrl) => bindWithUndo(url, null, 'Overlay cleared'),
     rename: (id: string, name: string) => rename.mutateAsync({ id, name }),
+    create,
+    remove,
   };
 }

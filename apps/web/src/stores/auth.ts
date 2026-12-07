@@ -7,6 +7,7 @@ import {
   updateProfile as saveProfile,
 } from '@/data/profile';
 import { queryClient } from '@/data/query-client';
+import { queryKeys } from '@/data/query-keys';
 import { supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
 import { isGranted } from '@/lib/access';
@@ -123,6 +124,7 @@ function applySession(
 async function claimDeviceMatches(userId: string) {
   const claimed = await syncClient.claimAnonymousMatches(userId);
   if (claimed > 0) {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast.success(
       claimed === 1
         ? 'Claimed 1 match from this device'

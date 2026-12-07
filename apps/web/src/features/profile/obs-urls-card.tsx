@@ -21,7 +21,7 @@ import {
 import { toast } from '@/components/ui/toast';
 import { type DynamicUrl, useDynamicUrls } from '@/data/dynamic-urls';
 import { ObsUrlRow } from './obs-url-row';
-import { useDynamicUrlActions } from './use-dynamic-url-actions';
+import { useDynamicUrlActions } from '@/features/dynamic/use-dynamic-url-actions';
 
 // Where the account's permanent OBS URLs live: copy one into OBS once, then
 // point it at whichever match is on air from that match's page.
@@ -70,9 +70,6 @@ export function ObsUrlsCard() {
               <ObsUrlRow
                 key={url.id}
                 url={url}
-                onRename={(name) =>
-                  actions.rename.mutateAsync({ id: url.id, name })
-                }
                 onDelete={() => {
                   setTarget(url);
                   setIsDeleteOpen(true);
