@@ -121,23 +121,23 @@ export function MatchListItem({
                 </span>
               )}
             </span>
-            <span className="mt-0.5 flex min-w-0 items-center gap-2 text-xs text-fg-muted">
-              <span className="truncate">
-                {presetDisplayName(match.sport_preset)}
-              </span>
-              {match.event_name && (
-                <span className="truncate">· {match.event_name}</span>
-              )}
-              {match.court_label && (
-                <span className="truncate">· {match.court_label}</span>
-              )}
-              <span className="shrink-0 whitespace-nowrap">
-                · {formatRelativeTime(match.updated_at, now)}
-              </span>
-              {status && (
-                <MatchStatus summary={status} className="ml-auto md:hidden" />
-              )}
+            <span className="mt-0.5 block truncate text-xs text-fg-muted">
+              {/* Date first: it's what a history list is scanned by, so it
+                  is the last thing to truncate. */}
+              {[
+                formatRelativeTime(match.updated_at, now),
+                presetDisplayName(match.sport_preset),
+                match.event_name,
+                match.court_label,
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </span>
+            {/* Phones get the status on its own line so it never squeezes
+                the names or the format out. */}
+            {status && (
+              <MatchStatus summary={status} className="mt-1.5 md:hidden" />
+            )}
           </span>
           {status && (
             <MatchStatus summary={status} className="hidden md:flex" />
