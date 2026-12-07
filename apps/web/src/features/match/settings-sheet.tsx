@@ -154,9 +154,9 @@ function SettingsForm({
         {isDoubles ? (
           <div className="grid grid-cols-2 gap-x-2 gap-y-3">
             {field('a1', 'Team A', 'Player 1')}
-            {field('a2', 'Partner', 'Player 2')}
+            {field('a2', 'Team A partner', 'Player 2')}
             {field('b1', 'Team B', 'Player 3')}
-            {field('b2', 'Partner', 'Player 4')}
+            {field('b2', 'Team B partner', 'Player 4')}
           </div>
         ) : (
           <>
