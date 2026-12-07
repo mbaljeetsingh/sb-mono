@@ -71,7 +71,9 @@ export function ScoreRow({
           </Button>
           <Button
             size="sm"
-            onClick={() => void navigate({ href: `/m/${matchId}/control` })}
+            onClick={() =>
+              void navigate({ to: '/m/$id/control', params: { id: matchId } })
+            }
           >
             Open Control
           </Button>

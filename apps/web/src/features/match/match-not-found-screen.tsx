@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { Play } from 'lucide-react';
+import { FullPage } from '@/components/status-screen';
 import { Button } from '@/components/ui/button';
 
 const REASONS = {
@@ -19,18 +20,26 @@ const REASONS = {
 
 export type MatchNotFoundReason = keyof typeof REASONS;
 
-/** Bare 404 for match URLs, with the reason when the app knows it. */
+/**
+ * 404 for match URLs, with the reason when the app knows it. Layoutless routes
+ * (control, scoreboard) get the full page with a header; screens already in
+ * the app shell pass `inShell`.
+ */
 export function MatchNotFoundScreen({
   reason = 'bad',
+  inShell = false,
 }: {
   reason?: MatchNotFoundReason;
+  inShell?: boolean;
 }) {
+  const content = <NotFoundBody reason={reason} />;
+  return inShell ? content : <FullPage>{content}</FullPage>;
+}
+
+function NotFoundBody({ reason }: { reason: MatchNotFoundReason }) {
   const { title, body } = REASONS[reason];
   return (
-    <div className="relative flex min-h-svh flex-col items-center justify-center bg-background px-6 text-center font-sans text-foreground">
-      <p className="absolute top-16 left-6 font-accent text-2xl font-bold">
-        scoreboard
-      </p>
+    <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
       <p className="score mb-2 text-[96px] leading-none tracking-tight text-border-strong">
         404
       </p>
@@ -51,9 +60,6 @@ export function MatchNotFoundScreen({
           Go to home
         </Button>
       </div>
-      <p className="absolute bottom-8 text-[11px] text-fg-subtle">
-        scoreboard.app
-      </p>
     </div>
   );
 }

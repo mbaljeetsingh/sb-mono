@@ -106,7 +106,9 @@ function OnAirSlot({
         <Button
           variant="link"
           size="sm"
-          onClick={() => void navigate({ href: `/d/${onAir.id}` })}
+          onClick={() =>
+            void navigate({ to: '/d/$id', params: { id: onAir.id } })
+          }
         >
           Manage
         </Button>

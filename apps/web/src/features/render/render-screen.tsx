@@ -22,7 +22,7 @@ export function RenderScreen({ matchId }: { matchId: string }) {
     }
   };
 
-  if (result.status === 'missing') return <MatchNotFoundScreen />;
+  if (result.status === 'missing') return <MatchNotFoundScreen inShell />;
 
   return (
     <div className="mx-auto max-w-5xl space-y-4 p-4">

@@ -33,7 +33,9 @@ export function MatchHubScreen({ matchId }: { matchId: string }) {
 
   // Deleting from this page navigates away; don't flash the 404 first.
   if (match.status === 'missing' || (match.deleted && !isSettingsOpen)) {
-    return <MatchNotFoundScreen reason={match.deleted ? 'deleted' : 'bad'} />;
+    return (
+      <MatchNotFoundScreen reason={match.deleted ? 'deleted' : 'bad'} inShell />
+    );
   }
   if (!match.loaded) return <div className="min-h-[60svh]" aria-busy="true" />;
 
@@ -63,7 +65,9 @@ export function MatchHubScreen({ matchId }: { matchId: string }) {
               variant="ghost"
               size="icon"
               aria-label="Render video (beta)"
-              onClick={() => void navigate({ href: `/m/${matchId}/render` })}
+              onClick={() =>
+                void navigate({ to: '/m/$id/render', params: { id: matchId } })
+              }
             >
               <Film />
             </Button>

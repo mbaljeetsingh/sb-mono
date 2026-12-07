@@ -1,15 +1,15 @@
-import { useSyncClient } from '@sb/sync/react';
-import { useNavigate } from '@tanstack/react-router';
-import { ulid } from 'ulid';
 import { toast } from '@/components/ui/toast';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { insertMatch } from '@/data/match-create';
 import { writeStorage } from '@/hooks/use-local-storage';
 import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import { useAuthStore } from '@/stores/auth';
+import { useSyncClient } from '@sb/sync/react';
+import { useNavigate } from '@tanstack/react-router';
+import { ulid } from 'ulid';
 import {
-  enteredNames,
   type NewMatchValues,
+  enteredNames,
   toMatchInsert,
 } from './new-match-form';
 
@@ -48,6 +48,6 @@ export function useCreateMatch(remember: (names: string[]) => void) {
         console.warn('[new-match] auto-bind failed', error)
       );
     }
-    await navigate({ href: `/m/${id}/control` });
+    await navigate({ to: '/m/$id/control', params: { id } });
   };
 }
