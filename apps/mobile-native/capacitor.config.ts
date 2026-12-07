@@ -47,9 +47,7 @@ if (copiesWebDir) {
   // a store may point at a dev stack.
   if (isLocalBackend && process.env.NATIVE_DEV !== '1') {
     throw new Error(
-      `[capacitor.config] This bundle points at a LOCAL backend (${stamp.supabaseUrl}) — ` +
-        'it would ship as an app with no data. Rebuild with production config, ' +
-        'or pass NATIVE_DEV=1 for a local dev loop.'
+      `[capacitor.config] This bundle points at a LOCAL backend (${stamp.supabaseUrl}) — it would ship as an app with no data. Rebuild with production config, or pass NATIVE_DEV=1 for a local dev loop.`
     );
   }
 }
