@@ -37,6 +37,15 @@ body {
   user-select: none;
 }
 
+/* Overlay routes are OBS browser sources: nothing may paint behind the theme.
+ * Theme panel fills must be opaque, and backdrop-filter has nothing to
+ * sample here, since OBS composites the video after the page renders. */
+html.transparent-page,
+html.transparent-page body,
+html.transparent-page #root {
+  background: transparent !important;
+}
+
 input,
 textarea,
 [contenteditable='true'] {
