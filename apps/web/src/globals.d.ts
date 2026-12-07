@@ -1,0 +1,16 @@
+/// <reference types="vite/client" />
+
+/** Build-time constants from vite.config.ts `define`. */
+declare const __APP_VERSION__: string;
+declare const __NATIVE__: boolean;
+
+interface ImportMetaEnv {
+  readonly VITE_SUPABASE_URL: string;
+  readonly VITE_SUPABASE_PUBLISHABLE_KEY: string;
+  readonly VITE_POSTHOG_KEY?: string;
+  readonly VITE_PUBLIC_APP_URL?: string;
+}
+
+interface ImportMeta {
+  readonly env: ImportMetaEnv;
+}
