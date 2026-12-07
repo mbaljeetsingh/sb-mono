@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Check, Radio } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { bindableMatchesQuery } from '@/data/bindable-matches';
-import { MatchLine } from './match-line';
+import { MatchLine } from '@/features/profile/match-line';
 
 /** The owner's recent matches; one tap puts a match on air. */
 export function BindList({

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { summarizeMatch } from '@/lib/match-summary';
 import { MatchLine } from './match-line';
 
-/** The match on air, live, with the way to take it off. */
+/** What an OBS link shows right now, live, with the way to take it off. */
 export function NowShowing({
   matchId,
   onClear,
@@ -14,8 +14,9 @@ export function NowShowing({
 }) {
   if (!matchId) {
     return (
-      <p className="rounded-md border-[1.5px] border-dashed border-border-strong bg-surface p-4 text-center text-sm text-fg-muted">
-        Nothing bound: the overlay is transparent. Pick a match below.
+      <p className="text-sm text-fg-muted">
+        Nothing on air, so the overlay is transparent. Open a match and put it
+        on air from its match sheet.
       </p>
     );
   }
@@ -46,16 +47,27 @@ function BoundMatch({
     [matchId, format, meta.isDoubles, row?.ended_at, events]
   );
   return (
-    <div className="flex items-start justify-between gap-3 rounded-md border-[1.5px] border-brand bg-surface p-3">
+    <div className="flex flex-col gap-1.5">
+      <div className="flex items-center justify-between gap-3">
+        <span className="flex items-center gap-1.5 text-sm font-semibold text-live">
+          <span aria-hidden="true" className="size-2 rounded-full bg-live" />
+          On air
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="-mr-2 h-9 px-3 text-fg-muted"
+          onClick={onClear}
+        >
+          Take off air
+        </Button>
+      </div>
       <MatchLine
         teamA={meta.teamNames.a}
         teamB={meta.teamNames.b}
         summary={summary}
         themeId={theme.overlay}
       />
-      <Button variant="link" size="sm" onClick={onClear}>
-        Clear
-      </Button>
     </div>
   );
 }

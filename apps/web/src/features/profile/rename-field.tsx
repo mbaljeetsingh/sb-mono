@@ -1,10 +1,14 @@
+import { Pencil } from 'lucide-react';
 import { useState } from 'react';
-import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import { DYNAMIC_URL_NAME_MAX, type DynamicUrl } from '@/data/dynamic-urls';
 
-/** A local draft, committed on blur or Enter rather than per keystroke. */
+/**
+ * The link's name as an inline field: it reads as a title until focused.
+ * A local draft, committed on blur or Enter rather than per keystroke.
+ * Renaming never changes the URL, so what's in OBS keeps working.
+ */
 export function RenameField({
   url,
   onRename,
@@ -22,6 +26,7 @@ export function RenameField({
     }
     try {
       await onRename(url.id, next);
+      toast.success('Renamed. The link itself is unchanged.');
     } catch (error: unknown) {
       console.warn('[dynamic-url] rename failed', error);
       toast.error("Couldn't rename");
@@ -30,23 +35,27 @@ export function RenameField({
   };
 
   return (
-    <Field>
-      <FieldLabel htmlFor="dynamic-url-name">Name</FieldLabel>
+    <label className="group/name relative flex min-w-0 flex-1 items-center">
+      <span className="sr-only">Name of this OBS link</span>
       <Input
-        id="dynamic-url-name"
         value={draft}
         maxLength={DYNAMIC_URL_NAME_MAX}
-        placeholder="e.g. MacBook Air 13 stream"
+        placeholder="e.g. Court 1 stream"
+        className="h-10 border-transparent bg-transparent pr-9 pl-2 text-base font-semibold shadow-none hover:bg-muted focus-visible:bg-background dark:bg-transparent"
         onChange={(event) => setDraft(event.target.value)}
         onBlur={() => void commit()}
         onKeyDown={(event) => {
           if (event.key === 'Enter') event.currentTarget.blur();
+          if (event.key === 'Escape') {
+            setDraft(url.name);
+            event.currentTarget.blur();
+          }
         }}
       />
-      <FieldDescription>
-        Only you see this. Renaming doesn't change the URL, so what's already in
-        OBS keeps working.
-      </FieldDescription>
-    </Field>
+      <Pencil
+        aria-hidden="true"
+        className="pointer-events-none absolute right-3 size-3.5 text-fg-subtle group-focus-within/name:hidden"
+      />
+    </label>
   );
 }

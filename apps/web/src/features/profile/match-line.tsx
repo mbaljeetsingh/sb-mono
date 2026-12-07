@@ -1,7 +1,8 @@
 import { getTheme } from '@sb/themes-react';
 import type { MatchSummary } from '@/lib/match-summary';
 
-/** Teams, live state and scoreline, and the overlay theme a match brings. */
+/** Teams in their colours, live state and scoreline, and the overlay theme
+ *  the match brings on air. */
 export function MatchLine({
   teamA,
   teamB,
@@ -15,18 +16,14 @@ export function MatchLine({
 }) {
   return (
     <span className="block min-w-0">
-      <span className="flex items-center gap-2">
-        <span className="truncate text-sm font-medium">
-          {teamA?.trim() || 'Team A'} vs {teamB?.trim() || 'Team B'}
+      <span className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+        <span className="min-w-0 truncate text-[15px] font-semibold">
+          <span className="text-team-a-text">{teamA?.trim() || 'Team A'}</span>
+          <span className="text-fg-muted"> v </span>
+          <span className="text-team-b-text">{teamB?.trim() || 'Team B'}</span>
         </span>
-        {summary?.status === 'live' && (
-          <span className="flex shrink-0 items-center gap-1 rounded-full bg-live-soft px-1.5 py-0.5 text-[10px] font-bold tracking-wider text-live">
-            <span className="size-1 rounded-full bg-live" />
-            LIVE
-          </span>
-        )}
         {summary?.scoreline && (
-          <span className="shrink-0 font-mono text-xs font-semibold tabular-nums">
+          <span className="shrink-0 text-sm font-semibold tabular-nums">
             {summary.scoreline}
           </span>
         )}
@@ -34,7 +31,8 @@ export function MatchLine({
       {/* The overlay inherits the match's theme, so binding can change the
           stream's look: show it before it happens on air. */}
       <span className="mt-0.5 block text-xs text-fg-muted">
-        {getTheme(themeId, 'overlay').manifest.name} theme
+        {summary?.status === 'live' ? 'In play, ' : ''}
+        {getTheme(themeId, 'overlay').manifest.name} overlay
       </span>
     </span>
   );

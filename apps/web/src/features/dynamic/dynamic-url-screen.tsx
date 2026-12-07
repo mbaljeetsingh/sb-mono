@@ -3,9 +3,9 @@ import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { useDynamicUrls } from '@/data/dynamic-urls';
 import { BindList } from './bind-list';
-import { NowShowing } from './now-showing';
+import { NowShowing } from '@/features/profile/now-showing';
 import { ObsUrlCard } from './obs-url-card';
-import { RenameField } from './rename-field';
+import { RenameField } from '@/features/profile/rename-field';
 import { useDynamicUrlActions } from './use-dynamic-url-actions';
 
 /** /d/{id}: name a dynamic URL, copy it, and choose what's on air. */

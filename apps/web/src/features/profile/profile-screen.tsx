@@ -1,40 +1,27 @@
-import { LogOut } from 'lucide-react';
-import { Button } from '@/components/ui/button';
-import { useSignOut } from '@/features/auth/use-sign-out';
 import { useAuthStore } from '@/stores/auth';
 import { ChangePasswordCard } from './change-password-card';
 import { DeleteAccountCard } from './delete-account-card';
-import { ObsUrlsCard } from './obs-urls-card';
+import { ObsLinksSection } from './obs-links-section';
 import { ProfileCard } from './profile-card';
 
+/**
+ * /profile: who you are on the left (photo, name, Sign out), and the
+ * account's settings beside it from lg up; one column on phones.
+ */
 export function ProfileScreen() {
-  const email = useAuthStore((state) => state.user?.email);
   const profile = useAuthStore((state) => state.profile);
-  const role = useAuthStore((state) => state.role);
-  const signOut = useSignOut();
-
   return (
-    <div className="mx-auto max-w-2xl space-y-8 px-4 py-10">
-      <header className="flex items-start justify-between gap-4">
-        <div className="min-w-0">
-          <h1 className="truncate text-2xl font-semibold tracking-tight">
-            {profile?.display_name || email}
-          </h1>
-          <p className="text-sm text-muted-foreground capitalize">
-            {role ? `${role} account` : 'Account'}
-          </p>
-        </div>
-        <Button variant="outline" size="sm" onClick={() => void signOut()}>
-          <LogOut />
-          Sign out
-        </Button>
-      </header>
-      {/* Keyed by id so the form starts from the loaded profile, not the
-          empty one it had before the profile row arrived. */}
-      {profile && <ProfileCard key={profile.id} profile={profile} />}
-      <ObsUrlsCard />
-      <ChangePasswordCard />
-      <DeleteAccountCard />
+    <div className="mx-auto grid w-full max-w-5xl gap-10 px-1.5 pt-4 pb-10 sm:px-0 sm:pt-10 lg:grid-cols-[19rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+      <aside className="lg:sticky lg:top-[calc(4.5rem+env(safe-area-inset-top))]">
+        {/* Keyed by id so the form starts from the loaded profile, not the
+            empty one it had before the profile row arrived. */}
+        {profile && <ProfileCard key={profile.id} profile={profile} />}
+      </aside>
+      <div className="flex min-w-0 flex-col gap-10">
+        <ObsLinksSection />
+        <ChangePasswordCard />
+        <DeleteAccountCard />
+      </div>
     </div>
   );
 }
