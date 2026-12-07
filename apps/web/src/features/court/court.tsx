@@ -1,3 +1,21 @@
+import {
+  courtLayout,
+  type CourtLayout,
+  type CourtMode,
+  type CourtNames,
+  type CourtOrientation,
+  type CourtSeat,
+  courtStrokes,
+  type CourtZone,
+  type End,
+  fitCourt,
+  namePx,
+  placements,
+  plateClearance,
+  serveArrow,
+  spotRect,
+  unionRect,
+} from '@sb/court';
 import type { SideId } from '@sb/engine';
 import { type ReactNode, useMemo } from 'react';
 import { useElementSize } from '@/hooks/use-element-size';
@@ -5,18 +23,8 @@ import { courtPaint } from '@/lib/court-colors';
 import type { SportId } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import { CourtDrawing } from './court-drawing';
-import { type CourtLayout, courtLayout, spotRect } from './court-layout';
 import { type ChipLabels, CourtNumerals, CourtPlates } from './court-marks';
-import { courtStrokes, fitCourt, namePx, plateClearance } from './court-scale';
-import { type CourtNames, type CourtSeat, placements } from './court-seat';
-import type {
-  CourtMode,
-  CourtOrientation,
-  CourtZone,
-  End,
-} from './court-types';
 import { BoxZones, HalfZones } from './court-zones';
-import { serveArrow, unionRect } from './serve-arrow';
 
 // The Floor court: a top-down court drawn to scale, the score painted either
 // side of the net, players on their service courts, and the whole court as

@@ -1,8 +1,7 @@
+import { courtLayout, fitCourt } from '@sb/court';
 import type { SideId } from '@sb/engine';
 import type { ReactNode } from 'react';
 import { Court, type CourtProps } from '@/features/court/court';
-import { courtLayout } from '@/features/court/court-layout';
-import { fitCourt } from '@/features/court/court-scale';
 import { useElementSize } from '@/hooks/use-element-size';
 import { cn } from '@/lib/utils';
 import { halfOrder } from './control-derive';

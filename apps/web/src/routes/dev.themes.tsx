@@ -8,6 +8,7 @@ import {
 const searchSchema = z.object({
   sample: z.string().optional(),
   theme: z.string().optional(),
+  surface: z.enum(['overlay', 'scoreboard']).optional().catch(undefined),
 });
 
 export const Route = createFileRoute('/dev/themes')({
@@ -20,9 +21,9 @@ export const Route = createFileRoute('/dev/themes')({
 });
 
 function DevThemes() {
-  const { sample = 'preview', theme } = Route.useSearch();
+  const { sample = 'preview', theme, surface } = Route.useSearch();
   return theme ? (
-    <ThemeFullSize sampleId={sample} themeId={theme} />
+    <ThemeFullSize sampleId={sample} themeId={theme} surface={surface} />
   ) : (
     <ThemeGallery sampleId={sample} />
   );

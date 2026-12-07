@@ -1,4 +1,4 @@
-import type { RacquetConfig, RacquetState } from '@sb/engine';
+import type { RacquetConfig, RacquetEvent, RacquetState } from '@sb/engine';
 import type { ComponentType } from 'react';
 
 export type ThemeSurface = 'overlay' | 'scoreboard';
@@ -45,6 +45,12 @@ export type ThemeProps = {
    */
   players?: Players;
   meta?: ThemeMeta;
+  /**
+   * The match's event log, for themes that draw the run of play (one mark
+   * per rally). Optional: hosts without the log (previews, the render page)
+   * leave it out and those themes skip the strip.
+   */
+  events?: readonly RacquetEvent[];
 };
 
 export type ThemeManifest = {
@@ -62,4 +68,11 @@ export type ThemeManifest = {
 export type ThemeEntry = {
   manifest: ThemeManifest;
   component: ComponentType<ThemeProps>;
+  /**
+   * A theme that supports both surfaces with a different component for each
+   * (an overlay bug and a full-screen board under one id). `getTheme` and
+   * `themesFor` hand out the entry with `component` set for the surface asked
+   * for.
+   */
+  surfaces?: Partial<Record<ThemeSurface, ComponentType<ThemeProps>>>;
 };

@@ -1,5 +1,4 @@
 import { type RacquetState, type SideId, slotInCourt } from '@sb/engine';
-import type { PlayerNames, TeamNames } from '@sb/sync';
 import type { CourtSide, End, Spot } from './court-types';
 
 // Who stands where, straight from the engine's seat: `seat()` already decided
@@ -25,7 +24,12 @@ export type Placement = {
   role: Role;
 };
 
-export type CourtNames = { teamNames: TeamNames; playerNames: PlayerNames };
+/** The same shapes as @sb/sync's TeamNames and PlayerNames, written out so
+ *  the court doesn't pull in the sync layer. */
+export type CourtNames = {
+  teamNames: { a: string; b: string };
+  playerNames: { a1: string; a2: string; b1: string; b2: string };
+};
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 const other = (side: SideId): SideId => (side === 'A' ? 'B' : 'A');

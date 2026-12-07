@@ -1,11 +1,18 @@
+import {
+  arrowHead,
+  type CourtLayout,
+  type courtStrokes,
+  type End,
+  type Placement,
+  type Point,
+  type Rect,
+  type Segment,
+  type ServeArrow,
+  spotRect,
+} from '@sb/court';
 import type { SideId } from '@sb/engine';
 import type { SVGProps } from 'react';
 import type { CourtPaint } from '@/lib/court-colors';
-import { type CourtLayout, spotRect } from './court-layout';
-import type { courtStrokes } from './court-scale';
-import type { Placement } from './court-seat';
-import type { End, Point, Rect, Segment } from './court-types';
-import { arrowHead, type ServeArrow } from './serve-arrow';
 
 // The painted court, as one SVG in view-box units (centimetres). Stroke sizes
 // arrive in pixels and are divided by the pixel scale here, so lines stay

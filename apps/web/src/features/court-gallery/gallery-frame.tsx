@@ -1,9 +1,13 @@
+import {
+  type CourtMode,
+  type CourtNames,
+  type CourtZone,
+  openingSeat,
+} from '@sb/court';
 import type { SideId } from '@sb/engine';
 import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Court } from '@/features/court/court';
-import { type CourtNames, openingSeat } from '@/features/court/court-seat';
-import type { CourtMode, CourtZone } from '@/features/court/court-types';
 import { GamePointPill } from '@/features/court/game-point-pill';
 import type { LayoutMode } from '@/lib/layout-mode';
 import type { SportId } from '@/lib/sports';

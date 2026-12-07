@@ -1,9 +1,13 @@
+import {
+  type CourtOrientation,
+  type CourtSeat,
+  type CourtZone,
+  openingSeat,
+} from '@sb/court';
 import { Plus, User, Users } from 'lucide-react';
 import { useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Court } from '@/features/court/court';
-import { type CourtSeat, openingSeat } from '@/features/court/court-seat';
-import type { CourtOrientation, CourtZone } from '@/features/court/court-types';
 import { readStorage } from '@/hooks/use-local-storage';
 import type { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';

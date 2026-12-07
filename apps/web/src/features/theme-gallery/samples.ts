@@ -28,7 +28,7 @@ const replay = (presetId: SportPresetId, events: MatchEvent[]) => {
   const log = events.map(
     (e, i) => ({ ...e, id: `e${i}`, ts: i }) as RacquetEvent
   );
-  return { config, state: reducer(log, config) };
+  return { config, state: reducer(log, config), events: log };
 };
 
 const start = (isDoubles = false): MatchEvent => ({
@@ -57,10 +57,17 @@ const tennisGames = (winners: string): MatchEvent[] =>
     Array.from({ length: 4 }, () => rally(w as SideId))
   );
 
+const rallies = (winners: string): MatchEvent[] =>
+  [...winners].map((w) => rally(w as SideId));
+
 const sample = (
   id: string,
   label: string,
-  match: { state: RacquetState; config: RacquetConfig },
+  match: {
+    state: RacquetState;
+    config: RacquetConfig;
+    events?: RacquetEvent[];
+  },
   rest: Omit<ThemeProps, 'state' | 'config'>
 ): ThemeSample => ({ id, label, props: { ...match, ...rest } });
 
@@ -76,6 +83,17 @@ const DOUBLES = {
   b: `${DOUBLES_PLAYERS.b1} / ${DOUBLES_PLAYERS.b2}`,
 };
 const EVENT_META = { courtLabel: 'COURT 3', round: 'QF', category: 'MS' };
+
+/** The redesign mockups' match: Arjun / Ravi v Dev / Sam, game 1 to Dev and
+ *  Sam 18–21, game 2 at 14–12 after the mockup's own run of play. */
+const MOCKUP = {
+  match: replay('badminton-21', [
+    start(true),
+    ...toScore(18, 21),
+    ...[...'ABBAABBABABAAABBAABBAABBAA'].map((w) => rally(w as SideId)),
+  ]),
+  players: { a1: 'Arjun', a2: 'Ravi', b1: 'Dev', b2: 'Sam' },
+};
 
 // apps/app/components/match/ThemePreview.vue's `defaultState`, verbatim.
 const previewState: RacquetState = {
@@ -162,6 +180,10 @@ export const SAMPLES: ThemeSample[] = [
       meta: { ...EVENT_META, category: 'MD', venue: 'Istora Senayan' },
     }
   ),
+  sample('mockup', 'Redesign mockup', MOCKUP.match, {
+    teamNames: { a: 'Arjun / Ravi', b: 'Dev / Sam' },
+    players: MOCKUP.players,
+  }),
   sample(
     'game-point',
     'Game point',
@@ -205,6 +227,34 @@ export const SAMPLES: ThemeSample[] = [
       teamNames: { a: 'Fan Zhendong', b: 'Truls Möregårdh' },
       meta: { sponsorName: 'Butterfly' },
     }
+  ),
+  sample(
+    'padel',
+    'Padel, golden point',
+    replay('padel-golden', [
+      start(true),
+      ...tennisGames('ABBA'),
+      ...rallies('ABABAB'),
+    ]),
+    {
+      teamNames: { a: 'Coello / Tapia', b: 'Galán / Chingotto' },
+      players: { a1: 'Coello', a2: 'Tapia', b1: 'Galán', b2: 'Chingotto' },
+    }
+  ),
+  sample(
+    'pickleball',
+    'Pickleball doubles',
+    replay('pickleball-official', [start(true), ...rallies('AABABBAAABBAB')]),
+    {
+      teamNames: { a: 'Johns / Waters', b: 'Daescu / Klinger' },
+      players: { a1: 'Johns', a2: 'Waters', b1: 'Daescu', b2: 'Klinger' },
+    }
+  ),
+  sample(
+    'squash',
+    'Squash',
+    replay('squash-par11', [start(), ...toScore(11, 8), ...toScore(6, 4)]),
+    { teamNames: { a: 'Ali Farag', b: 'Paul Coll' } }
   ),
   sample(
     'match-over',

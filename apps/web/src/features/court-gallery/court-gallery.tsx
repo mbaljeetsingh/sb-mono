@@ -1,5 +1,5 @@
+import { openingSeat } from '@sb/court';
 import { Court } from '@/features/court/court';
-import { openingSeat } from '@/features/court/court-seat';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import {
   courtOrientationFor,

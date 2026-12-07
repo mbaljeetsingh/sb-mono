@@ -3,6 +3,23 @@
 
 import type { SideId } from '@sb/engine';
 
+/** Every sport with a court drawing. The same union as the app's sport id;
+ *  the engine types `sport` as a plain string, so callers holding one check
+ *  it with `isCourtSport`. */
+export const COURT_SPORTS = [
+  'badminton',
+  'tennis',
+  'padel',
+  'pickleball',
+  'table-tennis',
+  'squash',
+] as const;
+
+export type CourtSport = (typeof COURT_SPORTS)[number];
+
+export const isCourtSport = (sport: string): sport is CourtSport =>
+  (COURT_SPORTS as readonly string[]).includes(sport);
+
 export type Point = { x: number; y: number };
 export type Rect = { x: number; y: number; w: number; h: number };
 export type Segment = { from: Point; to: Point };

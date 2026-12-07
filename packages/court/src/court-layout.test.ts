@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { SPORTS } from '@/lib/sports';
 import { courtLayout, scoringZone, spotRect } from './court-layout';
 import { courtSpec } from './court-spec';
-import type { End, Rect, Spot } from './court-types';
+import { COURT_SPORTS, type End, type Rect, type Spot } from './court-types';
 
 const inside = (inner: Rect, outer: Rect) =>
   inner.x >= outer.x - 1e-6 &&
@@ -34,7 +33,7 @@ describe('courtSpec', () => {
   });
 
   it('keeps every line and station on the court', () => {
-    for (const { id } of SPORTS) {
+    for (const id of COURT_SPORTS) {
       for (const isDoubles of [false, true]) {
         const spec = courtSpec(id, isDoubles);
         const bounds = { x: 0, y: 0, w: spec.width, h: spec.length };
@@ -73,7 +72,7 @@ describe('spotRect', () => {
   });
 
   it('places every station on the court and clear of the score', () => {
-    for (const { id } of SPORTS) {
+    for (const id of COURT_SPORTS) {
       for (const orientation of ['portrait', 'landscape'] as const) {
         const layout = courtLayout(id, true, orientation);
         const spots: Spot[] = layout.isSquash

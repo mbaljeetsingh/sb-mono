@@ -1,7 +1,7 @@
+import type { CourtZone } from '@sb/court';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { toast } from '@/components/ui/toast';
-import type { CourtZone } from '@/features/court/court-types';
 import { writeStorage } from '@/hooks/use-local-storage';
 import type { useRecentPlayers } from '@/hooks/use-recent-players';
 import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
