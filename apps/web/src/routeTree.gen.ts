@@ -26,6 +26,7 @@ import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
 import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
+import { Route as AppMIdRenderRouteImport } from './routes/_app/m/$id/render'
 
 const AppRoute = AppRouteImport.update({
   id: '/_app',
@@ -111,6 +112,11 @@ const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
   path: '/m/$id/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppMIdRenderRoute = AppMIdRenderRouteImport.update({
+  id: '/m/$id/render',
+  path: '/m/$id/render',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteRouteWithChildren
@@ -128,6 +134,7 @@ export interface FileRoutesByFullPath {
   '/auth/signup': typeof AuthSignupRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/m/$id/render': typeof AppMIdRenderRoute
   '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -146,6 +153,7 @@ export interface FileRoutesByTo {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/': typeof AppIndexRoute
+  '/m/$id/render': typeof AppMIdRenderRoute
   '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
@@ -166,6 +174,7 @@ export interface FileRoutesById {
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
   '/_app/': typeof AppIndexRoute
+  '/_app/m/$id/render': typeof AppMIdRenderRoute
   '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -186,6 +195,7 @@ export interface FileRouteTypes {
     | '/auth/signup'
     | '/dev/themes'
     | '/m/$'
+    | '/m/$id/render'
     | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -204,6 +214,7 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/'
+    | '/m/$id/render'
     | '/m/$id'
   id:
     | '__root__'
@@ -223,6 +234,7 @@ export interface FileRouteTypes {
     | '/dev/themes'
     | '/m/$'
     | '/_app/'
+    | '/_app/m/$id/render'
     | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -354,6 +366,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/m/$id/render': {
+      id: '/_app/m/$id/render'
+      path: '/m/$id/render'
+      fullPath: '/m/$id/render'
+      preLoaderRoute: typeof AppMIdRenderRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -385,6 +404,7 @@ interface AppRouteChildren {
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
   AppIndexRoute: typeof AppIndexRoute
+  AppMIdRenderRoute: typeof AppMIdRenderRoute
   AppMIdIndexRoute: typeof AppMIdIndexRoute
 }
 
@@ -396,6 +416,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
   AppIndexRoute: AppIndexRoute,
+  AppMIdRenderRoute: AppMIdRenderRoute,
   AppMIdIndexRoute: AppMIdIndexRoute,
 }
 
