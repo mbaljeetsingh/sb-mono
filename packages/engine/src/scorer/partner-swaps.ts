@@ -1,6 +1,6 @@
-import type { RacquetState, SideId } from '@sb/engine';
-import type { PlayerNames } from '@sb/sync';
+import type { RacquetState, SideId } from '../sports/racquet-shared';
 import type { SwapWindows } from './control-derive';
+import type { Players as PlayerNames } from './team-names';
 
 export type PartnerSwap = { side: SideId; label: string };
 

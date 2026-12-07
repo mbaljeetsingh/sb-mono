@@ -1,10 +1,11 @@
 import {
   defaultPresetBySport,
+  legalDoubles,
   type SportPresetId,
   sportPresets,
 } from '@sb/engine';
 import { isPresetId } from '@sb/sync';
-import { isDoublesOnly, isSinglesOnly, SPORTS, type SportId } from './sports';
+import { SPORTS, type SportId } from './sports';
 
 // The format half of /new (sport, singles/doubles, preset, match length) and
 // its sticky copy in `sb:last-format`. Pure, so stale stored values are
@@ -33,10 +34,6 @@ const FALLBACK_PRESET: SportPresetId = 'badminton-21';
 
 const isSportId = (value: unknown): value is SportId =>
   SPORTS.some((s) => s.id === value && s.enabled);
-
-/** Padel has no singles and squash no doubles here; everything else keeps the wish. */
-export const legalDoubles = (sport: SportId, wanted: boolean): boolean =>
-  isDoublesOnly(sport) ? true : isSinglesOnly(sport) ? false : wanted;
 
 const defaultPreset = (sport: SportId): SportPresetId =>
   defaultPresetBySport[sport] ?? FALLBACK_PRESET;

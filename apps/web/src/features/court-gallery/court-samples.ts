@@ -10,9 +10,9 @@ import {
   type RacquetState,
   type SideId,
   type SportPresetId,
+  scoreLabel,
 } from '@sb/engine';
 import type { SportId } from '@/lib/sports';
-import { scoreLabel } from '@/features/control/control-derive';
 
 type NewEvent = RacquetEvent extends infer E
   ? E extends RacquetEvent

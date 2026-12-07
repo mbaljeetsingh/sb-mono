@@ -2,10 +2,18 @@ import {
   type GameScore,
   pointLabel,
   type RacquetConfig,
+  type RacquetEvent,
   type RacquetState,
   type SideId,
-} from '@sb/engine';
-import type { MatchEvent, NewMatchEvent } from '@sb/sync';
+} from '../sports/racquet-shared';
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+/** What a caller appends: the log stamps `id` and `ts` (@sb/sync's
+ *  NewRacquetEvent is the same type). */
+export type NewRacquetEvent = DistributiveOmit<RacquetEvent, 'id' | 'ts'>;
 
 // Pure read-outs of the reduced match for the scorer's screen.
 
@@ -38,7 +46,7 @@ export const pointWords = (chip: string): string => {
 export const matchStartEvent = (
   serverSide: SideId,
   isDoubles: boolean
-): NewMatchEvent => ({
+): NewRacquetEvent => ({
   type: 'match.start',
   serverSide,
   serverCourt: 'right',
@@ -118,21 +126,30 @@ export const stripLabel = (
   return `${unit === 'set' ? 'Set' : 'Game'} ${state.games.length}`;
 };
 
+/** The last event of a kind. (Array.prototype.findLast is ES2023, past this
+ *  package's target.) */
+const lastPoint = (events: readonly RacquetEvent[]) => {
+  for (let i = events.length - 1; i >= 0; i--) {
+    const event = events[i];
+    if (event?.type === 'point') return event;
+  }
+  return undefined;
+};
+
 export const lastPointWinner = (
-  events: readonly MatchEvent[]
+  events: readonly RacquetEvent[]
 ): SideId | null => {
-  const last = events.findLast((e) => e.type === 'point');
-  return last?.type === 'point' ? last.side : null;
+  return lastPoint(events)?.side ?? null;
 };
 
 /** Seconds left of the 60 s interval, counted from the point that reached it
  *  (timeouts logged during the break must not restart the clock). */
 export const intervalSecondsLeft = (
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   nowMs: number,
   intervalMs = 60_000
 ): number | null => {
-  const anchor = events.findLast((e) => e.type === 'point');
+  const anchor = lastPoint(events);
   return anchor?.ts ? Math.ceil((anchor.ts + intervalMs - nowMs) / 1000) : null;
 };
 
@@ -146,7 +163,7 @@ export type SwapWindows = {
 };
 
 export const swapWindows = (
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   state: RacquetState
 ): SwapWindows => {
   const inPlay = !state.matchOver && !state.betweenGames;

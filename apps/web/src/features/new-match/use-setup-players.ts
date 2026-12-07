@@ -1,4 +1,10 @@
-import type { CourtZone } from '@sb/court';
+import {
+  type CourtZone,
+  doublesFor,
+  isInPlay,
+  slotForZone,
+  zoneForSlot,
+} from '@sb/court';
 import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { toast } from '@/components/ui/toast';
@@ -6,7 +12,6 @@ import { writeStorage } from '@/hooks/use-local-storage';
 import type { useRecentPlayers } from '@/hooks/use-recent-players';
 import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import type { NewMatchValues, Slot } from './new-match-form';
-import { doublesFor, isInPlay, slotForZone, zoneForSlot } from './setup-slots';
 
 export type Editing = {
   slot: Slot;

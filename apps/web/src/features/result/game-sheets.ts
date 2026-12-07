@@ -1,7 +1,10 @@
-import type { RacquetConfig } from '@sb/engine';
+import {
+  type RacquetConfig,
+  type RallySheet,
+  rallySheet,
+  type Reduce,
+} from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
-import { type RallySheet, rallySheet } from '@/features/control/rally-sheet';
-import type { Reduce } from '@/features/control/scoring-text';
 
 type Names = Parameters<typeof rallySheet>[3];
 

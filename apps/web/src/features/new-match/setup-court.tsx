@@ -3,6 +3,10 @@ import {
   type CourtSeat,
   type CourtZone,
   openingSeat,
+  courtNamesOf,
+  isPartnerSlot,
+  namesOnCourt,
+  pickerTitle,
 } from '@sb/court';
 import { Plus, User, Users } from 'lucide-react';
 import { useRef } from 'react';
@@ -13,12 +17,6 @@ import type { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
 import { NamePicker } from './name-picker';
 import type { NewMatchValues } from './new-match-form';
-import {
-  courtNamesOf,
-  isPartnerSlot,
-  namesOnCourt,
-  pickerTitle,
-} from './setup-slots';
 import type { SetupPlayers } from './use-setup-players';
 
 // The court as the players form: tap a service court (squash: a half) to

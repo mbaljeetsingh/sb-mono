@@ -1,3 +1,4 @@
+import { doublesFor } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -29,7 +30,6 @@ import {
   rematchValues,
 } from './new-match-form';
 import { SetupCourt } from './setup-court';
-import { doublesFor } from './setup-slots';
 import { SportMenu } from './sport-menu';
 import { StartButton } from './start-button';
 import { useCreateMatch } from './use-create-match';

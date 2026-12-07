@@ -1,4 +1,4 @@
-import type { SideId } from '@sb/engine';
+import { type SideId, otherSide } from '@sb/engine';
 import type { PlayerNames, TeamNames } from '@sb/sync';
 import { ArrowRight, Coins, Send, Shield } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
@@ -12,7 +12,6 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { cn } from '@/lib/utils';
-import { otherSide } from './control-derive';
 import type { TossResult } from './use-control-actions';
 
 // The courtside toss: who won, serve or receive, and in doubles which partner

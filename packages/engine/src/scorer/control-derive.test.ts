@@ -1,5 +1,5 @@
-import { getPreset, type RacquetEvent, type SportPresetId } from '@sb/engine';
-import { matchConfig, type NewMatchEvent } from '@sb/sync';
+import { getPreset, type RacquetEvent, type SportPresetId } from '../index';
+import type { NewRacquetEvent as NewMatchEvent } from './control-derive';
 import { describe, expect, it } from 'vitest';
 import {
   completedGames,
@@ -35,7 +35,11 @@ function reduce(
   events: RacquetEvent[],
   { gamesToWin = 1, isDoubles = false } = {}
 ) {
-  const config = matchConfig({ preset, gamesToWin }, isDoubles);
+  const config = {
+    ...getPreset(preset).config,
+    gamesToWin,
+    doubles: isDoubles,
+  };
   return { config, state: getPreset(preset).reducer(events, config) };
 }
 

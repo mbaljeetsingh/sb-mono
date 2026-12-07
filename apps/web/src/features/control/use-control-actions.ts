@@ -1,9 +1,14 @@
-import { applyRacquetUndo, type GameScore, type SideId } from '@sb/engine';
+import {
+  applyRacquetUndo,
+  type GameScore,
+  type SideId,
+  swapTeamPlayers,
+  matchStartEvent,
+  otherSide,
+} from '@sb/engine';
 import type { NewMatchEvent } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { useVibrate } from '@/hooks/use-vibrate';
-import { swapTeamPlayers } from '@/lib/partner-swap';
-import { matchStartEvent, otherSide } from './control-derive';
 import type { ControlPrefs } from './use-control-prefs';
 import type { useControlMatch } from './use-control-match';
 

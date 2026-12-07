@@ -1,6 +1,5 @@
-import type { RacquetState } from '@sb/engine';
+import { type RacquetState, serveSentence } from '@sb/engine';
 import { SportIcon } from '@sb/themes-react';
-import { serveSentence } from '@/features/control/scoring-text';
 import { Court } from '@/features/court/court';
 import type { MatchView } from './use-match-view';
 

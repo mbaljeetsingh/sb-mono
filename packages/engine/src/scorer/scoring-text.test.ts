@@ -1,9 +1,14 @@
-import { getPreset, type SideId, type SportPresetId } from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
 import { describe, expect, it } from 'vitest';
+import {
+  getPreset,
+  type RacquetEvent as MatchEvent,
+  type SideId,
+  type SportPresetId,
+} from '../index';
 import {
   breakLabel,
   boundaryTitle,
+  gameEndBoundary,
   scoringCall,
   serveSentence,
   standing,
@@ -122,5 +127,31 @@ describe('boundary words', () => {
     expect(breakLabel(107)).toBe('Break, 1:47 left');
     expect(breakLabel(0)).toBe('Break over');
     expect(breakLabel(null)).toBe('Break over');
+  });
+});
+
+describe('gameEndBoundary', () => {
+  it('says who took the game, the standing and what comes next', () => {
+    const m = match('badminton-21', `${'B'.repeat(21)}|${'A'.repeat(20)}BA`);
+    const bar = gameEndBoundary(m.events, m.reduce, m.config, m.state, team);
+    expect(bar.lead).toBe('Game 2 to');
+    expect(bar.winner).toEqual({ side: 'A', name: 'Arjun / Ravi' });
+    expect(bar.detail).toBe(
+      '21–1, one game each. Court taps are paused until game 3 starts, so a stray tap can’t score it.'
+    );
+    expect(bar.backTo).toBe('Back to 20–1');
+    expect(bar.nextLabel).toBe('Start game 3');
+    expect(bar.isMatchOver).toBe(false);
+  });
+
+  it('lists the games once the match is over', () => {
+    const m = match('badminton-21', `${'A'.repeat(21)}|${'A'.repeat(21)}`);
+    const bar = gameEndBoundary(m.events, m.reduce, m.config, m.state, team);
+    expect(bar.lead).toBe('Match to');
+    expect(bar.detail).toBe(
+      '21–0, 21–0. Court taps are paused, so check the last rally before you finish.'
+    );
+    expect(bar.nextLabel).toBe('Finish');
+    expect(bar.isMatchOver).toBe(true);
   });
 });

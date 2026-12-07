@@ -1,3 +1,4 @@
+import { doublesFor } from '@sb/court';
 import { useFormContext } from 'react-hook-form';
 import { writeStorage } from '@/hooks/use-local-storage';
 import {
@@ -8,7 +9,6 @@ import {
 } from '@/lib/new-match-format';
 import type { SportId } from '@/lib/sports';
 import type { NewMatchValues } from './new-match-form';
-import { doublesFor } from './setup-slots';
 
 export type SetFormat = (patch: Partial<FormatChoice>) => void;
 

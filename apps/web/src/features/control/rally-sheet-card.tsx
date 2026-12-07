@@ -1,9 +1,13 @@
-import type { RacquetConfig, SideId } from '@sb/engine';
+import {
+  type RacquetConfig,
+  type SideId,
+  type RallySheet,
+  rallySheet,
+  type Reduce,
+} from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
 import { useEffect, useMemo, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { type RallySheet, rallySheet } from './rally-sheet';
-import type { Reduce } from './scoring-text';
 
 const MIN_COLUMNS = 24;
 

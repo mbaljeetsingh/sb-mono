@@ -1,14 +1,18 @@
+import { applyUndo as applyRacquetUndo } from '../sports/badminton';
 import {
-  applyRacquetUndo,
   type RacquetConfig,
   type RacquetEvent,
   type RacquetState,
   type SideId,
   unitNoun,
-} from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
-import type { SportId } from '@/lib/sports';
-import { currentUnit, otherSide, scoreLabel } from './control-derive';
+} from '../sports/racquet-shared';
+import {
+  completedGames,
+  currentUnit,
+  lastPointWinner,
+  otherSide,
+  scoreLabel,
+} from './control-derive';
 
 // The words the scoring screen says: what Undo would undo, the umpire's call,
 // who serves to whom, and the game-end bar's lines. Pure, from the event log.
@@ -46,7 +50,7 @@ export function scoreLine(
 /** What Undo removes, in words: "Point to Arjun / Ravi, 14–12". null when
  *  there is nothing it would undo. */
 export function undoSummary(
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   reduce: Reduce,
   config: RacquetConfig,
   team: (side: SideId) => string
@@ -74,7 +78,7 @@ export function undoSummary(
 
 /** The score Undo goes back to, with the last rally's winner first. */
 export function undoTarget(
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   reduce: Reduce,
   config: RacquetConfig,
   first: SideId
@@ -114,7 +118,7 @@ export function scoringCall(
  *  worth naming; squash serves from a box. */
 export function serveSentence(
   state: RacquetState,
-  sport: SportId,
+  sport: string,
   names: Names
 ): string {
   const server = state.servingSide;
@@ -126,16 +130,6 @@ export function serveSentence(
   const place = sport === 'squash' ? 'box' : 'court';
   return `${who}, ${state.serverCourt} ${place}`;
 }
-
-/** The break between games, by each sport's rules (seconds). */
-export const BREAK_SECONDS: Record<SportId, number> = {
-  badminton: 120,
-  'table-tennis': 60,
-  squash: 90,
-  pickleball: 120,
-  tennis: 120,
-  padel: 90,
-};
 
 /** "Break, 1:47 left" or "Break over". */
 export function breakLabel(secondsLeft: number | null): string {
@@ -180,5 +174,51 @@ export function boundaryTitle(
   return {
     lead: `${capital(unitNoun(config))} ${state.games.length} to`,
     winner: game.a > game.b ? 'A' : 'B',
+  };
+}
+
+/** What the game-end bar says after a game- or match-ending rally. */
+export type GameEndBoundary = {
+  lead: string;
+  winner: { side: SideId; name: string } | null;
+  detail: string;
+  /** "Back to 20–19": the score Undo point returns to. */
+  backTo: string;
+  isMatchOver: boolean;
+  /** "Start game 3", or "Finish" once the match is over. */
+  nextLabel: string;
+};
+
+/** The game-end bar's words, from the log: who won what, the standing, the
+ *  score Undo goes back to and the next step. */
+export function gameEndBoundary(
+  events: readonly RacquetEvent[],
+  reduce: Reduce,
+  config: RacquetConfig,
+  state: RacquetState,
+  team: (side: SideId) => string
+): GameEndBoundary {
+  const unit = unitNoun(config);
+  const title = boundaryTitle(state, config);
+  const lastWinner = lastPointWinner(events) ?? title.winner ?? 'A';
+  const isOver = state.matchOver;
+  const next = state.games.length + 1;
+  return {
+    lead: title.lead,
+    winner: title.winner
+      ? { side: title.winner, name: team(title.winner) }
+      : null,
+    detail: isOver
+      ? state.endReason && state.endReason !== 'normal'
+        ? `Recorded as a ${state.endReason}. Court taps are paused.`
+        : `${completedGames(state)
+            .map((g) => `${g.a}–${g.b}`)
+            .join(
+              ', '
+            )}. Court taps are paused, so check the last rally before you finish.`
+      : `${scoreLine(state, config, title.winner ?? 'A')}, ${standing(state, config, team)}. Court taps are paused until ${unit} ${next} starts, so a stray tap can’t score it.`,
+    backTo: `Back to ${undoTarget(events, reduce, config, lastWinner)}`,
+    isMatchOver: isOver,
+    nextLabel: isOver ? 'Finish' : `Start ${unit} ${next}`,
   };
 }

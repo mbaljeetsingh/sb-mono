@@ -5,8 +5,7 @@ import {
   type RacquetState,
   type SideId,
   unitNoun,
-} from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
+} from '../sports/racquet-shared';
 import { currentUnit, otherSide } from './control-derive';
 import type { Reduce } from './scoring-text';
 
@@ -44,7 +43,7 @@ function gameKey(state: RacquetState, config: RacquetConfig): string {
 }
 
 export function rallySheet(
-  events: readonly MatchEvent[],
+  events: readonly RacquetEvent[],
   reduce: Reduce,
   config: RacquetConfig,
   names: Names

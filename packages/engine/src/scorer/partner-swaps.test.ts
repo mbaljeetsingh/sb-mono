@@ -1,4 +1,4 @@
-import { getPreset, type SportPresetId } from '@sb/engine';
+import { getPreset, type SportPresetId } from '../index';
 import { describe, expect, it } from 'vitest';
 import { swapWindows } from './control-derive';
 import { partnerSwaps } from './partner-swaps';

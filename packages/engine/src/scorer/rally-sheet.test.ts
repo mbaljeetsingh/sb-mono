@@ -1,5 +1,5 @@
-import { getPreset, type SideId, type SportPresetId } from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
+import { getPreset, type SideId, type SportPresetId } from '../index';
+import type { RacquetEvent as MatchEvent } from '../index';
 import { describe, expect, it } from 'vitest';
 import { rallySheet } from './rally-sheet';
 

@@ -1,7 +1,6 @@
-import type { RacquetState, SideId } from '@sb/engine';
+import { type RacquetState, type SideId, completedGames } from '@sb/engine';
 import { SportIcon } from '@sb/themes-react';
 import { Trophy } from 'lucide-react';
-import { completedGames } from '@/features/control/control-derive';
 import type { SportId } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 

@@ -8,7 +8,7 @@
 // the React theme state hook exists.
 
 import { describe, expect, it } from 'vitest';
-import { type Players, swapTeamPlayers } from './partner-swap';
+import { type Players, swapTeamPlayers } from './team-names';
 
 type Meta = { players: Players; teamNames: { a: string; b: string } };
 

@@ -1,14 +1,13 @@
-import type { CourtNames, CourtZone } from '@sb/court';
-import { legalDoubles } from '@/lib/new-match-format';
-import { joinNames } from '@/lib/partner-swap';
-import type { SportId } from '@/lib/sports';
-import type { NewMatchValues, Slot } from './new-match-form';
+import { joinNames, legalDoubles, type Players } from '@sb/engine';
+import type { CourtNames } from './court-seat';
+import type { CourtZone } from './court-types';
 
 // The setup court's model: which name field a tapped box fills, and how the
 // names on court decide singles or doubles. One player per side is singles,
 // a partner on either side makes it doubles (where the sport allows both).
 
-type Players = NewMatchValues['players'];
+/** A name field on the setup court: team a or b, player 1 or the partner. */
+export type Slot = keyof Players;
 
 const teamKey = (side: 'A' | 'B') => (side === 'A' ? 'a' : 'b');
 
@@ -42,7 +41,7 @@ export const zoneForSlot = (slot: Slot): CourtZone => ({
 export const isPartnerSlot = (slot: Slot) => slot.endsWith('2');
 
 /** Singles or doubles, from who is on court. */
-export const doublesFor = (sport: SportId, players: Players): boolean =>
+export const doublesFor = (sport: string, players: Players): boolean =>
   legalDoubles(sport, !!(players.a2.trim() || players.b2.trim()));
 
 /** The court's names: joined pairs in doubles, the same encoding

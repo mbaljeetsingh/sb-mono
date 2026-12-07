@@ -1,4 +1,9 @@
-import { getPreset, type SportPresetId } from '@sb/engine';
+import {
+  getPreset,
+  joinNames,
+  legalDoubles,
+  type SportPresetId,
+} from '@sb/engine';
 import {
   DEFAULT_OVERLAY_THEME,
   DEFAULT_SCOREBOARD_THEME,
@@ -11,9 +16,7 @@ import {
   type FormatChoice,
   formatForSport,
   gamesToWinOf,
-  legalDoubles,
 } from '@/lib/new-match-format';
-import { joinNames } from '@/lib/partner-swap';
 import { namesInPlay } from '@/lib/recent-players';
 import { type SportId, sportIdFromPreset } from '@/lib/sports';
 

@@ -1,8 +1,7 @@
-import type { SideId } from '@sb/engine';
+import type { SideId, PartnerSwap } from '@sb/engine';
 import { ArrowLeftRight, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import type { PartnerSwap } from './partner-swaps';
 
 // The choices that are only open for a moment: before the first rally (ends,
 // first server, which partner starts right), when ends are due, squash's
