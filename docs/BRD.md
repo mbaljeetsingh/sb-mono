@@ -227,7 +227,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 13 | **Player registration / brackets / payments are v3+** | Real product category that needs months of work; would derail the wedge |
 | 14 | **Network/academy platform is v3** | The real business, but earned only after v1 + v2 prove the product |
 | 15 | **Repo name is `scoreboard`, brand TBD** | Decoupled; package names are internal, brand is marketing |
-| 16 | Stack: Nuxt 4 + Supabase + Dexie + Capacitor (v2) | Aligned with np-mono; OSS-friendly; scales to v3 |
+| 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase + Capacitor. Moved from Nuxt 4 on 2026-12-07; an Expo app is evaluated after the redesign (#4 is revisited then) | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
 | 17 | Doubles support is **v1**, not deferred | BWF doubles is half of real badminton matches; retrofit cost is high |
 | 18 | Match metadata (court, round, category, venue) is **v1** | Cheap to add; tournament grouping page is unusable without these |
 | 19 | Match-state events (walkover, retirement, time-out, suspension, score correction) are **v1** | Real matches have these; faking them produces misleading records |

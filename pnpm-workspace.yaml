@@ -2,3 +2,11 @@ packages:
   - 'apps/*'
   - 'packages/*'
   - 'layers/*'
+
+# Shared versions. React is pinned to the exact version the planned Expo app
+# will need, so web and native never resolve two copies.
+catalog:
+  react: 19.3.0
+  react-dom: 19.3.0
+  '@types/react': ~19.3.0
+  '@types/react-dom': ~19.2.2

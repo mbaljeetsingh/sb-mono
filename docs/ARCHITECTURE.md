@@ -430,7 +430,7 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 ## 13. Monorepo + apps split
 
-`apps/app` is the auth-aware product; `apps/web` (planned) hosts marketing + a public free anonymous scorer. Both consume `packages/engine` (publishable as `@sb/engine`), `packages/themes`, `layers/ui` (shadcn-vue), and `layers/app-base` (Pinia, `useEvents`, `useMatchState`). The split lets the marketing surface deploy without auth code and gives Pro features a clean home in `apps/app`.
+`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. The port keeps every URL path, every `sb:*` storage key and value format, and the Supabase schema, so OBS sources, auth redirects, queued offline events and the Capacitor shell carry over unchanged. Framework-free code (`packages/engine`, `packages/shared`) is shared by both.
 
 ## 14. Open architectural questions
 
