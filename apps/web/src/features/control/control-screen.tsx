@@ -1,7 +1,8 @@
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
 import { MatchNotFoundScreen } from '@/features/match/match-not-found-screen';
+import { MatchSheet } from '@/features/match/match-sheet';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { useWakeLock } from '@/hooks/use-wake-lock';
 import type { LayoutMode } from '@/lib/layout-mode';
@@ -12,7 +13,6 @@ import {
 import { ContextActions } from './context-actions';
 import { halfOrder, serveSignature } from './control-derive';
 import { GameEndBar } from './game-end-bar';
-import { MatchOverDialog } from './game-over-dialogs';
 import { MatchEventsSheet } from './match-events-sheet';
 import { MoreMenu } from './more-menu';
 import { PauseBanner } from './pause-banner';
@@ -29,7 +29,7 @@ import { useScoringParts } from './use-scoring-parts';
 import { useServeHaptic } from './use-serve-haptic';
 import { DesktopLayout, RegularLayout } from './wide-layouts';
 
-type SheetKind = 'events' | 'correct' | 'format' | null;
+type SheetKind = 'events' | 'correct' | 'format' | 'match' | null;
 
 const LAYOUTS: Record<
   LayoutMode,
@@ -41,9 +41,19 @@ const LAYOUTS: Record<
   desktop: DesktopLayout,
 };
 
-/** /m/$id/control: the Floor scoring screen. The court is the input surface;
- *  the viewport picks one of four layouts around it. */
-export function ControlScreen({ matchId }: { matchId: string }) {
+/** The Floor scoring screen on /m/$id. The court is the input surface; the
+ *  viewport picks one of four layouts around it. */
+export function ControlScreen({
+  matchId,
+  onFinish,
+  onWatch,
+}: {
+  matchId: string;
+  /** Finish on the match-over guard: show the result. */
+  onFinish: () => void;
+  /** This device can't score: show the read-only viewer instead. */
+  onWatch: () => void;
+}) {
   const control = useControlMatch(matchId);
   const { row, match } = control;
   const prefs = useControlPrefs(matchId);
@@ -51,9 +61,7 @@ export function ControlScreen({ matchId }: { matchId: string }) {
   const { mode, courtOrientation } = useLayoutMode();
   const parts = useScoringParts(control, prefs, act, mode);
   const navigate = useNavigate();
-  const router = useRouter();
   const [sheet, setSheet] = useState<SheetKind>(null);
-  const [isFinishing, setFinishing] = useState(false);
   const { state, config, events, loaded } = match;
   const { names, access, scorer, meta } = row;
   useWakeLock();
@@ -67,14 +75,14 @@ export function ControlScreen({ matchId }: { matchId: string }) {
     events.length === 1 &&
     events[0]?.type === 'match.start';
   const close = (open: boolean) => !open && setSheet(null);
-  const back = () => navigate({ to: '/m/$id', params: { id: matchId } });
+  const home = () => navigate({ to: '/' });
   const correct = () => setSheet('correct');
   const [first, second] = halfOrder(
     courtOrientation,
     parts.isSquash,
     parts.nearSide
   );
-  useScoringKeys(parts.canAct && !sheet && !showToss && !isFinishing, {
+  useScoringKeys(parts.canAct && !sheet && !showToss, {
     f: () => act.tap(first),
     j: () => act.tap(second),
     z: act.undo,
@@ -90,7 +98,13 @@ export function ControlScreen({ matchId }: { matchId: string }) {
     matchId,
     orientation: courtOrientation,
     parts,
-    on: { undo: act.undo, correct, changeEnds: act.flipEnds },
+    on: {
+      undo: act.undo,
+      correct,
+      changeEnds: act.flipEnds,
+      openMatch: () => setSheet('match'),
+      events: parts.canScore ? () => setSheet('events') : undefined,
+    },
     slots: {
       menu: (
         <MoreMenu
@@ -104,12 +118,12 @@ export function ControlScreen({ matchId }: { matchId: string }) {
           onCorrect={correct}
           onEvents={() => setSheet('events')}
           onFormat={access.canEditMatch ? () => setSheet('format') : undefined}
-          onBack={back}
+          onHome={home}
         />
       ),
       overlay:
         loaded && !access.canScore ? (
-          <ViewOnlyOverlay matchId={matchId} />
+          <ViewOnlyOverlay onWatch={onWatch} />
         ) : !scorer.isActive ? (
           <TakeOverOverlay onClaim={act.claimScoring} />
         ) : null,
@@ -146,9 +160,7 @@ export function ControlScreen({ matchId }: { matchId: string }) {
           events={events}
           breakSeconds={parts.breakSeconds}
           onUndo={act.undo}
-          onNext={
-            state.matchOver ? () => setFinishing(true) : act.startNextGame
-          }
+          onNext={state.matchOver ? onFinish : act.startNextGame}
           onChangeEnds={
             !state.matchOver && !parts.isSquash ? act.flipEnds : undefined
           }
@@ -164,25 +176,6 @@ export function ControlScreen({ matchId }: { matchId: string }) {
       className="fixed inset-0 overflow-hidden bg-background font-sans text-foreground"
     >
       <Layout view={view} />
-      {parts.canAct && state.matchOver && isFinishing && (
-        <MatchOverDialog
-          endReason={state.endReason}
-          winnerName={
-            state.winner
-              ? state.winner === 'A'
-                ? parts.heading.a
-                : parts.heading.b
-              : ''
-          }
-          gamesWon={state.gamesWon}
-          onRematch={() => router.navigate({ href: `/new?rematch=${matchId}` })}
-          onBack={back}
-          onUndo={() => {
-            setFinishing(false);
-            act.undo();
-          }}
-        />
-      )}
       {showToss && (
         <TossDialog
           // Picking the starting partners edits the row; co-scorers can't.
@@ -213,6 +206,14 @@ export function ControlScreen({ matchId }: { matchId: string }) {
           setSheet(null);
         }}
       />
+      {mode !== 'desktop' && (
+        <MatchSheet
+          matchId={matchId}
+          open={sheet === 'match'}
+          onOpenChange={close}
+          onEvents={view.on.events}
+        />
+      )}
       <FormatSheet
         matchId={matchId}
         open={sheet === 'format'}

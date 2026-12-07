@@ -1,6 +1,6 @@
 import {
-  ArrowLeft,
   ArrowLeftRight,
+  House,
   ListChecks,
   MoreHorizontal,
   Palette,
@@ -36,7 +36,7 @@ export function MoreMenu({
   onCorrect,
   onEvents,
   onFormat,
-  onBack,
+  onHome,
 }: {
   sport: SportId;
   colorId: string | undefined;
@@ -48,7 +48,8 @@ export function MoreMenu({
   onEvents: () => void;
   /** Absent when this device may not edit the match row. */
   onFormat?: () => void;
-  onBack: () => void;
+  /** To setup (/), where the next match starts. */
+  onHome: () => void;
 }) {
   const current = courtColorVariant(sport, colorId).id;
   return (
@@ -110,9 +111,9 @@ export function MoreMenu({
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />
-        <DropdownMenuItem onClick={onBack}>
-          <ArrowLeft />
-          Back to match
+        <DropdownMenuItem onClick={onHome}>
+          <House />
+          Home
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

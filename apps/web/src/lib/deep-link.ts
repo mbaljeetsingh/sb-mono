@@ -1,14 +1,13 @@
 /**
  * Paths the native shell claims as Universal Links / App Links. Mirrors
  * public/.well-known/apple-app-site-association and the `autoVerify`
- * intent-filter in AndroidManifest.xml — change all three together. Overlay
- * links (for OBS) and `/auth/*` (PKCE must finish in the browser that started
- * it) are deliberately not claimed.
+ * intent-filter in AndroidManifest.xml — change all three together. The
+ * match page (`/m/{id}`, where `?wt=` hands over scoring) and the old
+ * control link, which the router redirects there with its token. Overlay and
+ * scoreboard links (OBS, venue TVs) and `/auth/*` (PKCE must finish in the
+ * browser that started it) are deliberately not claimed.
  */
-const DEEP_LINK_PATHS = [
-  /^\/m\/[^/]+\/control\/?$/,
-  /^\/m\/[^/]+\/scoreboard\/?$/,
-];
+const DEEP_LINK_PATHS = [/^\/m\/[^/]+\/?$/, /^\/m\/[^/]+\/control\/?$/];
 
 /**
  * In-app route for an incoming deep link, or null if it isn't one we handle.

@@ -11,6 +11,13 @@ describe('scrubPath', () => {
     expect(scrubPath('/d/xyz/overlay')).toBe('/d/:id/overlay');
     expect(scrubPath('/new')).toBe('/new');
   });
+
+  it('drops the co-scorer token the match page carries', () => {
+    expect(scrubPath('/m/01JABC?wt=secret')).toBe('/m/:id');
+    expect(
+      scrubPath('https://scoreboard.beejaysoft.com/m/01JABC?wt=secret#x')
+    ).toBe('https://scoreboard.beejaysoft.com/m/:id');
+  });
 });
 
 describe('beforeSend', () => {

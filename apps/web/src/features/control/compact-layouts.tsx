@@ -11,10 +11,10 @@ import { UndoButton } from './undo-button';
 // Phones. Portrait: the court runs top to bottom, the game strip above it and
 // Undo / Match as the bottom bar. Landscape (under 500 px tall): the court
 // runs left to right with the team rails outside it, Undo under its left end
-// and Match under its right.
+// and Match under its right; the game-end guard takes their place.
 
 export function CompactPortraitLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, on, matchId } = view;
+  const { parts, slots, on } = view;
   return (
     <div className="flex h-full flex-col pt-safe px-safe">
       {slots.banner}
@@ -47,7 +47,7 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
                 onCorrect={on.correct}
                 className="flex-1"
               />
-              <MatchButton matchId={matchId} />
+              <MatchButton onClick={on.openMatch} />
             </div>
           </>
         )}
@@ -57,7 +57,7 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
 }
 
 export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, on, matchId } = view;
+  const { parts, slots, on } = view;
   return (
     <div className="relative flex h-full flex-col px-safe-or-4 pb-safe-or-2">
       {slots.banner}
@@ -82,7 +82,11 @@ export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
         rails={parts.rails}
         overlay={slots.overlay}
         below={
-          !slots.guard && (
+          slots.guard ? (
+            // In the flow, not over the court: the guard is there so the
+            // scorer can check the score, so the numerals stay readable.
+            <div className="pt-1.5">{slots.guard}</div>
+          ) : (
             <div className="flex items-start gap-2 pt-1.5">
               <UndoButton
                 summary={parts.undo}
@@ -93,16 +97,11 @@ export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
               <div className="flex min-w-0 flex-1 justify-center">
                 {slots.context}
               </div>
-              <MatchButton matchId={matchId} />
+              <MatchButton onClick={on.openMatch} />
             </div>
           )
         }
       />
-      {slots.guard && (
-        <div className="absolute inset-x-0 bottom-safe-or-2 z-40 mx-auto w-full max-w-xl px-4">
-          {slots.guard}
-        </div>
-      )}
     </div>
   );
 }

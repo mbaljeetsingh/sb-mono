@@ -1,7 +1,10 @@
-import { Link } from '@tanstack/react-router';
-import { ArrowLeftRight, ExternalLink, PencilLine } from 'lucide-react';
+import { ArrowLeftRight, PencilLine, Share2 } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
+import { MatchConsole } from '@/features/match/match-console';
+import { shareLink } from '@/features/match/share-link';
+import { matchUrls } from '@/lib/match-urls';
+import { publicOrigin } from '@/lib/native';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
 import {
@@ -20,7 +23,7 @@ import { UndoButton } from './undo-button';
 // console, the court and sheet on the left and keyboard scoring.
 
 export function RegularLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, on, matchId } = view;
+  const { parts, slots, on } = view;
   return (
     <div className="flex h-full flex-col gap-3 px-safe-or-6 pt-safe-or-4 pb-safe-or-4">
       {slots.banner}
@@ -40,7 +43,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           <PointPill pill={parts.pointPill} />
           <GamesPill games={parts.completed} unit={parts.unit} />
           <LivePill {...parts.live} />
-          <MatchButton matchId={matchId} className="h-11" />
+          <MatchButton onClick={on.openMatch} className="h-11" />
           {slots.menu}
         </span>
       </header>
@@ -72,7 +75,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
 }
 
 export function DesktopLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, matchId } = view;
+  const { parts, slots, on, matchId } = view;
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-16 shrink-0 items-center gap-5 border-b border-border px-8">
@@ -88,7 +91,19 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
         </span>
         <span className="ml-auto flex items-center gap-2">
           <LivePill {...parts.live} showSynced />
-          <MatchButton matchId={matchId} className="h-11" />
+          <Button
+            variant="secondary"
+            className="h-11 gap-2 rounded-2xl px-4 text-[15px] font-semibold"
+            onClick={() =>
+              void shareLink(
+                matchUrls(publicOrigin(), matchId).hub,
+                `${parts.heading.a} v ${parts.heading.b}`
+              )
+            }
+          >
+            <Share2 className="size-5" />
+            Share
+          </Button>
           {slots.menu}
         </span>
       </header>
@@ -121,7 +136,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
           {slots.guard ?? <DesktopControls view={view} />}
           <RallySheetCard {...parts.sheet} className="shrink-0" />
         </main>
-        <ConsolePlaceholder matchId={matchId} />
+        <MatchConsole matchId={matchId} onEvents={on.events} />
       </div>
     </div>
   );
@@ -164,26 +179,5 @@ function DesktopControls({ view }: { view: ScoringView }) {
         F and J score the side they sit on. They swap when ends change.
       </p>
     </div>
-  );
-}
-
-/** The stream console (overlay preview, OBS URL, look, TV) is built
- *  separately; until then the match page has all of it. */
-function ConsolePlaceholder({ matchId }: { matchId: string }) {
-  return (
-    <aside className="flex w-80 shrink-0 flex-col gap-3 self-start rounded-2xl border border-dashed border-border p-5 xl:w-96">
-      <h2 className="font-semibold">Stream and share</h2>
-      <p className="text-sm text-muted-foreground">
-        The overlay, OBS link, look and TV scoreboard are on the match page.
-      </p>
-      <Button
-        variant="outline"
-        className="self-start"
-        render={<Link to="/m/$id" params={{ id: matchId }} />}
-      >
-        <ExternalLink />
-        Open match page
-      </Button>
-    </aside>
   );
 }

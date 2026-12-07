@@ -5,9 +5,10 @@
 // Two things leak without it:
 // - Match URLs. An anonymous match is protected only by its URL, so a match
 //   id in an analytics event is a key to that match. Paths keep their shape
-//   (`/m/:id/control`) and lose the id, query string and hash.
+//   (`/m/:id/overlay`) and lose the id, query string (a co-scorer `?wt=`
+//   token) and hash.
 // - Player names. Autocapture records the text of what was tapped, and on
-//   /new that is a recent-player chip. Text and attributes are masked in the
+//   / (setup) that is a recent-player chip. Text and attributes are masked in the
 //   init config (`mask_all_text`, `mask_all_element_attributes`); this file
 //   strips the href that autocapture adds regardless.
 import type { CaptureResult } from 'posthog-js';
@@ -40,7 +41,7 @@ const KNOWN_MESSAGES = [
 ];
 export const WITHHELD_MESSAGE = '[message withheld]';
 
-/** `/m/01J…/control?theme=x` → `/m/:id/control`. Also used for $pageview. */
+/** `/m/01J…?wt=x` → `/m/:id`. Also used for $pageview. */
 export function scrubPath(value: string): string {
   return value.replace(/[?#][\s\S]*/, '').replace(MATCH_PATH, '$1:id');
 }

@@ -294,6 +294,15 @@ type TournamentRecord = {
 
 Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. All scorer surfaces are anonymous-OK.
 
+**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/` and `/m/[id]`; every URL a machine loads (OBS, TVs, renders) is unchanged.
+
+```
+/                             # Setup court: sport, players on the court, format, Start. ?history=1 opens past matches as a sheet; ?rematch= prefills
+/m/[id]                       # The match: the court on a device that created or scored it (or presents ?wt=), the read-only live score elsewhere, the result once over. Share, QR, OBS (incl. put on air), TV, look and settings sit in its match sheet (desktop: console panel)
+/m/[id]?wt=TOKEN              # Hands scoring to another phone (?score=1 on an open, anonymous match)
+/new, /matches, /m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /, /?history=1, /m/[id], /m/[id], /profile, keeping the query
+```
+
 **`apps/web` — marketing site (planned, currently empty):**
 
 ```

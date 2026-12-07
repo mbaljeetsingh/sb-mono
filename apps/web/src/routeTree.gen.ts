@@ -9,12 +9,12 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
-import { Route as AppIndexRouteImport } from './routes/_app/index'
+import { Route as MatchesRouteImport } from './routes/matches'
+import { Route as NewRouteImport } from './routes/new'
 import { Route as AppDeleteAccountRouteImport } from './routes/_app/delete-account'
-import { Route as AppMatchesRouteImport } from './routes/_app/matches'
-import { Route as AppNewRouteImport } from './routes/_app/new'
 import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppTermsRouteImport } from './routes/_app/terms'
@@ -27,14 +27,19 @@ import { Route as DevCourtRouteImport } from './routes/dev.court'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
 import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
+import { Route as MIdIndexRouteImport } from './routes/m/$id/index'
 import { Route as MIdControlRouteImport } from './routes/m/$id/control'
 import { Route as MIdOverlayRouteImport } from './routes/m/$id/overlay'
 import { Route as MIdSavedRouteImport } from './routes/m/$id/saved'
 import { Route as MIdScoreboardRouteImport } from './routes/m/$id/scoreboard'
 import { Route as AppDIdIndexRouteImport } from './routes/_app/d/$id/index'
-import { Route as AppMIdIndexRouteImport } from './routes/_app/m/$id/index'
 import { Route as AppMIdRenderRouteImport } from './routes/_app/m/$id/render'
 
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AppRoute = AppRouteImport.update({
   id: '/_app',
   getParentRoute: () => rootRouteImport,
@@ -44,24 +49,19 @@ const AuthRouteRoute = AuthRouteRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppIndexRoute = AppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AppRoute,
+const MatchesRoute = MatchesRouteImport.update({
+  id: '/matches',
+  path: '/matches',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NewRoute = NewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AppDeleteAccountRoute = AppDeleteAccountRouteImport.update({
   id: '/delete-account',
   path: '/delete-account',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMatchesRoute = AppMatchesRouteImport.update({
-  id: '/matches',
-  path: '/matches',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppNewRoute = AppNewRouteImport.update({
-  id: '/new',
-  path: '/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPrivacyRoute = AppPrivacyRouteImport.update({
@@ -124,6 +124,11 @@ const DIdOverlayRoute = DIdOverlayRouteImport.update({
   path: '/d/$id/overlay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MIdIndexRoute = MIdIndexRouteImport.update({
+  id: '/m/$id/',
+  path: '/m/$id/',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MIdControlRoute = MIdControlRouteImport.update({
   id: '/m/$id/control',
   path: '/m/$id/control',
@@ -149,11 +154,6 @@ const AppDIdIndexRoute = AppDIdIndexRouteImport.update({
   path: '/d/$id/',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMIdIndexRoute = AppMIdIndexRouteImport.update({
-  id: '/m/$id/',
-  path: '/m/$id/',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppMIdRenderRoute = AppMIdRenderRouteImport.update({
   id: '/m/$id/render',
   path: '/m/$id/render',
@@ -161,11 +161,11 @@ const AppMIdRenderRoute = AppMIdRenderRouteImport.update({
 } as any)
 
 export interface FileRoutesByFullPath {
+  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
-  '/': typeof AppIndexRoute
+  '/matches': typeof MatchesRoute
+  '/new': typeof NewRoute
   '/delete-account': typeof AppDeleteAccountRoute
-  '/matches': typeof AppMatchesRoute
-  '/new': typeof AppNewRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/terms': typeof AppTermsRoute
@@ -182,15 +182,16 @@ export interface FileRoutesByFullPath {
   '/m/$id/overlay': typeof MIdOverlayRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/m/$id/': typeof MIdIndexRoute
   '/m/$id/render': typeof AppMIdRenderRoute
   '/d/$id/': typeof AppDIdIndexRoute
-  '/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRoutesByTo {
+  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
+  '/matches': typeof MatchesRoute
+  '/new': typeof NewRoute
   '/delete-account': typeof AppDeleteAccountRoute
-  '/matches': typeof AppMatchesRoute
-  '/new': typeof AppNewRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/terms': typeof AppTermsRoute
@@ -202,23 +203,23 @@ export interface FileRoutesByTo {
   '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
-  '/': typeof AppIndexRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/m/$id': typeof MIdIndexRoute
   '/m/$id/render': typeof AppMIdRenderRoute
   '/d/$id': typeof AppDIdIndexRoute
-  '/m/$id': typeof AppMIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
+  '/': typeof IndexRoute
   '/auth': typeof AuthRouteRouteWithChildren
   '/_app': typeof AppRouteWithChildren
+  '/matches': typeof MatchesRoute
+  '/new': typeof NewRoute
   '/_app/delete-account': typeof AppDeleteAccountRoute
-  '/_app/matches': typeof AppMatchesRoute
-  '/_app/new': typeof AppNewRoute
   '/_app/privacy': typeof AppPrivacyRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/terms': typeof AppTermsRoute
@@ -230,24 +231,23 @@ export interface FileRoutesById {
   '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
-  '/_app/': typeof AppIndexRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/scoreboard': typeof MIdScoreboardRoute
+  '/m/$id/': typeof MIdIndexRoute
   '/_app/m/$id/render': typeof AppMIdRenderRoute
   '/_app/d/$id/': typeof AppDIdIndexRoute
-  '/_app/m/$id/': typeof AppMIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
-    | '/auth'
     | '/'
-    | '/delete-account'
+    | '/auth'
     | '/matches'
     | '/new'
+    | '/delete-account'
     | '/privacy'
     | '/profile'
     | '/terms'
@@ -264,15 +264,16 @@ export interface FileRouteTypes {
     | '/m/$id/overlay'
     | '/m/$id/saved'
     | '/m/$id/scoreboard'
+    | '/m/$id/'
     | '/m/$id/render'
     | '/d/$id/'
-    | '/m/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
+    | '/'
     | '/auth'
-    | '/delete-account'
     | '/matches'
     | '/new'
+    | '/delete-account'
     | '/privacy'
     | '/profile'
     | '/terms'
@@ -284,22 +285,22 @@ export interface FileRouteTypes {
     | '/dev/court'
     | '/dev/themes'
     | '/m/$'
-    | '/'
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
     | '/m/$id/saved'
     | '/m/$id/scoreboard'
+    | '/m/$id'
     | '/m/$id/render'
     | '/d/$id'
-    | '/m/$id'
   id:
     | '__root__'
+    | '/'
     | '/auth'
     | '/_app'
+    | '/matches'
+    | '/new'
     | '/_app/delete-account'
-    | '/_app/matches'
-    | '/_app/new'
     | '/_app/privacy'
     | '/_app/profile'
     | '/_app/terms'
@@ -311,20 +312,22 @@ export interface FileRouteTypes {
     | '/dev/court'
     | '/dev/themes'
     | '/m/$'
-    | '/_app/'
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
     | '/m/$id/saved'
     | '/m/$id/scoreboard'
+    | '/m/$id/'
     | '/_app/m/$id/render'
     | '/_app/d/$id/'
-    | '/_app/m/$id/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
+  IndexRoute: typeof IndexRoute
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
   AppRoute: typeof AppRouteWithChildren
+  MatchesRoute: typeof MatchesRoute
+  NewRoute: typeof NewRoute
   DevCourtRoute: typeof DevCourtRoute
   DevThemesRoute: typeof DevThemesRoute
   MSplatRoute: typeof MSplatRoute
@@ -333,10 +336,18 @@ export interface RootRouteChildren {
   MIdOverlayRoute: typeof MIdOverlayRoute
   MIdSavedRoute: typeof MIdSavedRoute
   MIdScoreboardRoute: typeof MIdScoreboardRoute
+  MIdIndexRoute: typeof MIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_app': {
       id: '/_app'
       path: ''
@@ -351,32 +362,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/': {
-      id: '/_app/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof AppIndexRouteImport
-      parentRoute: typeof AppRoute
+    '/matches': {
+      id: '/matches'
+      path: '/matches'
+      fullPath: '/matches'
+      preLoaderRoute: typeof MatchesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/new': {
+      id: '/new'
+      path: '/new'
+      fullPath: '/new'
+      preLoaderRoute: typeof NewRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_app/delete-account': {
       id: '/_app/delete-account'
       path: '/delete-account'
       fullPath: '/delete-account'
       preLoaderRoute: typeof AppDeleteAccountRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/matches': {
-      id: '/_app/matches'
-      path: '/matches'
-      fullPath: '/matches'
-      preLoaderRoute: typeof AppMatchesRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/new': {
-      id: '/_app/new'
-      path: '/new'
-      fullPath: '/new'
-      preLoaderRoute: typeof AppNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/privacy': {
@@ -463,6 +467,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof DIdOverlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$id/': {
+      id: '/m/$id/'
+      path: '/m/$id'
+      fullPath: '/m/$id/'
+      preLoaderRoute: typeof MIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$id/control': {
       id: '/m/$id/control'
       path: '/m/$id/control'
@@ -498,13 +509,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDIdIndexRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/m/$id/': {
-      id: '/_app/m/$id/'
-      path: '/m/$id'
-      fullPath: '/m/$id/'
-      preLoaderRoute: typeof AppMIdIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/m/$id/render': {
       id: '/_app/m/$id/render'
       path: '/m/$id/render'
@@ -537,35 +541,30 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 
 interface AppRouteChildren {
   AppDeleteAccountRoute: typeof AppDeleteAccountRoute
-  AppMatchesRoute: typeof AppMatchesRoute
-  AppNewRoute: typeof AppNewRoute
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
-  AppIndexRoute: typeof AppIndexRoute
   AppMIdRenderRoute: typeof AppMIdRenderRoute
   AppDIdIndexRoute: typeof AppDIdIndexRoute
-  AppMIdIndexRoute: typeof AppMIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppDeleteAccountRoute: AppDeleteAccountRoute,
-  AppMatchesRoute: AppMatchesRoute,
-  AppNewRoute: AppNewRoute,
   AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
-  AppIndexRoute: AppIndexRoute,
   AppMIdRenderRoute: AppMIdRenderRoute,
   AppDIdIndexRoute: AppDIdIndexRoute,
-  AppMIdIndexRoute: AppMIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
+  IndexRoute: IndexRoute,
   AuthRouteRoute: AuthRouteRouteWithChildren,
   AppRoute: AppRouteWithChildren,
+  MatchesRoute: MatchesRoute,
+  NewRoute: NewRoute,
   DevCourtRoute: DevCourtRoute,
   DevThemesRoute: DevThemesRoute,
   MSplatRoute: MSplatRoute,
@@ -574,6 +573,7 @@ const rootRouteChildren: RootRouteChildren = {
   MIdOverlayRoute: MIdOverlayRoute,
   MIdSavedRoute: MIdSavedRoute,
   MIdScoreboardRoute: MIdScoreboardRoute,
+  MIdIndexRoute: MIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

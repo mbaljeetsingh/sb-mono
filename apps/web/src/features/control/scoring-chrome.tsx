@@ -1,5 +1,4 @@
 import type { SideId } from '@sb/engine';
-import { Link } from '@tanstack/react-router';
 import { Share2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -24,16 +23,24 @@ export type ScoringView = {
     /** The game-end bar while a finished game or match awaits the scorer. */
     guard: ReactNode;
   };
-  on: { undo: () => void; correct: () => void; changeEnds: () => void };
+  on: {
+    undo: () => void;
+    correct: () => void;
+    changeEnds: () => void;
+    /** The match sheet (share, QR, OBS, TV, look, settings). */
+    openMatch: () => void;
+    /** Timeouts, cards and early ends; absent when this device can't score. */
+    events?: () => void;
+  };
 };
 
-/** To the match page (share, QR, OBS, TV); the match sheet comes later. */
+/** Opens the match sheet: share, QR, OBS, TV, look and settings. */
 export function MatchButton({
-  matchId,
+  onClick,
   className,
   label = 'Match',
 }: {
-  matchId: string;
+  onClick: () => void;
   className?: string;
   label?: string;
 }) {
@@ -44,7 +51,8 @@ export function MatchButton({
         'h-14 gap-2 rounded-2xl px-4 text-[15px] font-semibold',
         className
       )}
-      render={<Link to="/m/$id" params={{ id: matchId }} />}
+      aria-haspopup="dialog"
+      onClick={onClick}
     >
       <Share2 className="size-5" />
       {label}
@@ -91,17 +99,19 @@ export function PointPill({
 export function TeamsHeading({
   a,
   b,
+  as: Tag = 'h1',
   className,
 }: {
   a: string;
   b: string;
+  as?: 'h1' | 'h2' | 'span';
   className?: string;
 }) {
   return (
-    <h1 className={cn('truncate font-bold tracking-tight', className)}>
+    <Tag className={cn('truncate font-bold tracking-tight', className)}>
       <span className="text-team-a-text">{a}</span>
       <span className="px-[0.3em] text-foreground">v</span>
       <span className="text-team-b-text">{b}</span>
-    </h1>
+    </Tag>
   );
 }

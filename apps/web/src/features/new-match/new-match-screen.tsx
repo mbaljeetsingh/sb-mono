@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { History } from 'lucide-react';
+import { History, Menu } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   FormProvider,
@@ -9,6 +9,8 @@ import {
   useFormContext,
   useWatch,
 } from 'react-hook-form';
+import { AppHeader } from '@/components/app-header';
+import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { Button } from '@/components/ui/button';
 import { rematchSourceQuery } from '@/data/match-create';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
@@ -17,6 +19,7 @@ import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { LAST_FORMAT_KEY, seedFormat } from '@/lib/new-match-format';
 import { cn } from '@/lib/utils';
+import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
 import {
@@ -33,13 +36,17 @@ import { useCreateMatch } from './use-create-match';
 import { useSetFormat } from './use-set-format';
 import { useSetupPlayers } from './use-setup-players';
 
-// The screen fills the viewport under the app header, and above the floating
-// tab bar on phones, so the court can size itself to what's left.
-const SCREEN_HEIGHT =
-  'h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-4.75rem-env(safe-area-inset-bottom))] md:h-[calc(100dvh-3.5rem-env(safe-area-inset-top)-0.5rem)]';
+// Phones give the court the whole screen: no app header or tab bar, a Menu
+// button instead. Tablets and desktops keep the app header above it. The
+// header is a sibling, never a wrapper, so turning the phone doesn't remount
+// the form and lose the names on court.
+const SCREEN = {
+  compact: 'h-dvh pt-safe pb-safe-or-2 px-safe-or-3',
+  wide: 'mx-auto h-[calc(100dvh-3.5rem-env(safe-area-inset-top))] max-w-6xl px-safe-or-6',
+};
 
 /**
- * /new as the Floor setup: the sport, the court to put players on, the
+ * / (home) as the Floor setup: the sport, the court to put players on, the
  * format beside it, then Start. The format comes back from the last match on
  * this browser; names never do (the picker offers them). `rematchId`
  * prefills everything from a previous match.
@@ -86,7 +93,9 @@ function SetupLayout({
   const { setFormat, setSport } = useSetFormat();
   const setup = useSetupPlayers(recent);
   const [isThemeOpen, setThemeOpen] = useState(false);
+  const [isMenuOpen, setMenuOpen] = useState(false);
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
+  const screen = isCompact ? SCREEN.compact : SCREEN.wide;
   const isPortrait = courtOrientation === 'portrait';
 
   const bar = (
@@ -100,12 +109,24 @@ function SetupLayout({
       <Button
         variant="secondary"
         size="icon-lg"
-        aria-label="Past matches"
+        aria-label="History"
         className="size-11"
-        render={<Link to="/matches" />}
+        render={<Link to="/" search={{ history: 1 }} />}
       >
         <History />
       </Button>
+      {isCompact && (
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          aria-label="Menu"
+          aria-haspopup="dialog"
+          className="size-11"
+          onClick={() => setMenuOpen(true)}
+        >
+          <Menu />
+        </Button>
+      )}
     </div>
   );
   const court = (
@@ -120,11 +141,11 @@ function SetupLayout({
 
   return (
     <>
+      {!isCompact && <AppHeader />}
       {isPortrait ? (
-        <div
-          className={cn(SCREEN_HEIGHT, 'flex flex-col gap-3 px-1.5 pt-3 pb-1')}
-        >
+        <div className={cn(screen, 'flex flex-col gap-3 pt-3')}>
           {bar}
+          <ContinueLink />
           <div className="flex min-h-0 flex-1 gap-3">
             {court}
             <aside className="w-24 shrink-0 overflow-y-auto md:w-40">
@@ -134,7 +155,7 @@ function SetupLayout({
           <StartButton />
         </div>
       ) : (
-        <div className={cn(SCREEN_HEIGHT, 'flex gap-4 py-3 lg:gap-8')}>
+        <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8')}>
           {court}
           <div
             className={cn(
@@ -143,6 +164,7 @@ function SetupLayout({
             )}
           >
             {bar}
+            <ContinueLink />
             <div className="min-h-0 flex-1 overflow-y-auto">
               <FormatRail orientation="horizontal" setFormat={setFormat} />
             </div>
@@ -151,6 +173,9 @@ function SetupLayout({
         </div>
       )}
       <ThemeDialog isOpen={isThemeOpen} onOpenChange={setThemeOpen} />
+      {isCompact && (
+        <MobileMoreSheet isOpen={isMenuOpen} onOpenChange={setMenuOpen} />
+      )}
     </>
   );
 }

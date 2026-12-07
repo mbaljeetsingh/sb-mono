@@ -4,12 +4,11 @@ import { deepLinkRoute } from './deep-link';
 const APP = 'https://scoreboard.beejaysoft.com';
 
 describe('deepLinkRoute', () => {
-  it('routes the claimed control and scoreboard paths', () => {
+  it('routes the match page and the old control link', () => {
+    expect(deepLinkRoute(`${APP}/m/01ABC?wt=t`, APP)).toBe('/m/01ABC?wt=t');
+    expect(deepLinkRoute(`${APP}/m/01ABC/`, APP)).toBe('/m/01ABC/');
     expect(deepLinkRoute(`${APP}/m/01ABC/control`, APP)).toBe(
       '/m/01ABC/control'
-    );
-    expect(deepLinkRoute(`${APP}/m/01ABC/scoreboard/`, APP)).toBe(
-      '/m/01ABC/scoreboard/'
     );
   });
 
@@ -31,6 +30,8 @@ describe('deepLinkRoute', () => {
 
   it('rejects paths the shell does not claim', () => {
     expect(deepLinkRoute(`${APP}/m/x/overlay`, APP)).toBeNull();
+    expect(deepLinkRoute(`${APP}/m/x/scoreboard`, APP)).toBeNull();
+    expect(deepLinkRoute(`${APP}/m/x/render`, APP)).toBeNull();
     expect(deepLinkRoute(`${APP}/auth/callback?code=1`, APP)).toBeNull();
     expect(deepLinkRoute(`${APP}/m/x/control/extra`, APP)).toBeNull();
   });

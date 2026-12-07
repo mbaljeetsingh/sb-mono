@@ -2,7 +2,7 @@ import type { RacquetConfig, SideId } from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
 import { useEffect, useMemo, useRef } from 'react';
 import { cn } from '@/lib/utils';
-import { rallySheet } from './rally-sheet';
+import { type RallySheet, rallySheet } from './rally-sheet';
 import type { Reduce } from './scoring-text';
 
 const MIN_COLUMNS = 24;
@@ -30,6 +30,17 @@ export function RallySheetCard({
     () => rallySheet(events, reduce, config, names),
     [events, reduce, config, names]
   );
+  return <SheetCard sheet={sheet} className={className} />;
+}
+
+/** One game's sheet, drawn. Also the finished match's record, per game. */
+export function SheetCard({
+  sheet,
+  className,
+}: {
+  sheet: RallySheet;
+  className?: string;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const count = sheet.marks.length;
   useEffect(() => {

@@ -10,9 +10,11 @@ export type MatchUrls = {
 };
 
 /**
- * Per-match URLs. A write token makes the control link a co-scorer invite
- * (`?wt=`); every other link is read-only and never carries it. Themes live
- * on the match row, so no `?theme=` either.
+ * Per-match URLs. `hub` is the match page, which a spectator sees read-only.
+ * `control` opens the same page as a scorer on another phone: with the
+ * write token (`?wt=`) on an owned match, or `?score=1` on an open one
+ * (not a secret: an open match lets anyone with its URL score). No other link
+ * carries the token. Themes live on the match row, so no `?theme=` either.
  */
 export function matchUrls(
   origin: string,
@@ -20,17 +22,19 @@ export function matchUrls(
   { writeToken }: { writeToken?: string | null } = {}
 ): MatchUrls {
   const base = `${origin}/m/${encodeURIComponent(matchId)}`;
-  const invite = writeToken ? `?wt=${encodeURIComponent(writeToken)}` : '';
+  const invite = writeToken
+    ? `?wt=${encodeURIComponent(writeToken)}`
+    : '?score=1';
   return {
     hub: base,
-    control: `${base}/control${invite}`,
+    control: `${base}${invite}`,
     overlay: `${base}/overlay`,
     scoreboard: `${base}/scoreboard`,
   };
 }
 
-/** A dynamic URL's OBS link and its setup page. */
+/** A dynamic URL's OBS link. */
 export function dynamicUrls(origin: string, dynamicId: string) {
   const base = `${origin}/d/${encodeURIComponent(dynamicId)}`;
-  return { overlay: `${base}/overlay`, setup: base };
+  return { overlay: `${base}/overlay` };
 }

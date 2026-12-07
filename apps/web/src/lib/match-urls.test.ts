@@ -4,10 +4,10 @@ import { dynamicUrls, matchUrls } from './match-urls';
 const ORIGIN = 'https://scoreboard.example';
 
 describe('matchUrls', () => {
-  it('builds the read-only links', () => {
+  it('builds the links of an open match', () => {
     expect(matchUrls(ORIGIN, 'abc')).toEqual({
       hub: `${ORIGIN}/m/abc`,
-      control: `${ORIGIN}/m/abc/control`,
+      control: `${ORIGIN}/m/abc?score=1`,
       overlay: `${ORIGIN}/m/abc/overlay`,
       scoreboard: `${ORIGIN}/m/abc/scoreboard`,
     });
@@ -15,16 +15,16 @@ describe('matchUrls', () => {
 
   it('puts a write token on the control link only', () => {
     const urls = matchUrls(ORIGIN, 'abc', { writeToken: 't/1' });
-    expect(urls.control).toBe(`${ORIGIN}/m/abc/control?wt=t%2F1`);
+    expect(urls.control).toBe(`${ORIGIN}/m/abc?wt=t%2F1`);
+    expect(urls.hub).toBe(`${ORIGIN}/m/abc`);
     expect(urls.overlay).toBe(`${ORIGIN}/m/abc/overlay`);
   });
 });
 
 describe('dynamicUrls', () => {
-  it('builds the overlay and setup links', () => {
+  it('builds the overlay link', () => {
     expect(dynamicUrls(ORIGIN, 'd1')).toEqual({
       overlay: `${ORIGIN}/d/d1/overlay`,
-      setup: `${ORIGIN}/d/d1`,
     });
   });
 });
