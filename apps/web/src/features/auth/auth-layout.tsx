@@ -1,7 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { ArrowLeft } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { AuthFeatures } from './auth-features';
 
@@ -24,7 +23,6 @@ export function AuthLayout({ children }: { children: ReactNode }) {
             <ArrowLeft />
             Back
           </Button>
-          <ThemeToggle />
         </div>
         <main className="flex flex-1 items-center justify-center px-5 pt-6 pb-[max(2.5rem,env(safe-area-inset-bottom))] sm:px-8">
           <div className="w-full max-w-sm">{children}</div>

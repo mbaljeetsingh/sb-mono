@@ -9,7 +9,6 @@ import {
   XCircle,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { FloorSection as Section, FloorSheet } from './floor-sheet';
@@ -80,7 +79,6 @@ export function MatchEventsSheet({
       }}
       title="Timeouts, cards and more"
       description="Each one is saved as an event, so Undo takes it back."
-      aside={<ThemeToggle />}
     >
       <div className="flex flex-col gap-6">
         <Section title="Pause">

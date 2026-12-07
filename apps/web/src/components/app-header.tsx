@@ -3,7 +3,6 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { AppLogo } from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
 import { SyncStatusPill } from '@/components/sync-status-pill';
-import { ThemeToggle } from '@/components/theme-toggle';
 import { buttonVariants } from '@/components/ui/button';
 import { useOnline } from '@/hooks/use-online';
 import { HISTORY, accountTarget, isNavActive } from '@/lib/nav';
@@ -52,7 +51,6 @@ export function AppHeader() {
           )}
         </nav>
         {isAuthenticated && <NavUser />}
-        <ThemeToggle />
       </div>
     </header>
   );

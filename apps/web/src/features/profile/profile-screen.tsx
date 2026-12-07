@@ -1,3 +1,4 @@
+import { AppearanceSetting } from '@/components/appearance-setting';
 import { useAuthStore } from '@/stores/auth';
 import { ChangePasswordCard } from './change-password-card';
 import { DeleteAccountCard } from './delete-account-card';
@@ -19,6 +20,7 @@ export function ProfileScreen() {
       </aside>
       <div className="flex min-w-0 flex-col gap-10">
         <ObsLinksSection />
+        <AppearanceSetting className="rounded-2xl border bg-card px-5 py-4" />
         <ChangePasswordCard />
         <DeleteAccountCard />
       </div>

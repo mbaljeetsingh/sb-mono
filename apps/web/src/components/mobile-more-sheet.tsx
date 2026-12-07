@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { REPO_URL } from '@/components/app-footer';
+import { AppearanceSetting } from '@/components/appearance-setting';
 import { GitHubIcon } from '@/components/brand-icons';
 import { GetTheApp } from '@/components/get-the-app';
 import { Button } from '@/components/ui/button';
@@ -163,6 +164,8 @@ export function MobileMoreSheet({
               </RowBody>
             </Button>
           </Group>
+
+          <AppearanceSetting className="rounded-2xl bg-card px-4 py-3" />
 
           <GetTheAppCard />
 

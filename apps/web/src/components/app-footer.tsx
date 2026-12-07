@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { GitHubIcon } from '@/components/brand-icons';
+import { AppearanceSetting } from '@/components/appearance-setting';
 import { GetTheApp } from '@/components/get-the-app';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,7 @@ export function AppFooter({ className }: { className?: string }) {
           <p>Free, MIT-licensed live scoring. © {new Date().getFullYear()}</p>
         </div>
         <GetTheApp />
+        <AppearanceSetting isCompact />
         <nav aria-label="Footer" className="flex items-center gap-5">
           <Link to="/privacy" className={FOOTER_LINK}>
             Privacy
