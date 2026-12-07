@@ -1,5 +1,4 @@
-import type { SportId } from '@/lib/sports';
-import type { CourtSide, Rect, Segment } from './court-types';
+import type { CourtSide, CourtSport, Rect, Segment } from './court-types';
 
 // Each sport's court to scale, in centimetres, from its governing body's
 // rules. Drawn in portrait: x runs across the court (0 → width), y along it
@@ -178,7 +177,7 @@ function squash(): CourtSpec {
   };
 }
 
-export function courtSpec(sport: SportId, isDoubles: boolean): CourtSpec {
+export function courtSpec(sport: CourtSport, isDoubles: boolean): CourtSpec {
   switch (sport) {
     case 'badminton':
       return badminton(isDoubles);

@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { SPORTS } from '@/lib/sports';
 import { courtLayout, spotRect } from './court-layout';
-import type { Point, Rect } from './court-types';
+import { COURT_SPORTS, type Point, type Rect } from './court-types';
 import {
   arrowHead,
   clipToRect,
@@ -72,7 +71,7 @@ describe('serveArrow across every court', () => {
       p.x < r.x + r.w - 1e-6 &&
       p.y > r.y + 1e-6 &&
       p.y < r.y + r.h - 1e-6;
-    for (const { id } of SPORTS.filter((s) => s.id !== 'squash')) {
+    for (const id of COURT_SPORTS.filter((s) => s !== 'squash')) {
       for (const orientation of ['portrait', 'landscape'] as const) {
         for (const isDoubles of [false, true]) {
           const l = courtLayout(id, isDoubles, orientation);

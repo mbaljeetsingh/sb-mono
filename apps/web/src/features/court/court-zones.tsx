@@ -1,14 +1,15 @@
-import type { SideId } from '@sb/engine';
-import type { ReactNode } from 'react';
-import { cn } from '@/lib/utils';
 import {
   type CourtLayout,
+  type CourtSide,
+  type CourtZone,
+  endOf,
   percentOf,
   scoringZone,
   spotRect,
-} from './court-layout';
-import { endOf } from './court-seat';
-import type { CourtSide, CourtZone } from './court-types';
+} from '@sb/court';
+import type { SideId } from '@sb/engine';
+import type { ReactNode } from 'react';
+import { cn } from '@/lib/utils';
 import { teamFill } from './name-plate';
 
 // The court's tap zones: real buttons, positioned over the drawing. Full-area

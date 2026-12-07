@@ -2,6 +2,7 @@
 // real event log reduced through the engine, so the court is drawn from the
 // same seat a live match produces, never a hand-written one.
 
+import type { CourtNames } from '@sb/court';
 import {
   getPreset,
   type RacquetConfig,
@@ -12,7 +13,6 @@ import {
 } from '@sb/engine';
 import type { SportId } from '@/lib/sports';
 import { scoreLabel } from '@/features/control/control-derive';
-import type { CourtNames } from '@/features/court/court-seat';
 
 type NewEvent = RacquetEvent extends infer E
   ? E extends RacquetEvent

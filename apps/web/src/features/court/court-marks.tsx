@@ -1,11 +1,16 @@
+import {
+  type Clearance,
+  type CourtLayout,
+  type End,
+  keepInside,
+  numeralPx,
+  percentOf,
+  type Placement,
+  spotRect,
+} from '@sb/court';
 import type { CourtPaint } from '@/lib/court-colors';
 import type { SportId } from '@/lib/sports';
-import { type CourtLayout, percentOf, spotRect } from './court-layout';
-import { numeralPx } from './court-scale';
-import type { Placement } from './court-seat';
-import type { End } from './court-types';
 import { NamePlate, ReceivingChip, ServingChip } from './name-plate';
-import { type Clearance, keepInside } from './serve-arrow';
 
 // What sits on the painted court as HTML: the score either side of the net
 // and the players' plates. Positioned in percentages of the view box, so the

@@ -1,5 +1,4 @@
-import type { CourtNames } from '@/features/court/court-seat';
-import type { CourtZone } from '@/features/court/court-types';
+import type { CourtNames, CourtZone } from '@sb/court';
 import { legalDoubles } from '@/lib/new-match-format';
 import { joinNames } from '@/lib/partner-swap';
 import type { SportId } from '@/lib/sports';

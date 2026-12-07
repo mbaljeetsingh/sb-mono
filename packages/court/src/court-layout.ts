@@ -1,7 +1,7 @@
-import type { SportId } from '@/lib/sports';
 import { type CourtSpec, courtSpec, squashStation } from './court-spec';
 import type {
   CourtOrientation,
+  CourtSport,
   End,
   Point,
   Rect,
@@ -38,7 +38,7 @@ const BAND_THICKNESS = 0.009; // 5 px there
 const POST_RADIUS = 0.018; // of the court's width
 
 export function courtLayout(
-  sport: SportId,
+  sport: CourtSport,
   isDoubles: boolean,
   orientation: CourtOrientation
 ): CourtLayout {
