@@ -20,8 +20,9 @@ import type { TossResult } from './use-control-actions';
 
 type Pick = { winner?: SideId; serverSide?: SideId; serverSlot?: 1 | 2 };
 
+// The Floor look: big secondary tiles, as on the match sheet.
 const CHOICE =
-  'h-auto w-full justify-between rounded-xl border-2 px-5 text-left text-lg font-semibold';
+  'h-auto w-full justify-between gap-3 rounded-2xl px-5 text-left text-lg font-semibold whitespace-normal';
 
 export function TossDialog({
   isDoubles,
@@ -78,7 +79,7 @@ export function TossDialog({
       body: (['A', 'B'] as const).map((side) => (
         <Button
           key={side}
-          variant="outline"
+          variant="secondary"
           className={cn(CHOICE, 'h-20')}
           onClick={() => setPick({ winner: side })}
         >
@@ -86,7 +87,7 @@ export function TossDialog({
             <span
               className={cn(
                 'h-10 w-1.5 rounded-full',
-                side === 'A' ? 'bg-team-a' : 'bg-team-b'
+                side === 'A' ? 'bg-team-a-fill' : 'bg-team-b-fill'
               )}
             />
             <span className="truncate">{team(side)}</span>
@@ -102,19 +103,19 @@ export function TossDialog({
       body: (
         <div className="grid grid-cols-2 gap-3">
           <Button
-            variant="outline"
+            variant="secondary"
             className={cn(CHOICE, 'h-28 flex-col justify-center')}
             onClick={() => choose('serve')}
           >
-            <Send className="size-6" />
+            <Send className="size-7" />
             Serve
           </Button>
           <Button
-            variant="outline"
+            variant="secondary"
             className={cn(CHOICE, 'h-28 flex-col justify-center')}
             onClick={() => choose('receive')}
           >
-            <Shield className="size-6" />
+            <Shield className="size-7" />
             Receive
           </Button>
         </div>
@@ -150,7 +151,7 @@ export function TossDialog({
           return (
             <Button
               key={slot}
-              variant="outline"
+              variant="secondary"
               className={cn(CHOICE, 'h-16')}
               onClick={() =>
                 role === 'serverSide'
@@ -173,19 +174,26 @@ export function TossDialog({
 
   return (
     <Dialog open onOpenChange={(open: boolean) => !open && onSkip()}>
-      <DialogContent showCloseButton={false} className="gap-5">
-        <DialogHeader className="items-center text-center">
-          <span className="flex items-center gap-2 text-[11px] font-bold tracking-[0.08em] text-fg-muted uppercase">
+      <DialogContent
+        showCloseButton={false}
+        className="gap-5 rounded-3xl p-6 sm:max-w-md"
+      >
+        <DialogHeader className="gap-1.5 text-left">
+          <span className="flex items-center gap-2 text-sm text-muted-foreground">
             <Coins className="size-4" />
-            Pre-match toss · {step + 1}/{isDoubles ? 4 : 2}
+            Toss, step {step + 1} of {isDoubles ? 4 : 2}
+            {screen.eyebrow && (
+              <span className="truncate font-medium text-foreground">
+                · {screen.eyebrow}
+              </span>
+            )}
           </span>
-          {screen.eyebrow && (
-            <span className="text-[11px] font-bold tracking-[0.08em] text-success uppercase">
-              {screen.eyebrow}
-            </span>
-          )}
-          <DialogTitle className="text-xl">{screen.title}</DialogTitle>
-          <DialogDescription>{screen.hint}</DialogDescription>
+          <DialogTitle className="text-2xl font-bold">
+            {screen.title}
+          </DialogTitle>
+          <DialogDescription className="text-[15px]">
+            {screen.hint}
+          </DialogDescription>
         </DialogHeader>
         <div
           key={step}
@@ -195,13 +203,13 @@ export function TossDialog({
         </div>
         <DialogFooter className="flex-row justify-between sm:justify-between">
           {step > 0 ? (
-            <Button variant="ghost" onClick={back}>
+            <Button variant="ghost" className="h-11 rounded-xl" onClick={back}>
               Back
             </Button>
           ) : (
             <span />
           )}
-          <Button variant="ghost" onClick={onSkip}>
+          <Button variant="ghost" className="h-11 rounded-xl" onClick={onSkip}>
             Skip toss
           </Button>
         </DialogFooter>

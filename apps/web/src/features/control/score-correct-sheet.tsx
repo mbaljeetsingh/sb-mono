@@ -2,15 +2,8 @@ import type { GameScore } from '@sb/engine';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { cn } from '@/lib/utils';
+import { FloorSheet } from './floor-sheet';
 
 const toCount = (raw: string) => Math.max(0, Number.parseInt(raw, 10) || 0);
 
@@ -23,14 +16,14 @@ export function ScoreCorrectSheet({
   onOpenChange: (open: boolean) => void;
 } & CorrectionFormProps) {
   return (
-    <Sheet open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
-      <SheetContent
-        side="bottom"
-        className="mx-auto max-h-[85vh] max-w-lg rounded-t-2xl"
-      >
-        {open && <CorrectionForm {...form} />}
-      </SheetContent>
-    </Sheet>
+    <FloorSheet
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Correct the score"
+      description="Saved as one correction, so Undo takes it back."
+    >
+      {open && <CorrectionForm {...form} />}
+    </FloorSheet>
   );
 }
 
@@ -75,85 +68,65 @@ function CorrectionForm({
     );
   const input = (side: 'a' | 'b') =>
     cn(
-      'h-10 flex-1 border-l-4 text-center font-mono text-base font-semibold tabular-nums',
-      side === 'a' ? 'border-l-team-a' : 'border-l-team-b'
+      'h-14 flex-1 rounded-xl text-center text-2xl font-bold tabular-nums md:text-2xl [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
+      side === 'a' ? 'caret-team-a' : 'caret-team-b'
     );
+  const word = unit === 'set' ? 'Set' : 'Game';
 
   return (
-    <>
-      <SheetHeader className="px-5 pt-5 pb-2">
-        <SheetTitle className="text-lg font-semibold">Fix the score</SheetTitle>
-        <SheetDescription className="text-[11px]">
-          Recorded as a score correction · undoable
-        </SheetDescription>
-      </SheetHeader>
-      <div className="flex flex-col gap-2 overflow-y-auto px-5">
-        <div className="flex items-center gap-2 text-[11px] font-semibold">
-          <span className="w-8" />
-          <span className="flex-1 truncate text-center text-team-a">
-            {names.a || 'Team A'}
-          </span>
-          <span className="w-3" />
-          <span className="flex-1 truncate text-center text-team-b">
-            {names.b || 'Team B'}
-          </span>
-        </div>
-        {rows.map((row, i) => (
-          // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional games
-          <div key={i} className="flex items-center gap-2">
-            <span className="w-8 text-[11px] font-semibold text-fg-subtle">
-              {unit[0]!.toUpperCase()}
-              {i + 1}
-            </span>
-            <Input
-              aria-label={`${names.a || 'Team A'}, ${unit} ${i + 1}`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={row.a}
-              onChange={(e) => setCell(i, 'a', e.target.value)}
-              className={input('a')}
-            />
-            <span className="text-fg-muted">—</span>
-            <Input
-              aria-label={`${names.b || 'Team B'}, ${unit} ${i + 1}`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              value={row.b}
-              onChange={(e) => setCell(i, 'b', e.target.value)}
-              className={input('b')}
-            />
-          </div>
-        ))}
-        {gamesToWin > 1 && (
-          <>
-            <p className="mt-2 text-[11px] font-bold tracking-wider text-fg-subtle uppercase">
-              {unit === 'set' ? 'Sets won' : 'Games won'}
-            </p>
-            <div className="flex items-center gap-2">
-              {(['a', 'b'] as const).map((side) => (
-                <Input
-                  key={side}
-                  aria-label={`${names[side] || `Team ${side.toUpperCase()}`} ${unit}s won`}
-                  type="number"
-                  inputMode="numeric"
-                  min={0}
-                  max={gamesToWin}
-                  value={won[side]}
-                  onChange={(e) => setWon({ ...won, [side]: e.target.value })}
-                  className={input(side)}
-                />
-              ))}
-            </div>
-          </>
-        )}
+    <div className="flex flex-col gap-3">
+      <div className="flex items-center gap-3 text-base font-semibold">
+        <span className="w-20" />
+        <span className="flex-1 truncate text-center text-team-a">
+          {names.a || 'Team A'}
+        </span>
+        <span className="flex-1 truncate text-center text-team-b">
+          {names.b || 'Team B'}
+        </span>
       </div>
-      <SheetFooter className="flex-row px-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]">
-        <Button className="h-10 flex-2 font-semibold" onClick={apply}>
-          Apply correction
-        </Button>
-      </SheetFooter>
-    </>
+      {rows.map((row, i) => (
+        // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional games
+        <div key={i} className="flex items-center gap-3">
+          <span className="w-20 text-sm text-muted-foreground">
+            {word} {i + 1}
+          </span>
+          {(['a', 'b'] as const).map((side) => (
+            <Input
+              key={side}
+              aria-label={`${names[side] || `Team ${side.toUpperCase()}`}, ${unit} ${i + 1}`}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              value={row[side]}
+              onChange={(e) => setCell(i, side, e.target.value)}
+              className={input(side)}
+            />
+          ))}
+        </div>
+      ))}
+      {gamesToWin > 1 && (
+        <div className="flex items-center gap-3">
+          <span className="w-20 text-sm text-muted-foreground">
+            {unit === 'set' ? 'Sets won' : 'Games won'}
+          </span>
+          {(['a', 'b'] as const).map((side) => (
+            <Input
+              key={side}
+              aria-label={`${names[side] || `Team ${side.toUpperCase()}`} ${unit}s won`}
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={gamesToWin}
+              value={won[side]}
+              onChange={(e) => setWon({ ...won, [side]: e.target.value })}
+              className={input(side)}
+            />
+          ))}
+        </div>
+      )}
+      <Button className="mt-3 h-14 rounded-2xl text-base" onClick={apply}>
+        Apply correction
+      </Button>
+    </div>
   );
 }
