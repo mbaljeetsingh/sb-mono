@@ -35,7 +35,7 @@ export function VideoStage({
   return (
     <div
       ref={stage.ref}
-      className="relative aspect-video w-full overflow-hidden rounded-lg bg-black"
+      className="relative aspect-video w-full overflow-hidden rounded-2xl bg-black"
       onPointerMove={onPointerMove}
       onPointerLeave={() => setIsOverControls(false)}
     >

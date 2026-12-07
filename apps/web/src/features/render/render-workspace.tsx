@@ -10,6 +10,7 @@ import { FullRenderPanel } from './full-render-panel';
 import { HighlightTimeline } from './highlight-timeline';
 import { HighlightsPanel } from './highlights-panel';
 import { OptionToggle } from './option-toggle';
+import { RenderCard } from './render-card';
 import type { OverlaySize } from './score-overlay';
 import { SyncPoints } from './sync-points';
 import { useAnchors } from './use-anchors';
@@ -28,6 +29,12 @@ type RenderWorkspaceProps = {
   recording: Recording;
   onFiles: (files: File[]) => void;
 };
+
+const SIZES = [
+  { value: 's', label: 'S', ariaLabel: 'Small score' },
+  { value: 'm', label: 'M', ariaLabel: 'Medium score' },
+  { value: 'l', label: 'L', ariaLabel: 'Large score' },
+] as const;
 
 // Keyed by the file's fingerprint by its parent, so a different file starts
 // clean: clips, thumbnails and exports never leak across recordings.
@@ -67,119 +74,123 @@ export function RenderWorkspace({
   const isHighlights = mode === 'highlights';
 
   return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <OptionToggle
-            label="Output"
-            size="default"
-            value={mode}
-            onChange={setMode}
-            options={[
-              { value: 'full', label: 'Full match' },
-              { value: 'highlights', label: 'Highlight reel' },
-            ]}
+    <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start">
+      <div className="min-w-0 space-y-4">
+        <VideoStage
+          url={recording.url}
+          videoProps={playback.videoProps}
+          match={match}
+          atMs={replayTimeAt(anchors, playback.currentMs)}
+          size={size}
+        />
+        {snapshots.host({
+          match,
+          width: playback.size.width,
+          height: playback.size.height,
+          size,
+        })}
+        <FitBanner
+          time={recording.time}
+          durationMs={playback.durationMs}
+          window={match.window}
+        />
+        <RenderCard
+          title="Timeline"
+          aside={
+            <div className="flex items-center gap-2">
+              {isHighlights && (
+                <Button
+                  variant="secondary"
+                  disabled={!playback.durationMs}
+                  onClick={() => highlights.add(playback.playheadMs())}
+                >
+                  <Plus />
+                  Add clip
+                </Button>
+              )}
+              <Button
+                variant="secondary"
+                size="icon"
+                className="rounded-full"
+                aria-label={playback.isPlaying ? 'Pause' : 'Play'}
+                disabled={!playback.durationMs}
+                onClick={playback.toggle}
+              >
+                {playback.isPlaying ? <Pause /> : <Play />}
+              </Button>
+            </div>
+          }
+        >
+          <HighlightTimeline
+            playback={playback}
+            anchors={anchors}
+            highlights={isHighlights ? highlights : null}
+            onPreview={preview}
           />
-          <VideoPicker variant="ghost" size="sm" onFiles={onFiles}>
-            <Upload />
-            Change video
-          </VideoPicker>
-        </div>
-        <div className="flex items-center gap-3">
-          <OptionToggle
-            label="Score size"
-            value={size}
-            onChange={setSize}
-            options={(['s', 'm', 'l'] as const).map((s) => ({
-              value: s,
-              label: s.toUpperCase(),
-            }))}
-          />
-          <span className="text-xs text-fg-muted">
-            {syncedCount} of {totalGames} game{totalGames === 1 ? '' : 's'}{' '}
-            synced
-          </span>
-        </div>
+        </RenderCard>
       </div>
 
-      <FitBanner
-        time={recording.time}
-        durationMs={playback.durationMs}
-        window={match.window}
-      />
-
-      <VideoStage
-        url={recording.url}
-        videoProps={playback.videoProps}
-        match={match}
-        atMs={replayTimeAt(anchors, playback.currentMs)}
-        size={size}
-      />
-      {snapshots.host({
-        match,
-        width: playback.size.width,
-        height: playback.size.height,
-        size,
-      })}
-
-      <section className="rounded-lg border border-border bg-surface p-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Button
+      <aside className="min-w-0 space-y-4 lg:sticky lg:top-[calc(4.5rem+env(safe-area-inset-top))]">
+        <RenderCard>
+          <div className="space-y-4">
+            <OptionToggle
+              label="Output"
+              isFull
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: 'full', label: 'Full match' },
+                { value: 'highlights', label: 'Highlight reel' },
+              ]}
+            />
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm font-medium">Score size</span>
+              <OptionToggle
+                label="Score size"
+                value={size}
+                onChange={setSize}
+                options={SIZES}
+              />
+            </div>
+            <VideoPicker
               variant="secondary"
-              size="icon-sm"
-              aria-label={playback.isPlaying ? 'Pause' : 'Play'}
-              disabled={!playback.durationMs}
-              onClick={playback.toggle}
+              className="h-10 w-full"
+              onFiles={onFiles}
             >
-              {playback.isPlaying ? <Pause /> : <Play />}
-            </Button>
-            <h2 className="text-[11px] font-bold tracking-wider text-fg-subtle uppercase">
-              Timeline
-            </h2>
+              <Upload />
+              Change video
+            </VideoPicker>
           </div>
-          {isHighlights && (
-            <Button
-              variant="secondary"
-              size="sm"
-              disabled={!playback.durationMs}
-              onClick={() => highlights.add(playback.playheadMs())}
-            >
-              <Plus />
-              Add clip at playhead
-            </Button>
-          )}
-        </div>
-        <HighlightTimeline
-          playback={playback}
+        </RenderCard>
+
+        <SyncPoints
+          firstPoints={match.firstPoints}
           anchors={anchors}
-          highlights={isHighlights ? highlights : null}
-          onPreview={preview}
-        />
-      </section>
-
-      <SyncPoints
-        firstPoints={match.firstPoints}
-        anchors={anchors}
-        setAnchor={setAnchor}
-        playback={playback}
-      />
-
-      {isHighlights ? (
-        <HighlightsPanel
-          url={recording.url}
-          highlights={highlights}
-          exporter={exporter}
-          teamNames={match.themeProps.teamNames}
-          onPreview={preview}
-        />
-      ) : (
-        <FullRenderPanel
-          exporter={exporter}
-          frameCount={plan.length}
+          setAnchor={setAnchor}
+          playback={playback}
           syncedCount={syncedCount}
-          totalGames={totalGames}
         />
+
+        {!isHighlights && (
+          <FullRenderPanel
+            exporter={exporter}
+            frameCount={plan.length}
+            syncedCount={syncedCount}
+            totalGames={totalGames}
+          />
+        )}
+      </aside>
+
+      {isHighlights && (
+        <div className="lg:col-span-2">
+          <HighlightsPanel
+            url={recording.url}
+            highlights={highlights}
+            exporter={exporter}
+            teamNames={match.themeProps.teamNames}
+            onPreview={preview}
+          />
+        </div>
       )}
     </div>
   );

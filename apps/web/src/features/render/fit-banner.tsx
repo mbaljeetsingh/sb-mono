@@ -45,10 +45,10 @@ export function FitBanner({ time, durationMs, window }: FitBannerProps) {
   return (
     <p
       className={cn(
-        'rounded-md border px-3 py-2 text-xs',
+        'rounded-2xl px-3.5 py-2.5 text-sm',
         fit.verdict === 'likely'
-          ? 'border-success/40 bg-success-soft text-success'
-          : 'border-warning/40 bg-warning-soft text-warning'
+          ? 'bg-success-soft text-success'
+          : 'bg-warning-soft text-warning'
       )}
     >
       {text}
