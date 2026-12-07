@@ -33,8 +33,6 @@
     "lucide-react": "^1.88.0",
     "mediabunny": "^1.66.5",
     "modern-screenshot": "^4.7.0",
-    "mp4-muxer": "^5.2.2",
-    "mp4box": "^2.3.0",
     "posthog-js": "^1.375.0",
     "qrcode.react": "^4.2.0",
     "react": "catalog:",
