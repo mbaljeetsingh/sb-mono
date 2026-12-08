@@ -4,7 +4,7 @@ import { deepLinkRoute, isNative } from './native';
 /**
  * Native-shell glue (apps/mobile-native); a no-op on web.
  *
- * Deep links: a control / scoreboard URL tapped in Messages, Mail or a QR scan
+ * Deep links: a match or control URL tapped in Messages, Mail or a QR scan
  * opens the installed app and arrives as `appUrlOpen`. Registered at boot,
  * not on mount, so a cold-start link isn't missed; `getLaunchUrl()` backs
  * that up, and `lastUrl` stops a second navigation to a link already taken.

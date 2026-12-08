@@ -400,12 +400,6 @@
   }
 }
 
-/* Filmable scoreboard route — full-bleed dark, no app chrome */
-.theme-filmable {
-  --background: #0a0908;
-  --foreground: #ffffff;
-}
-
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,

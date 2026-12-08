@@ -17,6 +17,7 @@ import {
   MatchButton,
   PointPill,
   type ScoringView,
+  ShareButton,
   StripTitle,
   TeamsHeading,
 } from './scoring-chrome';
@@ -30,7 +31,7 @@ import { useScoringKeys } from './use-scoring-keys';
 // console, the court and sheet on the left and keyboard scoring.
 
 export function RegularLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, on } = view;
+  const { parts, slots, on, matchId } = view;
   return (
     <div className="flex h-full flex-col gap-3 px-safe-or-6 pt-safe-or-4 pb-safe-or-4">
       {slots.banner}
@@ -51,7 +52,12 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           <GamesPill games={parts.completed} unit={parts.unit} />
           <LivePill {...parts.live} />
           <ThemeToggle className="size-11" />
-          <MatchButton onClick={on.openMatch} className="h-11" />
+          <ShareButton matchId={matchId} heading={parts.heading} />
+          <MatchButton
+            onClick={on.openMatch}
+            className="h-11"
+            hasShare={false}
+          />
           <HomeButton />
         </span>
       </header>
@@ -137,6 +143,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
         </span>
         <span className="ml-auto flex items-center gap-2">
           <LivePill {...parts.live} showSynced />
+          <ShareButton matchId={matchId} heading={parts.heading} />
           <ThemeToggle className="size-11" />
           <Button
             variant="ghost"

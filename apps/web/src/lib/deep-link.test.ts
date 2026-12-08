@@ -30,7 +30,6 @@ describe('deepLinkRoute', () => {
 
   it('rejects paths the shell does not claim', () => {
     expect(deepLinkRoute(`${APP}/m/x/overlay`, APP)).toBeNull();
-    expect(deepLinkRoute(`${APP}/m/x/scoreboard`, APP)).toBeNull();
     expect(deepLinkRoute(`${APP}/m/x/render`, APP)).toBeNull();
     expect(deepLinkRoute(`${APP}/auth/callback?code=1`, APP)).toBeNull();
     expect(deepLinkRoute(`${APP}/m/x/control/extra`, APP)).toBeNull();

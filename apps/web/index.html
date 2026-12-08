@@ -50,7 +50,7 @@
         try {
           theme = JSON.parse(localStorage.getItem('sb:theme') || '"system"');
         } catch (e) {}
-        if (/\/(overlay|scoreboard)\/?$/.test(location.pathname)) theme = 'light';
+        if (/\/overlay\/?$/.test(location.pathname)) theme = 'light';
         else if (theme !== 'light' && theme !== 'dark')
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.classList.add(theme);

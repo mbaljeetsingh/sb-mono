@@ -1,5 +1,4 @@
 import { looksFor } from '@sb/themes-react/catalog';
-import type { ThemeSurface } from '@sb/themes-react';
 import { Check } from 'lucide-react-native';
 import { Pressable, ScrollView } from 'react-native';
 
@@ -7,15 +6,13 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-/** The looks for one surface as a row of pills; tap one to use it. Names
+/** The OBS overlay's looks as a row of pills; tap one to use it. Names
  *  only: the looks are web components, previewed under "All looks" on the
  *  web. */
 export function LookPills({
-  surface,
   value,
   onPick,
 }: {
-  surface: ThemeSurface;
   value: string;
   onPick: (id: string) => void;
 }) {
@@ -24,10 +21,10 @@ export function LookPills({
       horizontal
       showsHorizontalScrollIndicator={false}
       accessibilityRole="radiogroup"
-      accessibilityLabel={surface === 'overlay' ? 'Overlay look' : 'TV look'}
+      accessibilityLabel="Overlay look"
       contentContainerClassName="gap-2 py-0.5"
     >
-      {looksFor(surface).map((look) => {
+      {looksFor('overlay').map((look) => {
         const isOn = look.id === value;
         return (
           <Pressable

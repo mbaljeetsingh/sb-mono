@@ -3,7 +3,7 @@ import { isNative } from '@/lib/native';
 
 /**
  * Keep the screen on while the calling component is mounted: the scorer's
- * phone on /control, the courtside tablet on /scoreboard.
+ * phone on the court, the venue TV on the watch link.
  */
 export const useWakeLock: (enabled?: boolean) => void = isNative
   ? useNativeKeepAwake

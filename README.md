@@ -17,9 +17,8 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 | Surface | Path | Use |
 | --- | --- | --- |
 | Setup | `/` | Put the players on a court, pick the format, Start |
-| Match | `/m/[id]` | The court on the scoring phone, the live score for everyone else, the result once it's over (`/m/[id]/control` redirects here) |
+| Match | `/m/[id]` | The court on the scoring phone, the live score for everyone else (full-screen on a TV or laptop), the result once it's over (`/m/[id]/control` redirects here) |
 | Overlay | `/m/[id]/overlay` | Transparent OBS Browser Source |
-| Scoreboard | `/m/[id]/scoreboard` | Full-screen TV view |
 | Dynamic overlay | `/d/[id]/overlay` | Stable URL that swaps between matches |
 | Tournament ticker | `/t/[id]/overlay` | Court-by-court current scores |
 

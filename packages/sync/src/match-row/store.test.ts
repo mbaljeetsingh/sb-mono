@@ -56,7 +56,6 @@ describe('reading', () => {
       players: { a1: 'alice', a2: 'bob', b1: 'carol' },
       round: 'QF',
       overlay_theme_id: 'neon',
-      scoreboard_theme_id: '',
       started_at: '2026-01-01T10:00:00.000Z',
     });
     const s = (await open()).getSnapshot();
@@ -64,7 +63,7 @@ describe('reading', () => {
       status: 'ready',
       loaded: true,
       format: { preset: 'pickleball-official', gamesToWin: 2 },
-      theme: { overlay: 'neon', scoreboard: 'filmable' },
+      theme: { overlay: 'neon' },
       scorer: { deviceId: null, isActive: true, isClaimedByMe: false },
       isEnded: false,
       startedAt: Date.parse('2026-01-01T10:00:00.000Z'),
@@ -221,8 +220,8 @@ describe('writing', () => {
   it('updateTheme and setEnded touch only their columns', async () => {
     fake.seedMatch({ id: MATCH });
     const store = await open();
-    await store.updateTheme({ scoreboard: 'venue' });
-    expect(lastUpdate()).toEqual({ scoreboard_theme_id: 'venue' });
+    await store.updateTheme({ overlay: 'venue' });
+    expect(lastUpdate()).toEqual({ overlay_theme_id: 'venue' });
     await store.setEnded(true);
     expect(Object.keys(lastUpdate() as object)).toEqual(['ended_at']);
     expect(store.getSnapshot().isEnded).toBe(true);

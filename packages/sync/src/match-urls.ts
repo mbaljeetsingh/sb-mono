@@ -7,12 +7,11 @@ export type MatchUrls = {
   hub: string;
   control: string;
   overlay: string;
-  scoreboard: string;
 };
 
 /**
- * Per-match URLs. The match id only lets you watch: `hub`, `overlay` and
- * `scoreboard` are safe to share. `control` (the hand-over QR) carries the
+ * Per-match URLs. The match id only lets you watch: `hub` (on a TV it's the
+ * big board) and `overlay` are safe to share. `control` (the hand-over QR) carries the
  * scorer key (`?wt=`), the only link that lets someone score; built only
  * once the owner has minted it. Themes live on the match row, so no
  * `?theme=` either.
@@ -27,7 +26,6 @@ export function matchUrls(
     hub: base,
     control: scorerKey ? `${base}?wt=${encodeURIComponent(scorerKey)}` : base,
     overlay: `${base}/overlay`,
-    scoreboard: `${base}/scoreboard`,
   };
 }
 

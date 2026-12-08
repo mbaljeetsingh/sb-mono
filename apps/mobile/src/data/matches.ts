@@ -12,7 +12,6 @@ import {
 import type { Database, Json } from '@sb/shared';
 import {
   DEFAULT_OVERLAY_THEME,
-  DEFAULT_SCOREBOARD_THEME,
   type FormatChoice,
   formatForSport,
   gamesToWinOf,
@@ -62,7 +61,6 @@ export const buildMatchRow = (
     sport_preset: preset.id,
     config: { gamesToWin: gamesToWinOf(input.bestOf) },
     overlay_theme_id: DEFAULT_OVERLAY_THEME,
-    scoreboard_theme_id: DEFAULT_SCOREBOARD_THEME,
     is_doubles: isDoubles,
     team_name_a: team(p.a1, p.a2),
     team_name_b: team(p.b1, p.b2),

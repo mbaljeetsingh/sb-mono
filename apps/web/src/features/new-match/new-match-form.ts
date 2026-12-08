@@ -6,7 +6,6 @@ import {
 } from '@sb/engine';
 import {
   DEFAULT_OVERLAY_THEME,
-  DEFAULT_SCOREBOARD_THEME,
   isPresetId,
   type PlayerNames,
   namesInPlay,
@@ -56,7 +55,6 @@ export const newMatchSchema = z
     round: z.string(),
     courtLabel: z.string(),
     overlayTheme: z.string(),
-    scoreboardTheme: z.string(),
   })
   .superRefine((values, ctx) => {
     for (const slot of missingSlots(values)) {
@@ -80,7 +78,6 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   round: '',
   courtLabel: '',
   overlayTheme: DEFAULT_OVERLAY_THEME,
-  scoreboardTheme: DEFAULT_SCOREBOARD_THEME,
 });
 
 /** The names this match actually has: partner fields count only in doubles. */
@@ -113,7 +110,6 @@ export function toMatchInsert(
     sport_preset: v.preset,
     config: { gamesToWin: gamesToWinOf(v.bestOf) },
     overlay_theme_id: v.overlayTheme,
-    scoreboard_theme_id: v.scoreboardTheme,
     is_doubles: v.isDoubles,
     team_name_a: team(p.a1, p.a2),
     team_name_b: team(p.b1, p.b2),
@@ -167,6 +163,5 @@ export function rematchValues(row: RematchSource): NewMatchValues {
     round: row.round ?? '',
     courtLabel: row.court_label ?? '',
     overlayTheme: row.overlay_theme_id || DEFAULT_OVERLAY_THEME,
-    scoreboardTheme: row.scoreboard_theme_id || DEFAULT_SCOREBOARD_THEME,
   };
 }

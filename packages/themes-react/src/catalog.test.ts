@@ -9,13 +9,13 @@ describe('theme catalog', () => {
   });
 
   it('lists and resolves looks like the registry', () => {
-    for (const surface of ['overlay', 'scoreboard'] as const) {
-      expect(looksFor(surface).map((m) => m.id)).toEqual(
-        themesFor(surface).map((t) => t.manifest.id)
+    expect(looksFor('overlay').map((m) => m.id)).toEqual(
+      themesFor('overlay').map((t) => t.manifest.id)
+    );
+    for (const id of ['chair', 'filmable', 'nope', null]) {
+      expect(lookFor(id, 'overlay').id).toBe(
+        getTheme(id, 'overlay').manifest.id
       );
-      for (const id of ['chair', 'filmable', 'nope', null]) {
-        expect(lookFor(id, surface).id).toBe(getTheme(id, surface).manifest.id);
-      }
     }
   });
 });

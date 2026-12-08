@@ -25,7 +25,6 @@ describe('buildMatchRow', () => {
       sport_preset: 'badminton-21',
       config: { gamesToWin: 2 },
       overlay_theme_id: 'broadcast-classic',
-      scoreboard_theme_id: 'filmable',
       is_doubles: false,
       team_name_a: 'Alice',
       team_name_b: 'Bob',

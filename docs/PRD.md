@@ -20,7 +20,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 |---|---|---|---|---|
 | Live scoring (badminton 21/15) | ✅ | | | |
 | Live scoring (tennis, pickleball, table tennis basic) | ✅ | | | |
-| Three rendering surfaces (control / overlay / scoreboard) | ✅ | | | |
+| Rendering surfaces (match page / overlay) | ✅ | | | |
 | Three default themes (HTML+CSS) | ✅ | | | |
 | Dynamic-URL feature | ✅ | | | |
 | Local-first storage (Dexie + BroadcastChannel) | ✅ | | | |
@@ -73,8 +73,8 @@ Streams local club tournaments to Facebook Live from her phone. No laptop, no pr
 **Flow:**
 1. Opens `scoreboard.app` on her phone → "Start a match" → picks Badminton 21-pt.
 2. Configures team names, best-of-3, taps "Create."
-3. Match dashboard shows three URLs: **Overlay**, **Scoreboard**, **Control**, plus a QR for pairing.
-4. Props an old tablet next to the court showing the **Scoreboard URL** fullscreen (high-contrast, filmable theme).
+3. Match dashboard shows the **watch link** and the **Overlay** URL, plus a QR for pairing.
+4. Props an old tablet next to the court showing the **watch link** on its side: a landscape screen gets the full-screen TV board.
 5. Films the court + tablet with her phone via the regular Facebook Live app.
 6. Scores from her phone using the **Control URL** (two large tap zones, long-press to undo).
 
@@ -106,15 +106,15 @@ Just played 3 games at her local club. Wants to record the result and share it.
 3. Taps "Save."
 4. Gets a Scoreboard URL she can share on WhatsApp showing the final result rendered in a chosen theme.
 
-### 3.2 The three rendering surfaces
+### 3.2 The rendering surfaces
 
 | Surface | Route | Audience | Notes |
 |---|---|---|---|
 | **Control** | `/m/[id]/control` | Scorekeeper's phone | Two team rows. Each row has a centered header (team label · score · games-won pips · `MATCH PT`/`GAME PT` badge) above a 2-cell tap area (left court \| right court). Tap any cell of a team to add a point. Doubles: each cell shows whichever partner is currently in that court (via `partnerOnRight`). Singles: name shown only in the active cell — server's court for the serving team, diagonal opposite for the receiver. Serving cell shows a `● Serves` pill. Sub-bar above: previous games, `INTERVAL` badge, tap-to-edit format chip. Sheets via `⋯`: events list (long-press on Undo opens it), match-state actions, format pickers, score correction. Wake-lock + haptics. Desktop caps width to `max-w-md` with side scrim. |
 | **Overlay** | `/m/[id]/overlay` | OBS / Streamlabs / Streamyard browser source | Transparent background, no chrome. Lower-third or corner-bug layouts. |
-| **Scoreboard** | `/m/[id]/scoreboard` | Tablet/TV at venue, sharing link | Opaque background, fullscreen, designed to be **filmed** as much as displayed. |
+| **Watch link** | `/m/[id]` (non-scoring devices) | Phones, and the tablet/TV at the venue | Read-only. On a landscape screen it is the full-screen TV board (one fixed design, no theme choice), designed to be **filmed** as much as displayed. Replaces the separate `/m/[id]/scoreboard` surface (#43). |
 
-All three surfaces support `?theme=<id>` and `?at=<ms>` (render score as of timestamp — powers replay scrubbing and v2 video burn-in).
+The overlay supports `?theme=<id>` and `?at=<ms>` (render score as of timestamp — powers replay scrubbing and v2 video burn-in).
 
 ### 3.3 Dynamic URL (lifted from OpenScoreboard)
 
@@ -172,7 +172,7 @@ CSS custom properties define theme tokens (`--accent-a`, `--accent-b`, `--font-d
 #### v1 ship: 3 themes
 
 1. **Broadcast Classic** — ESPN/BWF-style lower-third for OBS overlay (transparent bg).
-2. **Filmable Scoreboard** — high-contrast, big numbers, designed to be filmed by a camera (Persona A). Dark background, no transparency.
+2. **Score Bug** — compact corner overlay with game cells.
 3. **Minimal Bug** — tiny corner overlay for understated streams.
 
 ### 3.7 Data model (v1)
@@ -277,10 +277,9 @@ type TournamentRecord = {
 /                             # Authenticated dashboard / anonymous "Start a match" landing
 /new                          # Sport picker + match config (anonymous-OK)
 /new/result                   # Result-only entry form (anonymous-OK)
-/m/[id]                       # Match hub — live status, overlay/scoreboard URLs, theme picker
+/m/[id]                       # Match page — court for the scorer, watch link (TV board in landscape) for everyone else
 /m/[id]/control               # Court control surface (phone) — anonymous-OK
 /m/[id]/overlay               # OBS / Streamlabs browser source (transparent)
-/m/[id]/scoreboard            # Fullscreen scoreboard (TVs, sharing, filmable)
 /d/[dynamicId]                # Dynamic URL → resolves to current bound match
 /t/[id]                       # Tournament home page (list of matches)
 /t/[id]/overlay               # Combined overlay (multi-court ticker)
@@ -561,7 +560,7 @@ Auth is **optional**. Anonymous scoring is the default. Sign-in unlocks profile,
 
 ### 3.27 Per-match theme picker (v1) *(added 2026-05-05 — partial E1.16)*
 
-A `🎨 Theme` button on `/m/[id]` opens a Sheet listing the 5 themes from `@sb/themes`, grouped by surface (overlay vs scoreboard). Click to select. Persisted to `localStorage:sb:theme:{matchId}`. The button label updates to show the chosen overlay theme; a sub-label shows the chosen scoreboard theme. Overlay/scoreboard URLs (the ones the operator copies into OBS / opens on the venue TV) include `?theme=X` so the existing surfaces pick up the choice.
+A `🎨 Theme` button on `/m/[id]` opens a Sheet listing the 5 themes from `@sb/themes`, for the overlay (themes are OBS-only since #43). Click to select. Persisted to `localStorage:sb:theme:{matchId}`. The button label updates to show the chosen overlay theme. Overlay URLs (the ones the operator copies into OBS) include `?theme=X` so the existing surfaces pick up the choice.
 
 Live in-modal preview (true E1.16) is still pending. Custom team colors (`🖌 Colors` button) and match settings (`⚙` button) are disabled with "soon" tooltips until E1.17 lands.
 

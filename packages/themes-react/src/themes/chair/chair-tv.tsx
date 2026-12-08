@@ -1,5 +1,5 @@
-// Chair, scoreboard: the TV board. Large flip cards either side of the game
-// title, team names with game dots over them, the court underneath seen from
+// Chair, on a big screen: the board the watch link shows on a TV. Large
+// flip cards either side of the game title, team names with game dots over them, the court underneath seen from
 // the umpire's chair with the players on it, and the run of play along the
 // bottom. Laid out on a 1280×720 stage that scales to fit the screen, so it
 // reads the same on a TV, a laptop or a tablet.

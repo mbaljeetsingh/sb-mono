@@ -10,8 +10,7 @@ import { deepLinkRoute as matchDeepLink } from './deep-link';
 export const isNative: boolean = __NATIVE__;
 
 /**
- * Origin for URLs that leave this device: overlay / scoreboard / control
- * links, QR codes, auth email redirects.
+ * Origin for URLs that leave this device: watch / overlay / control links, QR codes, auth email redirects.
  *
  * On web that's where the app is served. In the shell it is NOT: the page
  * origin is `capacitor://localhost` (iOS) or `https://localhost` (Android),

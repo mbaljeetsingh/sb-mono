@@ -585,7 +585,6 @@ export class FakeSupabase {
       owner_id: null,
       players: {},
       round: null,
-      scoreboard_theme_id: 'filmable',
       sport_family: 'racquet',
       sport_preset: 'badminton-21',
       started_at: null,

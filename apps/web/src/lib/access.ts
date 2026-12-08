@@ -15,7 +15,7 @@ const PUBLIC_EXACT = new Set([
 
 const PUBLIC_PREFIXES = [
   '/auth/',
-  // Match hub, control, scoreboard and overlay: the free scorer.
+  // Match page, control and overlay: the free scorer.
   '/m/',
   // Dev tooling (the theme gallery); its routes 404 outside `vite dev`.
   '/dev/',
@@ -24,9 +24,8 @@ const PUBLIC_PREFIXES = [
   // load-bearing: OBS's embedded browser is never signed in.
 ];
 
-// Viewer surfaces broadcasters and the audience open: /m/x/scoreboard,
-// /m/x/overlay, /d/x/overlay.
-const PUBLIC_SUFFIXES = ['/scoreboard', '/overlay'];
+// Broadcast surfaces OBS opens: /m/x/overlay, /d/x/overlay.
+const PUBLIC_SUFFIXES = ['/overlay'];
 
 // Signed-in users are bounced off these. Not /auth/reset-password or
 // /auth/callback: the code exchange signs the user in before those render.

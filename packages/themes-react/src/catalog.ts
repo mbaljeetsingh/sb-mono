@@ -39,18 +39,6 @@ export const themeCatalog: ThemeManifest[] = [
     ['overlay']
   ),
   builtIn(
-    'arena-board',
-    'Arena Board',
-    'Official scoring-table board — row per team, labelled columns, framed digit windows.',
-    ['scoreboard']
-  ),
-  builtIn(
-    'vertical-board',
-    'Vertical Board',
-    'Full-bleed team panels for a tablet propped courtside. Portrait-first, works landscape.',
-    ['scoreboard']
-  ),
-  builtIn(
     'broadcast-classic',
     'Broadcast Classic',
     'ESPN-style lower-third for OBS overlay.',
@@ -69,34 +57,16 @@ export const themeCatalog: ThemeManifest[] = [
     ['overlay']
   ),
   builtIn(
-    'filmable',
-    'Filmable',
-    'High-contrast scoreboard for tablets/TVs filmed by a camera.',
-    ['scoreboard']
-  ),
-  builtIn(
-    'minimal-typographic',
-    'Minimal Typographic',
-    'Light, editorial, big-number scoreboard.',
-    ['scoreboard']
-  ),
-  builtIn(
     'vertical-stack',
     'Vertical Stack',
     'Bottom-center stacked overlay sized for portrait streams (TikTok / Reels / IG Live).',
     ['overlay']
   ),
   builtIn(
-    'scorecard',
-    'Scorecard',
-    'Tournament-program-style scoreboard with a column per game and per-team rows.',
-    ['scoreboard']
-  ),
-  builtIn(
     'chair',
     'Chair',
-    'The view from the umpire’s chair: ring-bound flip cards, the run of play, and on TV the court with the players on it.',
-    ['overlay', 'scoreboard'],
+    'The view from the umpire’s chair: ring-bound flip cards and the run of play.',
+    ['overlay'],
     ['badminton', 'tennis', 'padel', 'pickleball', 'table-tennis', 'squash']
   ),
 ];
@@ -104,7 +74,6 @@ export const themeCatalog: ThemeManifest[] = [
 /** Baseline theme per surface, used when nothing (or something invalid) is chosen. */
 export const defaultThemes = {
   overlay: 'broadcast-classic',
-  scoreboard: 'filmable',
 } as const satisfies Record<ThemeSurface, string>;
 
 /** The looks that render on a surface, in display order. */

@@ -72,7 +72,6 @@ describe('rematchValues', () => {
     team_name_a: 'Alcaraz',
     team_name_b: 'Sinner',
     overlay_theme_id: 'tour-card',
-    scoreboard_theme_id: '',
     event_name: 'Final',
     round: null,
     court_label: 'Centre',
@@ -89,7 +88,6 @@ describe('rematchValues', () => {
       round: '',
       courtLabel: 'Centre',
       overlayTheme: 'tour-card',
-      scoreboardTheme: 'filmable',
       // A rematch starts from the near end serving, like a new match.
       firstServer: 'A',
     });

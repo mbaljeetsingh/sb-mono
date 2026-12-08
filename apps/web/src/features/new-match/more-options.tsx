@@ -32,15 +32,9 @@ export function MoreOptions({
 }) {
   const { control, register } = useFormContext<NewMatchValues>();
   const [isOpen, setOpen] = useState(false);
-  const [eventName, round, courtLabel, overlay, scoreboard] = useWatch({
+  const [eventName, round, courtLabel, overlay] = useWatch({
     control,
-    name: [
-      'eventName',
-      'round',
-      'courtLabel',
-      'overlayTheme',
-      'scoreboardTheme',
-    ],
+    name: ['eventName', 'round', 'courtLabel', 'overlayTheme'],
   });
   const details = [eventName, round, courtLabel]
     .map((v) => v.trim())
@@ -81,7 +75,7 @@ export function MoreOptions({
           <SheetHeader className="px-0 pt-4 pb-2">
             <SheetTitle className="text-lg">More options</SheetTitle>
             <SheetDescription className="text-xs">
-              Shown on the overlay and the TV scoreboard.
+              Shown on the overlay and the watch link.
             </SheetDescription>
           </SheetHeader>
           <div className="space-y-3">
@@ -98,7 +92,7 @@ export function MoreOptions({
             ))}
             <div className="pt-3">
               <LookAndFeelCard
-                value={{ overlay, scoreboard }}
+                value={overlay}
                 onOpen={() => {
                   setOpen(false);
                   onOpenThemes();

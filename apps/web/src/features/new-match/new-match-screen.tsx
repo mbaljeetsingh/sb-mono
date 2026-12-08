@@ -246,18 +246,13 @@ function ThemeDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const { control, setValue } = useFormContext<NewMatchValues>();
-  const [overlay, scoreboard] = useWatch({
-    control,
-    name: ['overlayTheme', 'scoreboardTheme'],
-  });
+  const overlay = useWatch({ control, name: 'overlayTheme' });
   return (
     <ThemePickerDialog
       open={isOpen}
       onOpenChange={onOpenChange}
-      value={{ overlay, scoreboard }}
-      onPick={(surface, id) =>
-        setValue(surface === 'overlay' ? 'overlayTheme' : 'scoreboardTheme', id)
-      }
+      value={overlay}
+      onPick={(id) => setValue('overlayTheme', id)}
     />
   );
 }

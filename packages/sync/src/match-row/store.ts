@@ -435,8 +435,6 @@ export const createMatchRowStore = ({
   const updateTheme = (patch: Partial<ThemeChoice>) => {
     const update: MatchRowUpdate = {};
     if (patch.overlay !== undefined) update.overlay_theme_id = patch.overlay;
-    if (patch.scoreboard !== undefined)
-      update.scoreboard_theme_id = patch.scoreboard;
     return write(update);
   };
 

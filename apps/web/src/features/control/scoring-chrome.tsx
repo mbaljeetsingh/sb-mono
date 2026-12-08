@@ -1,11 +1,12 @@
 import type { SideId } from '@sb/engine';
 import { Link } from '@tanstack/react-router';
-import { House, Share2 } from 'lucide-react';
-import type { ReactNode } from 'react';
+import { House, Settings2, Share2 } from 'lucide-react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { GamePointPill } from '@/features/court/game-point-pill';
 import { cn } from '@/lib/utils';
 import type { CourtColorPick } from '@/features/match/court-color-row';
+import { ShareDialog } from '@/features/match/share-dialog';
 import type { ScoringParts } from './use-scoring-parts';
 
 // Pieces every scoring layout shares: the parts it draws, the nodes the
@@ -55,15 +56,49 @@ export function HomeButton() {
   );
 }
 
-/** Opens the match sheet: share, QR, OBS, TV, look and settings. */
+/** The watch link's Share, in the tablet and desktop headers; phones
+ *  reach it through the match sheet. */
+export function ShareButton({
+  matchId,
+  heading,
+}: {
+  matchId: string;
+  heading: { a: string; b: string };
+}) {
+  const [isOpen, setOpen] = useState(false);
+  return (
+    <>
+      <Button
+        variant="secondary"
+        className="h-11 gap-2 rounded-full px-4"
+        aria-haspopup="dialog"
+        onClick={() => setOpen(true)}
+      >
+        <Share2 />
+        Share
+      </Button>
+      <ShareDialog
+        matchId={matchId}
+        title={`${heading.a} v ${heading.b}`}
+        open={isOpen}
+        onOpenChange={setOpen}
+      />
+    </>
+  );
+}
+
+/** Opens the match sheet: share, QR, OBS, look and settings. Beside its
+ *  own Share button (tablets) it drops the share icon. */
 export function MatchButton({
   onClick,
   className,
   label = 'Match',
+  hasShare = true,
 }: {
   onClick: () => void;
   className?: string;
   label?: string;
+  hasShare?: boolean;
 }) {
   return (
     <Button
@@ -75,7 +110,11 @@ export function MatchButton({
       aria-haspopup="dialog"
       onClick={onClick}
     >
-      <Share2 className="size-5" />
+      {hasShare ? (
+        <Share2 className="size-5" />
+      ) : (
+        <Settings2 className="size-5" />
+      )}
       {label}
     </Button>
   );

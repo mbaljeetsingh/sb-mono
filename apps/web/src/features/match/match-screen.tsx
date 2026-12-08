@@ -6,13 +6,16 @@ import { claimMatchHere, scoredHereQuery } from '@/data/scored-here';
 import { ControlScreen } from '@/features/control/control-screen';
 import { ResultScreen } from '@/features/result/result-screen';
 import { ViewerScreen } from '@/features/viewer/viewer-screen';
+import { LANDSCAPE, WatchTv } from '@/features/viewer/watch-tv';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { usePresentedToken } from '@/hooks/use-presented-token';
 import { MatchNotFoundScreen } from './match-not-found-screen';
 
 /**
  * /m/$id, the one match page. The device that created or scored the match,
  * or that presents a scorer key, gets the court; everyone else the
- * read-only viewer. Once the match is over it shows the result, except on a
+ * read-only viewer, or the TV board on a landscape screen. Once the
+ * match is over it shows the result (the TV keeps its board), except on a
  * scorer's court mid-finish: the game-end guard keeps Undo there until the
  * scorer taps Finish.
  */
@@ -24,6 +27,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const row = useMatchRow(matchId, { presentedToken });
   const { state, loaded } = useMatchState(matchId);
   const [isWatching, setWatching] = useState(false);
+  const isLandscape = useMediaQuery(LANDSCAPE);
   // null until the log loads: a match already over when the page opens shows
   // its result; one that ends here waits for Finish.
   const [isResultOpen, setResultOpen] = useState<boolean | null>(null);
@@ -47,6 +51,10 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     setResultOpen(false);
   };
 
+  const onScoreHere = row.access.canScore ? scoreHere : undefined;
+  if (!isScorer && isLandscape) {
+    return <WatchTv matchId={matchId} onScoreHere={onScoreHere} />;
+  }
   if (loaded && state.matchOver && (!isScorer || isResultOpen)) {
     return (
       <ResultScreen
@@ -60,12 +68,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     );
   }
   if (!isScorer) {
-    return (
-      <ViewerScreen
-        matchId={matchId}
-        onScoreHere={row.access.canScore ? scoreHere : undefined}
-      />
-    );
+    return <ViewerScreen matchId={matchId} onScoreHere={onScoreHere} />;
   }
   return (
     <ControlScreen

@@ -9,7 +9,7 @@ import { supabase } from './supabase';
 export type MatchInsert = Database['public']['Tables']['matches']['Insert'];
 
 const REMATCH_COLUMNS =
-  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, scoreboard_theme_id, event_name, round, court_label';
+  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, event_name, round, court_label';
 
 async function fetchRematchSource(matchId: string) {
   const { data, error } = await supabase

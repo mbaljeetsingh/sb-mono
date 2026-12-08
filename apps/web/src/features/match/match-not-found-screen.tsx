@@ -24,7 +24,7 @@ export type MatchNotFoundReason = keyof typeof REASONS;
 
 /**
  * 404 for match URLs, with the reason when the app knows it. Layoutless routes
- * (control, scoreboard) get the full page with a header; screens already in
+ * (the match page, the overlay) get the full page with a header; screens already in
  * the app shell pass `inShell`.
  */
 export function MatchNotFoundScreen({

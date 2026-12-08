@@ -9,7 +9,6 @@ describe('matchUrls', () => {
       hub: `${ORIGIN}/m/abc`,
       control: `${ORIGIN}/m/abc`,
       overlay: `${ORIGIN}/m/abc/overlay`,
-      scoreboard: `${ORIGIN}/m/abc/scoreboard`,
     });
   });
 

@@ -10,7 +10,7 @@ import { deviceSupabaseUrl } from '@/lib/dev-host';
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
 // The public web app: the origin of every link that leaves the phone (watch,
-// TV scoreboard, OBS overlay, co-scorer QR). Never the device itself.
+// OBS overlay, co-scorer QR). Never the device itself.
 const appUrl = process.env.EXPO_PUBLIC_APP_URL;
 
 if (!url || !key || !appUrl) {

@@ -29,14 +29,14 @@ The product question this doc answers: **what rigs do we want to support well, a
 
 ## Tier 1 · Score visible at capture (optical compositing)
 
-A screen showing `/m/[id]/scoreboard` is placed inside the camera's frame. The score becomes part of the recorded pixels with no software compositing.
+A screen showing the watch link (`/m/[id]`) in landscape is placed inside the camera's frame. The score becomes part of the recorded pixels with no software compositing.
 
 ### Tier 1a · Phone or tablet in frame
-**Setup:** Phone A films court (native camera app). Phone/tablet B props in frame showing the scoreboard route fullscreen. Score from a third device (or B itself, if not pinned).
+**Setup:** Phone A films court (native camera app). Phone/tablet B props in frame showing the watch link on its side, which is the full-screen TV board. Score from a third device (or B itself, if not pinned).
 **Score in video:** yes — physically.
 **Strengths:** zero post-production, works on any platform, no laptop, no OBS.
 **Weaknesses:** a screen-shaped rectangle is permanently visible in the frame; gym lighting can glare the screen; reframing breaks the placement.
-**Product work required:** kiosk display mode on `/m/[id]/scoreboard` — see ROADMAP **E1.38**. Requires E1.12 (PWA install) for cleanest experience.
+**Product work required:** the rest of kiosk mode (PWA standalone, orientation lock) — see ROADMAP **E1.38**. Requires E1.12 (PWA install) for cleanest experience.
 
 ### Tier 1b · Tablet or external monitor in frame
 Same as 1a but the in-frame display is a tablet or small portable monitor (HDMI from a phone via USB-C dock). Looks more like a deliberate scoreboard, less like "a phone in the shot." Same product work.
@@ -96,11 +96,11 @@ Multi-source OBS scene with scene cuts, or hardware switchers (Atem Mini, Roland
 
 ## Product gaps surfaced by this exercise
 
-1. **Kiosk display mode for `/m/[id]/scoreboard`** — fullscreen, landscape-locked, edge-to-edge scaled scoreboard intended for a phone or tablet propped in the camera frame. Detect PWA standalone vs browser mode; offer install prompt to non-PWA visitors. New epic: ROADMAP **E1.38**.
+1. **Kiosk display mode for the watch link** — fullscreen, landscape-locked, edge-to-edge scaled scoreboard intended for a phone or tablet propped in the camera frame. Detect PWA standalone vs browser mode; offer install prompt to non-PWA visitors. New epic: ROADMAP **E1.38**.
 
 2. **Render route out of admin-only beta** — `/m/[id]/render` works today (WebCodecs + `modern-screenshot`) but is gated to admin role. This is part of ROADMAP **E2.10**'s completion.
 
-3. **Filmable scoreboard theme** — most existing themes are tuned for OBS overlay (transparent, decorative). The in-frame display use case wants edge-to-edge solid background, oversized numerals, high contrast against gym lighting. Probably one new theme entry in `packages/themes`.
+3. **Filmable board** — done by #43: the watch link's TV board (solid background, oversized flip-card numerals).
 
 4. **(Optional) In-app camera recorder** — Tier 2a. Not in ROADMAP. Build only if Tier 0+3 friction is measurably hurting friend-group adoption.
 

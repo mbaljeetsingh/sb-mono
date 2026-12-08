@@ -1,7 +1,7 @@
 import type { RacquetConfig, RacquetEvent, RacquetState } from '@sb/engine';
 import type { ComponentType } from 'react';
 
-export type ThemeSurface = 'overlay' | 'scoreboard';
+export type ThemeSurface = 'overlay';
 
 export type SideKey = 'a' | 'b';
 

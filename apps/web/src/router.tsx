@@ -23,8 +23,8 @@ declare module '@tanstack/react-router' {
     /** Signed-in users need this permission (or any of these) to open the route. */
     requiredPermission?: AppPermission | readonly AppPermission[];
     /**
-     * Broadcast surfaces (overlay, scoreboard) render light whatever the
-     * user's theme, so dark mode never tints an OBS feed or a venue TV.
+     * The broadcast overlay renders light whatever the user's theme, so
+     * dark mode never tints an OBS feed.
      * index.html applies the same rule before React mounts.
      */
     forceLightTheme?: boolean;

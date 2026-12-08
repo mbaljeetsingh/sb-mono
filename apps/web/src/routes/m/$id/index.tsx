@@ -3,7 +3,7 @@ import { z } from 'zod';
 import { MatchScreen } from '@/features/match/match-screen';
 
 // An index route, never m/$id.tsx: that would become the parent layout of
-// /overlay, /scoreboard and /render. Layoutless: the court owns the screen.
+// /overlay and /render. Layoutless: the court owns the screen.
 // `?wt=` is the scorer key from the hand-over QR.
 export const Route = createFileRoute('/m/$id/')({
   validateSearch: z.object({

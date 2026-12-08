@@ -43,7 +43,6 @@ export {
 export {
   DEFAULT_OVERLAY_THEME,
   DEFAULT_PRESET,
-  DEFAULT_SCOREBOARD_THEME,
   isPresetId,
   matchConfig,
   type ActiveScorer,

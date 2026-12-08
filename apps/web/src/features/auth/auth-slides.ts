@@ -60,7 +60,7 @@ export const AUTH_SLIDES: AuthSlide[] = [
   {
     title: 'A scoreboard for the venue TV',
     description:
-      'Open the scoreboard on any screen at the venue. It follows every point.',
+      'Open the watch link on any screen at the venue. It follows every point.',
     sport: 'padel',
     isDoubles: true,
     scores: { a: '40', b: '30' },

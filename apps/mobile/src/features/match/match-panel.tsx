@@ -1,5 +1,4 @@
 import { matchDescription } from '@sb/engine';
-import type { ThemeSurface } from '@sb/themes-react';
 import { lookFor } from '@sb/themes-react/catalog';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { router } from 'expo-router';
@@ -8,14 +7,12 @@ import {
   ListChecks,
   Pencil,
   PencilLine,
-  QrCode,
   Settings2,
   Share2,
   Trash2,
-  Tv,
 } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
-import { Linking, View } from 'react-native';
+import { View } from 'react-native';
 
 import { toast } from '@/components/toast';
 import { SectionLabel } from '@/components/option-group';
@@ -39,9 +36,9 @@ const CARD = 'rounded-2xl bg-background px-4';
 
 /**
  * Everything about a match beside the court, in groups: showing the score
- * (the watch link, then TV and OBS, each with its look), scoring (correction,
- * timeouts and cards, the ends on the scorer's court; handing it to another phone), the
- * match itself (names, format, delete) and this device's court colour.
+ * (the watch link, which is also the venue TV's board, then OBS with its
+ * look), scoring (correction, timeouts and cards, the ends on the scorer's
+ * court; handing it to another phone), the match itself (names, format, delete) and this device's court colour.
  * Links point at the public web app, never at this phone.
  */
 export function MatchPanel({
@@ -70,8 +67,8 @@ export function MatchPanel({
   const urls = matchLinks(matchId);
   const { access, meta, theme } = row;
   const close = () => setDialog(null);
-  const pickTheme = (surface: ThemeSurface, id: string) =>
-    void row.updateTheme({ [surface]: id }).catch((error: unknown) => {
+  const pickLook = (id: string) =>
+    void row.updateTheme({ overlay: id }).catch((error: unknown) => {
       console.warn('[match] theme', error);
       toast("Couldn't change the look");
     });
@@ -86,7 +83,7 @@ export function MatchPanel({
           <SheetRow
             icon={Share2}
             title="Watch link"
-            hint="Anyone with it follows the live score"
+            hint="Follow the live score on a phone, or the venue TV"
             isLast
             action={
               <RowAction
@@ -97,48 +94,12 @@ export function MatchPanel({
             }
           />
         </View>
-        <View className={`${CARD} gap-3 pb-3`}>
-          <SheetRow
-            icon={Tv}
-            title="TV scoreboard"
-            hint="Open on a screen at the venue"
-            isLast
-            action={
-              <RowAction
-                label="Open"
-                accessibilityLabel="Open TV scoreboard"
-                onPress={() => void Linking.openURL(urls.scoreboard)}
-              />
-            }
-          >
-            <TextAction
-              icon={QrCode}
-              label="Show its QR code"
-              onPress={() =>
-                setQr({
-                  url: urls.scoreboard,
-                  title: 'TV scoreboard',
-                  description:
-                    'Scan from a TV or tablet to show the live scoreboard.',
-                })
-              }
-            />
-          </SheetRow>
-          {access.canEditMatch && (
-            <LookPills
-              surface="scoreboard"
-              value={lookFor(theme.scoreboard, 'scoreboard').id}
-              onPick={(id) => pickTheme('scoreboard', id)}
-            />
-          )}
-        </View>
         <View className={CARD}>
           <ObsRow overlayUrl={urls.overlay}>
             {access.canEditMatch && (
               <LookPills
-                surface="overlay"
                 value={lookFor(theme.overlay, 'overlay').id}
-                onPick={(id) => pickTheme('overlay', id)}
+                onPick={pickLook}
               />
             )}
           </ObsRow>

@@ -1,6 +1,5 @@
 import { matchDescription } from '@sb/engine';
 import { matchUrls } from '@sb/sync';
-import type { ThemeSurface } from '@sb/themes-react';
 import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useNavigate } from '@tanstack/react-router';
@@ -10,11 +9,9 @@ import {
   ListChecks,
   Pencil,
   PencilLine,
-  QrCode,
   Settings2,
   Share2,
   Trash2,
-  Tv,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -33,15 +30,14 @@ import { SettingsSheet } from './settings-sheet';
 import { ShareDialog } from './share-dialog';
 import { SectionLabel } from './section-label';
 import { ROW_ACTION, SheetRow } from './sheet-row';
-import { CARD_LINK, SurfaceCard } from './surface-card';
 
 type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
 
 /**
- * Everything about a match beside the court, in three groups: showing the
- * score (the watch link, then the TV and OBS, each with its preview and
- * look), scoring (correction, timeouts and cards on phones and tablets;
- * handing it to another phone), the match itself (names, format, delete)
+ * Everything about a match beside the court, in groups: showing the score
+ * (the watch link, which is also the venue TV's board, then OBS with its
+ * preview and look), scoring (correction, timeouts and cards on phones and
+ * tablets; handing it to another phone), the match itself (names, format, delete)
  * and this device's court colour. A sheet over the court on phones,
  * the console's right-hand panel on desktop.
  */
@@ -82,25 +78,22 @@ export function MatchPanel({
     setQr(target);
     setDialog('qr');
   };
-  const pickTheme = (surface: ThemeSurface, id: string) =>
-    void row.updateTheme({ [surface]: id }).catch((error: unknown) => {
-      console.warn('[match] theme', error);
-      toast.error("Couldn't change the look");
-    });
-
   const isRenderable = state.matchOver && isAdmin;
   const card = cn(
     'rounded-2xl px-4',
     place === 'console' ? 'bg-card' : 'bg-background'
   );
-  // The looks are the owner's to pick; anyone may preview.
-  const lookOf = (surface: ThemeSurface) =>
-    access.canEditMatch
-      ? {
-          value: getTheme(theme[surface], surface).manifest.id,
-          onPick: (id: string) => pickTheme(surface, id),
-        }
-      : undefined;
+  // The look is the owner's to pick; anyone may preview.
+  const look = access.canEditMatch
+    ? {
+        value: getTheme(theme.overlay, 'overlay').manifest.id,
+        onPick: (id: string) =>
+          void row.updateTheme({ overlay: id }).catch((error: unknown) => {
+            console.warn('[match] theme', error);
+            toast.error("Couldn't change the look");
+          }),
+      }
+    : undefined;
 
   return (
     <div className="flex flex-col gap-6">
@@ -109,7 +102,7 @@ export function MatchPanel({
           <SheetRow
             icon={<Share2 />}
             title="Watch link"
-            hint="Anyone with it follows the live score"
+            hint="Follow the live score on a phone, or the venue TV"
             action={
               <Button
                 variant="secondary"
@@ -122,52 +115,11 @@ export function MatchPanel({
           />
         </ul>
         <div className={card}>
-          <SurfaceCard
-            matchId={matchId}
-            surface="scoreboard"
-            icon={<Tv />}
-            title="TV scoreboard"
-            hint="Open on a screen at the venue"
-            action={
-              // window.open, not a link: in an installed PWA a _blank link
-              // can open inside the app window with no way back.
-              <Button
-                variant="secondary"
-                className={ROW_ACTION}
-                onClick={() =>
-                  window.open(urls.scoreboard, '_blank', 'noopener')
-                }
-              >
-                Open
-              </Button>
-            }
-            links={
-              <Button
-                variant="link"
-                size="sm"
-                className={CARD_LINK}
-                onClick={() =>
-                  showQr({
-                    url: urls.scoreboard,
-                    title: 'TV scoreboard',
-                    description:
-                      'Scan from a TV or tablet to show the live scoreboard.',
-                  })
-                }
-              >
-                <QrCode />
-                Show its QR code
-              </Button>
-            }
-            look={lookOf('scoreboard')}
-          />
-        </div>
-        <div className={card}>
           <ObsCard
             matchId={matchId}
             overlayUrl={urls.overlay}
             overlayThemeName={getTheme(theme.overlay, 'overlay').manifest.name}
-            look={lookOf('overlay')}
+            look={look}
             onShowQr={showQr}
           />
         </div>
