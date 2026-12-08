@@ -22,7 +22,7 @@ const start = (): NewEvent => ({
 });
 const rally = (side: SideId): NewEvent => ({ type: 'point', side });
 const rallies = (winners: string) =>
-  [...winners].map((w) => rally(w as SideId));
+  winners.split('').map((w) => rally(w as SideId));
 const run = (preset: SportPresetId, events: NewEvent[]) =>
   runOfPlay(log(events), getPreset(preset).config);
 

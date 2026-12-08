@@ -14,7 +14,7 @@ function at(preset: SportPresetId, winners: string) {
       serverCourt: 'right',
       isDoubles: true,
     },
-    ...[...winners].map((side) => ({ type: 'point', side })),
+    ...winners.split('').map((side) => ({ type: 'point', side })),
   ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as never[];
   const state = reducer(events, { ...config, doubles: true });
   return { state, windows: swapWindows(events, state) };

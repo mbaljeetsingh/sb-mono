@@ -31,7 +31,10 @@ export const supabase = createClient<Database>(
   }
 );
 
+const warnRefresh = (error: unknown) =>
+  console.warn('[auth] auto refresh', error);
+
 AppState.addEventListener('change', (state) => {
-  if (state === 'active') supabase.auth.startAutoRefresh();
-  else supabase.auth.stopAutoRefresh();
+  if (state === 'active') supabase.auth.startAutoRefresh().catch(warnRefresh);
+  else supabase.auth.stopAutoRefresh().catch(warnRefresh);
 });

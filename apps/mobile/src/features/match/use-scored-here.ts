@@ -13,8 +13,12 @@ export function useScoredHere(matchId: string) {
   } | null>(null);
   useEffect(() => {
     let isCurrent = true;
-    isScoredHere(client, matchId).then((isScored) => {
+    const settle = (isScored: boolean) => {
       if (isCurrent) setAnswer({ id: matchId, isScored });
+    };
+    isScoredHere(client, matchId).then(settle, (error: unknown) => {
+      console.warn('[scored-here] check failed', error);
+      settle(false);
     });
     return () => {
       isCurrent = false;

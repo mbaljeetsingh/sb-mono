@@ -418,7 +418,9 @@ export const createMatchRowStore = ({
     const update: MatchRowUpdate = {};
     if (patch.preset !== undefined) {
       if (!isPresetId(patch.preset))
-        return Promise.reject(new RangeError(`Unknown preset ${patch.preset}`));
+        return Promise.reject(
+          new RangeError(`Unknown preset ${String(patch.preset)}`)
+        );
       update.sport_preset = patch.preset satisfies SportPresetId;
     }
     if (patch.gamesToWin !== undefined) {

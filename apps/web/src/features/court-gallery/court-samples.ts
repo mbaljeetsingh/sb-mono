@@ -40,7 +40,7 @@ const PRESET: Record<SportId, SportPresetId> = {
 
 const rally = (side: SideId): NewEvent => ({ type: 'point', side });
 const rallies = (winners: string): NewEvent[] =>
-  [...winners].map((w) => rally(w as SideId));
+  winners.split('').map((w) => rally(w as SideId));
 
 /** Rallies reaching `a`–`b` in a rally-scored game. */
 const toScore = (a: number, b: number): NewEvent[] => {

@@ -26,7 +26,16 @@ export default defineConfig({
   lint: {
     plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y'],
     ignorePatterns: [...GENERATED, ...NATIVE],
+    // Rules that read TypeScript's types (oxlint-tsgolint). Type errors
+    // themselves stay with each package's `tsc --noEmit`.
+    options: { typeAware: true },
     rules: {
+      // An async call nobody awaits or catches loses its error: in a
+      // local-first app that's a point that silently never syncs.
+      'typescript/no-floating-promises': 'error',
+      // Our objects are closures (`{ undo() {…} }`, `{ getSnapshot }`), never
+      // `this`-bound classes, so passing a method on is always safe.
+      'typescript/unbound-method': 'off',
       // Icons and court drawings are <svg role="img">, which is the right markup.
       'jsx-a11y/prefer-tag-over-role': 'off',
       // Focus goes to the name field the scorer just opened.

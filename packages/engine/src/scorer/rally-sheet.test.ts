@@ -13,9 +13,11 @@ function sheet(preset: SportPresetId, winners: string, isDoubles = true) {
   const { config, reducer } = getPreset(preset);
   const events = [
     { type: 'match.start', serverSide: 'A', serverCourt: 'right', isDoubles },
-    ...[...winners].map((w) =>
-      w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
-    ),
+    ...winners
+      .split('')
+      .map((w) =>
+        w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
+      ),
   ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as MatchEvent[];
   return rallySheet(
     events,

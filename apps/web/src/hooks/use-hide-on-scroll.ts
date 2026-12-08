@@ -21,7 +21,7 @@ export function useHideOnScroll(resetKey: string): boolean {
   }
 
   useEffect(() => {
-    void resetKey; // Re-runs on every new key; the value itself is not needed.
+    // Re-runs on every new key; the value itself is not needed.
     tracker.current = tracker.current
       ? settle(tracker.current, Date.now())
       : startTracking(window.scrollY, Date.now());

@@ -7,9 +7,13 @@ import * as Haptics from 'expo-haptics';
 const ignore = () => undefined;
 
 export const haptics = {
-  point: () =>
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignore),
-  undo: () =>
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(ignore),
-  select: () => Haptics.selectionAsync().catch(ignore),
+  point: () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(ignore);
+  },
+  undo: () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(ignore);
+  },
+  select: () => {
+    Haptics.selectionAsync().catch(ignore);
+  },
 };

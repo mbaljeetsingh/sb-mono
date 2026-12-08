@@ -52,12 +52,12 @@ const toScore = (a: number, b: number): MatchEvent[] => {
 
 /** Tennis: a game is four straight rallies to its winner. */
 const tennisGames = (winners: string): MatchEvent[] =>
-  [...winners].flatMap((w) =>
-    Array.from({ length: 4 }, () => rally(w as SideId))
-  );
+  winners
+    .split('')
+    .flatMap((w) => Array.from({ length: 4 }, () => rally(w as SideId)));
 
 const rallies = (winners: string): MatchEvent[] =>
-  [...winners].map((w) => rally(w as SideId));
+  winners.split('').map((w) => rally(w as SideId));
 
 const sample = (
   id: string,
@@ -89,7 +89,7 @@ const MOCKUP = {
   match: replay('badminton-21', [
     start(true),
     ...toScore(18, 21),
-    ...[...'ABBAABBABABAAABBAABBAABBAA'].map((w) => rally(w as SideId)),
+    ...'ABBAABBABABAAABBAABBAABBAA'.split('').map((w) => rally(w as SideId)),
   ]),
   players: { a1: 'Arjun', a2: 'Ravi', b1: 'Dev', b2: 'Sam' },
 };

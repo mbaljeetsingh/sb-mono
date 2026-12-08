@@ -12,9 +12,11 @@ function sheets(preset: SportPresetId, winners: string) {
   const { config, reducer } = getPreset(preset);
   const events = [
     { type: 'match.start', serverSide: 'A', serverCourt: 'right' },
-    ...[...winners].map((w) =>
-      w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
-    ),
+    ...winners
+      .split('')
+      .map((w) =>
+        w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
+      ),
   ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as RacquetEvent[];
   return gameSheets(
     events,
