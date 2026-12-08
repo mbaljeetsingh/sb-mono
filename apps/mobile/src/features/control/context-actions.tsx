@@ -98,6 +98,7 @@ export function CourtTools({
   isEndsDue = false,
   onSwitchServer,
   nextServer,
+  isDisabled = false,
 }: {
   /** Absent when not on offer (squash, mid-game). */
   onChangeEnds?: () => void;
@@ -107,6 +108,8 @@ export function CourtTools({
   onSwitchServer?: () => void;
   /** Named in the hint: who would serve after switching. */
   nextServer?: string;
+  /** Setup before any player is on court: shown, waiting to be used. */
+  isDisabled?: boolean;
 }) {
   return (
     <>
@@ -115,6 +118,7 @@ export function CourtTools({
           icon={ArrowLeftRight}
           label={isEndsDue ? 'Change ends now' : 'Change ends'}
           isStrong={isEndsDue}
+          isDisabled={isDisabled}
           onPress={onChangeEnds}
         />
       )}
@@ -125,6 +129,7 @@ export function CourtTools({
           hint={
             nextServer ? `Hand the first serve to ${nextServer}` : undefined
           }
+          isDisabled={isDisabled}
           onPress={onSwitchServer}
         />
       )}
@@ -147,6 +152,7 @@ function Action({
   label,
   hint,
   isStrong = false,
+  isDisabled = false,
   onPress,
 }: {
   icon?: LucideIcon;
@@ -154,16 +160,20 @@ function Action({
   label: string;
   hint?: string;
   isStrong?: boolean;
+  isDisabled?: boolean;
   onPress: () => void;
 }) {
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityHint={hint}
+      accessibilityState={{ disabled: isDisabled }}
+      disabled={isDisabled}
       onPress={onPress}
       className={cn(
         'h-11 max-w-80 min-w-0 grow flex-row items-center justify-center gap-2 rounded-xl px-3 active:opacity-80',
-        isStrong ? 'bg-secondary' : 'border border-border'
+        isStrong ? 'bg-secondary' : 'border border-border',
+        isDisabled && 'opacity-40'
       )}
     >
       {icon && <Icon as={icon} size={16} className={iconClassName} />}

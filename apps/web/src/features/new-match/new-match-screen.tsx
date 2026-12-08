@@ -110,6 +110,7 @@ function SetupLayout({
 
   const bar = (
     <div className="flex shrink-0 items-center gap-2">
+      {' '}
       <SportMenu value={sport} onChange={setSport} />
       <div className="flex-1" />
       <MoreOptions
@@ -143,13 +144,14 @@ function SetupLayout({
     </div>
   );
   // The match's court tools, in the same place: the row just above Start
-  // (under the court where Start sits beside it), kept even when empty so
-  // the court never moves as names bring them in.
+  // (under the court where Start sits beside it). Shown from the start,
+  // disabled until a player is on court, so the court never moves.
   const tools = (
     <CourtToolsRow>
       <CourtTools
-        onChangeEnds={canChangeEnds ? setup.changeEnds : undefined}
-        onSwitchServer={setup.hasNames ? setup.switchServer : undefined}
+        onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
+        onSwitchServer={setup.switchServer}
+        isDisabled={!setup.hasNames}
         turn={
           turnCourt
             ? {

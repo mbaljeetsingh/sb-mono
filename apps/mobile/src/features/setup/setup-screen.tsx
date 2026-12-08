@@ -6,7 +6,7 @@ import {
 } from '@sb/court';
 import { router } from 'expo-router';
 import { History, Loader2, Play, UserRound } from 'lucide-react-native';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Image, Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { toast } from '@/components/toast';
@@ -25,6 +25,9 @@ import { SportPicker } from './sport-picker';
 import { useCreateMatch } from './use-create-match';
 import { useRematch } from './use-rematch';
 import { useSetup } from './use-setup';
+
+// The app's mark, the same as its icon.
+const LOGO = require('../../../assets/images/logo.png');
 
 /**
  * / as the Floor setup: the sport, the court to put players on, the format
@@ -45,6 +48,11 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
 
   const bar = (
     <View className="flex-row items-center gap-2">
+      <Image
+        source={LOGO}
+        accessibilityLabel="Scoreboard"
+        style={{ width: 36, height: 36, borderRadius: 9 }}
+      />
       <SportPicker value={format.sport} onChange={setup.setSport} />
       <View className="flex-1" />
       <IconButton label="History" onPress={() => router.push('/history')}>
@@ -64,13 +72,15 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
     />
   );
   const missing = missingNames(isDoubles, players);
-  // As on the match: the court tools just above the main action, their row
-  // kept whether shown or not, so the court never moves.
+  // As on the match: the court tools just above the main action. Shown
+  // from the start, disabled until a player is on court, so the screen says
+  // what comes next and the court never moves.
   const tools = (
     <CourtToolsRow>
       <CourtTools
-        onChangeEnds={setup.canChangeEnds ? setup.changeEnds : undefined}
-        onSwitchServer={setup.hasNames ? setup.switchServer : undefined}
+        onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
+        onSwitchServer={setup.switchServer}
+        isDisabled={!setup.hasNames}
       />
     </CourtToolsRow>
   );

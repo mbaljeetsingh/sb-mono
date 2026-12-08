@@ -96,11 +96,11 @@ export function useSetup(rematch: RematchSetup | null = null) {
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
     firstServer,
-    /** Offered once a name is on court. */
+    /** The court tools wait for a name on court. */
     hasNames,
     switchServer: () => setFirstServer((side) => (side === 'A' ? 'B' : 'A')),
     /** Squash has no ends. */
-    canChangeEnds: format.sport !== 'squash' && hasNames,
+    hasEnds: format.sport !== 'squash',
     /** The names swap ends; the near end keeps the first serve. */
     changeEnds: () => {
       const next = swapEnds(players);

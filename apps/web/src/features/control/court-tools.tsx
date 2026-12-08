@@ -23,6 +23,8 @@ export type CourtToolsProps = {
   turn?: { isFromBehind: boolean; onTurn: () => void };
   /** Desktop: show the E key on Change ends. */
   hasKeys?: boolean;
+  /** Setup before any player is on court: ends and server shown, disabled. */
+  isDisabled?: boolean;
 };
 
 export function CourtTools({
@@ -32,6 +34,7 @@ export function CourtTools({
   nextServer,
   turn,
   hasKeys = false,
+  isDisabled = false,
 }: CourtToolsProps) {
   return (
     <>
@@ -40,6 +43,7 @@ export function CourtTools({
           type="button"
           variant={isEndsDue ? 'secondary' : 'outline'}
           className={TOOL}
+          disabled={isDisabled}
           onClick={onChangeEnds}
         >
           <ArrowLeftRight />
@@ -55,6 +59,7 @@ export function CourtTools({
           title={
             nextServer ? `Hand the first serve to ${nextServer}` : undefined
           }
+          disabled={isDisabled}
           onClick={onSwitchServer}
         >
           <Repeat />
