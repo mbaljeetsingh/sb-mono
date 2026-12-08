@@ -44,7 +44,12 @@ export function SportMenu({
           onValueChange={(next: unknown) => onChange(next as SportId)}
         >
           {SPORT_OPTIONS.map((s) => (
-            <DropdownMenuRadioItem key={s.id} value={s.id} className="min-h-10">
+            <DropdownMenuRadioItem
+              key={s.id}
+              value={s.id}
+              closeOnSelect
+              className="min-h-10"
+            >
               <SportIcon sport={s.id} className="size-5" />
               {s.label}
             </DropdownMenuRadioItem>

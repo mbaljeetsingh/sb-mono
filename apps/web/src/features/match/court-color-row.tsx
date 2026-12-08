@@ -37,7 +37,11 @@ export function CourtColorRow({ sport, value, onPick }: CourtColorPick) {
           <DropdownMenuContent align="end">
             <DropdownMenuRadioGroup value={current.id} onValueChange={onPick}>
               {courtColorVariants[sport].map((variant) => (
-                <DropdownMenuRadioItem key={variant.id} value={variant.id}>
+                <DropdownMenuRadioItem
+                  key={variant.id}
+                  value={variant.id}
+                  closeOnSelect
+                >
                   <Swatch color={variant.mat} />
                   {variant.label}
                 </DropdownMenuRadioItem>
