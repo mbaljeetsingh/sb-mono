@@ -14,13 +14,6 @@ import { haptics } from '@/lib/haptics';
 import type { ControlPrefs } from './use-control-prefs';
 import type { ControlMatch } from './use-control-match';
 
-export type TossResult = {
-  serverSide: SideId;
-  /** Doubles: which partner of each pair starts (slot 1 unless swapped). */
-  serverSlot?: 1 | 2;
-  receiverSlot?: 1 | 2;
-};
-
 /** Every scoring action on the court, each behind the write and
  *  active-scorer gates. The ends flip is visual, so it stays open to
  *  read-only viewers. Mirrors apps/web's use-control-actions.ts. */
@@ -126,28 +119,6 @@ export function useControlActions(
         court: state.serverCourt === 'right' ? 'left' : 'right',
       }),
     chooseGameTarget: (to: number) => emit({ type: 'game.target', to }),
-    commitToss({ serverSide, serverSlot, receiverSlot }: TossResult) {
-      prefs.setTossSeen(true);
-      if (!canWrite()) return;
-      // Slot 1 starts in the right court; picking slot 2 swaps the pair.
-      let names = { players: row.meta.players, teamNames: row.meta.teamNames };
-      if (serverSlot === 2)
-        names = swapTeamPlayers(names.players, names.teamNames, serverSide);
-      if (receiverSlot === 2)
-        names = swapTeamPlayers(
-          names.players,
-          names.teamNames,
-          otherSide(serverSide)
-        );
-      if (names.players !== row.meta.players) {
-        row
-          .updateMeta(names)
-          .catch(() => toast("Couldn't save the starting players."));
-      }
-      restart(serverSide);
-      const server = row.names.teamNames[serverSide === 'A' ? 'a' : 'b'];
-      toast(`${server || `Team ${serverSide}`} serves first`);
-    },
   };
 }
 

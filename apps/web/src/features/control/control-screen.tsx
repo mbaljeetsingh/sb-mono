@@ -1,4 +1,4 @@
-import { halfOrder, isPreMatchLog, serveSignature } from '@sb/engine';
+import { halfOrder, serveSignature } from '@sb/engine';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
@@ -20,7 +20,6 @@ import type { ScoringView } from './scoring-chrome';
 import { ScoreCorrectSheet } from './score-correct-sheet';
 import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
 import { StatusBadges } from './strip-pills';
-import { TossDialog } from './toss-dialog';
 import { useControlActions } from './use-control-actions';
 import { useControlMatch } from './use-control-match';
 import { useControlPrefs } from './use-control-prefs';
@@ -59,20 +58,15 @@ export function ControlScreen({
   const prefs = useControlPrefs(matchId);
   const act = useControlActions(control, prefs);
   const { mode, courtOrientation, turnCourt } = useLayoutMode();
+  const isDesktop = mode === 'desktop';
   const parts = useScoringParts(control, prefs, act, mode);
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const { state, config, events, loaded } = match;
-  const { names, access, scorer, meta } = row;
+  const { names, access, scorer } = row;
   useWakeLock();
   useServeHaptic(serveSignature(state, config), loaded);
 
-  const showToss =
-    !prefs.tossSeen &&
-    loaded &&
-    row.status === 'ready' &&
-    parts.canAct &&
-    isPreMatchLog(events);
   const close = (open: boolean) => !open && setSheet(null);
   const home = () => navigate({ to: '/' });
   const correct = () => setSheet('correct');
@@ -85,7 +79,7 @@ export function ControlScreen({
   // left open from a narrower window must not switch the keys off.
   const isModalOpen =
     sheet !== null && !(sheet === 'match' && mode === 'desktop');
-  useScoringKeys(parts.canAct && !isModalOpen && !showToss, {
+  useScoringKeys(parts.canAct && !isModalOpen, {
     f: () => act.tap(first),
     j: () => act.tap(second),
     z: act.undo,
@@ -108,7 +102,6 @@ export function ControlScreen({
       correct,
       changeEnds: act.swapEnds,
       openMatch: () => setSheet('match'),
-      turnCourt,
       events: parts.canScore ? () => setSheet('events') : undefined,
     },
     slots: {
@@ -148,14 +141,24 @@ export function ControlScreen({
           setChoiceAt={config.setChoiceAt ?? 8}
         />
       ),
-      context: parts.context && (
+      // Desktop keeps Change ends on offer throughout (it has the E key) and
+      // adds Turn court; phones offer ends only when the rules open them.
+      context: (
         <ContextActions
-          // Desktop's controls row has Change ends (E), so it shows once.
           model={
-            mode === 'desktop'
-              ? { ...parts.context, showEnds: false }
+            parts.context && isDesktop
+              ? { ...parts.context, showEnds: parts.canChangeEnds }
               : parts.context
           }
+          turn={
+            turnCourt
+              ? {
+                  isFromBehind: courtOrientation === 'portrait',
+                  onTurn: turnCourt,
+                }
+              : undefined
+          }
+          hasKeys={isDesktop}
           on={{
             onSwapEnds: act.swapEnds,
             onSwapServer: act.swapServer,
@@ -187,16 +190,6 @@ export function ControlScreen({
       className="fixed inset-0 overflow-hidden bg-background font-sans text-foreground"
     >
       <Layout view={view} />
-      {showToss && (
-        <TossDialog
-          // Picking the starting partners edits the row; co-scorers can't.
-          isDoubles={meta.isDoubles && access.canEditMatch}
-          teamNames={names.teamNames}
-          players={names.players}
-          onCommit={act.commitToss}
-          onSkip={() => prefs.setTossSeen(true)}
-        />
-      )}
       <MatchEventsSheet
         open={sheet === 'events'}
         onOpenChange={close}

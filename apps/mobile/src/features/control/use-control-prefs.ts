@@ -12,18 +12,10 @@ export function useControlPrefs(matchId: string) {
     false,
     isBoolean
   );
-  // The toss prompt shows once per device per match, skip or commit.
-  const [tossSeen, setTossSeen] = usePref(
-    `sb:toss-seen:${matchId}`,
-    false,
-    isBoolean
-  );
   const { colors: courtColors, setColor: setCourtColor } = useCourtColors();
   return {
     sidesSwapped,
     setSidesSwapped,
-    tossSeen,
-    setTossSeen,
     courtColors,
     setCourtColor,
   };

@@ -90,6 +90,8 @@ describe('rematchValues', () => {
       courtLabel: 'Centre',
       overlayTheme: 'tour-card',
       scoreboardTheme: 'filmable',
+      // A rematch starts from the near end serving, like a new match.
+      firstServer: 'A',
     });
   });
 

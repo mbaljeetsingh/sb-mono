@@ -1,4 +1,5 @@
 import { matchStartEvent } from '@sb/engine';
+import { takeOpeningServe } from '@sb/sync';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useEffect, useRef } from 'react';
 
@@ -27,7 +28,8 @@ export function useControlMatch(
     // A missing or unreadable row resolves as anonymous-open; never seed it.
     if (status !== 'ready' || !access.canScore || !scorer.isActive) return;
     seeded.current = matchId;
-    append(matchStartEvent('A', isDoubles));
+    // Setup's Switch server, when this device just created the match.
+    append(matchStartEvent(takeOpeningServe(matchId), isDoubles));
   }, [
     loaded,
     status,

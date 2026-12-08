@@ -50,6 +50,8 @@ export const newMatchSchema = z
     preset: z.custom<SportPresetId>(isPresetId),
     bestOf: z.number().int().min(1),
     players,
+    /** Who serves first: Team A (the near end) unless switched on setup. */
+    firstServer: z.enum(['A', 'B']),
     eventName: z.string(),
     round: z.string(),
     courtLabel: z.string(),
@@ -73,6 +75,7 @@ const NO_PLAYERS: PlayerNames = { a1: '', a2: '', b1: '', b2: '' };
 export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   ...format,
   players: NO_PLAYERS,
+  firstServer: 'A',
   eventName: '',
   round: '',
   courtLabel: '',
@@ -159,6 +162,7 @@ export function rematchValues(row: RematchSource): NewMatchValues {
           a1: firstName(row.team_name_a) || text(stored.a1),
           b1: firstName(row.team_name_b) || text(stored.b1),
         },
+    firstServer: 'A',
     eventName: row.event_name ?? '',
     round: row.round ?? '',
     courtLabel: row.court_label ?? '',

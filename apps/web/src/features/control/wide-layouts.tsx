@@ -4,10 +4,8 @@ import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { MatchConsole } from '@/features/match/match-console';
 import { shareLink } from '@/features/match/share-link';
-import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { publicOrigin } from '@/lib/native';
 import { cn } from '@/lib/utils';
-import { ChangeEndsKeyButton } from './context-actions';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
 import {
@@ -56,7 +54,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
         rails={parts.rails}
         overlay={slots.overlay}
       />
-      <div className="min-h-11 shrink-0">{slots.context}</div>
+      {slots.context}
       <div className="flex h-52 shrink-0 gap-4">
         <RallySheetCard {...parts.sheet} className="min-w-0 flex-[2]" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -101,7 +99,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
   );
   const rest = (
     <>
-      <div className="min-h-11 shrink-0">{slots.context}</div>
+      {slots.context}
       {slots.guard ?? <DesktopControls view={view} />}
       <RallySheetCard {...parts.sheet} className="shrink-0" />
     </>
@@ -173,22 +171,15 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
 
 function DesktopControls({ view }: { view: ScoringView }) {
   const { parts, on } = view;
-  const isFromBehind = view.orientation === 'portrait';
   return (
-    <div className="flex shrink-0 flex-wrap items-center gap-3">
+    <div className="flex shrink-0 items-center gap-3">
       {parts.canScore && (
         <UndoButton
           summary={parts.undo}
           onUndo={on.undo}
           onCorrect={on.correct}
           keycap="Z"
-          className={isFromBehind ? 'w-full' : 'w-[36%] max-w-[26rem]'}
-        />
-      )}
-      {parts.canChangeEnds && (
-        <ChangeEndsKeyButton
-          isDue={parts.context?.isEndsChangeDue}
-          onClick={on.changeEnds}
+          className="min-w-0 max-w-[26rem] flex-1"
         />
       )}
       {parts.canScore && (
@@ -201,13 +192,6 @@ function DesktopControls({ view }: { view: ScoringView }) {
           Correct score
           <Keycap>C</Keycap>
         </Button>
-      )}
-      {on.turnCourt && (
-        <TurnCourtButton
-          isFromBehind={isFromBehind}
-          onTurn={on.turnCourt}
-          hasLabel
-        />
       )}
     </div>
   );

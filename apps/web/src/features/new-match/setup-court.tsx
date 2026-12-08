@@ -8,6 +8,7 @@ import {
   namesOnCourt,
   pickerTitle,
 } from '@sb/court';
+import type { SideId } from '@sb/engine';
 import { Plus, User, Users } from 'lucide-react';
 import { useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
@@ -21,12 +22,14 @@ import type { SetupPlayers } from './use-setup-players';
 
 // The court as the players form: tap a service court (squash: a half) to
 // place or change a player there through the name picker. Team A takes the
-// near end and serves first; the toss on control can change that.
+// near end; Switch server under the court picks who serves first.
 
-const OPENING = openingSeat('A');
 // Squash serves from the left box here, so each player's plate sits in the
 // half (left: A, right: B) their taps open.
-const SQUASH_OPENING: CourtSeat = { ...OPENING, serverCourt: 'left' };
+const seatFor = (server: SideId, isSquash: boolean): CourtSeat => {
+  const seat = openingSeat(server);
+  return isSquash ? { ...seat, serverCourt: 'left' } : seat;
+};
 
 const zoneKey = (zone: CourtZone) =>
   zone.kind === 'box' ? `${zone.side}-${zone.court}` : `${zone.side}-half`;
@@ -76,7 +79,7 @@ export function SetupCourt({
         orientation={orientation}
         nearSide="A"
         mode="setup"
-        seat={isSquash ? SQUASH_OPENING : OPENING}
+        seat={seatFor(setup.firstServer, isSquash)}
         names={courtNamesOf(isDoubles, players)}
         colorId={courtColorOf(sport)}
         selectedZone={editing?.zone.kind === 'box' ? editing.zone : null}

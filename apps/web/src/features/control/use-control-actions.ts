@@ -15,13 +15,6 @@ import type { useControlMatch } from './use-control-match';
 
 type ControlMatch = ReturnType<typeof useControlMatch>;
 
-export type TossResult = {
-  serverSide: SideId;
-  /** Doubles: which partner of each pair starts (slot 1 unless swapped). */
-  serverSlot?: 1 | 2;
-  receiverSlot?: 1 | 2;
-};
-
 /** Every scoring action on /control, each behind the write and active-scorer
  *  gates. Visual-only actions (the ends flip) stay open to read-only viewers
  *  so they can orient the court to their seat. */
@@ -156,30 +149,6 @@ export function useControlActions(
     endTimeout() {
       if (state.timeout)
         emit({ type: 'timeout.end', side: state.timeout.side });
-    },
-    commitToss({ serverSide, serverSlot, receiverSlot }: TossResult) {
-      prefs.setTossSeen(true);
-      if (!canWrite()) return;
-      // Slot 1 starts in the right court; picking slot 2 swaps the pair.
-      let names = { players: row.meta.players, teamNames: row.meta.teamNames };
-      if (serverSlot === 2)
-        names = swapTeamPlayers(names.players, names.teamNames, serverSide);
-      if (receiverSlot === 2)
-        names = swapTeamPlayers(
-          names.players,
-          names.teamNames,
-          otherSide(serverSide)
-        );
-      if (names.players !== row.meta.players) {
-        void row
-          .updateMeta(names)
-          .catch(() => toast.error("Couldn't save the starting players."));
-      }
-      restart(serverSide);
-      const server = row.names.teamNames[serverSide === 'A' ? 'a' : 'b'];
-      toast.success(`${server || `Team ${serverSide}`} serves first`, {
-        description: 'Wrong? Tap "Switch server" below the court.',
-      });
     },
   };
 }

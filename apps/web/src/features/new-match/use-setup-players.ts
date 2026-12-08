@@ -26,9 +26,9 @@ export type Editing = {
  */
 export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
   const { control, getValues, setValue } = useFormContext<NewMatchValues>();
-  const [sport, isDoubles, players] = useWatch({
+  const [sport, isDoubles, players, firstServer] = useWatch({
     control,
-    name: ['sport', 'isDoubles', 'players'],
+    name: ['sport', 'isDoubles', 'players', 'firstServer'],
   });
   const [editing, setEditing] = useState<Editing | null>(null);
 
@@ -67,9 +67,13 @@ export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
       isInPlay(slot, isDoubles) ? players[slot].trim() : '',
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
-    /** Offered once a name is on court; squash has no ends. */
-    canChangeEnds:
-      sport !== 'squash' && Object.values(players).some((name) => name.trim()),
+    firstServer,
+    /** Offered once a name is on court. */
+    hasNames: Object.values(players).some((name) => name.trim()),
+    /** Squash has no ends. */
+    hasEnds: sport !== 'squash',
+    switchServer: () =>
+      setValue('firstServer', firstServer === 'A' ? 'B' : 'A'),
     changeEnds: () => {
       setValue('players', swapEnds(getValues('players')), {
         shouldValidate: true,

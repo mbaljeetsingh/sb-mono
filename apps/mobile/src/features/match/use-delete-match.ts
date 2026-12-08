@@ -25,7 +25,6 @@ export function useDeleteMatch() {
               .deleteMatch(matchId)
               .then(() => {
                 prefs.remove(`sb:control-sides-swapped:${matchId}`);
-                prefs.remove(`sb:toss-seen:${matchId}`);
                 toast('Match deleted');
                 onDeleted?.();
               })

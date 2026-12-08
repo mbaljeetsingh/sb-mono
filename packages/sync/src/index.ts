@@ -103,3 +103,4 @@ export {
   type StoredFormat,
   toStoredFormat,
 } from './last-format';
+export { handOpeningServe, takeOpeningServe } from './opening-serve';

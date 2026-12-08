@@ -22,12 +22,6 @@ export function useControlPrefs(matchId: string) {
     false,
     isBoolean
   );
-  // The toss prompt shows once per device per match, skip or commit.
-  const [tossSeen, setTossSeen] = useLocalStorage(
-    key('toss-seen'),
-    false,
-    isBoolean
-  );
   // Sport → court colour variant id; global, as the venue doesn't change.
   const [courtColors, setCourtColors] = useLocalStorage<Record<string, string>>(
     'sb:court-color',
@@ -37,8 +31,6 @@ export function useControlPrefs(matchId: string) {
   return {
     sidesSwapped,
     setSidesSwapped,
-    tossSeen,
-    setTossSeen,
     courtColors,
     setCourtColors,
   };

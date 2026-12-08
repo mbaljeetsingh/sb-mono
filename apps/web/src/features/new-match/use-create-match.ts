@@ -1,4 +1,4 @@
-import { LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
+import { handOpeningServe, LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { claimMatchHere } from '@/data/scored-here';
@@ -45,6 +45,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
         console.warn('[new-match] auto-bind failed', error)
       );
     }
+    // The court's first event serves from the side picked on setup.
+    handOpeningServe(id, values.firstServer);
     await navigate({ to: '/m/$id', params: { id } });
   };
 }

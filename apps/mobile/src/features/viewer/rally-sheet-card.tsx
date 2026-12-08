@@ -6,7 +6,7 @@ import {
   type Reduce,
   type SideId,
 } from '@sb/engine';
-import { type ComponentRef, useMemo, useRef, useState } from 'react';
+import { type ComponentRef, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
@@ -44,11 +44,24 @@ export function SheetCard({ sheet }: { sheet: RallySheet }) {
   const scroller = useRef<ComponentRef<typeof ScrollView>>(null);
   const [viewWidth, setViewWidth] = useState(0);
   const columns = Math.max(sheet.marks.length + 1, MIN_COLUMNS);
-  // Scrolled to the end, the left edge lands on a column line, not through
-  // the middle of a number.
+  // Scrolled, the left edge lands on a column line, not through the middle
+  // of a number.
   const overflow = columns * CELL - viewWidth;
   const tail =
     viewWidth && overflow > 0 ? (CELL - (overflow % CELL)) % CELL : 0;
+  // Bring the latest rally and the next empty column into view, no further:
+  // the sheet pads to MIN_COLUMNS, and scrolling to its very end hid the
+  // first rallies of a game behind empty columns.
+  const shown = (sheet.marks.length + 1) * CELL;
+  const follow = () => {
+    if (!viewWidth) return;
+    scroller.current?.scrollTo({
+      x: Math.ceil(Math.max(0, shown - viewWidth) / CELL) * CELL,
+      animated: false,
+    });
+  };
+  // biome-ignore lint/correctness/useExhaustiveDependencies: follow reads only these
+  useEffect(follow, [shown, viewWidth]);
   const teamBreak = sheet.rows.findIndex((r) => r.side === 'B');
   const rowClass = (r: number) =>
     cn(
@@ -91,9 +104,7 @@ export function SheetCard({ sheet }: { sheet: RallySheet }) {
           horizontal
           showsHorizontalScrollIndicator={false}
           onLayout={(e) => setViewWidth(e.nativeEvent.layout.width)}
-          onContentSizeChange={() =>
-            scroller.current?.scrollToEnd({ animated: false })
-          }
+          onContentSizeChange={follow}
           contentContainerStyle={{ paddingRight: tail }}
           className="flex-1"
         >

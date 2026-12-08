@@ -47,11 +47,16 @@ export function SheetCard({
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const count = sheet.marks.length;
+  const columns = Math.max(count + 1, MIN_COLUMNS);
+  // Bring the latest rally and the next empty column into view, no further:
+  // the sheet pads to MIN_COLUMNS, and scrolling to its very end hid the
+  // first rallies of a game behind empty columns.
   useEffect(() => {
     const el = scroller.current;
-    if (el && count >= 0) el.scrollLeft = el.scrollWidth;
-  }, [count]);
-  const columns = Math.max(count + 1, MIN_COLUMNS);
+    if (!el) return;
+    const shown = ((count + 1) * el.scrollWidth) / columns;
+    el.scrollLeft = Math.max(0, shown - el.clientWidth);
+  }, [count, columns]);
   const teamBreak = sheet.rows.findIndex((r) => r.side === 'B');
 
   return (

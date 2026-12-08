@@ -1,9 +1,9 @@
 import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
-import { doublesFor } from '@sb/court';
+import { courtLayout, doublesFor } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { ArrowLeftRight, History, Menu } from 'lucide-react';
+import { History, Menu } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   FormProvider,
@@ -21,7 +21,7 @@ import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
-import { TurnCourtButton } from '@/features/court/turn-court-button';
+import { CourtTools, CourtToolsRow } from '@/features/control/court-tools';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
@@ -101,7 +101,8 @@ function SetupLayout({
   const screen = isCompact ? SCREEN.compact : SCREEN.wide;
   const isShort = mode === 'compact-landscape';
   // E changes ends here too, as on the match; not while naming a player.
-  useScoringKeys(mode === 'desktop' && setup.canChangeEnds && !setup.editing, {
+  const canChangeEnds = setup.hasNames && setup.hasEnds;
+  useScoringKeys(mode === 'desktop' && canChangeEnds && !setup.editing, {
     e: setup.changeEnds,
   });
   // The screen picks the arrangement; the court inside it may be turned.
@@ -111,12 +112,6 @@ function SetupLayout({
     <div className="flex shrink-0 items-center gap-2">
       <SportMenu value={sport} onChange={setSport} />
       <div className="flex-1" />
-      {turnCourt && (
-        <TurnCourtButton
-          isFromBehind={courtOrientation === 'portrait'}
-          onTurn={turnCourt}
-        />
-      )}
       <MoreOptions
         isCompact={isCompact}
         onOpenThemes={() => setThemeOpen(true)}
@@ -147,34 +142,35 @@ function SetupLayout({
       )}
     </div>
   );
+  // The match's court tools, in the same place: the row just above Start
+  // (under the court where Start sits beside it), kept even when empty so
+  // the court never moves as names bring them in.
+  const tools = (
+    <CourtToolsRow>
+      <CourtTools
+        onChangeEnds={canChangeEnds ? setup.changeEnds : undefined}
+        onSwitchServer={setup.hasNames ? setup.switchServer : undefined}
+        turn={
+          turnCourt
+            ? {
+                isFromBehind: courtOrientation === 'portrait',
+                onTurn: turnCourt,
+              }
+            : undefined
+        }
+        hasKeys={mode === 'desktop'}
+      />
+    </CourtToolsRow>
+  );
+  const { view } = courtLayout(sport, setup.isDoubles, courtOrientation);
   const court = (
     <SetupCourt
       setup={setup}
       recent={recent}
       orientation={courtOrientation}
       isCompact={isCompact}
-      className="flex-1"
+      className="size-full"
     />
-  );
-  // Change ends rides with Start, as Undo rides with Match on the match:
-  // no row of its own, so the court never moves when it comes and goes.
-  const start = (
-    <div className="flex shrink-0 gap-2">
-      {setup.canChangeEnds && (
-        <Button
-          type="button"
-          variant="secondary"
-          size="icon-lg"
-          aria-label="Change ends"
-          title={mode === 'desktop' ? 'Change ends (E)' : 'Change ends'}
-          className="size-12 shrink-0 rounded-2xl"
-          onClick={setup.changeEnds}
-        >
-          <ArrowLeftRight />
-        </Button>
-      )}
-      <StartButton />
-    </div>
   );
 
   return (
@@ -185,16 +181,27 @@ function SetupLayout({
           {bar}
           <ContinueLink />
           <div className="flex min-h-0 flex-1 gap-3">
-            {court}
+            <div className="flex min-h-0 min-w-0 flex-1">{court}</div>
             <aside className="w-24 shrink-0 overflow-y-auto md:w-40">
               <FormatRail orientation="vertical" setFormat={setFormat} />
             </aside>
           </div>
-          {start}
+          {tools}
+          <StartButton />
         </div>
       ) : (
         <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8')}>
-          {court}
+          {/* The court's box takes the drawing's shape, so the tools row
+              meets its edge. */}
+          <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-3">
+            <div
+              className="min-h-0 w-full shrink"
+              style={{ aspectRatio: `${view.w} / ${view.h}` }}
+            >
+              {court}
+            </div>
+            {tools}
+          </div>
           {/* A phone on its side keeps Start at the bottom, under the thumb;
               wider screens keep it with the format, beside the court. */}
           <div
@@ -210,7 +217,7 @@ function SetupLayout({
             <div className={cn(isShort && 'min-h-0 flex-1 overflow-y-auto')}>
               <FormatRail orientation="horizontal" setFormat={setFormat} />
             </div>
-            {start}
+            <StartButton />
           </div>
         </div>
       )}

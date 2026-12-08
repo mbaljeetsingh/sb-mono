@@ -1,4 +1,4 @@
-import { isPreMatchLog, serveSignature } from '@sb/engine';
+import { serveSignature } from '@sb/engine';
 import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
@@ -15,7 +15,6 @@ import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
 import type { ScoringView } from './scoring-chrome';
 import { LandscapeLayout, PortraitLayout } from './scoring-layouts';
 import { StatusBadges } from './strip-pills';
-import { TossDialog } from './toss-dialog';
 import { useControlActions } from './use-control-actions';
 import { useControlMatch } from './use-control-match';
 import { useControlPrefs } from './use-control-prefs';
@@ -49,16 +48,10 @@ export function ControlScreen({
   const { mode } = useLayoutMode();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const { state, config, events, loaded } = match;
-  const { names, access, scorer, meta } = row;
+  const { names, access, scorer } = row;
   useKeepAwake();
   useServeHaptic(serveSignature(state, config), loaded);
 
-  const showToss =
-    !prefs.tossSeen &&
-    loaded &&
-    row.status === 'ready' &&
-    parts.canAct &&
-    isPreMatchLog(events);
   const close = () => setSheet(null);
   const correct = () => setSheet('correct');
 
@@ -126,16 +119,6 @@ export function ControlScreen({
         <LandscapeLayout view={view} />
       ) : (
         <PortraitLayout view={view} />
-      )}
-      {showToss && (
-        <TossDialog
-          // Picking the starting partners edits the row; co-scorers can't.
-          isDoubles={meta.isDoubles && access.canEditMatch}
-          teamNames={names.teamNames}
-          players={names.players}
-          onCommit={act.commitToss}
-          onSkip={() => prefs.setTossSeen(true)}
-        />
       )}
       <MoreSheet
         isOpen={sheet === 'more'}
