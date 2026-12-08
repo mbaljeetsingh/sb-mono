@@ -5,7 +5,7 @@
 **Last updated:** 2026-05-04
 **Working name:** Scoreboard (public brand TBD before launch — likely Rally, Crest, or similar)
 **Repo:** `sb-mono` · `@sb/*` packages
-**License:** AGPL-3.0 (see Decision #31 in §12)
+**License:** AGPL-3.0-only (see Decision #2 in §12)
 
 ---
 
@@ -105,7 +105,7 @@ Open core: the scorer and engine are free and open source; optional paid layers 
 4. **Defensibility paradox:** the engine being open doesn't hurt monetization. Themes, hosted SaaS, Pro tier, academy plans are not in the engine — they're around it.
 5. **Vertical SaaS works on top of OSS:** see Supabase (Postgres), Cal.com (scheduling), PostHog (analytics).
 
-**License: AGPL-3.0** (MIT until 2026-12-08, Decision #31). Anyone can use, change and self-host it; whoever runs a changed copy as an online service must publish their changes. As the copyright holder, the owner can still build paid layers; outside contributions would need a contributor agreement first.
+**License: AGPL-3.0-only.** Anyone can use, change and self-host it; whoever runs a changed copy as an online service must publish their changes. As the copyright holder, the owner can still build paid layers; outside contributions would need a contributor agreement first.
 
 ## 9. Success metrics
 
@@ -161,7 +161,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | # | Decision | Rationale |
 |---|---|---|
 | 1 | Build own product, do **not** contribute badminton to OpenScoreboard | Architecture mismatch is fatal; GPLv3 caps monetization; stack misaligned |
-| 2 | MIT license *(superseded by #31)* | Maximizes contributor goodwill + future commercial flexibility |
+| 2 | **AGPL-3.0-only license** | Open source and self-hostable, but a competitor can't run a changed copy as a closed hosted service. Sole copyright holder, so paid layers stay possible. |
 | 3 | Web-only v1 (no native, no desktop) | Faster to ship, validates demand, framework-free engine keeps options open |
 | 4 | **Capacitor** over Expo for v2 mobile | One codebase; PWA UX is sufficient; OpenScoreboard's Expo path proves the cost |
 | 5 | **Plain HTML+CSS themes** (no visual editor in v1) | Designer-friendly contribution model; ships in v1 weeks not v2 months |
@@ -185,12 +185,11 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 23 | Cookieless analytics (Plausible / Cloudflare) over PostHog/GA at v1 | Avoids cookie banner; respects user privacy; reduces legal surface |
 | 24 | Anonymous match retention: 30 days from last activity | Cost containment; "session" semantics for tools that don't require an account |
 | 25 | Theme moderation: PR review for malicious code; CSP forbids external font/image loads in v1 | Security; reputation; reduces attack surface |
-| 26 | **Open source decision re-locked: MIT, full app + engine.** Not BSL, not closed, not partial. | Distribution > forking risk for a product this size; OSS purity protects v3 academy trust; monetization paths (SaaS, themes, Pro, academy) all work without closed code |
+| 26 | **Open source decision re-locked: AGPL-3.0-only, full app + engine.** Not BSL, not closed, not partial. | Distribution > forking risk for a product this size; OSS purity protects v3 academy trust; monetization paths (SaaS, themes, Pro, academy) all work without closed code |
 | 27 | `@sb/engine` published to npm at v1 ship | Concretizes the OSS claim; enables Capacitor / Tauri / third-party builds against the same engine |
-| 28 | No closed-source / open-core split in v1 | All v1 features ship as MIT; gating happens via hosted services + accounts in v2, not via license |
+| 28 | No closed-source / open-core split in v1 | All v1 features ship open source; gating happens via hosted services + accounts in v2, not via license |
 | 29 | **Two apps in the monorepo** | `apps/app` = auth-aware product. `apps/web` = marketing + free anonymous scorer + theme gallery. Lets the marketing surface deploy without auth code; Pro features get a clean home in `apps/app`. |
 | 30 | **Anonymous scoring is DB-backed** | Free scorer writes to Supabase with `owner_id = null` so cross-device sync works via Realtime. One backend for free + Pro; no separate relay. |
-| 31 | **License moves from MIT to AGPL-3.0-only** (2026-12-08; supersedes the MIT part of #2, #26, #28) | Still open source and self-hostable, but a competitor can't run a changed copy as a closed hosted service. Sole copyright holder, so paid layers stay possible. Code released before the switch stays MIT. |
 
 ## 13. Phase gates — explicit
 

@@ -102,8 +102,7 @@ A full setup guide with screenshots is on the roadmap (E1.37).
 
 ## License
 
-**Code:** AGPL-3.0 — see [LICENSE](./LICENSE). Copyright © 2026 BeeJaySoft. Fork it, self-host it, build on it; if you run a changed version as an online service, publish your changes under the same license. Code released before 2026-12-08 was MIT and stays MIT.
-
+**Code:** AGPL-3.0 — see [LICENSE](./LICENSE). Copyright © 2026 BeeJaySoft. Fork it, self-host it, build on it; if you run a changed version as an online service, publish your changes under the same license.
 **Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at scoreboard.beejaysoft.com are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
 
 **Premium theme packs** (when they ship) are sold as content, not source. The code that loads them is AGPL-3.0; the theme files themselves are commercial assets.
