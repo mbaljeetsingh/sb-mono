@@ -25,7 +25,7 @@ Backend: Supabase (Postgres + Auth + Realtime + Storage). RLS-gated. Anonymous m
 
 ## Tooling
 
-[Vite+](https://viteplus.dev) (`vp`, docs in `node_modules/vite-plus/docs`) on pnpm 10. The root `vite.config.ts` holds the repo-wide Oxlint, Oxfmt and pre-commit rules; each app keeps its own build and test config. `pnpm typecheck` / `test` / `build` run every package through `vp run -r`; type checks stay `tsc --noEmit` per package. Tests import from `vite-plus/test`. `pnpm format` formats (Oxfmt, Prettier-compatible). The pre-commit hook is `.vite-hooks/pre-commit`: it bumps `apps/web`'s version when `apps/web` is staged, regenerates the Supabase types when a migration is staged, and formats staged files; `vp config` installs it on `pnpm install`.
+[Vite+](https://viteplus.dev) (`vp`, docs in `node_modules/vite-plus/docs`) on pnpm 10. The root `vite.config.ts` holds the repo-wide Oxlint, Oxfmt and pre-commit rules; each app keeps its own build and test config. `pnpm typecheck` / `test` / `build` run every package through `vp run -r`, cached: a package whose inputs haven't changed replays its last result (`--no-cache` forces a run). Type checks stay `tsc --noEmit` per package. CI (`.github/workflows/ci.yml`) runs format check, lint with warnings as errors, typecheck, test and build. Tests import from `vite-plus/test`. `pnpm format` formats (Oxfmt, Prettier-compatible). The pre-commit hook is `.vite-hooks/pre-commit`: it bumps `apps/web`'s version when `apps/web` is staged, regenerates the Supabase types when a migration is staged, and formats staged files; `vp config` installs it on `pnpm install`.
 
 ## Authoritative docs
 

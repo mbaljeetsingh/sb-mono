@@ -56,6 +56,9 @@ export default defineConfig({
       'docs/**',
     ],
   },
+  // Cache package scripts run through `vp run` (typecheck, test, build): a
+  // package whose inputs haven't changed replays its last result.
+  run: { cache: { scripts: true } },
   staged: {
     '*.{ts,tsx,js,mjs,css,json}': 'vp fmt --no-error-on-unmatched-pattern',
   },

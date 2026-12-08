@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 
 // Keyboard scoring for the desktop console: one handler per key, read fresh
 // on every press. Ignores held keys, any modifier (Cmd+C must not open
@@ -11,8 +11,7 @@ export function useScoringKeys(
   isEnabled: boolean,
   keys: Record<string, () => void>
 ) {
-  const latest = useRef(keys);
-  latest.current = keys;
+  const actionFor = useEffectEvent((key: string) => keys[key]);
   useEffect(() => {
     if (!isEnabled) return;
     const onKeyDown = (event: KeyboardEvent) => {
@@ -20,7 +19,7 @@ export function useScoringKeys(
         return;
       if (event.target instanceof Element && event.target.closest(IGNORE))
         return;
-      const action = latest.current[event.key.toLowerCase()];
+      const action = actionFor(event.key.toLowerCase());
       if (!action) return;
       event.preventDefault();
       action();

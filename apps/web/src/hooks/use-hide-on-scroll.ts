@@ -13,14 +13,18 @@ import {
  */
 export function useHideOnScroll(resetKey: string): boolean {
   const [isHidden, setIsHidden] = useState(false);
+  const [shownKey, setShownKey] = useState(resetKey);
   const tracker = useRef<ScrollTracker | null>(null);
+  if (shownKey !== resetKey) {
+    setShownKey(resetKey);
+    setIsHidden(false);
+  }
 
   useEffect(() => {
     void resetKey; // Re-runs on every new key; the value itself is not needed.
     tracker.current = tracker.current
       ? settle(tracker.current, Date.now())
       : startTracking(window.scrollY, Date.now());
-    setIsHidden(false);
   }, [resetKey]);
 
   useEffect(() => {

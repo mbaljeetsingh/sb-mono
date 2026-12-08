@@ -1,9 +1,9 @@
-import { type SyntheticEvent, useState } from 'react';
+import { type SyntheticEvent, useRef, useState } from 'react';
 
 type VideoEvent = SyntheticEvent<HTMLVideoElement>;
 
 export function usePlayback() {
-  const [video, setVideo] = useState<HTMLVideoElement | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
   const [currentMs, setCurrentMs] = useState(0);
   const [durationMs, setDurationMs] = useState(0);
   const [size, setSize] = useState({ width: 0, height: 0 });
@@ -13,7 +13,7 @@ export function usePlayback() {
     setCurrentMs(e.currentTarget.currentTime * 1000);
 
   const videoProps = {
-    ref: setVideo,
+    ref: videoRef,
     onTimeUpdate: syncTime,
     onSeeked: syncTime,
     onLoadedMetadata: (e: VideoEvent) => {
@@ -26,19 +26,22 @@ export function usePlayback() {
   };
 
   const seek = (ms: number) => {
+    const video = videoRef.current;
     if (!video) return;
     video.currentTime = ms / 1000;
     setCurrentMs(ms);
   };
 
   const toggle = () => {
+    const video = videoRef.current;
     if (!video) return;
     if (video.paused) void video.play();
     else video.pause();
   };
 
   // The element's own clock, not the last (coarse) timeupdate.
-  const playheadMs = () => (video ? video.currentTime * 1000 : currentMs);
+  const playheadMs = () =>
+    videoRef.current ? videoRef.current.currentTime * 1000 : currentMs;
 
   return {
     videoProps,
@@ -49,7 +52,7 @@ export function usePlayback() {
     seek,
     toggle,
     playheadMs,
-    pause: () => video?.pause(),
+    pause: () => videoRef.current?.pause(),
   };
 }
 

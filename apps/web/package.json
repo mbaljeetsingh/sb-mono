@@ -1,7 +1,7 @@
 {
   "name": "@sb/web",
   "private": true,
-  "version": "0.5.56",
+  "version": "0.5.57",
   "type": "module",
   "description": "The Scoreboard web app.",
   "scripts": {

@@ -5,6 +5,8 @@ import { cn } from '@/lib/utils';
 
 export const REPO_URL = 'https://github.com/mbaljeetsingh/sb-mono';
 
+const YEAR = new Date().getFullYear();
+
 const FOOTER_LINK =
   'rounded-sm underline-offset-4 hover:text-foreground hover:underline focus-visible:outline-2 focus-visible:outline-ring';
 
@@ -21,8 +23,7 @@ export function AppFooter({ className }: { className?: string }) {
         <div className="flex flex-col gap-1">
           <p className="font-semibold text-foreground">Scoreboard</p>
           <p>
-            Free, open-source live scoring. © {new Date().getFullYear()} · v
-            {__APP_VERSION__}
+            Free, open-source live scoring. © {YEAR} · v{__APP_VERSION__}
           </p>
         </div>
         <GetTheApp />

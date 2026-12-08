@@ -1,7 +1,7 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { LogOut } from 'lucide-react';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
@@ -32,7 +32,7 @@ export function ProfileCard({ profile }: { profile: UserProfile }) {
     defaultValues: { displayName: profile.display_name ?? '' },
   });
   const { errors, isSubmitting } = form.formState;
-  const name = form.watch('displayName');
+  const name = useWatch({ control: form.control, name: 'displayName' });
 
   const onSubmit = form.handleSubmit(async ({ displayName }) => {
     try {
