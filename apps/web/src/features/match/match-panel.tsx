@@ -12,6 +12,7 @@ import {
   Settings2,
   Share2,
   Trash2,
+  Tv,
 } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -45,6 +46,7 @@ export function MatchPanel({
   onCorrect,
   onEvents,
   onChangeEnds,
+  onWatch,
   courtColor,
   place = 'sheet',
 }: {
@@ -57,6 +59,8 @@ export function MatchPanel({
   /** Change ends at any time: the court offers it only when the rules
    *  call for it. */
   onChangeEnds?: () => void;
+  /** Switch this screen to what the audience sees, on the scorer's court. */
+  onWatch?: () => void;
   /** This device's mat colour, on the scoring court. */
   courtColor?: CourtColorPick;
   /** The phone sheet, card-coloured itself, puts its cards on the page
@@ -112,6 +116,22 @@ export function MatchPanel({
               </Button>
             }
           />
+          {onWatch && (
+            <SheetRow
+              icon={<Tv />}
+              title="Watch here"
+              hint="Switch this screen to the venue view"
+              action={
+                <Button
+                  variant="secondary"
+                  className={ROW_ACTION}
+                  onClick={onWatch}
+                >
+                  Watch
+                </Button>
+              }
+            />
+          )}
         </ul>
         <div className={card}>
           <ObsCard

@@ -7,10 +7,12 @@ export function MatchConsole({
   matchId,
   courtColor,
   onChangeEnds,
+  onWatch,
 }: {
   matchId: string;
   courtColor: CourtColorPick;
   onChangeEnds?: () => void;
+  onWatch?: () => void;
 }) {
   return (
     <aside
@@ -21,6 +23,7 @@ export function MatchConsole({
         matchId={matchId}
         courtColor={courtColor}
         onChangeEnds={onChangeEnds}
+        onWatch={onWatch}
         place="console"
       />
     </aside>

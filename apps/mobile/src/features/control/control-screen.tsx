@@ -162,6 +162,10 @@ export function ControlScreen({
               }
             : undefined
         }
+        onWatch={() => {
+          close();
+          onWatch();
+        }}
         courtColor={{
           sport: parts.sport,
           value: prefs.courtColors[parts.sport],

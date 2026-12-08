@@ -107,6 +107,7 @@ export function ControlScreen({
       events: parts.canScore ? () => setSheet('events') : undefined,
       anytimeEnds:
         parts.canScore && parts.canChangeEnds ? act.swapEnds : undefined,
+      watch: onWatch,
     },
     slots: {
       overlay:
@@ -204,6 +205,7 @@ export function ControlScreen({
           onCorrect={parts.canScore ? correct : undefined}
           onChangeEnds={view.on.anytimeEnds}
           onEvents={view.on.events}
+          onWatch={onWatch}
           courtColor={view.courtColor}
         />
       )}

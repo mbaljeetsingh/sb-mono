@@ -23,6 +23,7 @@ export function MatchSheet({
   onCorrect,
   onEvents,
   onChangeEnds,
+  onWatch,
   courtColor,
 }: {
   matchId: string;
@@ -31,6 +32,7 @@ export function MatchSheet({
   onCorrect?: () => void;
   onEvents?: () => void;
   onChangeEnds?: () => void;
+  onWatch?: () => void;
   courtColor?: CourtColorPick;
 }) {
   const { names, meta, format } = useMatchRow(matchId);
@@ -80,6 +82,7 @@ export function MatchSheet({
             onCorrect={onCorrect}
             onEvents={onEvents}
             onChangeEnds={onChangeEnds}
+            onWatch={onWatch}
             courtColor={courtColor}
           />
         )}

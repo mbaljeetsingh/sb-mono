@@ -191,6 +191,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
             matchId={matchId}
             courtColor={view.courtColor}
             onChangeEnds={view.on.anytimeEnds}
+            onWatch={view.on.watch}
           />
         )}
       </div>

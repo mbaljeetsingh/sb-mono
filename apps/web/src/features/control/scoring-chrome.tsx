@@ -38,6 +38,8 @@ export type ScoringView = {
     /** Change ends at any time, from the panel; absent when this device
      *  can't score or the sport has no ends. */
     anytimeEnds?: () => void;
+    /** This screen to the venue view (viewer or TV board). */
+    watch: () => void;
   };
 };
 

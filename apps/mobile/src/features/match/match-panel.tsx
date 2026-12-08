@@ -10,6 +10,7 @@ import {
   Settings2,
   Share2,
   Trash2,
+  Tv,
 } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
@@ -46,6 +47,7 @@ export function MatchPanel({
   onCorrect,
   onEvents,
   onChangeEnds,
+  onWatch,
   courtColor,
 }: {
   matchId: string;
@@ -56,6 +58,8 @@ export function MatchPanel({
   /** Swap the ends any time, beside the court's own Change ends that shows
    *  only when the rules open it. */
   onChangeEnds?: () => void;
+  /** Switch this screen to what the audience sees, on the scorer's court. */
+  onWatch?: () => void;
   /** This phone's court colour, on the scorer's court. */
   courtColor?: CourtColorPick;
 }) {
@@ -84,7 +88,7 @@ export function MatchPanel({
             icon={Share2}
             title="Watch link"
             hint="Follow the live score on a phone, or the venue TV"
-            isLast
+            isLast={!onWatch}
             action={
               <RowAction
                 label="Share"
@@ -93,6 +97,15 @@ export function MatchPanel({
               />
             }
           />
+          {onWatch && (
+            <SheetRow
+              icon={Tv}
+              title="Watch here"
+              hint="Switch this screen to the venue view"
+              isLast
+              action={<RowAction label="Watch" onPress={onWatch} />}
+            />
+          )}
         </View>
         <View className={CARD}>
           <ObsRow overlayUrl={urls.overlay}>
