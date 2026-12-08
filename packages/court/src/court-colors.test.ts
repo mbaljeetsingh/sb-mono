@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { COURT_COLORS, courtColor, courtPaintTokens } from './court-colors';
 import { COURT_SPORTS } from './court-types';
 

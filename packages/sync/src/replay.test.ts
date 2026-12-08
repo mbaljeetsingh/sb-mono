@@ -1,5 +1,5 @@
 import { getPreset } from '@sb/engine';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it, vi } from 'vite-plus/test';
 import { matchConfig } from './match-row/derive';
 import { eventsAt, loadReplayEvents, replayStateAt } from './replay';
 import { storageKeys } from './storage/keys';

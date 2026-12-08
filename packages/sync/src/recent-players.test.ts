@@ -6,7 +6,7 @@
 // its own once its field holds a known name — that's what lets PlayerChips
 // avoid focus tracking and the blur-before-tap race it would bring.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   RECENT_PLAYERS_CAP,
   addRecentNames,

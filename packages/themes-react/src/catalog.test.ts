@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { lookFor, looksFor, themeCatalog } from './catalog';
 import { getTheme, themes, themesFor } from './registry';
 

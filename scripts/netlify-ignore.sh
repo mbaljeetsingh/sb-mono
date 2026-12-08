@@ -9,10 +9,10 @@ set -u
 
 APP="${1:?app name required: web}"
 
-# Always rebuild on lockfile / turbo / repo-wide config changes.
+# Always rebuild on lockfile / repo-wide config changes.
 COMMON=(
   "pnpm-lock.yaml"
-  "turbo.json"
+  "vite.config.ts"
   "pnpm-workspace.yaml"
 )
 

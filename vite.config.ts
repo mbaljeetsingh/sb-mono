@@ -1,0 +1,62 @@
+import { defineConfig } from 'vite-plus';
+
+// Repo-wide lint, format and pre-commit rules. Each app's own build and test
+// config stays in its package (apps/web/vite.config.ts).
+
+// Generated code: the shadcn CLI, the TanStack Router plugin, React Native
+// Reusables, the token script and `pnpm supabase:types` own these files.
+const GENERATED = [
+  'apps/web/src/components/ui/**',
+  'apps/web/src/routeTree.gen.ts',
+  'apps/mobile/src/components/ui/**',
+  'apps/mobile/src/theme/**',
+  'packages/shared/src/types/supabase.ts',
+];
+
+// Native projects and tool output.
+const NATIVE = [
+  'apps/mobile/ios/**',
+  'apps/mobile/android/**',
+  'apps/mobile/.expo/**',
+  'apps/mobile-native/ios/**',
+  'apps/mobile-native/android/**',
+  '.claude/**',
+  'supabase/.temp/**',
+];
+
+export default defineConfig({
+  lint: {
+    plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y'],
+    ignorePatterns: [...GENERATED, ...NATIVE],
+    rules: {
+      // Icons and court drawings are <svg role="img">, which is the right markup.
+      'jsx-a11y/prefer-tag-over-role': 'off',
+      // Focus goes to the name field the scorer just opened.
+      'jsx-a11y/no-autofocus': 'off',
+      // The only media are the scorer's own recordings, which have no captions.
+      'jsx-a11y/media-has-caption': 'off',
+    },
+  },
+  fmt: {
+    singleQuote: true,
+    semi: true,
+    trailingComma: 'es5',
+    arrowParens: 'always',
+    printWidth: 80,
+    tabWidth: 2,
+    useTabs: false,
+    // Code only, as before: docs, SQL, HTML and email templates are written by hand.
+    ignorePatterns: [
+      ...GENERATED,
+      ...NATIVE,
+      '**/*.md',
+      '**/*.{yml,yaml}',
+      '**/*.html',
+      'supabase/**',
+      'docs/**',
+    ],
+  },
+  staged: {
+    '*.{ts,tsx,js,mjs,css,json}': 'vp fmt --no-error-on-unmatched-pattern',
+  },
+});

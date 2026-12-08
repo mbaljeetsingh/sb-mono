@@ -11,7 +11,7 @@
 //  - The serving team's partners swap courts on every point they score, which
 //    keeps the server's court in step with their score parity (even = right).
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { pickleballClassic, pickleballOfficial } from '../../../registry';
 import type { RacquetConfig, RacquetEvent, SideId } from '../../racquet-shared';
 import { reduce } from '../index';

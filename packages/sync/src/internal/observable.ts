@@ -14,6 +14,8 @@ export const createObservable = <T>(initial: T): Observable<T> => {
   const set = (next: T) => {
     if (Object.is(next, snapshot)) return;
     snapshot = next;
+    // A copy: a listener may unsubscribe while we notify.
+    // oxlint-disable-next-line unicorn/no-useless-spread
     for (const listener of [...listeners]) listener();
   };
   return {

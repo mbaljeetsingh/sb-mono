@@ -24,6 +24,10 @@ Backend: Supabase (Postgres + Auth + Realtime + Storage). RLS-gated. Anonymous m
 
 `pnpm --filter @sb/web dev` runs through [portless](https://portless.sh) (Node 24+, see `.nvmrc`) at the stable URL **https://sb-web.localhost** (portless injects `PORT`). In a git worktree the branch name is prepended (`https://<branch>.sb-web.localhost`). The machine-wide 443 proxy is a one-time global install (`portless service install`); `portless list` shows who holds a hostname. The auth redirect allow-list for these origins lives in `supabase/config.toml` (`[auth].additional_redirect_urls`); restart local Supabase after editing it.
 
+## Tooling
+
+[Vite+](https://viteplus.dev) (`vp`, docs in `node_modules/vite-plus/docs`) on pnpm 10. The root `vite.config.ts` holds the repo-wide Oxlint, Oxfmt and pre-commit rules; each app keeps its own build and test config. `pnpm typecheck` / `test` / `build` run every package through `vp run -r`; type checks stay `tsc --noEmit` per package. Tests import from `vite-plus/test`. `pnpm format` formats (Oxfmt, Prettier-compatible). The pre-commit hook is `.vite-hooks/pre-commit`: it bumps `apps/web`'s version when `apps/web` is staged, regenerates the Supabase types when a migration is staged, and formats staged files; `vp config` installs it on `pnpm install`.
+
 ## Authoritative docs
 
 Read these before doing substantial work:
@@ -85,7 +89,7 @@ Routes: `/` is setup (`?history=1` opens history, `?rematch=` prefills), `/m/$id
 
 **Device storage (all localStorage values JSON):** `sb:device-id`, `sb:theme` (`'light' | 'dark' | 'system'`), `sb:control-sides-swapped:{matchId}` (a view-only device's own turn of the court; the match's ends are the logged `sides.swap` events), `sb:last-format`, `sb:recent-players`, `sb:render-anchors:{matchId}`, `sb:court-color`, `sb:console-panel` (boolean, desktop: the match panel shown or hidden, P), `sb:court-view` (`'side' | 'end'`, desktop only: the scorer's seat, beside the net or behind a baseline; phones and tablets follow how they're held). sessionStorage: `sb:wt:{matchId}` (the scorer key from `?wt=`, see `usePresentedToken`). IndexedDB (`@sb/sync`): `sb:events:{matchId}`, `sb:tombstones:{matchId}`, `sb:confirmed:{matchId}` (ids of local events seen on the server; a reopened device drops a confirmed event the server no longer has instead of pushing back a point undone elsewhere), `sb:owner-key:{matchId}` (the owner key `create_match` returned: this device owns the match), `sb:scored:{matchId}` (created or scored on this device; gives it the court on `/m/$id`, and feeds history and claim-on-sign-in).
 
-**Checks before every commit:** `pnpm --filter @sb/web typecheck && pnpm --filter @sb/web build && pnpm --filter @sb/web test && pnpm lint` (plus `pnpm --filter @sb/sync test` / typecheck for packages you touch). Then run `pnpm --filter @sb/web dev` (https://sb-web.localhost; local Supabase via `pnpm supabase:start`, API http://127.0.0.1:54421, Studio :54423, Mailpit :54424; copy `apps/web/.env.example` to `apps/web/.env`) and use the surface you changed.
+**Checks before every commit:** `pnpm typecheck && pnpm test && pnpm build && pnpm lint` (every package; `pnpm --filter <pkg> …` for one). Then run `pnpm --filter @sb/web dev` (https://sb-web.localhost; local Supabase via `pnpm supabase:start`, API http://127.0.0.1:54421, Studio :54423, Mailpit :54424; copy `apps/web/.env.example` to `apps/web/.env`) and use the surface you changed.
 
 ## When in doubt
 

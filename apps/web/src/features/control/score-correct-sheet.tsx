@@ -85,7 +85,7 @@ function CorrectionForm({
         </span>
       </div>
       {rows.map((row, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional games
+        // Index as key: rows are positional games
         <div key={i} className="flex items-center gap-3">
           <span className="w-20 text-sm text-muted-foreground">
             {word} {i + 1}

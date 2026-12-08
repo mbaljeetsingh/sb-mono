@@ -35,7 +35,7 @@ export function GamesPill({
     <span className={cn(PILL, className)}>
       <span className="text-muted-foreground">{label}</span>
       {shown.map((g, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+        // Index as key: games are positional
         <span key={i} className="inline-flex items-center gap-1.5">
           <span className={cn(g.a > g.b && 'text-team-a-text')}>{g.a}</span>
           <span className="text-muted-foreground">to</span>

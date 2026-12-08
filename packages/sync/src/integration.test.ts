@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@sb/shared';
 import { ulid } from 'ulid';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 import { createSyncClient } from './client';
 import { resolveWriteAccess } from './match-row/access';
 import { storageKeys } from './storage/keys';

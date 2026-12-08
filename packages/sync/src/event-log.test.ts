@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
   type EventLog,
   type EventLogOptions,
@@ -501,7 +501,7 @@ describe('realtime', () => {
       deviceId: 'dev-2',
     });
     fake.realtime = false;
-    const r = scorer.append({ type: 'point', side: 'B' });
+    scorer.append({ type: 'point', side: 'B' });
     await settle();
     fake.realtime = true;
     expect(ids(log)).toEqual([]); // missed the INSERT

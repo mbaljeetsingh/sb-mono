@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { dynamicUrls, matchUrls } from './match-urls';
 
 const ORIGIN = 'https://scoreboard.example';

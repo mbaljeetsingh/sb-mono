@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { storageKeys } from '../storage/keys';
 import { createMemoryStore } from '../storage/memory';
 import { FakeSupabase } from '../testing/fake-supabase';

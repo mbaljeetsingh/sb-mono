@@ -26,6 +26,7 @@ import type { RematchSetup } from './use-rematch';
 // names are never remembered into the boxes, only offered by the picker.
 
 const NO_PLAYERS: Players = { a1: '', a2: '', b1: '', b2: '' };
+// oxlint-disable-next-line no-unused-vars -- a type guard names its parameter.
 const isAnything = (_: unknown): _ is unknown => true;
 
 export type Editing = { slot: Slot; zone: CourtZone };

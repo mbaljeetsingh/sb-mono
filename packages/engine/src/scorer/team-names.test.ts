@@ -7,7 +7,7 @@
 // useThemeState, including the desynced match 01KYXRJ440FP0B0QEAN4J9NFPF) once
 // the React theme state hook exists.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { type Players, swapTeamPlayers } from './team-names';
 
 type Meta = { players: Players; teamNames: { a: string; b: string } };

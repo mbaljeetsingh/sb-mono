@@ -29,7 +29,7 @@ export function PlayerNames({
   tones,
 }: PlayerNamesProps) {
   return players.map((p, idx) => (
-    // biome-ignore lint/suspicious/noArrayIndexKey: index is the engine slot, the player's stable identity.
+    // Index as key: index is the engine slot, the player's stable identity.
     <Fragment key={idx}>
       {idx > 0 && <span className={separatorClassName}>/</span>}
       <span

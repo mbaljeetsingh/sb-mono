@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { project } from './court-projection';
 
 const box = { x: 100, y: 50, w: 400, h: 200 };

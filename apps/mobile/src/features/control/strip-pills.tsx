@@ -40,7 +40,7 @@ export function GamesPill({
     <View className={PILL}>
       <Text className={cn(PILL_TEXT, 'text-muted-foreground')}>{label}</Text>
       {shown.map((g, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+        // Index as key: games are positional
         <View key={i} className="flex-row items-center gap-1.5">
           <Text className={cn(PILL_TEXT, g.a > g.b && 'text-team-a-text')}>
             {g.a}

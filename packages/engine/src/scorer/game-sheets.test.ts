@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { getPreset, type SportPresetId } from '../registry';
 import type { RacquetEvent, SideId } from '../sports/racquet-shared';
 import { gameSheets } from './game-sheets';

@@ -25,8 +25,8 @@ export const Route = createFileRoute('/auth/callback')({
       replace: true,
     });
   },
+  // beforeLoad always redirects, so only the pending view ever shows.
   pendingComponent: SigningIn,
-  component: SigningIn,
 });
 
 function SigningIn() {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { CaptureResult } from 'posthog-js';
 import { WITHHELD_MESSAGE, beforeSend, scrubPath } from './posthog-privacy';
 

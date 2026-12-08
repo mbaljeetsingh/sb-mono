@@ -42,7 +42,7 @@ export function useMatchList() {
     }, [])
   );
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: `reload` is the refetch trigger.
+  // `reload` is the refetch trigger.
   useEffect(() => {
     if (status !== 'ready') return;
     let isCurrent = true;

@@ -8,7 +8,8 @@ dist-native
 .env.local
 .env.*.local
 coverage
-.turbo
+.vitest/
+.vite-hooks/_
 .vercel
 .netlify
 .playwright-mcp

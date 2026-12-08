@@ -70,7 +70,7 @@ export function TeamRail({
       <span className="flex flex-col gap-1.5" aria-hidden="true">
         {Array.from({ length: rail.gamesToWin }, (_, i) => (
           <span
-            // biome-ignore lint/suspicious/noArrayIndexKey: the n-th pip is the n-th game won
+            // Index as key: the n-th pip is the n-th game won
             key={i}
             className={cn(
               'size-2.5 rounded-full border-2 border-current',

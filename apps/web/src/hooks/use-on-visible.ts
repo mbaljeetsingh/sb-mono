@@ -10,7 +10,6 @@ export function useOnVisible(
   }: { enabled?: boolean; marginPx?: number } = {}
 ) {
   const handle = useEffectEvent(onVisible);
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an effect event is never a dependency; biome 1.9 predates useEffectEvent.
   useEffect(() => {
     const element = ref.current;
     if (!enabled || !element) return;

@@ -110,7 +110,7 @@ export function SheetCard({
                 const mark = sheet.marks[c];
                 return (
                   <span
-                    // biome-ignore lint/suspicious/noArrayIndexKey: grid cells are positional
+                    // Index as key: grid cells are positional
                     key={`${r}-${c}`}
                     className={cn(
                       'flex h-8 items-center justify-center border-l border-border/60 text-[15px] font-bold tabular-nums',

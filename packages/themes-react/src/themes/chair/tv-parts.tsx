@@ -25,7 +25,7 @@ export function GameDots({
     >
       {Array.from({ length: of }, (_, i) => (
         <span
-          // biome-ignore lint/suspicious/noArrayIndexKey: dots are positional
+          // Index as key: dots are positional
           key={i}
           className="rounded-full"
           style={{

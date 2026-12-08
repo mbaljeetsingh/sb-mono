@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { createSyncClient } from './client';
 import { storageKeys } from './storage/keys';
 import { createMemoryStore } from './storage/memory';

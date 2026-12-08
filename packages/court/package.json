@@ -11,14 +11,12 @@
     ".": "./src/index.ts"
   },
   "scripts": {
-    "test": "vitest run",
-    "test:watch": "vitest",
+    "test": "vp test run",
+    "test:watch": "vp test",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@sb/engine": "workspace:*"
   },
-  "devDependencies": {
-    "vitest": "^2.1.4"
-  }
+  "devDependencies": {}
 }

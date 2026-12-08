@@ -38,7 +38,6 @@ export function FullRenderPanel({
         {job?.target === 'full' && <ExportProgress ratio={job.ratio} />}
         {outputUrl && (
           <>
-            {/* biome-ignore lint/a11y/useMediaCaption: the user's own footage */}
             <video
               src={outputUrl}
               controls

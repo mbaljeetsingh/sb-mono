@@ -3,7 +3,7 @@
 // timestamps come back in Unix ms, plus the filesystem fallback and the
 // fit verdict math.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   assessRecordingFit,
   rankRecordings,

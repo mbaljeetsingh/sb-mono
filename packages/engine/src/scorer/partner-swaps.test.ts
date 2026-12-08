@@ -1,5 +1,5 @@
 import { getPreset, type SportPresetId } from '../index';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { swapWindows } from './control-derive';
 import { partnerSwaps } from './partner-swaps';
 

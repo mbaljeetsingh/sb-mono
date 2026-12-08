@@ -5,7 +5,7 @@ import {
   type SportPresetId,
 } from '../index';
 import type { NewRacquetEvent as NewMatchEvent } from './control-derive';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   completedGames,
   halfOrder,

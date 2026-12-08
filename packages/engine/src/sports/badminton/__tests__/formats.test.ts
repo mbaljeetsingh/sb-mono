@@ -3,7 +3,7 @@
 // table-tennis doubles service order, and per-sport ends changes. Plus the
 // log-level facts the reducer now reads off `match.start`.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   padelGolden,
   padelStar,

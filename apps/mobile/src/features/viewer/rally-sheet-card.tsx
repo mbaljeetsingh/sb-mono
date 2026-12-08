@@ -60,7 +60,7 @@ export function SheetCard({ sheet }: { sheet: RallySheet }) {
       animated: false,
     });
   };
-  // biome-ignore lint/correctness/useExhaustiveDependencies: follow reads only these
+  // `follow` reads only these.
   useEffect(follow, [shown, viewWidth]);
   const teamBreak = sheet.rows.findIndex((r) => r.side === 'B');
   const rowClass = (r: number) =>
@@ -115,7 +115,7 @@ export function SheetCard({ sheet }: { sheet: RallySheet }) {
                   const mark = sheet.marks[c];
                   return (
                     <Text
-                      // biome-ignore lint/suspicious/noArrayIndexKey: grid cells are positional
+                      // Index as key: grid cells are positional
                       key={c}
                       style={[NUMS, { width: CELL }]}
                       className={cn(

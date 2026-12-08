@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { getPreset } from '../registry';
 import { matchDescription, standingLine } from './match-description';
 

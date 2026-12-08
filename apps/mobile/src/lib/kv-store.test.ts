@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { createKvStore } from './kv-store';
 import { fakeKv } from './testing/fake-kv';
 

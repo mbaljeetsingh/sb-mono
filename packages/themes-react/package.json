@@ -11,7 +11,7 @@
   },
   "scripts": {
     "typecheck": "tsc --noEmit",
-    "test": "vitest run"
+    "test": "vp test run"
   },
   "dependencies": {
     "@sb/court": "workspace:*",
@@ -23,7 +23,6 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "react": "catalog:",
-    "typescript": "~5.9.3",
-    "vitest": "^2.1.4"
+    "typescript": "~5.9.3"
   }
 }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { formatRelativeTime } from './relative-time';
 
 const now = new Date('2026-12-07T12:00:00Z');

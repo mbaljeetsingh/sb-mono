@@ -4,7 +4,7 @@ import {
   type SideId,
   type SportPresetId,
 } from '@sb/engine';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { runOfPlay } from './run-of-play';
 
 type NewEvent = RacquetEvent extends infer E

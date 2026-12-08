@@ -50,7 +50,7 @@ export function ScoreCard({
             </th>
             {past.map((_, i) => (
               <th
-                // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+                // Index as key: games are positional
                 key={i}
                 className="w-14 text-center font-normal whitespace-nowrap"
               >
@@ -100,7 +100,7 @@ export function ScoreCard({
                   const won = g[k] > g[k === 'a' ? 'b' : 'a'];
                   return (
                     <td
-                      // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+                      // Index as key: games are positional
                       key={i}
                       className={cn(
                         'text-center text-xl tabular-nums',

@@ -108,7 +108,6 @@ export function useLiveMatchSummaries(rows: readonly MatchListRow[]) {
     );
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an effect event is never a dependency; biome 1.9 predates useEffectEvent.
   useEffect(() => {
     if (!ids) return;
     const channel = supabase

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { courtLayout, scoringZone, spotRect } from './court-layout';
 import { courtSpec } from './court-spec';
 import { COURT_SPORTS, type End, type Rect, type Spot } from './court-types';

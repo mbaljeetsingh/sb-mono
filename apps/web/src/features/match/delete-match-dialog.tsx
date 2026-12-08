@@ -43,6 +43,7 @@ export function DeleteMatchDialog({
       await syncClient.deleteMatch(matchId);
       // This device's screen prefs for the match go with it.
       writeStorage(`sb:control-sides-swapped:${matchId}`, undefined);
+      writeStorage(`sb:render-anchors:${matchId}`, undefined);
       void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
       toast.success('Match deleted');
       onOpenChange(false);

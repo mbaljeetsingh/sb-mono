@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { vi } from 'vite-plus/test';
 
 /** Let queued promises, realtime echoes and store writes run. */
 export const settle = async (rounds = 5) => {

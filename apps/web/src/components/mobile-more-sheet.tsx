@@ -150,7 +150,7 @@ export function MobileMoreSheet({
               variant="ghost"
               className={ROW}
               render={
-                // biome-ignore lint/a11y/useAnchorContent: the Button renders its children into it
+                // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the Button renders its children into it
                 <a
                   href={REPO_URL}
                   target="_blank"

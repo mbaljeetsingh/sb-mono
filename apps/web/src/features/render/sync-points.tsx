@@ -48,7 +48,7 @@ export function SyncPoints({
           const anchor = anchors[game];
           return (
             <li
-              // biome-ignore lint/suspicious/noArrayIndexKey: the game number is the identity
+              // Index as key: the game number is the identity
               key={game}
               className="flex h-14 items-center gap-3 rounded-2xl bg-secondary/60 pr-2 pl-3"
             >

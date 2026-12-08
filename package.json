@@ -5,41 +5,46 @@
   "description": "Open-source live scorecards for racquet sports. Phone-controlled, OBS-ready.",
   "license": "AGPL-3.0-only",
   "type": "module",
-  "packageManager": "pnpm@9.12.0",
+  "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
+    "dev": "pnpm --filter @sb/web dev",
+    "build": "vp run -r build",
     "build:native": "pnpm --filter @sb/web build:native",
-    "test": "turbo test",
-    "typecheck": "turbo typecheck",
-    "lint": "biome lint .",
-    "format": "prettier --write \"apps/**/*.{ts,tsx,css,json}\" \"packages/**/*.{ts,tsx,json}\"",
+    "test": "vp run -r test",
+    "typecheck": "vp run -r typecheck",
+    "lint": "vp lint",
+    "format": "vp fmt",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",
     "supabase:types": "supabase gen types typescript > packages/shared/src/types/supabase.ts",
     "release": "commit-and-tag-version --skip.commit --skip.changelog --skip.tag --release-as patch --packageFiles apps/web/package.json --bumpFiles apps/web/package.json",
-    "prepare": "husky"
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
     "commit-and-tag-version": "^12.6.1",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
-    "prettier": "^3.8.1",
     "supabase": "^3.5.0",
-    "tsx": "^4.19.2",
-    "turbo": "^2.9.5",
-    "typescript": "^5.6.3"
+    "typescript": "^5.6.3",
+    "vite-plus": "catalog:"
   },
   "pnpm": {
     "onlyBuiltDependencies": [
-      "@biomejs/biome",
       "@parcel/watcher",
       "core-js",
       "esbuild",
       "sharp",
       "supabase"
-    ]
+    ],
+    "overrides": {
+      "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+    },
+    "peerDependencyRules": {
+      "allowAny": [
+        "vite"
+      ],
+      "allowedVersions": {
+        "vite": "*"
+      }
+    }
   }
 }

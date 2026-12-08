@@ -53,7 +53,7 @@ export function RallyStrip({
       {marks.map((side, i) => (
         <rect
           // Marks only ever append or clear, so the index is their identity.
-          // biome-ignore lint/suspicious/noArrayIndexKey: see above
+          // Index as key: see above
           key={i}
           x={i * stride}
           y={

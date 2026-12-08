@@ -73,7 +73,7 @@ export function TeamRail({
       <View className="gap-1.5">
         {Array.from({ length: rail.gamesToWin }, (_, i) => (
           <View
-            // biome-ignore lint/suspicious/noArrayIndexKey: the n-th pip is the n-th game won
+            // Index as key: the n-th pip is the n-th game won
             key={i}
             className={cn(
               'size-2.5 rounded-full border-2',

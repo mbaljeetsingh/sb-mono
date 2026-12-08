@@ -101,7 +101,7 @@ function CorrectionForm({
         </Text>
       </View>
       {rows.map((row, i) => (
-        // biome-ignore lint/suspicious/noArrayIndexKey: rows are positional games
+        // Index as key: rows are positional games
         <View key={i} className="flex-row items-center gap-3">
           <Text className="w-20 text-sm text-muted-foreground">
             {word} {i + 1}

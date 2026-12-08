@@ -169,7 +169,7 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
-  // biome-ignore lint/suspicious/noThenProperty: PostgREST query builders are thenables; this mimics one.
+  // oxlint-disable-next-line unicorn/no-thenable -- PostgREST query builders are thenables; this mimics one.
   then<A = Result, B = never>(
     onFulfilled?: ((value: Result) => A | PromiseLike<A>) | null,
     onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null

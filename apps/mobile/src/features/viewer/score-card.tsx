@@ -47,7 +47,7 @@ export function ScoreCard({
         <View className="flex-1" />
         {past.map((_, i) => (
           <Text
-            // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+            // Index as key: games are positional
             key={i}
             className={cn(pastW, 'text-center text-sm text-muted-foreground')}
           >
@@ -93,7 +93,7 @@ export function ScoreCard({
               const isWon = g[k] > g[k === 'a' ? 'b' : 'a'];
               return (
                 <Text
-                  // biome-ignore lint/suspicious/noArrayIndexKey: games are positional
+                  // Index as key: games are positional
                   key={i}
                   style={NUMS}
                   className={cn(

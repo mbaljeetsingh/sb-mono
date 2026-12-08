@@ -26,7 +26,7 @@ import { ObsRow } from './obs-row';
 import { type QrTarget, QrSheet } from './qr-sheet';
 import { SettingsSheet } from './settings-sheet';
 import { ShareSheet } from './share-sheet';
-import { RowAction, SheetRow, TextAction } from './sheet-row';
+import { RowAction, SheetRow } from './sheet-row';
 import { useDeleteMatch } from './use-delete-match';
 
 type Dialog = 'share' | 'settings' | 'format' | null;

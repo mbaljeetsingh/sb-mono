@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { VideoHighlightClip } from '@/lib/highlight-clips';
 import { buildClipCards, clipTitle, manualClipAt } from './clip-cards';
 

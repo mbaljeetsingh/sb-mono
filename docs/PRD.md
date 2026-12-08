@@ -255,19 +255,19 @@ type TournamentRecord = {
 
 | Layer | Choice | Reason |
 |---|---|---|
-| Web app | **Nuxt 3** (SPA mode) | Vue 3, PWA, existing skill set |
-| Styling | Tailwind CSS + CSS variables | Theme tokens via custom properties |
-| State | Pinia | Standard Nuxt pattern |
-| Mobile APIs | VueUse (wake-lock, vibrate, network) | Saves boilerplate |
-| PWA | `@vite-pwa/nuxt` | Offline shell, install prompt |
-| Local DB | **Dexie.js** (IndexedDB) | Typed schemas, indexed queries on `(match_id, ts)` |
+| Web app | **Vite + React 19** (SPA), TanStack Router + Query | Replaced the Nuxt app at cutover |
+| Styling | Tailwind CSS 4 + shadcn/ui (ui-sdk base) | Theme tokens via custom properties |
+| State | Zustand (app), TanStack Query (server), `@sb/sync` (match data) | Small, explicit stores |
+| Mobile APIs | Small hooks in `apps/web/src/hooks` (wake-lock, vibrate, network) | No hooks library |
+| PWA | `vite-plugin-pwa` | Offline shell, install prompt |
+| Local DB | IndexedDB via `idb-keyval` (`@sb/sync`) | Event log survives tab crashes and flaky venue Wi-Fi |
 | Backend | **Supabase** (Postgres + Realtime + Auth + RLS) | Postgres > Firebase Realtime DB for event-sourced data; OSS-friendly |
-| Engine | `@scoreboard/engine` (pure TS) | Framework-free; runs in Nuxt, Capacitor, Tauri, Node |
-| Tests | **Vitest** (engine), Playwright (one E2E) | Engine coverage is the core asset |
-| Lint/format | Biome | Single tool, fast |
-| Monorepo | pnpm workspaces + Turbo | Mirrors np-mono pattern |
+| Engine | `@sb/engine` (pure TS) | Framework-free; runs on the web, in Expo and in Node |
+| Tests | **Vitest** | Engine coverage is the core asset |
+| Toolchain | **Vite+** (`vp`): Vite 8, Vitest, Oxlint, Oxfmt, `vp run` | One tool and one config for build, test, lint, format and tasks |
+| Monorepo | pnpm workspaces | Mirrors np-mono pattern |
 | Hosting | Netlify (web) + Supabase managed (DB) | Existing pipeline |
-| Mobile (v2) | **Capacitor** wrapping Nuxt | One codebase. Expo deferred unless Capacitor proves limiting. |
+| Mobile | **Expo** (`apps/mobile`); a Capacitor shell wraps the web app until it ships | Native screens built once from the shared design |
 
 ### 3.12 Pages / routes (v1) *(refined 2026-05-05)*
 

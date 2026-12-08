@@ -40,7 +40,7 @@ export function HighlightTimeline({
 
   return (
     <div>
-      {/* biome-ignore lint/a11y/useKeyWithClickEvents: native controls seek from the keyboard */}
+      {/* oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions -- native controls seek from the keyboard */}
       <div className="relative h-12 cursor-pointer" onClick={onTrackClick}>
         {Object.entries(anchors).map(([game, anchor]) => (
           <span
