@@ -5,6 +5,7 @@ import {
   namesOnCourt,
   pickerTitle,
   slotForZone,
+  swapEnds,
 } from './setup-slots';
 
 const players = (a1 = '', a2 = '', b1 = '', b2 = '') => ({ a1, a2, b1, b2 });
@@ -66,5 +67,16 @@ describe('pickerTitle', () => {
     expect(pickerTitle('b2', p, false)).toBe('Partner of Dev');
     expect(pickerTitle('a1', p, false)).toBe('Change Arjun');
     expect(pickerTitle('a1', players(), false)).toBe('Add a player');
+  });
+});
+
+describe('swapEnds', () => {
+  it('trades the two teams, partners and all', () => {
+    expect(swapEnds(players('Asha', 'Meera', 'Bina', 'Kiran'))).toEqual(
+      players('Bina', 'Kiran', 'Asha', 'Meera')
+    );
+    expect(swapEnds(players('Asha', '', '', ''))).toEqual(
+      players('', '', 'Asha', '')
+    );
   });
 });

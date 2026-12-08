@@ -4,6 +4,7 @@ import {
   isInPlay,
   type Slot,
   slotForZone,
+  swapEnds,
   zoneForSlot,
 } from '@sb/court';
 import type { Players } from '@sb/engine';
@@ -89,6 +90,15 @@ export function useSetup(rematch: RematchSetup | null = null) {
       isInPlay(slot, isDoubles) ? players[slot].trim() : '',
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
+    /** Offered once a name is on court; squash has no ends. */
+    canChangeEnds:
+      format.sport !== 'squash' &&
+      Object.values(players).some((name) => name.trim()),
+    changeEnds: () => {
+      const next = swapEnds(players);
+      setPlayers(next);
+      save(format, next);
+    },
   };
 }
 

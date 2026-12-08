@@ -191,7 +191,7 @@ function DesktopControls({ view }: { view: ScoringView }) {
           onClick={on.changeEnds}
         >
           <ArrowLeftRight className="size-5" />
-          Change ends
+          {parts.context?.isEndsChangeDue ? 'Change ends now' : 'Change ends'}
           <Keycap>E</Keycap>
         </Button>
       )}

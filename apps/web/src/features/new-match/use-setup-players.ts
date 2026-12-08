@@ -4,6 +4,7 @@ import {
   doublesFor,
   isInPlay,
   slotForZone,
+  swapEnds,
   zoneForSlot,
 } from '@sb/court';
 import { useState } from 'react';
@@ -25,9 +26,9 @@ export type Editing = {
  */
 export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
   const { control, getValues, setValue } = useFormContext<NewMatchValues>();
-  const [isDoubles, players] = useWatch({
+  const [sport, isDoubles, players] = useWatch({
     control,
-    name: ['isDoubles', 'players'],
+    name: ['sport', 'isDoubles', 'players'],
   });
   const [editing, setEditing] = useState<Editing | null>(null);
 
@@ -66,7 +67,16 @@ export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
       isInPlay(slot, isDoubles) ? players[slot].trim() : '',
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
-    // Undo rather than a confirm: a slow tap can read as a long-press.
+    /** Offered once a name is on court; squash has no ends. */
+    canChangeEnds:
+      sport !== 'squash' && Object.values(players).some((name) => name.trim()),
+    changeEnds: () => {
+      setValue('players', swapEnds(getValues('players')), {
+        shouldValidate: true,
+      });
+      syncDoubles();
+    },
+    // Undo rather than a confirm: an × is easy to hit by mistake.
     forget: (name: string) => {
       const snapshot = recent.remove(name);
       toast(`Removed ${name}`, {

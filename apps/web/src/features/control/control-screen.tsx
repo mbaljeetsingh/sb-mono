@@ -150,7 +150,12 @@ export function ControlScreen({
       ),
       context: parts.context && (
         <ContextActions
-          model={parts.context}
+          // Desktop's controls row has Change ends (E), so it shows once.
+          model={
+            mode === 'desktop'
+              ? { ...parts.context, showEnds: false }
+              : parts.context
+          }
           on={{
             onSwapEnds: act.swapEnds,
             onSwapServer: act.swapServer,

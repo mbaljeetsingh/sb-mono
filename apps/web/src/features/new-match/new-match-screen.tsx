@@ -1,5 +1,5 @@
 import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
-import { doublesFor } from '@sb/court';
+import { courtLayout, doublesFor } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
@@ -20,6 +20,7 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
+import { ChangeEndsButton } from '@/features/control/context-actions';
 import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
@@ -142,14 +143,27 @@ function SetupLayout({
       )}
     </div>
   );
+  // Change ends sits right under the court, as it does on the match: the
+  // court's box takes the drawing's shape, so the button meets its edge.
+  const { view } = courtLayout(sport, setup.isDoubles, courtOrientation);
   const court = (
-    <SetupCourt
-      setup={setup}
-      recent={recent}
-      orientation={courtOrientation}
-      isCompact={isCompact}
-      className="flex-1"
-    />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-3">
+      <div
+        className="min-h-0 w-full shrink"
+        style={{ aspectRatio: `${view.w} / ${view.h}` }}
+      >
+        <SetupCourt
+          setup={setup}
+          recent={recent}
+          orientation={courtOrientation}
+          isCompact={isCompact}
+          className="size-full"
+        />
+      </div>
+      {setup.canChangeEnds && (
+        <ChangeEndsButton onClick={setup.changeEnds} className="shrink-0" />
+      )}
+    </div>
   );
 
   return (

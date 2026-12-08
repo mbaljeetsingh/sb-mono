@@ -1,4 +1,9 @@
-import { isPartnerSlot, namesOnCourt, pickerTitle } from '@sb/court';
+import {
+  courtLayout,
+  isPartnerSlot,
+  namesOnCourt,
+  pickerTitle,
+} from '@sb/court';
 import { router } from 'expo-router';
 import { History, Loader2, Play, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -11,6 +16,7 @@ import { missingNames } from '@/data/matches';
 import { useCourtColors } from '@/lib/court-color';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { useRecentPlayers } from '@/lib/recent-players';
+import { ChangeEndsAction } from '@/features/control/context-actions';
 import { cn } from '@/lib/utils';
 import { FormatRail } from './format-rail';
 import { NamePicker } from './name-picker';
@@ -47,13 +53,28 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
       </IconButton>
     </View>
   );
+  // Change ends sits right under the court, as it does on the match: the
+  // court's box takes the drawing's shape, so the button meets its edge.
+  const { view } = courtLayout(format.sport, isDoubles, orientation);
   const court = (
-    <SetupCourt
-      setup={setup}
-      sport={format.sport}
-      orientation={orientation}
-      colorId={colors[format.sport]}
-    />
+    <View className="min-h-0 flex-1 justify-center gap-3">
+      <View
+        className="min-h-0 w-full shrink"
+        style={{ aspectRatio: view.w / view.h }}
+      >
+        <SetupCourt
+          setup={setup}
+          sport={format.sport}
+          orientation={orientation}
+          colorId={colors[format.sport]}
+        />
+      </View>
+      {setup.canChangeEnds && (
+        <View className="flex-row">
+          <ChangeEndsAction onPress={setup.changeEnds} />
+        </View>
+      )}
+    </View>
   );
   const missing = missingNames(isDoubles, players);
   const start = (

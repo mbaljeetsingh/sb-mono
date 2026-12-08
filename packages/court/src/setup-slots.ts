@@ -82,3 +82,13 @@ export function pickerTitle(
   const mate = isInPlay(mateSlot, isDoubles) ? players[mateSlot].trim() : '';
   return mate ? `Partner of ${mate}` : 'Add a player';
 }
+
+/** Setup's Change ends: each team's names to the other end. Team A is
+ *  whoever stands at the near end when the match starts, and serves first,
+ *  as after Change ends before the first point on the match. */
+export const swapEnds = (p: Players): Players => ({
+  a1: p.b1,
+  a2: p.b2,
+  b1: p.a1,
+  b2: p.a2,
+});

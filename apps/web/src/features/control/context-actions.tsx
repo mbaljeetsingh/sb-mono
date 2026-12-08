@@ -50,14 +50,11 @@ export function ContextActions({
   return (
     <div className={cn('flex flex-wrap items-center gap-2', className)}>
       {model.showEnds && (
-        <Button
-          variant={model.isEndsChangeDue ? 'secondary' : 'outline'}
-          className={ITEM}
+        <ChangeEndsButton
+          isDue={model.isEndsChangeDue}
           onClick={on.onSwapEnds}
-        >
-          <ArrowLeftRight />
-          {model.isEndsChangeDue ? 'Change ends now' : 'Change ends'}
-        </Button>
+          className={ITEM}
+        />
       )}
       {model.isPreMatch && (
         <Button
@@ -108,5 +105,29 @@ export function ContextActions({
         </Button>
       ))}
     </div>
+  );
+}
+
+/** Change ends under the court: here, and on setup before the match exists. */
+export function ChangeEndsButton({
+  isDue = false,
+  onClick,
+  className,
+}: {
+  /** The rules call for it now: stronger, and says so. */
+  isDue?: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant={isDue ? 'secondary' : 'outline'}
+      className={cn('h-11 rounded-xl', className)}
+      onClick={onClick}
+    >
+      <ArrowLeftRight />
+      {isDue ? 'Change ends now' : 'Change ends'}
+    </Button>
   );
 }

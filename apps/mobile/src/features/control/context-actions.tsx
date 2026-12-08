@@ -49,10 +49,8 @@ export function ContextActions({
   return (
     <View className="flex-row flex-wrap items-center gap-2">
       {model.showEnds && (
-        <Action
-          icon={ArrowLeftRight}
-          label={model.isEndsChangeDue ? 'Change ends now' : 'Change ends'}
-          isStrong={model.isEndsChangeDue}
+        <ChangeEndsAction
+          isDue={model.isEndsChangeDue}
           onPress={on.onSwapEnds}
         />
       )}
@@ -95,6 +93,24 @@ export function ContextActions({
         />
       ))}
     </View>
+  );
+}
+
+/** Change ends under the court: here, and on setup before the match exists. */
+export function ChangeEndsAction({
+  isDue = false,
+  onPress,
+}: {
+  isDue?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Action
+      icon={ArrowLeftRight}
+      label={isDue ? 'Change ends now' : 'Change ends'}
+      isStrong={isDue}
+      onPress={onPress}
+    />
   );
 }
 
