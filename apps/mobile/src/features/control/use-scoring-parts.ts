@@ -45,12 +45,15 @@ export function useScoringParts(
   const sport = sportOf(preset.sport);
   const isSquash = sport === 'squash';
   const unit = unitNoun(config);
-  const windows = swapWindows(events, state);
+  const reduce = preset.reducer;
+  const windows = useMemo(
+    () => swapWindows(events, state, { reduce, config }),
+    [events, state, reduce, config]
+  );
   // The logged ends, turned once more if this viewer flipped their own view.
   const nearSide: SideId =
     state.sidesSwapped !== prefs.sidesSwapped ? 'B' : 'A';
   const canAct = access.canScore && scorer.isActive;
-  const reduce = preset.reducer;
 
   const who = useMemo(() => {
     const team = (side: SideId) =>

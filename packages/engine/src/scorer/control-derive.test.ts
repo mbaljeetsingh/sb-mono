@@ -122,6 +122,29 @@ describe('control-derive', () => {
     });
   });
 
+  it('keeps a missed ends change due until the ends change', () => {
+    const { reducer, config } = getPreset('badminton-21');
+    // One game, so it's the deciding game: ends change at 11.
+    const oneGame = { ...config, gamesToWin: 1 };
+    const replay = { reduce: reducer, config: oneGame };
+    const due = (events: RacquetEvent[]) =>
+      swapWindows(events, reducer(events, oneGame), replay).isEndsChangeDue;
+    const at11 = log(matchStartEvent('A', false), ...points('A', 11));
+    expect(due(at11)).toBe(true);
+    const missed = [...at11, ...log(...points('B', 2))];
+    expect(reducer(missed, oneGame).endsChange).toBe(false);
+    expect(due(missed)).toBe(true);
+    expect(due([...missed, ...log({ type: 'sides.swap' })])).toBe(false);
+    const changed = [
+      ...at11,
+      ...log({ type: 'sides.swap' }, ...points('B', 2)),
+    ];
+    expect(due(changed)).toBe(false);
+    expect(due(log(matchStartEvent('A', false), ...points('A', 10)))).toBe(
+      false
+    );
+  });
+
   it('stays pre-match through a change of ends, which Undo keeps', () => {
     const start = log(matchStartEvent('A', false), { type: 'sides.swap' });
     const fresh = reduce('badminton-21', start);

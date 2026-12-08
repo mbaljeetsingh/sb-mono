@@ -105,6 +105,8 @@ export function ControlScreen({
       changeEnds: act.swapEnds,
       openMatch: () => setSheet('match'),
       events: parts.canScore ? () => setSheet('events') : undefined,
+      anytimeEnds:
+        parts.canScore && parts.canChangeEnds ? act.swapEnds : undefined,
     },
     slots: {
       overlay:
@@ -128,15 +130,12 @@ export function ControlScreen({
           setChoiceAt={config.setChoiceAt ?? 8}
         />
       ),
-      // Desktop keeps Change ends on offer throughout (it has the E key) and
-      // adds Turn court; phones offer ends only when the rules open them.
+      // Change ends shows when the rules open it (and stays while a due
+      // change is missed); any other time it's E or the panel's row.
+      // Desktop adds Turn court.
       context: (
         <ContextActions
-          model={
-            parts.context && isDesktop
-              ? { ...parts.context, showEnds: parts.canChangeEnds }
-              : parts.context
-          }
+          model={parts.context}
           turn={
             turnCourt
               ? {
@@ -203,6 +202,7 @@ export function ControlScreen({
           open={sheet === 'match'}
           onOpenChange={close}
           onCorrect={parts.canScore ? correct : undefined}
+          onChangeEnds={view.on.anytimeEnds}
           onEvents={view.on.events}
           courtColor={view.courtColor}
         />

@@ -34,6 +34,9 @@ export type ScoringView = {
     openMatch: () => void;
     /** Timeouts, cards and early ends; absent when this device can't score. */
     events?: () => void;
+    /** Change ends at any time, from the panel; absent when this device
+     *  can't score or the sport has no ends. */
+    anytimeEnds?: () => void;
   };
 };
 

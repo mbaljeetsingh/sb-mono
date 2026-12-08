@@ -5,6 +5,7 @@ import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useNavigate } from '@tanstack/react-router';
 import {
+  ArrowLeftRight,
   Film,
   ListChecks,
   Pencil,
@@ -48,6 +49,7 @@ export function MatchPanel({
   matchId,
   onCorrect,
   onEvents,
+  onChangeEnds,
   courtColor,
   place = 'sheet',
 }: {
@@ -57,6 +59,9 @@ export function MatchPanel({
   onCorrect?: () => void;
   /** Timeouts, cards and early ends, likewise. */
   onEvents?: () => void;
+  /** Change ends at any time: the court offers it only when the rules
+   *  call for it. */
+  onChangeEnds?: () => void;
   /** This device's mat colour, on the scoring court. */
   courtColor?: CourtColorPick;
   /** The phone sheet, card-coloured itself, puts its cards on the page
@@ -168,7 +173,7 @@ export function MatchPanel({
         </div>
       </Group>
 
-      {(onCorrect || onEvents || access.isOwner) && (
+      {(onCorrect || onEvents || onChangeEnds || access.isOwner) && (
         <Group label="Scoring">
           <ul className={card}>
             {onCorrect && (
@@ -185,6 +190,14 @@ export function MatchPanel({
                 title="Timeouts, cards and more"
                 hint="Retirement, walkover, suspension"
                 onClick={onEvents}
+              />
+            )}
+            {onChangeEnds && (
+              <SheetRow
+                icon={<ArrowLeftRight />}
+                title="Change ends"
+                hint="Swap the teams' ends on the court"
+                onClick={onChangeEnds}
               />
             )}
             {access.isOwner && (

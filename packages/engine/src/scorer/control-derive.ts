@@ -164,13 +164,40 @@ export type SwapWindows = {
   isPreMatch: boolean;
   /** A later game (a set, under tennis scoring) still at 0–0. */
   isGameStart: boolean;
-  /** The sport's ends change is due (deciding-game midpoint, odd games…). */
+  /** The sport's ends change is due (deciding-game midpoint, odd games…),
+   *  and, given the replay, stays due until the ends actually change. */
   isEndsChangeDue: boolean;
+};
+
+type Replay = {
+  reduce: (events: RacquetEvent[], config: RacquetConfig) => RacquetState;
+  config: RacquetConfig;
+};
+
+/** An ends change the rules called for this game that nobody has made: the
+ *  rules say to change as soon as it's noticed, so it stays owed until a
+ *  sides.swap. Walks back from the latest event, replaying, to the game's
+ *  first point at most. */
+export const isEndsChangeOwed = (
+  events: readonly RacquetEvent[],
+  { reduce, config }: Replay
+): boolean => {
+  for (let i = events.length; i > 0; i--) {
+    if (events[i - 1]?.type === 'sides.swap') return false;
+    const state = reduce(events.slice(0, i), config);
+    if (state.endsChange) return true;
+    const tally =
+      config.scoring === 'tennis' ? state.points : currentUnit(state);
+    if (tally.a === 0 && tally.b === 0) return false;
+  }
+  return false;
 };
 
 export const swapWindows = (
   events: readonly RacquetEvent[],
-  state: RacquetState
+  state: RacquetState,
+  /** Keeps a missed ends change due (isEndsChangeOwed). */
+  replay?: Replay
 ): SwapWindows => {
   const inPlay = !state.matchOver && !state.betweenGames;
   const unit = currentUnit(state);
@@ -180,7 +207,9 @@ export const swapWindows = (
   return {
     isPreMatch: isPreMatchLog(events),
     isGameStart: inPlay && isUnplayed,
-    isEndsChangeDue: inPlay && state.endsChange,
+    isEndsChangeDue:
+      inPlay &&
+      (state.endsChange || (!!replay && isEndsChangeOwed(events, replay))),
   };
 };
 

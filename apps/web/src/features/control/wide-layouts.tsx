@@ -150,7 +150,11 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
             rest
           )}
         </main>
-        <MatchConsole matchId={matchId} courtColor={view.courtColor} />
+        <MatchConsole
+          matchId={matchId}
+          courtColor={view.courtColor}
+          onChangeEnds={view.on.anytimeEnds}
+        />
       </div>
     </div>
   );
