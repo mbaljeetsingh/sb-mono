@@ -181,7 +181,16 @@ function SetupLayout({
           {bar}
           <ContinueLink />
           <div className="flex min-h-0 flex-1 gap-3">
-            <div className="flex min-h-0 min-w-0 flex-1">{court}</div>
+            {/* Top, level with the rail: a tall screen leaves its spare
+                height above Start, not split around the court. */}
+            <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div
+                className="min-h-0 w-full shrink"
+                style={{ aspectRatio: `${view.w} / ${view.h}` }}
+              >
+                {court}
+              </div>
+            </div>
             <aside className="w-24 shrink-0 overflow-y-auto md:w-40">
               <FormatRail orientation="vertical" setFormat={setFormat} />
             </aside>

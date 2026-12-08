@@ -1,4 +1,9 @@
-import { isPartnerSlot, namesOnCourt, pickerTitle } from '@sb/court';
+import {
+  courtLayout,
+  isPartnerSlot,
+  namesOnCourt,
+  pickerTitle,
+} from '@sb/court';
 import { router } from 'expo-router';
 import { History, Loader2, Play, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
@@ -35,6 +40,8 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
   const { colors } = useCourtColors();
   const { format, editing, players, isDoubles } = setup;
   const isPortrait = orientation === 'portrait';
+  const { view } = courtLayout(format.sport, isDoubles, orientation);
+  const aspectRatio = view.w / view.h;
 
   const bar = (
     <View className="flex-row items-center gap-2">
@@ -93,7 +100,13 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
         <View className="flex-1 gap-3 px-3 pt-2 pb-2">
           {bar}
           <View className="min-h-0 flex-1 flex-row gap-3">
-            {court}
+            {/* Top, level with the rail: a tall phone leaves its spare
+                height above Start, not split around the court. */}
+            <View className="flex-1">
+              <View style={{ width: '100%', maxHeight: '100%', aspectRatio }}>
+                {court}
+              </View>
+            </View>
             <ScrollView
               className="w-24 grow-0"
               showsVerticalScrollIndicator={false}
