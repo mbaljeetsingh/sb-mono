@@ -128,7 +128,12 @@ function RecentName({
   onForget: (name: string) => void;
 }) {
   return (
-    <CommandItem value={name} label={name} className="min-h-11 py-0 pr-0">
+    <CommandItem
+      value={name}
+      label={name}
+      // The row's own check mark (last child) would push the × inwards.
+      className="min-h-11 py-0 pr-0 [&>svg:last-child]:hidden"
+    >
       <span className="flex-1 truncate">{name}</span>
       {/* Stops its press reaching the row, which would place the name. */}
       <Button
