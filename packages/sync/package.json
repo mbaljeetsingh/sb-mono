@@ -17,9 +17,9 @@
   "dependencies": {
     "@sb/engine": "workspace:*",
     "@sb/shared": "workspace:*",
-    "@supabase/supabase-js": "^2.101.1",
-    "idb-keyval": "^6.2.4",
-    "ulid": "^2.3.0"
+    "@supabase/supabase-js": "catalog:",
+    "idb-keyval": "catalog:",
+    "ulid": "catalog:"
   },
   "peerDependencies": {
     "react": "catalog:"
@@ -27,6 +27,6 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "react": "catalog:",
-    "typescript": "~5.9.3"
+    "typescript": "catalog:"
   }
 }

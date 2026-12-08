@@ -71,7 +71,9 @@ function scrubException(exception: RawException) {
   const { type, value, mechanism, stacktrace } = exception;
   // Only frames in script files: a message can masquerade as a stack line.
   const frames = stacktrace?.frames?.flatMap((frame) => {
-    const filename = scrubString(String(frame.filename ?? ''));
+    const filename = scrubString(
+      typeof frame.filename === 'string' ? frame.filename : ''
+    );
     return /^[a-z][\w+.-]*:\/\/\S+\.m?js$/i.test(filename)
       ? [{ ...frame, filename }]
       : [];

@@ -64,7 +64,7 @@ export function useMatchList() {
       );
       return { rows, summaries, error: null };
     };
-    load()
+    void load()
       .catch((error: unknown): ListState => {
         console.warn('[history] load', error);
         return { rows: [], summaries: new Map(), error };
