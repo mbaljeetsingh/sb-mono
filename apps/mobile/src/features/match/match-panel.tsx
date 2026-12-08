@@ -3,7 +3,7 @@ import type { ThemeSurface } from '@sb/themes-react';
 import { lookFor } from '@sb/themes-react/catalog';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { router } from 'expo-router';
-import { Palette, Pencil, Settings2, Trash2, Tv } from 'lucide-react-native';
+import { Pencil, QrCode, Settings2, Trash2, Tv } from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -14,22 +14,21 @@ import { sportLabel } from '@/lib/sports';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';
 import { LookPills } from './look-pills';
-import { LooksSheet } from './looks-sheet';
 import { ObsRow } from './obs-row';
 import { type QrTarget, QrSheet } from './qr-sheet';
 import { SettingsSheet } from './settings-sheet';
 import { RowAction, SheetRow, TextAction } from './sheet-row';
 import { useDeleteMatch } from './use-delete-match';
 
-type Dialog = 'settings' | 'format' | 'looks' | null;
+type Dialog = 'settings' | 'format' | null;
 
 // Cards on the page colour: the sheet itself is card-coloured.
 const CARD = 'rounded-2xl bg-background px-4';
 
 /**
  * Everything about a match beside the court, in three groups: showing the
- * score (TV, OBS with its look), scoring (handing it to another phone) and
- * the match itself (looks, names, format, delete). The watch link is Share,
+ * score (TV and OBS, each with its look), scoring (handing it to another
+ * phone) and the match itself (names, format, delete). The watch link is Share,
  * beside the sheet's Close. Links point at the public web app, never at
  * this phone.
  */
@@ -54,7 +53,7 @@ export function MatchPanel({ matchId }: { matchId: string }) {
   return (
     <View className="gap-6">
       <Group label="Show the score">
-        <View className={CARD}>
+        <View className={`${CARD} gap-3 pb-3`}>
           <SheetRow
             icon={Tv}
             title="TV scoreboard"
@@ -69,6 +68,7 @@ export function MatchPanel({ matchId }: { matchId: string }) {
             }
           >
             <TextAction
+              icon={QrCode}
               label="Show its QR code"
               onPress={() =>
                 setQr({
@@ -80,6 +80,13 @@ export function MatchPanel({ matchId }: { matchId: string }) {
               }
             />
           </SheetRow>
+          {access.canEditMatch && (
+            <LookPills
+              surface="scoreboard"
+              value={lookFor(theme.scoreboard, 'scoreboard').id}
+              onPick={(id) => pickTheme('scoreboard', id)}
+            />
+          )}
         </View>
         <View className={CARD}>
           <ObsRow overlayUrl={urls.overlay}>
@@ -105,12 +112,6 @@ export function MatchPanel({ matchId }: { matchId: string }) {
       {access.canEditMatch && (
         <Group label="Match">
           <View className={CARD}>
-            <SheetRow
-              icon={Palette}
-              title="All looks"
-              hint={`TV: ${lookFor(theme.scoreboard, 'scoreboard').name}`}
-              onPress={() => setDialog('looks')}
-            />
             <SheetRow
               icon={Pencil}
               title="Players and event"
@@ -142,15 +143,6 @@ export function MatchPanel({ matchId }: { matchId: string }) {
       )}
 
       <QrSheet target={qr} onClose={() => setQr(null)} />
-      <LooksSheet
-        isOpen={dialog === 'looks'}
-        onClose={close}
-        value={{
-          overlay: lookFor(theme.overlay, 'overlay').id,
-          scoreboard: lookFor(theme.scoreboard, 'scoreboard').id,
-        }}
-        onPick={pickTheme}
-      />
       <SettingsSheet
         matchId={matchId}
         isOpen={dialog === 'settings'}

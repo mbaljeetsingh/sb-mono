@@ -1,7 +1,6 @@
 import { dynamicUrls } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Cast, Check, Infinity as InfinityIcon } from 'lucide-react';
-import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -12,50 +11,50 @@ import {
 import { publicOrigin } from '@/lib/native';
 import type { QrTarget } from './qr-dialog';
 import { copyLink } from './share-link';
-import { ROW_ACTION, SheetRow } from './sheet-row';
+import { ROW_ACTION } from './sheet-row';
+import { SurfaceCard } from './surface-card';
 import { usePutOnAir } from './use-put-on-air';
 
-/** The per-match overlay URL, then `children` (the preview and looks) at
- *  full width, then the permanent OBS URL that follows whichever match is
- *  on air (it was the /d/$id bind page). */
-export function ObsRow({
+/** OBS: the per-match overlay URL, its preview and look, then the
+ *  permanent OBS URL that follows whichever match is on air (it was the
+ *  /d/$id bind page). */
+export function ObsCard({
   matchId,
   overlayUrl,
   overlayThemeName,
+  look,
   onShowQr,
-  children,
 }: {
   matchId: string;
   overlayUrl: string;
   overlayThemeName: string;
+  look?: { value: string; onPick: (id: string) => void };
   onShowQr: (target: QrTarget) => void;
-  children?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-3 pb-3">
-      <ul>
-        <SheetRow
-          icon={<Cast />}
-          title="Stream (OBS)"
-          hint="Paste into a browser source"
-          action={
-            <Button
-              variant="secondary"
-              className={ROW_ACTION}
-              onClick={() => void copyLink(overlayUrl, 'Overlay URL')}
-            >
-              Copy URL
-            </Button>
-          }
-        />
-      </ul>
-      {children}
+    <SurfaceCard
+      matchId={matchId}
+      surface="overlay"
+      icon={<Cast />}
+      title="Stream (OBS)"
+      hint="Paste into a browser source"
+      action={
+        <Button
+          variant="secondary"
+          className={ROW_ACTION}
+          onClick={() => void copyLink(overlayUrl, 'Overlay URL')}
+        >
+          Copy URL
+        </Button>
+      }
+      look={look}
+    >
       <OnAirSlot
         matchId={matchId}
         overlayThemeName={overlayThemeName}
         onShowQr={onShowQr}
       />
-    </div>
+    </SurfaceCard>
   );
 }
 
