@@ -7,29 +7,15 @@ import {
 import { useCallback, useMemo } from 'react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 
-// Names typed on this device, most recent first: the suggestion chips on
-// /new. Device-local by design (names of third parties stay off the server).
-
-export type RecentPlayersSnapshot = {
-  names: string[];
-  isHintDismissed: boolean;
-};
-
-const isBoolean = (value: unknown): value is boolean =>
-  typeof value === 'boolean';
+// Names typed on this device, most recent first: the name picker's
+// suggestions. Device-local by design (names of third parties stay off the
+// server).
 
 export function useRecentPlayers() {
   const [stored, setStored] = useLocalStorage<string[]>(
     'sb:recent-players',
     [],
     isNameList
-  );
-  // The long-press gesture is invisible until learned; a caption explains it
-  // until the first removal.
-  const [isHintDismissed, setHintDismissed] = useLocalStorage<boolean>(
-    'sb:recent-players-hint',
-    false,
-    isBoolean
   );
   const names = useMemo(() => normalizeNames(stored), [stored]);
 
@@ -40,18 +26,13 @@ export function useRecentPlayers() {
     [setStored]
   );
 
-  /** Drop a name; the snapshot (hint flag included) makes Undo exact. */
-  const remove = (name: string): RecentPlayersSnapshot => {
-    const snapshot = { names, isHintDismissed };
+  /** Drop a name; returns the list before, for Undo. */
+  const remove = (name: string): string[] => {
     setStored(removeName(names, name));
-    setHintDismissed(true);
-    return snapshot;
+    return names;
   };
 
-  const restore = (snapshot: RecentPlayersSnapshot) => {
-    setStored(normalizeNames(snapshot.names));
-    setHintDismissed(snapshot.isHintDismissed);
-  };
+  const restore = (snapshot: string[]) => setStored(normalizeNames(snapshot));
 
-  return { names, isHintDismissed, remember, remove, restore };
+  return { names, remember, remove, restore };
 }

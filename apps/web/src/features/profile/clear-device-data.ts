@@ -5,7 +5,7 @@ import type { StorageKey } from '@/lib/stored-value';
 // This operator's data on the device. sb:theme, sb:device-id and
 // sb:court-color are device settings and stay.
 const PREFIXES = [
-  'sb:recent-players', // and sb:recent-players-hint
+  'sb:recent-players',
   'sb:last-format',
   'sb:control-layout:',
   'sb:render-anchors:',

@@ -111,7 +111,6 @@ export function SetupCourt({
             isDoubles || isPartnerSlot(editing.slot),
             editing.slot
           )}
-          isHintVisible={!recent.isHintDismissed}
           onPick={(name) => setup.place(editing.slot, name)}
           onForget={setup.forget}
           onRemove={

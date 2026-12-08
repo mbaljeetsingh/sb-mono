@@ -5,7 +5,7 @@ import {
   removeName,
 } from '@sb/sync';
 
-import { isBoolean, usePref } from './prefs';
+import { usePref } from './prefs';
 
 // Names typed on this device, most recent first (`sb:recent-players`): the
 // name picker's suggestions. Device-local by design: names of third parties
@@ -17,21 +17,14 @@ export function useRecentPlayers() {
     [],
     isNameList
   );
-  const [isHintDismissed, setHintDismissed] = usePref(
-    'sb:recent-players-hint',
-    false,
-    isBoolean
-  );
   const names = normalizeNames(stored);
   return {
     names,
-    isHintDismissed,
     remember: (incoming: string[]) =>
       setStored(addRecentNames(names, incoming)),
     /** Returns the list before, for Undo. */
     remove: (name: string) => {
       setStored(removeName(names, name));
-      setHintDismissed(true);
       return names;
     },
     restore: (snapshot: string[]) => setStored(snapshot),

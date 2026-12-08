@@ -1,6 +1,5 @@
 import { suggestNames } from '@sb/sync';
-import * as Haptics from 'expo-haptics';
-import { UserMinus, UserPlus } from 'lucide-react-native';
+import { UserMinus, UserPlus, X } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, TextInput, View } from 'react-native';
 
@@ -11,7 +10,7 @@ import { useColors } from '@/lib/theme';
 
 // Where a tapped box asks for a name: a sheet with a name field over the
 // recent players, filtered as you type. Return or "Use …" places the typed
-// name; a recent name places itself; long-press forgets it.
+// name; a recent name places itself; its × forgets it (Undo in a toast).
 
 const fold = (s: string) => s.trim().toLowerCase();
 
@@ -22,7 +21,6 @@ export function NamePicker({
   initialName,
   recentNames,
   exclude,
-  isHintVisible,
   onPick,
   onForget,
   onRemove,
@@ -35,7 +33,6 @@ export function NamePicker({
   recentNames: string[];
   /** Names already on court; hidden from the list. */
   exclude: string[];
-  isHintVisible: boolean;
   onPick: (name: string) => void;
   onForget: (name: string) => void;
   /** Present when the box holds a player. */
@@ -91,19 +88,10 @@ export function NamePicker({
           <Row
             key={name}
             label={name}
-            hint={`Long-press to remove ${name}`}
             onPress={() => onPick(name)}
-            onLongPress={() => {
-              void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-              onForget(name);
-            }}
+            onForget={() => onForget(name)}
           />
         ))}
-        {suggestions.length > 0 && isHintVisible && (
-          <Text className="px-1 pt-2 text-xs text-fg-subtle">
-            Long-press a name to remove it
-          </Text>
-        )}
       </View>
       {onRemove && (
         <Pressable
@@ -123,31 +111,40 @@ export function NamePicker({
 
 function Row({
   label,
-  hint,
   onPress,
-  onLongPress,
+  onForget,
   children,
 }: {
   label: string;
-  hint?: string;
   onPress: () => void;
-  onLongPress?: () => void;
+  /** A recent name: the × that removes it from the list. */
+  onForget?: () => void;
   children?: React.ReactNode;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      accessibilityHint={hint}
-      onPress={onPress}
-      onLongPress={onLongPress}
-      delayLongPress={450}
-      className="min-h-12 flex-row items-center gap-3 rounded-xl px-1 active:bg-accent"
-    >
-      {children}
-      <Text numberOfLines={1} className="flex-1 text-[17px]">
-        {label}
-      </Text>
-    </Pressable>
+    <View className="min-h-12 flex-row items-center">
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        className="min-h-12 flex-1 flex-row items-center gap-3 rounded-xl px-1 active:bg-accent"
+      >
+        {children}
+        <Text numberOfLines={1} className="flex-1 text-[17px]">
+          {label}
+        </Text>
+      </Pressable>
+      {onForget && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`Remove ${label} from recent players`}
+          onPress={onForget}
+          hitSlop={4}
+          className="size-12 items-center justify-center rounded-xl active:bg-accent"
+        >
+          <Icon as={X} size={18} className="text-muted-foreground" />
+        </Pressable>
+      )}
+    </View>
   );
 }

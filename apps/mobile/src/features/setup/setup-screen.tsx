@@ -125,7 +125,6 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
             isDoubles || isPartnerSlot(editing.slot),
             editing.slot
           )}
-          isHintVisible={!recent.isHintDismissed}
           onPick={(name) => setup.place(editing.slot, name)}
           onForget={(name) => {
             const snapshot = recent.remove(name);
