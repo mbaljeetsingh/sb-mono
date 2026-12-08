@@ -1,4 +1,11 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
 import {
   type EventLog,
   type EventLogOptions,
@@ -18,6 +25,7 @@ import { createMemoryChannelHub } from './testing/memory-channel';
 import type { MatchEvent } from './types';
 
 const MATCH = 'm1';
+const OWNER = 'u1';
 const start = {
   type: 'match.start',
   serverSide: 'A',
@@ -61,7 +69,10 @@ const ids = (log: EventLog) => log.getSnapshot().events.map((e) => e.id);
 
 beforeEach(() => {
   fake = new FakeSupabase();
-  fake.seedMatch({ id: MATCH });
+  // The signed-in owner writes the table directly; key-holders' writes go
+  // through the functions (see "write tokens").
+  fake.signIn(OWNER);
+  fake.seedMatch({ id: MATCH, owner_id: OWNER });
   store = createMemoryStore();
   clock = 1_000_000;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -379,7 +390,7 @@ describe('realtime', () => {
     expect(log.getSnapshot().pendingCount).toBe(0);
     // Realtime is not "scored here".
     const other = await started({ matchId: 'm2' });
-    fake.seedMatch({ id: 'm2' });
+    fake.seedMatch({ id: 'm2', owner_id: OWNER });
     fake.remoteInsertEvent({
       id: 'e-z',
       match_id: 'm2',
@@ -497,7 +508,7 @@ describe('realtime', () => {
       deviceId: 'dev-2',
     });
     fake.realtime = false;
-    const r = scorer.append({ type: 'point', side: 'B' });
+    scorer.append({ type: 'point', side: 'B' });
     await settle();
     fake.realtime = true;
     expect(ids(log)).toEqual([]); // missed the INSERT
@@ -617,6 +628,42 @@ describe('undo missed by this device', () => {
     expect(fake.eventIds(MATCH)).toEqual([pending.id]);
   });
 
+  it('rechecks an undo it could not verify until a check gets through', async () => {
+    vi.useFakeTimers();
+    const { viewer, scorer, a, b } = await scorerAndViewer();
+    fake.realtime = false; // the announcement never arrives
+    scorer.replace([a]);
+    await settle();
+    // The fetch answers; the per-id check behind it fails.
+    fake.holdResponses({ kind: 'select', table: 'events' }, { onlyNext: true });
+    const pass = viewer.reconcile();
+    await settle();
+    fake.fail({ kind: 'select', table: 'events' });
+    fake.releaseResponses();
+    await pass;
+    await settle();
+    expect(ids(viewer)).toEqual([a.id, b.id]); // unknown, not deleted
+    expect(viewer.getSnapshot().pendingCount).toBe(0);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+    expect(upserts(b.id)).toBe(1);
+  });
+
+  it('catches a lost announcement within a minute while connected', async () => {
+    vi.useFakeTimers();
+    const { viewer, scorer, a } = await scorerAndViewer();
+    fake.realtime = false;
+    scorer.replace([a]);
+    await settle();
+    fake.realtime = true;
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(ids(viewer)).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+  });
+
   it('keeps everything while offline throughout, then catches up', async () => {
     const connectivity = createTestConnectivity(true);
     const viewerFake = fake.connect();
@@ -673,7 +720,7 @@ describe('cross-tab', () => {
 
 describe('write token', () => {
   it('routes writes through the token RPCs', async () => {
-    fake.seedMatch({ id: MATCH, owner_id: 'owner', write_token: 'tok' });
+    fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started({ writeToken: 'tok' });
     const a = log.append(start);
     await settle();
@@ -688,7 +735,7 @@ describe('write token', () => {
   });
 
   it('re-pushes events rejected on the direct path once a token arrives', async () => {
-    fake.seedMatch({ id: MATCH, owner_id: 'owner', write_token: 'tok' });
+    fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started();
     log.append(start);
     await settle();

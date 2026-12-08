@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { CaptureResult } from 'posthog-js';
 import { WITHHELD_MESSAGE, beforeSend, scrubPath } from './posthog-privacy';
 
@@ -10,6 +10,13 @@ describe('scrubPath', () => {
     expect(scrubPath('/m/01JABC/control?theme=x#a')).toBe('/m/:id/control');
     expect(scrubPath('/d/xyz/overlay')).toBe('/d/:id/overlay');
     expect(scrubPath('/new')).toBe('/new');
+  });
+
+  it('drops the co-scorer token the match page carries', () => {
+    expect(scrubPath('/m/01JABC?wt=secret')).toBe('/m/:id');
+    expect(
+      scrubPath('https://scoreboard.beejaysoft.com/m/01JABC?wt=secret#x')
+    ).toBe('https://scoreboard.beejaysoft.com/m/:id');
   });
 });
 

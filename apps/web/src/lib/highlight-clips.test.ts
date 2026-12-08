@@ -5,7 +5,7 @@
 
 import { getPreset } from '@sb/engine';
 import type { RacquetEvent } from '@sb/engine';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { buildHighlightClips, clipsToVideo } from './highlight-clips';
 import type { Anchor } from './snapshot-plan';
 

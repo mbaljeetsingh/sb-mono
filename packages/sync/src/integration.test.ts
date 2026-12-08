@@ -4,7 +4,7 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from '@sb/shared';
 import { ulid } from 'ulid';
-import { afterAll, describe, expect, it, vi } from 'vitest';
+import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 import { createSyncClient } from './client';
 import { resolveWriteAccess } from './match-row/access';
 import { storageKeys } from './storage/keys';
@@ -47,20 +47,21 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
     afterAll(async () => {
       a.dispose();
       b.dispose();
-      await a.supabase.from('matches').delete().eq('id', matchId);
+      await a.deleteMatch(matchId).catch(() => {});
     });
 
     it('syncs events, undo, the row and deletion between two devices', async () => {
-      const { error } = await a.supabase.from('matches').insert({
+      await a.createMatch({
         id: matchId,
         sport_family: 'racquet',
         sport_preset: 'badminton-21',
         config: { gamesToWin: 1 },
       });
-      expect(error).toBeNull();
-      await a.markCreated(matchId);
+      const ownerKey = await a.store.get(storageKeys.ownerKey(matchId));
+      expect(typeof ownerKey).toBe('string');
 
       const logA = a.eventLogs.acquire(matchId).instance;
+      logA.setWriteToken(ownerKey as string);
       const logB = b.eventLogs.acquire(matchId).instance;
       const rowA = a.matchRows.acquire(matchId).instance;
       const rowB = b.matchRows.acquire(matchId).instance;
@@ -107,6 +108,13 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
           rowB.getSnapshot().meta.teamNames.a === 'Ann'
       );
 
+      // B watches until handed the scorer key, then may take over.
+      expect(await rowB.claimScoring()).toBe(false);
+      rowB.presentKey(await rowA.scorerKey());
+      await until(
+        'scorer key checked',
+        () => rowB.getSnapshot().role === 'scorer'
+      );
       expect(await rowB.claimScoring()).toBe(true);
       await until(
         'step 6',
@@ -116,7 +124,7 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
 
       await a.deleteMatch(matchId);
       await until('step 7', () => rowB.getSnapshot().deleted);
-      expect(resolveWriteAccess(rowB.getSnapshot(), null).canScore).toBe(false);
+      expect(resolveWriteAccess(rowB.getSnapshot()).canScore).toBe(false);
     }, 30_000);
 
     it('a device that was closed during an undo drops the point on reopen', async () => {
@@ -129,14 +137,16 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
           await scorer.supabase.from('events').select('id').eq('match_id', id)
         ).data?.map((r) => r.id);
       try {
-        const { error } = await scorer.supabase.from('matches').insert({
+        await scorer.createMatch({
           id,
           sport_family: 'racquet',
           sport_preset: 'badminton-21',
           config: { gamesToWin: 1 },
         });
-        expect(error).toBeNull();
         const logA = scorer.eventLogs.acquire(id).instance;
+        logA.setWriteToken(
+          (await scorer.store.get(storageKeys.ownerKey(id))) as string
+        );
         const logB = viewer.eventLogs.acquire(id).instance;
         await Promise.all([logA.whenLoaded(), logB.whenLoaded()]);
         await new Promise((r) => setTimeout(r, 1_000));
@@ -174,7 +184,7 @@ describe.skipIf(env.SB_INTEGRATION !== '1')(
       } finally {
         scorer.dispose();
         viewer.dispose();
-        await scorer.supabase.from('matches').delete().eq('id', id);
+        await scorer.deleteMatch(id).catch(() => {});
       }
     }, 30_000);
   }

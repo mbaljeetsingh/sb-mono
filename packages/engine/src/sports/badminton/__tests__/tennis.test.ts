@@ -8,7 +8,7 @@
 // Padel shares the whole structure and differs on one switch: the GOLDEN POINT
 // preset settles 40–40 with a single rally instead of advantages.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { padelGolden, padelOfficial, tennisOfficial } from '../../../registry';
 import type { RacquetConfig, RacquetEvent, SideId } from '../../racquet-shared';
 import { pointLabel } from '../../racquet-shared';

@@ -1,56 +1,45 @@
 import type { MatchRowSnapshot } from './store';
 
-// Who may score this match. Three legitimate write paths:
-//   1. Anonymous match (owner_id IS NULL) — anyone with the URL.
-//   2. The owner of an owned match — direct writes under RLS.
-//   3. A co-scorer presenting the match's write token (`?wt=`) — writes go
-//      through the SECURITY DEFINER RPCs, which re-check the token and refuse
-//      once the match has ended.
-// This is a UI gate; RLS and the RPCs enforce the real rules server-side.
+// Who may do what with this match. The match id only lets you watch; writing
+// takes the owner role (signed-in owner, or the owner key on the device that
+// created the match) or the scorer role (the hand-over key, until the match
+// ends). This is a UI gate; the server's functions enforce the real rules.
 
 export type WriteAccess = {
   isOwner: boolean;
+  /** No account owns the match (UI copy: "sign in to keep it"). */
   isAnonMatch: boolean;
-  /** The presented token matches `matches.write_token`. Rotating the token
-   *  flips this false on every open co-scorer tab (bounce them). */
-  hasValidToken: boolean;
+  /** Holds a scorer key the server accepted. A reset flips it false on
+   *  every open co-scorer device. */
+  isScorer: boolean;
   /**
-   * Optimistic while loading (don't bounce the legitimate owner before the
-   * row arrives). Owners may score past match end (corrections); token holders
-   * may not. A deleted row denies everyone.
+   * Optimistic until the row and the role are in (don't bounce the scorer
+   * before they load). Owners may score past match end (corrections); scorer
+   * keys may not. A deleted row denies everyone.
    */
   canScore: boolean;
-  /** May UPDATE the matches row directly (format, players, theme, ended_at). */
+  /** Names, format, looks, delete, the hand-over QR. */
   canEditMatch: boolean;
-  /** Pass to the event log: non-null only for token-path co-scorers. The owner
-   *  gets null even if the URL carries a token, so their writes stay direct. */
+  /** The key to send with event writes; null for a signed-in owner without
+   *  one (direct writes) and for viewers. */
   writeToken: string | null;
 };
 
-export const resolveWriteAccess = (
-  snapshot: MatchRowSnapshot,
-  presentedToken: string | null | undefined
-): WriteAccess => {
-  const { loaded, row, authUid, deleted, isEnded } = snapshot;
-  // A missing row or a failed fetch reads as anonymous-open; the server
-  // still enforces the real rules.
-  const ownerId = row?.owner_id ?? null;
-  const isAnonMatch = loaded && ownerId === null;
-  const isOwner = !!authUid && !!ownerId && ownerId === authUid;
-  const token = presentedToken || null;
-  const hasValidToken =
-    !!token && !!row?.write_token && token === row.write_token;
-  let canScore = false;
-  if (deleted) canScore = false;
-  else if (!loaded) canScore = true;
-  else if (isAnonMatch || isOwner) canScore = true;
-  else canScore = hasValidToken && !isEnded;
+export const resolveWriteAccess = (snapshot: MatchRowSnapshot): WriteAccess => {
+  const { loaded, row, deleted, isEnded, role, isRoleKnown, key } = snapshot;
+  const isOwner = role === 'owner';
+  const isScorer = role === 'scorer';
+  const canScore = deleted
+    ? false
+    : !loaded || !isRoleKnown
+      ? true
+      : isOwner || (isScorer && !isEnded);
   return {
     isOwner,
-    isAnonMatch,
-    hasValidToken,
+    isAnonMatch: loaded && (row?.owner_id ?? null) === null,
+    isScorer,
     canScore,
-    canEditMatch: isOwner || isAnonMatch,
-    writeToken: isOwner || isAnonMatch || !hasValidToken ? null : token,
+    canEditMatch: isOwner,
+    writeToken: key,
   };
 };

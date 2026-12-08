@@ -35,6 +35,7 @@ export {
   createMatchRowStore,
   MatchUpdateError,
   type MatchRowSnapshot,
+  type MatchRole,
   type MatchRowStatus,
   type MatchRowStore,
   type MatchRowStoreOptions,
@@ -42,7 +43,6 @@ export {
 export {
   DEFAULT_OVERLAY_THEME,
   DEFAULT_PRESET,
-  DEFAULT_SCOREBOARD_THEME,
   isPresetId,
   matchConfig,
   type ActiveScorer,
@@ -68,6 +68,7 @@ export { eventsAt, loadReplayEvents, replayStateAt } from './replay';
 export {
   claimAnonymousMatches,
   clearLocalMatch,
+  createMatch,
   deleteMatch,
   listScoredMatchIds,
   markCreated,
@@ -75,4 +76,36 @@ export {
 export { createRegistry, type Lifecycle, type Registry } from './registry';
 export { createMemoryStore } from './storage/memory';
 export { storageKeys } from './storage/keys';
-export { isTerminalError, type SyncSupabaseClient } from './remote/client';
+export {
+  isTerminalError,
+  type MatchRowInsert,
+  type SyncSupabaseClient,
+} from './remote/client';
+
+// Conventions both apps share: the URLs a match is shared by, and the
+// device-local recent-players list behind setup's name picker.
+export { dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
+export { fetchMatchSummaries } from './match-summaries';
+export { formatRelativeTime } from './relative-time';
+export {
+  addRecentNames,
+  isNameList,
+  namesInPlay,
+  normalizeNames,
+  POINTER_SLOP_PX,
+  RECENT_PLAYERS_CAP,
+  removeName,
+  suggestNames,
+} from './recent-players';
+export {
+  bestOfOptions,
+  type FormatChoice,
+  formatForSport,
+  gamesToWinOf,
+  LAST_FORMAT_KEY,
+  seedFormat,
+  type SportId,
+  type StoredFormat,
+  toStoredFormat,
+} from './last-format';
+export { handOpeningServe, takeOpeningServe } from './opening-serve';

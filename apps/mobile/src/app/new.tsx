@@ -1,5 +1,6 @@
-import { NewMatchScreen } from '@/features/match/new-match-screen';
+import { Redirect } from 'expo-router';
 
-export default function NewMatchRoute() {
-  return <NewMatchScreen />;
+/** /new is setup on / now; old links land there. */
+export default function NewRoute() {
+  return <Redirect href="/" />;
 }

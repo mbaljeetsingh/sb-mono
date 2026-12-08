@@ -1,4 +1,4 @@
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { type WriteAccess, resolveWriteAccess } from '../match-row/access';
 import {
   DEFAULT_FORMAT,
@@ -24,10 +24,13 @@ const IDLE: MatchRowSnapshot = {
   startedAt: null,
   authUid: null,
   deleted: false,
+  role: null,
+  isRoleKnown: false,
+  key: null,
 };
 
 export type UseMatchRowOptions = {
-  /** The write token this tab presents (from `?wt=` / session storage). */
+  /** The scorer key this tab was handed (`?wt=`, kept for the session). */
   presentedToken?: string | null;
 };
 
@@ -39,8 +42,8 @@ export type UseMatchRowResult = MatchRowSnapshot & {
   updateFormat(patch: Partial<MatchFormat>): Promise<void>;
   updateTheme(patch: Partial<ThemeChoice>): Promise<void>;
   setEnded(isEnded: boolean): Promise<void>;
-  claimScoring(writeToken?: string | null): Promise<boolean>;
-  regenerateWriteToken(): Promise<string>;
+  claimScoring(): Promise<boolean>;
+  scorerKey(reset?: boolean): Promise<string>;
   refresh(): Promise<void>;
 };
 
@@ -55,10 +58,12 @@ export function useMatchRow(
 ): UseMatchRowResult {
   const { matchRows, deviceId } = useSyncClient();
   const snapshot = useSharedStore(matchRows, matchId, IDLE);
-  const access = useMemo(
-    () => resolveWriteAccess(snapshot, presentedToken),
-    [snapshot, presentedToken]
-  );
+  // Hand the store the key this tab was given; it asks the server about it.
+  useEffect(() => {
+    if (matchId && presentedToken)
+      matchRows.get(matchId).presentKey(presentedToken);
+  }, [matchRows, matchId, presentedToken]);
+  const access = useMemo(() => resolveWriteAccess(snapshot), [snapshot]);
   const names = useMemo(() => displayNames(snapshot.meta), [snapshot.meta]);
   // The idle snapshot can't know this device; fix up its scorer view.
   const scorer = useMemo(
@@ -82,8 +87,8 @@ export function useMatchRow(
       updateFormat: (patch) => call((s) => s.updateFormat(patch)),
       updateTheme: (patch) => call((s) => s.updateTheme(patch)),
       setEnded: (isEnded) => call((s) => s.setEnded(isEnded)),
-      claimScoring: (writeToken) => call((s) => s.claimScoring(writeToken)),
-      regenerateWriteToken: () => call((s) => s.regenerateWriteToken()),
+      claimScoring: () => call((s) => s.claimScoring()),
+      scorerKey: (reset) => call((s) => s.scorerKey(reset)),
       refresh: () => call((s) => s.refresh()),
     }),
     [snapshot, scorer, access, names, call]

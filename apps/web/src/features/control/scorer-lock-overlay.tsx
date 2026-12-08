@@ -1,4 +1,3 @@
-import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 
@@ -32,18 +31,15 @@ export function TakeOverOverlay({ onClaim }: { onClaim: () => void }) {
 
 /** No write access: an owned match without a (valid) co-scorer link, or one
  *  that ended, which closes co-scorer links. */
-export function ViewOnlyOverlay({ matchId }: { matchId: string }) {
+export function ViewOnlyOverlay({ onWatch }: { onWatch: () => void }) {
   return (
     <Overlay title="View only">
       <span className="text-xs text-fg-muted">
         You don't have permission to score this match. Ask the owner for a
         co-scorer link.
       </span>
-      <Button
-        variant="outline"
-        render={<Link to="/m/$id" params={{ id: matchId }} />}
-      >
-        Back to match
+      <Button variant="outline" onClick={onWatch}>
+        Watch live instead
       </Button>
     </Overlay>
   );

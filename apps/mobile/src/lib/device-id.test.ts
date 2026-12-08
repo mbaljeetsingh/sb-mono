@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { DEVICE_ID_KEY, loadDeviceId } from './device-id';
 import { fakeKv } from './testing/fake-kv';
 

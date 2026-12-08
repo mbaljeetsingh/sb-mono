@@ -6,7 +6,7 @@
 // retirement endings — surfaced a whole rally late, or never at all when it
 // was the last thing to happen in the match.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { type Anchor, buildSnapshotPlan } from './snapshot-plan';
 
 const T0 = 1_700_000_000_000;

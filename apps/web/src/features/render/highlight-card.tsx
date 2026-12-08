@@ -31,8 +31,8 @@ export function HighlightCard({
   return (
     <div
       className={cn(
-        'overflow-hidden rounded-lg border bg-surface transition-opacity',
-        isSelected ? 'border-primary/55' : 'border-border opacity-55'
+        'overflow-hidden rounded-3xl border-2 bg-card transition-opacity',
+        isSelected ? 'border-primary/60' : 'border-transparent opacity-60'
       )}
     >
       <button
@@ -50,20 +50,20 @@ export function HighlightCard({
         )}
         <span
           className={cn(
-            'absolute top-2 left-2 inline-flex h-5 items-center rounded-md border px-2 text-[10px] font-bold tracking-wider uppercase',
+            'absolute top-2.5 left-2.5 inline-flex h-6 items-center rounded-full border px-2.5 text-xs font-semibold',
             kind.chipClass
           )}
         >
           {kind.label}
         </span>
-        <span className="absolute right-2 bottom-2 rounded bg-black/65 px-1.5 py-0.5 font-mono text-[10px] text-white">
+        <span className="absolute right-2.5 bottom-2.5 rounded-full bg-black/65 px-2 py-0.5 text-xs font-medium text-white tabular-nums">
           {formatClockMs(card.endMs - card.startMs)}
         </span>
       </button>
-      <div className="p-3">
-        <div className="text-sm font-semibold">{card.title}</div>
-        <div className="mt-0.5 text-xs text-fg-muted">{card.meta}</div>
-        <div className="mt-2.5 flex items-center justify-between gap-2">
+      <div className="p-4">
+        <div className="text-[15px] font-semibold">{card.title}</div>
+        <div className="mt-0.5 text-sm text-fg-muted">{card.meta}</div>
+        <div className="mt-3 flex items-center justify-between gap-2">
           <Button variant="ghost" size="sm" onClick={onPreview}>
             <Play />
             Preview

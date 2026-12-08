@@ -6,7 +6,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useEffectEvent } from 'react';
 import { ulid } from 'ulid';
-import type { MatchSummary } from '@/lib/match-summary';
+import type { MatchSummary } from '@sb/engine';
 import { fetchMatchSummaries, readMatchConfig } from './match-summaries';
 import { queryKeys } from './query-keys';
 import { type Tables, supabase } from './supabase';
@@ -108,7 +108,6 @@ export function useLiveMatchSummaries(rows: readonly MatchListRow[]) {
     );
   });
 
-  // biome-ignore lint/correctness/useExhaustiveDependencies: an effect event is never a dependency; biome 1.9 predates useEffectEvent.
   useEffect(() => {
     if (!ids) return;
     const channel = supabase

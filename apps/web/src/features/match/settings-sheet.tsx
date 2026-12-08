@@ -1,8 +1,7 @@
+import { joinNames } from '@sb/engine';
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { MatchMeta } from '@sb/sync';
+import { type MatchMeta, namesInPlay } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
-import { Trash2 } from 'lucide-react';
-import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
 import { Button } from '@/components/ui/button';
@@ -16,9 +15,6 @@ import {
 import { toast } from '@/components/ui/toast';
 import { FormField } from '@/features/auth/form-field';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
-import { joinNames } from '@/lib/partner-swap';
-import { namesInPlay } from '@/lib/recent-players';
-import { DeleteMatchDialog } from './delete-match-dialog';
 import { SectionLabel } from './section-label';
 
 const settingsSchema = z.object({
@@ -62,19 +58,18 @@ const toMeta = (v: SettingsValues, isDoubles: boolean): Partial<MatchMeta> => ({
 
 /**
  * Names and tournament details after creation. Edits are a draft committed on
- * Save, so a realtime echo can't re-render an input mid-typing. Format lives
- * in control's FormatSheet; singles/doubles can't change after creation.
+ * Save, so a realtime echo can't re-render an input mid-typing. The format
+ * has its own sheet; singles/doubles can't change after creation. Delete is
+ * its own row in the match sheet.
  */
 export function SettingsSheet({
   matchId,
   open,
   onOpenChange,
-  onDeleted,
 }: {
   matchId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onDeleted: () => void;
 }) {
   return (
     <Sheet open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
@@ -83,17 +78,13 @@ export function SettingsSheet({
         className="mx-auto max-h-[90svh] max-w-2xl overflow-y-auto rounded-t-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
       >
         <SheetHeader className="px-0 pt-4 pb-4">
-          <SheetTitle className="text-lg">Match settings</SheetTitle>
+          <SheetTitle className="text-lg">Players and event</SheetTitle>
           <SheetDescription className="text-xs">
             Changes apply when you tap Save · synced live to every device.
           </SheetDescription>
         </SheetHeader>
         {open && (
-          <SettingsForm
-            matchId={matchId}
-            onDone={() => onOpenChange(false)}
-            onDeleted={onDeleted}
-          />
+          <SettingsForm matchId={matchId} onDone={() => onOpenChange(false)} />
         )}
       </SheetContent>
     </Sheet>
@@ -103,15 +94,12 @@ export function SettingsSheet({
 function SettingsForm({
   matchId,
   onDone,
-  onDeleted,
 }: {
   matchId: string;
   onDone: () => void;
-  onDeleted: () => void;
 }) {
   const { meta, updateMeta } = useMatchRow(matchId);
   const { remember } = useRecentPlayers();
-  const [isDeleteOpen, setDeleteOpen] = useState(false);
   const { isDoubles } = meta;
   const form = useForm<SettingsValues>({
     resolver: zodResolver(settingsSchema),
@@ -180,29 +168,6 @@ function SettingsForm({
         </Button>
         <Button type="submit">Save</Button>
       </div>
-      <section className="border-t pt-4">
-        <SectionLabel>Danger zone</SectionLabel>
-        <Button
-          type="button"
-          variant="destructive"
-          className="w-full"
-          onClick={() => setDeleteOpen(true)}
-        >
-          <Trash2 />
-          Delete match
-        </Button>
-        <DeleteMatchDialog
-          matchId={matchId}
-          matchLabel={
-            [meta.teamNames.a, meta.teamNames.b].every(Boolean)
-              ? `${meta.teamNames.a} vs ${meta.teamNames.b}`
-              : undefined
-          }
-          open={isDeleteOpen}
-          onOpenChange={setDeleteOpen}
-          onDeleted={onDeleted}
-        />
-      </section>
     </form>
   );
 }

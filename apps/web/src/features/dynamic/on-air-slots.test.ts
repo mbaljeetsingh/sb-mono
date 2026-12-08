@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { EMPTY_SLOTS, type OnAirSlots, onAirReducer } from './on-air-slots';
 
 const run = (...actions: Parameters<typeof onAirReducer>[1][]): OnAirSlots =>

@@ -1,13 +1,11 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { SavedScreen } from '@/features/match/saved-screen';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-// Layoutless: a full-screen result card.
+// A finished match shows its result on /m/$id.
 export const Route = createFileRoute('/m/$id/saved')({
-  head: () => ({ meta: [{ title: 'Result saved · Scoreboard' }] }),
-  component: SavedRoute,
+  beforeLoad: ({ params, location }) => {
+    throw redirect({
+      href: `/m/${encodeURIComponent(params.id)}${location.searchStr}`,
+      replace: true,
+    });
+  },
 });
-
-function SavedRoute() {
-  const { id } = Route.useParams();
-  return <SavedScreen key={id} matchId={id} />;
-}

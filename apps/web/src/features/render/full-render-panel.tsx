@@ -1,6 +1,7 @@
 import { Download, Film } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { ExportProgress, UnsupportedNote } from './export-progress';
+import { RenderCard } from './render-card';
 import type { RenderExport } from './use-render-export';
 
 type FullRenderPanelProps = {
@@ -18,44 +19,45 @@ export function FullRenderPanel({
 }: FullRenderPanelProps) {
   const { isSupported, job, outputUrl } = exporter;
   return (
-    <section className="space-y-3 rounded-lg border border-border bg-surface p-4">
-      {!isSupported && <UnsupportedNote />}
-      <div className="flex flex-wrap items-center gap-3">
+    <RenderCard title="Export">
+      <div className="space-y-3">
+        {!isSupported && <UnsupportedNote />}
+        <p className="text-sm text-fg-muted">
+          {frameCount} score change{frameCount === 1 ? '' : 's'} will be drawn
+          {totalGames > 1 && ` from ${syncedCount} of ${totalGames} games`}.
+        </p>
         <Button
+          size="lg"
+          className="h-12 w-full text-[15px] font-semibold"
           disabled={!isSupported || frameCount === 0 || job !== null}
           onClick={() => void exporter.renderFull()}
         >
           <Film />
           Render video
         </Button>
-        <span className="text-xs text-fg-muted">
-          {frameCount} score change{frameCount === 1 ? '' : 's'} will be drawn
-          {totalGames > 1 && ` from ${syncedCount} of ${totalGames} games`}.
-        </span>
+        {job?.target === 'full' && <ExportProgress ratio={job.ratio} />}
         {outputUrl && (
-          <Button
-            variant="secondary"
-            className="ml-auto"
-            onClick={exporter.downloadOutput}
-          >
-            <Download />
-            Download MP4
-          </Button>
+          <>
+            <video
+              src={outputUrl}
+              controls
+              className="w-full rounded-2xl bg-black"
+            />
+            <Button
+              variant="secondary"
+              className="h-11 w-full"
+              onClick={exporter.downloadOutput}
+            >
+              <Download />
+              Download MP4
+            </Button>
+          </>
         )}
+        <p className="text-xs leading-relaxed text-fg-subtle">
+          Encoded in your browser, nothing is uploaded. Long matches take real
+          time to encode.
+        </p>
       </div>
-      {job?.target === 'full' && <ExportProgress ratio={job.ratio} />}
-      {outputUrl && (
-        // biome-ignore lint/a11y/useMediaCaption: the user's own footage
-        <video
-          src={outputUrl}
-          controls
-          className="w-full rounded-md border border-border bg-black"
-        />
-      )}
-      <p className="text-[11px] text-fg-subtle">
-        Beta · encoded in your browser, nothing is uploaded. Long matches take
-        real time to encode.
-      </p>
-    </section>
+    </RenderCard>
   );
 }

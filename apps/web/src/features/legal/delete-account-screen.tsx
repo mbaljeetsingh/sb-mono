@@ -36,7 +36,7 @@ export function DeleteAccountScreen() {
       <ul>
         <li>Your profile, photo and sign-in</li>
         <li>Every match you own, with its scores</li>
-        <li>Shared overlay and scoreboard links for those matches</li>
+        <li>Shared watch and overlay links for those matches</li>
         <li>Player names saved on the device you delete from</li>
       </ul>
 

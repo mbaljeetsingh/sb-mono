@@ -1,20 +1,19 @@
-import { applyRacquetUndo, type GameScore, type SideId } from '@sb/engine';
+import {
+  type GameScore,
+  type SideId,
+  swapTeamPlayers,
+  matchStartEvent,
+  isPreMatchLog,
+  otherSide,
+  undoLog,
+} from '@sb/engine';
 import type { NewMatchEvent } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { useVibrate } from '@/hooks/use-vibrate';
-import { swapTeamPlayers } from '@/lib/partner-swap';
-import { matchStartEvent, otherSide } from './control-derive';
 import type { ControlPrefs } from './use-control-prefs';
 import type { useControlMatch } from './use-control-match';
 
 type ControlMatch = ReturnType<typeof useControlMatch>;
-
-export type TossResult = {
-  serverSide: SideId;
-  /** Doubles: which partner of each pair starts (slot 1 unless swapped). */
-  serverSlot?: 1 | 2;
-  receiverSlot?: 1 | 2;
-};
 
 /** Every scoring action on /control, each behind the write and active-scorer
  *  gates. Visual-only actions (the ends flip) stay open to read-only viewers
@@ -40,24 +39,22 @@ export function useControlActions(
     vibrate(buzz);
     append(event);
   };
-  const restart = (serverSide: SideId) => {
+  // A fresh log keeps the ends as they are unless told otherwise.
+  const restart = (serverSide: SideId, isSwapped = state.sidesSwapped) => {
     replace([]);
     append(matchStartEvent(serverSide, isDoubles));
+    if (isSwapped) append({ type: 'sides.swap' });
   };
   const firstServer = () =>
     events[0]?.type === 'match.start' ? events[0].serverSide : 'A';
-  const isPreMatch = events.length === 1 && events[0]?.type === 'match.start';
-  const flipEnds = () => {
-    vibrate(10);
-    prefs.setSidesSwapped((swapped) => !swapped);
-  };
+  const isPreMatch = isPreMatchLog(events);
 
   return {
     claimScoring() {
       const failed = () =>
         toast.error("Couldn't take over scoring. Try again.");
       row
-        .claimScoring(row.access.writeToken)
+        .claimScoring()
         .then((ok) => ok || failed())
         .catch(failed);
     },
@@ -70,13 +67,13 @@ export function useControlActions(
     undo() {
       if (!canWrite()) return;
       vibrate(20);
-      replace(applyRacquetUndo([...events]));
+      replace(undoLog(events, state));
     },
     resetMatch() {
       if (!canWrite()) return;
       vibrate(20);
       prefs.setSidesSwapped(false);
-      restart('A');
+      restart('A', false);
     },
     /** Zero the live game, keeping finished ones. Under tennis scoring the
      *  live entry is the whole set, so the game is the point tier. */
@@ -106,11 +103,19 @@ export function useControlActions(
       });
     },
     startNextGame: () => emit({ type: 'game.end' }),
-    flipEnds,
-    /** Pre-match the ends swap also mirrors who serves first. */
+    /** Change ends: logged, so the TV and every other device follow. Pre-match
+     *  it also mirrors who serves first. A device that can't score only
+     *  turns its own view, to match where its viewer sits. */
     swapEnds() {
-      flipEnds();
-      if (isPreMatch && canWrite()) restart(otherSide(firstServer()));
+      if (!row.access.canScore) {
+        vibrate(10);
+        prefs.setSidesSwapped((swapped) => !swapped);
+        return;
+      }
+      if (!canWrite()) return;
+      vibrate(10);
+      if (isPreMatch) restart(otherSide(firstServer()), !state.sidesSwapped);
+      else append({ type: 'sides.swap' });
     },
     swapServer() {
       if (!isPreMatch || !canWrite()) return;
@@ -144,30 +149,6 @@ export function useControlActions(
     endTimeout() {
       if (state.timeout)
         emit({ type: 'timeout.end', side: state.timeout.side });
-    },
-    commitToss({ serverSide, serverSlot, receiverSlot }: TossResult) {
-      prefs.setTossSeen(true);
-      if (!canWrite()) return;
-      // Slot 1 starts in the right court; picking slot 2 swaps the pair.
-      let names = { players: row.meta.players, teamNames: row.meta.teamNames };
-      if (serverSlot === 2)
-        names = swapTeamPlayers(names.players, names.teamNames, serverSide);
-      if (receiverSlot === 2)
-        names = swapTeamPlayers(
-          names.players,
-          names.teamNames,
-          otherSide(serverSide)
-        );
-      if (names.players !== row.meta.players) {
-        void row
-          .updateMeta(names)
-          .catch(() => toast.error("Couldn't save the starting players."));
-      }
-      restart(serverSide);
-      const server = row.names.teamNames[serverSide === 'A' ? 'a' : 'b'];
-      toast.success(`${server || `Team ${serverSide}`} serves first`, {
-        description: 'Wrong? Tap "Switch server" below the court.',
-      });
     },
   };
 }

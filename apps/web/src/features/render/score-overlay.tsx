@@ -1,4 +1,4 @@
-import { replayStateAt } from '@sb/sync';
+import { eventsAt, replayStateAt } from '@sb/sync';
 import { useMemo } from 'react';
 import type { ReplayMatch } from './use-replay-match';
 
@@ -30,6 +30,8 @@ export function ScoreOverlay({
     () => replayStateAt(events, preset, config, atMs ?? 0),
     [events, preset, config, atMs]
   );
+  // Themes that draw the run of play (Chair) get the log up to this frame.
+  const played = useMemo(() => eventsAt(events, atMs ?? 0), [events, atMs]);
   const frameWidth = BROADCAST_WIDTH / OVERLAY_SIZES[size];
   const scale = width > 0 ? width / frameWidth : 0;
   const Theme = theme.component;
@@ -43,7 +45,7 @@ export function ScoreOverlay({
         transform: `scale(${scale})`,
       }}
     >
-      <Theme state={state} {...themeProps} />
+      <Theme state={state} {...themeProps} events={played} />
     </div>
   );
 }

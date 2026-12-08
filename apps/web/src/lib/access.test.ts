@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   decideAccess,
   isGranted,
@@ -20,7 +20,6 @@ describe('isPublicPath', () => {
     '/auth/callback',
     '/m/01ABC',
     '/m/01ABC/control',
-    '/m/01ABC/scoreboard',
     '/d/xyz/overlay',
     '/d/xyz/overlay/',
   ])('%s is public', (path) => {

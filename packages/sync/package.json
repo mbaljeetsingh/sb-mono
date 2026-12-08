@@ -11,7 +11,7 @@
     "./web": "./src/web/index.ts"
   },
   "scripts": {
-    "test": "vitest run",
+    "test": "vp test run",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
@@ -27,7 +27,6 @@
   "devDependencies": {
     "@types/react": "catalog:",
     "react": "catalog:",
-    "typescript": "~5.9.3",
-    "vitest": "^4.0.18"
+    "typescript": "~5.9.3"
   }
 }

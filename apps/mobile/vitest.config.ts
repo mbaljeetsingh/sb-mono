@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config';
+import { defineConfig } from 'vite-plus';
 
 // Unit tests cover the framework-free logic under src/lib and src/data only:
 // nothing that imports react-native runs here (those modules use relative

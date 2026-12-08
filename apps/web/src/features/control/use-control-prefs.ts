@@ -1,13 +1,11 @@
-import type { StorageKey } from '@/lib/stored-value';
 import { useLocalStorage } from '@/hooks/use-local-storage';
+import type { StorageKey } from '@/lib/stored-value';
 
 // Per-device screen preferences for /control. None of these sync: they change
-// how this operator's screen looks, never other scorers'.
+// how this operator's screen looks, never other scorers'. The viewport picks
+// the layout now (useLayoutMode), so the old stacked / side-by-side choice
+// (`sb:control-layout`) is gone.
 
-export type ControlLayout = 'stacked' | 'sideBySide';
-
-const isLayout = (v: unknown): v is ControlLayout =>
-  v === 'stacked' || v === 'sideBySide';
 const isBoolean = (v: unknown): v is boolean => typeof v === 'boolean';
 const isColorMap = (v: unknown): v is Record<string, string> =>
   typeof v === 'object' &&
@@ -17,21 +15,10 @@ const isColorMap = (v: unknown): v is Record<string, string> =>
 
 export function useControlPrefs(matchId: string) {
   const key = (name: string): StorageKey => `sb:${name}:${matchId}`;
-  const [layout, setLayout] = useLocalStorage<ControlLayout>(
-    key('control-layout'),
-    'stacked',
-    isLayout
-  );
-  // Visual ends swap, kept across reloads so a refresh mid-match doesn't put
-  // the teams back on the wrong ends.
+  // A view-only device's own turn of the court, on top of the logged ends
+  // (sides.swap), kept across reloads.
   const [sidesSwapped, setSidesSwapped] = useLocalStorage(
     key('control-sides-swapped'),
-    false,
-    isBoolean
-  );
-  // The toss prompt shows once per device per match, skip or commit.
-  const [tossSeen, setTossSeen] = useLocalStorage(
-    key('toss-seen'),
     false,
     isBoolean
   );
@@ -42,12 +29,8 @@ export function useControlPrefs(matchId: string) {
     isColorMap
   );
   return {
-    layout,
-    setLayout,
     sidesSwapped,
     setSidesSwapped,
-    tossSeen,
-    setTossSeen,
     courtColors,
     setCourtColors,
   };

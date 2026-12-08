@@ -7,7 +7,6 @@ import {
   Outlet,
   useMatches,
 } from '@tanstack/react-router';
-import { NativeShellEffects } from '@/components/native-shell-effects';
 import {
   ErrorStatus,
   FullPage,
@@ -43,7 +42,6 @@ function RootLayout() {
       <SyncProvider client={syncClient}>
         <ThemeProvider forcedTheme={forcedTheme}>
           <HeadContent />
-          <NativeShellEffects />
           <Outlet />
           <Toaster />
         </ThemeProvider>

@@ -52,15 +52,17 @@ export function ProfilePhotoField({
       onReject={() => toast.error('Choose a JPEG, PNG, WebP or GIF image.')}
       disabled={disabled}
     >
-      <FileInputDropzone className="group/photo flex flex-col items-center gap-2">
+      <FileInputDropzone className="group/photo flex shrink-0 flex-col items-center gap-1.5">
         <div className="relative">
           <FileInputTrigger
             aria-label="Choose a profile photo"
             className="group relative rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/30 group-data-dragging/photo:ring-2 group-data-dragging/photo:ring-primary disabled:opacity-60"
           >
-            <Avatar className="size-32">
+            <Avatar className="size-20 lg:size-28">
               {src && <AvatarImage key={src} src={src} alt="Profile photo" />}
-              <AvatarFallback className="text-3xl">{initial}</AvatarFallback>
+              <AvatarFallback className="bg-secondary text-3xl font-semibold text-foreground">
+                {initial}
+              </AvatarFallback>
             </Avatar>
             <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
               <Camera className="size-6 text-white" />
@@ -79,8 +81,8 @@ export function ProfilePhotoField({
             </Button>
           )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          {file ? file.name : 'Click or drag a photo here'}
+        <p className="max-w-28 truncate text-xs text-fg-muted lg:max-w-full">
+          {file ? 'New photo' : 'Change photo'}
         </p>
       </FileInputDropzone>
     </FileInput>

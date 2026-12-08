@@ -93,14 +93,3 @@ export const CODE_W: Record<CellSize, string> = {
   md: 'w-[60px]',
   lg: 'w-[clamp(48px,9vmin,104px)]',
 };
-
-/**
- * Live-points window on a venue board — the one deliberately oversized box.
- *
- * Width and font size are a matched pair: JetBrains Mono runs ~0.6em per digit,
- * so two digits need ~1.2× the font size, and the box must clear that or a score
- * of 14 spills past its own frame (it did — 15vmin of box against a 15vh font).
- * Keep the ratio at ~1.4× when touching either value.
- */
-export const POINTS_W_LG = 'w-[clamp(100px,20vmin,250px)]';
-export const POINTS_TEXT_LG = 'text-[clamp(58px,min(14vmin,12vw),170px)]';

@@ -1,20 +1,20 @@
-import { getPreset, type SportPresetId } from '@sb/engine';
+import {
+  getPreset,
+  joinNames,
+  legalDoubles,
+  type SportPresetId,
+} from '@sb/engine';
 import {
   DEFAULT_OVERLAY_THEME,
-  DEFAULT_SCOREBOARD_THEME,
   isPresetId,
   type PlayerNames,
-} from '@sb/sync';
-import { z } from 'zod';
-import type { MatchInsert, RematchSource } from '@/data/match-create';
-import {
+  namesInPlay,
   type FormatChoice,
   formatForSport,
   gamesToWinOf,
-  legalDoubles,
-} from '@/lib/new-match-format';
-import { joinNames } from '@/lib/partner-swap';
-import { namesInPlay } from '@/lib/recent-players';
+} from '@sb/sync';
+import { z } from 'zod';
+import type { MatchInsert, RematchSource } from '@/data/match-create';
 import { type SportId, sportIdFromPreset } from '@/lib/sports';
 
 export type Slot = keyof PlayerNames;
@@ -49,11 +49,12 @@ export const newMatchSchema = z
     preset: z.custom<SportPresetId>(isPresetId),
     bestOf: z.number().int().min(1),
     players,
+    /** Who serves first: Team A (the near end) unless switched on setup. */
+    firstServer: z.enum(['A', 'B']),
     eventName: z.string(),
     round: z.string(),
     courtLabel: z.string(),
     overlayTheme: z.string(),
-    scoreboardTheme: z.string(),
   })
   .superRefine((values, ctx) => {
     for (const slot of missingSlots(values)) {
@@ -72,11 +73,11 @@ const NO_PLAYERS: PlayerNames = { a1: '', a2: '', b1: '', b2: '' };
 export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   ...format,
   players: NO_PLAYERS,
+  firstServer: 'A',
   eventName: '',
   round: '',
   courtLabel: '',
   overlayTheme: DEFAULT_OVERLAY_THEME,
-  scoreboardTheme: DEFAULT_SCOREBOARD_THEME,
 });
 
 /** The names this match actually has: partner fields count only in doubles. */
@@ -109,7 +110,6 @@ export function toMatchInsert(
     sport_preset: v.preset,
     config: { gamesToWin: gamesToWinOf(v.bestOf) },
     overlay_theme_id: v.overlayTheme,
-    scoreboard_theme_id: v.scoreboardTheme,
     is_doubles: v.isDoubles,
     team_name_a: team(p.a1, p.a2),
     team_name_b: team(p.b1, p.b2),
@@ -158,10 +158,10 @@ export function rematchValues(row: RematchSource): NewMatchValues {
           a1: firstName(row.team_name_a) || text(stored.a1),
           b1: firstName(row.team_name_b) || text(stored.b1),
         },
+    firstServer: 'A',
     eventName: row.event_name ?? '',
     round: row.round ?? '',
     courtLabel: row.court_label ?? '',
     overlayTheme: row.overlay_theme_id || DEFAULT_OVERLAY_THEME,
-    scoreboardTheme: row.scoreboard_theme_id || DEFAULT_SCOREBOARD_THEME,
   };
 }

@@ -1,8 +1,8 @@
+import { handOpeningServe, LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
-import { insertMatch } from '@/data/match-create';
+import { claimMatchHere } from '@/data/scored-here';
 import { writeStorage } from '@/hooks/use-local-storage';
-import { LAST_FORMAT_KEY, toStoredFormat } from '@/lib/new-match-format';
 import { useAuthStore } from '@/stores/auth';
 import { useSyncClient } from '@sb/sync/react';
 import { useNavigate } from '@tanstack/react-router';
@@ -13,7 +13,7 @@ import {
   toMatchInsert,
 } from './new-match-form';
 
-/** Insert the match row, then make it this device's and open control. */
+/** Insert the match row, then make it this device's and open its court. */
 export function useCreateMatch(remember: (names: string[]) => void) {
   const syncClient = useSyncClient();
   const navigate = useNavigate();
@@ -22,7 +22,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
   return async (values: NewMatchValues) => {
     const id = ulid();
     try {
-      await insertMatch(toMatchInsert(id, values, ownerId));
+      // Keeps the owner key on this device: it alone scores an anonymous match.
+      await syncClient.createMatch(toMatchInsert(id, values, ownerId));
     } catch (error: unknown) {
       // No row means nothing could sync: stay here and let them retry.
       console.warn('[new-match] insert failed', error);
@@ -34,13 +35,9 @@ export function useCreateMatch(remember: (names: string[]) => void) {
     writeStorage(LAST_FORMAT_KEY, toStoredFormat(values));
     // After the insert, so a failed create can't seed the suggestions.
     remember(enteredNames(values));
-    // Lists it in /matches before the first point. Local bookkeeping only:
-    // IDB can be unavailable, and the row is already created.
-    await syncClient
-      .markCreated(id)
-      .catch((error: unknown) =>
-        console.warn('[new-match] markCreated failed', error)
-      );
+    // Before navigating: /m/$id gives the court to the device that created
+    // the match, and lists it in history before the first point.
+    await claimMatchHere(syncClient, id);
     // Puts a never-used OBS URL on this match. Not awaited: nothing here
     // depends on it.
     if (ownerId) {
@@ -48,6 +45,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
         console.warn('[new-match] auto-bind failed', error)
       );
     }
-    await navigate({ to: '/m/$id/control', params: { id } });
+    // The court's first event serves from the side picked on setup.
+    handOpeningServe(id, values.firstServer);
+    await navigate({ to: '/m/$id', params: { id } });
   };
 }

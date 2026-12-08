@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { tableTennis, tableTennis21 } from '../../../registry';
 import type { RacquetEvent, SideId } from '../../racquet-shared';
 import { reduce } from '../index';

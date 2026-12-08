@@ -4,8 +4,9 @@
       {
         "appIDs": ["QWB397TGN2.com.beejaysoft.scoreboard"],
         "components": [
-          { "/": "/m/*/control", "comment": "Scorer handoff link / QR" },
-          { "/": "/m/*/scoreboard", "comment": "Courtside display on a phone or tablet" }
+          { "/": "/m/*/control", "comment": "Old scorer hand-off link / QR; the app redirects it to /m/{id}" },
+          { "/": "/m/*/*", "exclude": true, "comment": "Overlay, saved and other match pages stay in the browser" },
+          { "/": "/m/*", "comment": "Watch and co-scorer links (?wt=)" }
         ]
       }
     ]

@@ -39,3 +39,4 @@ yarn-error.*
 # generated native folders (expo prebuild)
 /ios
 /android
+.vitest/

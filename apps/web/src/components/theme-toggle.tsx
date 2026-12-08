@@ -1,56 +1,31 @@
-import { Laptop, Moon, Sun } from 'lucide-react';
-import { type Theme, useTheme } from '@/components/theme-provider';
+import { THEME_OPTIONS } from '@/components/appearance-setting';
+import { useTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
+import { cn } from '@/lib/utils';
 
-const OPTIONS = [
-  { value: 'light', label: 'Light', icon: Sun },
-  { value: 'dark', label: 'Dark', icon: Moon },
-  { value: 'system', label: 'System', icon: Laptop },
-] as const satisfies readonly {
-  value: Theme;
-  label: string;
-  icon: typeof Sun;
-}[];
-
-const isTheme = (value: unknown): value is Theme =>
-  OPTIONS.some((option) => option.value === value);
-
-/** Light / Dark / System. Broadcast surfaces force light whatever is picked. */
-export function ThemeToggle() {
+/** The headers' appearance button (the app header from md, the match
+ *  page's on tablets and desktops): its icon is the current choice, and
+ *  each click moves to the next, System → Light → Dark. Phones keep the
+ *  labelled toggle in the More sheet. */
+export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
-  const Current =
-    OPTIONS.find((option) => option.value === theme)?.icon ?? Laptop;
+  const at = Math.max(
+    0,
+    THEME_OPTIONS.findIndex((o) => o.value === theme)
+  );
+  const current = THEME_OPTIONS[at] ?? THEME_OPTIONS[0];
+  const next = THEME_OPTIONS[(at + 1) % THEME_OPTIONS.length] ?? current;
+  const label = `Appearance: ${current.label}. Switch to ${next.label}`;
   return (
-    <DropdownMenu>
-      <DropdownMenuTrigger
-        render={
-          <Button variant="ghost" size="icon-sm" aria-label="Toggle theme" />
-        }
-      >
-        <Current />
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-36">
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(value: unknown) => {
-            if (isTheme(value)) setTheme(value);
-          }}
-        >
-          {OPTIONS.map(({ value, label, icon: Icon }) => (
-            <DropdownMenuRadioItem key={value} value={value}>
-              <Icon />
-              {label}
-            </DropdownMenuRadioItem>
-          ))}
-        </DropdownMenuRadioGroup>
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <Button
+      variant="ghost"
+      size="icon"
+      aria-label={label}
+      title={label}
+      className={cn('rounded-full text-fg-muted', className)}
+      onClick={() => setTheme(next.value)}
+    >
+      <current.icon />
+    </Button>
   );
 }

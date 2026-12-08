@@ -20,7 +20,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 |---|---|---|---|---|
 | Live scoring (badminton 21/15) | ✅ | | | |
 | Live scoring (tennis, pickleball, table tennis basic) | ✅ | | | |
-| Three rendering surfaces (control / overlay / scoreboard) | ✅ | | | |
+| Rendering surfaces (match page / overlay) | ✅ | | | |
 | Three default themes (HTML+CSS) | ✅ | | | |
 | Dynamic-URL feature | ✅ | | | |
 | Local-first storage (Dexie + BroadcastChannel) | ✅ | | | |
@@ -49,14 +49,14 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 | Theme marketplace + paid theme packs | | ✅ | | |
 | Custom branding / sponsor logos | | ✅ | | |
 | Multi-scorekeeper per match | | ✅ | | |
-| Capacitor mobile app (iOS + Android) | | ✅ | | |
+| Native mobile app (Expo, iOS + Android) | | ✅ | | |
 | Post-production video burn-in (FFmpeg) | | ✅ | | |
 | Networks / academies / clubs (multi-tenant) | | | ✅ | |
 | Player registration for events | | | ✅ | |
 | Bracket / draw generation | | | ✅ | |
 | Match scheduling across courts | | | ✅ | |
 | Custom-branded subdomains (`academy.scoreboard.app`) | | | ✅ | |
-| Payments (entry fees) via Razorpay / Stripe | | | ✅ | |
+| Payments (entry fees) | | | ✅ | |
 | Tournament-day live dashboard | | | ✅ | |
 | White-label overlays | | | ✅ | |
 | Tauri desktop (offline-first venue mode) | | | | ✅ |
@@ -73,8 +73,8 @@ Streams local club tournaments to Facebook Live from her phone. No laptop, no pr
 **Flow:**
 1. Opens `scoreboard.app` on her phone → "Start a match" → picks Badminton 21-pt.
 2. Configures team names, best-of-3, taps "Create."
-3. Match dashboard shows three URLs: **Overlay**, **Scoreboard**, **Control**, plus a QR for pairing.
-4. Props an old tablet next to the court showing the **Scoreboard URL** fullscreen (high-contrast, filmable theme).
+3. Match dashboard shows the **watch link** and the **Overlay** URL, plus a QR for pairing.
+4. Props an old tablet next to the court showing the **watch link** on its side: a landscape screen gets the full-screen TV board.
 5. Films the court + tablet with her phone via the regular Facebook Live app.
 6. Scores from her phone using the **Control URL** (two large tap zones, long-press to undo).
 
@@ -106,15 +106,15 @@ Just played 3 games at her local club. Wants to record the result and share it.
 3. Taps "Save."
 4. Gets a Scoreboard URL she can share on WhatsApp showing the final result rendered in a chosen theme.
 
-### 3.2 The three rendering surfaces
+### 3.2 The rendering surfaces
 
 | Surface | Route | Audience | Notes |
 |---|---|---|---|
 | **Control** | `/m/[id]/control` | Scorekeeper's phone | Two team rows. Each row has a centered header (team label · score · games-won pips · `MATCH PT`/`GAME PT` badge) above a 2-cell tap area (left court \| right court). Tap any cell of a team to add a point. Doubles: each cell shows whichever partner is currently in that court (via `partnerOnRight`). Singles: name shown only in the active cell — server's court for the serving team, diagonal opposite for the receiver. Serving cell shows a `● Serves` pill. Sub-bar above: previous games, `INTERVAL` badge, tap-to-edit format chip. Sheets via `⋯`: events list (long-press on Undo opens it), match-state actions, format pickers, score correction. Wake-lock + haptics. Desktop caps width to `max-w-md` with side scrim. |
 | **Overlay** | `/m/[id]/overlay` | OBS / Streamlabs / Streamyard browser source | Transparent background, no chrome. Lower-third or corner-bug layouts. |
-| **Scoreboard** | `/m/[id]/scoreboard` | Tablet/TV at venue, sharing link | Opaque background, fullscreen, designed to be **filmed** as much as displayed. |
+| **Watch link** | `/m/[id]` (non-scoring devices) | Phones, and the tablet/TV at the venue | Read-only. On a landscape screen it is the full-screen TV board (one fixed design, no theme choice), designed to be **filmed** as much as displayed. Replaces the separate `/m/[id]/scoreboard` surface (#43). |
 
-All three surfaces support `?theme=<id>` and `?at=<ms>` (render score as of timestamp — powers replay scrubbing and v2 video burn-in).
+The overlay supports `?theme=<id>` and `?at=<ms>` (render score as of timestamp — powers replay scrubbing and v2 video burn-in).
 
 ### 3.3 Dynamic URL (lifted from OpenScoreboard)
 
@@ -172,7 +172,7 @@ CSS custom properties define theme tokens (`--accent-a`, `--accent-b`, `--font-d
 #### v1 ship: 3 themes
 
 1. **Broadcast Classic** — ESPN/BWF-style lower-third for OBS overlay (transparent bg).
-2. **Filmable Scoreboard** — high-contrast, big numbers, designed to be filmed by a camera (Persona A). Dark background, no transparency.
+2. **Score Bug** — compact corner overlay with game cells.
 3. **Minimal Bug** — tiny corner overlay for understated streams.
 
 ### 3.7 Data model (v1)
@@ -255,19 +255,19 @@ type TournamentRecord = {
 
 | Layer | Choice | Reason |
 |---|---|---|
-| Web app | **Nuxt 3** (SPA mode) | Vue 3, PWA, existing skill set |
-| Styling | Tailwind CSS + CSS variables | Theme tokens via custom properties |
-| State | Pinia | Standard Nuxt pattern |
-| Mobile APIs | VueUse (wake-lock, vibrate, network) | Saves boilerplate |
-| PWA | `@vite-pwa/nuxt` | Offline shell, install prompt |
-| Local DB | **Dexie.js** (IndexedDB) | Typed schemas, indexed queries on `(match_id, ts)` |
+| Web app | **Vite + React 19** (SPA), TanStack Router + Query | Replaced the Nuxt app at cutover |
+| Styling | Tailwind CSS 4 + shadcn/ui (ui-sdk base) | Theme tokens via custom properties |
+| State | Zustand (app), TanStack Query (server), `@sb/sync` (match data) | Small, explicit stores |
+| Mobile APIs | Small hooks in `apps/web/src/hooks` (wake-lock, vibrate, network) | No hooks library |
+| PWA | `vite-plugin-pwa` | Offline shell, install prompt |
+| Local DB | IndexedDB via `idb-keyval` (`@sb/sync`) | Event log survives tab crashes and flaky venue Wi-Fi |
 | Backend | **Supabase** (Postgres + Realtime + Auth + RLS) | Postgres > Firebase Realtime DB for event-sourced data; OSS-friendly |
-| Engine | `@scoreboard/engine` (pure TS) | Framework-free; runs in Nuxt, Capacitor, Tauri, Node |
-| Tests | **Vitest** (engine), Playwright (one E2E) | Engine coverage is the core asset |
-| Lint/format | Biome | Single tool, fast |
-| Monorepo | pnpm workspaces + Turbo | Mirrors np-mono pattern |
+| Engine | `@sb/engine` (pure TS) | Framework-free; runs on the web, in Expo and in Node |
+| Tests | **Vitest** | Engine coverage is the core asset |
+| Toolchain | **Vite+** (`vp`): Vite 8, Vitest, Oxlint, Oxfmt, `vp run` | One tool and one config for build, test, lint, format and tasks |
+| Monorepo | pnpm workspaces | Mirrors np-mono pattern |
 | Hosting | Netlify (web) + Supabase managed (DB) | Existing pipeline |
-| Mobile (v2) | **Capacitor** wrapping Nuxt | One codebase. Expo deferred unless Capacitor proves limiting. |
+| Mobile | **Expo** (`apps/mobile`) | Native screens built once from the shared design |
 
 ### 3.12 Pages / routes (v1) *(refined 2026-05-05)*
 
@@ -277,10 +277,9 @@ type TournamentRecord = {
 /                             # Authenticated dashboard / anonymous "Start a match" landing
 /new                          # Sport picker + match config (anonymous-OK)
 /new/result                   # Result-only entry form (anonymous-OK)
-/m/[id]                       # Match hub — live status, overlay/scoreboard URLs, theme picker
+/m/[id]                       # Match page — court for the scorer, watch link (TV board in landscape) for everyone else
 /m/[id]/control               # Court control surface (phone) — anonymous-OK
 /m/[id]/overlay               # OBS / Streamlabs browser source (transparent)
-/m/[id]/scoreboard            # Fullscreen scoreboard (TVs, sharing, filmable)
 /d/[dynamicId]                # Dynamic URL → resolves to current bound match
 /t/[id]                       # Tournament home page (list of matches)
 /t/[id]/overlay               # Combined overlay (multi-court ticker)
@@ -293,6 +292,15 @@ type TournamentRecord = {
 ```
 
 Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. All scorer surfaces are anonymous-OK.
+
+**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/` and `/m/[id]`; every URL a machine loads (OBS, TVs, renders) is unchanged.
+
+```
+/                             # Setup court: sport, players on the court, format, Start. ?history=1 opens past matches as a sheet; ?rematch= prefills
+/m/[id]                       # The match: the court on a device that created or scored it (or presents ?wt=), the read-only live score elsewhere, the result once over. Share, QR, OBS (incl. put on air), TV, look and settings sit in its match sheet (desktop: console panel)
+/m/[id]?wt=TOKEN              # Hands scoring to another phone (?score=1 on an open, anonymous match)
+/new, /matches, /m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /, /?history=1, /m/[id], /m/[id], /profile, keeping the query
+```
 
 **`apps/web` — marketing site (planned, currently empty):**
 
@@ -317,7 +325,7 @@ Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. 
 | Custom branding / sponsor logos | v2 | Pro feature |
 | Theme marketplace / paid themes | v2 | Validate v1 first |
 | Multi-scorekeeper per match | v2 | Edge case in v1 — one phone is enough |
-| Native mobile app | v2 (Capacitor) | PWA covers 95% of need |
+| Native mobile app | v2 (Expo) | PWA covers 95% of need |
 | Tennis tiebreaks, volleyball, squash | v1.x | Add as community PRs |
 | Visual / drag-and-drop theme editor | v3 (or never) | Ship 3 great themes; let demand pull editor work |
 | Tournament brackets / draws | v3 | Real product category, months of work |
@@ -329,7 +337,6 @@ Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. 
 | Tournament-day live dashboard | v3 | Tied to scheduling |
 | Tauri desktop app | v4 | Only if WiFi-less venue complaints become real |
 | Server-side video composition | v4 | Heavy infra, unclear demand |
-| Native iOS/Android Expo apps | Likely never | Capacitor covers it |
 
 ### 3.14 Doubles support (v1, must)
 
@@ -481,7 +488,7 @@ Each theme folder contains a `theme.manifest.json`:
   "name": "Broadcast Classic",
   "description": "ESPN/BWF-style lower-third for OBS overlay.",
   "author": "Scoreboard core team",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "version": "1.0.0",
   "preview": "preview.png",
   "supports": ["overlay", "scoreboard"],
@@ -552,7 +559,7 @@ Auth is **optional**. Anonymous scoring is the default. Sign-in unlocks profile,
 
 ### 3.27 Per-match theme picker (v1) *(added 2026-05-05 — partial E1.16)*
 
-A `🎨 Theme` button on `/m/[id]` opens a Sheet listing the 5 themes from `@sb/themes`, grouped by surface (overlay vs scoreboard). Click to select. Persisted to `localStorage:sb:theme:{matchId}`. The button label updates to show the chosen overlay theme; a sub-label shows the chosen scoreboard theme. Overlay/scoreboard URLs (the ones the operator copies into OBS / opens on the venue TV) include `?theme=X` so the existing surfaces pick up the choice.
+A `🎨 Theme` button on `/m/[id]` opens a Sheet listing the 5 themes from `@sb/themes`, for the overlay (themes are OBS-only since #43). Click to select. Persisted to `localStorage:sb:theme:{matchId}`. The button label updates to show the chosen overlay theme. Overlay URLs (the ones the operator copies into OBS) include `?theme=X` so the existing surfaces pick up the choice.
 
 Live in-modal preview (true E1.16) is still pending. Custom team colors (`🖌 Colors` button) and match settings (`⚙` button) are disabled with "soon" tooltips until E1.17 lands.
 
@@ -579,7 +586,7 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 
 - **Account holder** — Pro user who wants cloud history, lifetime stats, custom branding
 - **Casual player** — Persona D from v1 graduates to logging matches under their identity
-- **Theme buyer** — pays $9-15 for a premium theme
+- **Theme buyer** — buys a premium theme
 
 ### 4.2 Major features
 
@@ -589,16 +596,15 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 - **Lifetime stats** — match count, win rate, avg game length, head-to-head records
 - **Custom branding** on overlays (sponsor logo upload, color overrides)
 - **Multi-scorekeeper per match** (assistant on second phone, same control surface)
-- **Theme marketplace** — paid theme packs via Gumroad/Lemon Squeezy
-- **Capacitor mobile app** — iOS + Android wrap of the existing PWA
+- **Theme marketplace** — paid theme packs
+- **Native mobile app** — Expo (React Native), iOS + Android
 - **Post-production video burn-in** — upload an MP4 of a recorded match, get back the same MP4 with the scoreboard overlay rendered into the pixels using FFmpeg + the event log
 
 ### 4.3 v2 stack additions
 
 - Supabase Auth (already available, just turned on)
-- Capacitor for iOS/Android wrapping
+- Expo for iOS/Android
 - FFmpeg WASM or server-side worker for video burn-in
-- Gumroad / Lemon Squeezy for paid theme purchases
 - Cloudflare Workers or Supabase Edge Functions for theme delivery / payment webhooks
 
 ## 5. v3 detailed requirements (preview, ~12 months post-v1)
@@ -621,8 +627,6 @@ A **network** is a multi-tenant container with its own:
 - Events (tournaments, ladders, leagues)
 - Analytics (player counts, match counts, leaderboards)
 
-The network owner pays a monthly subscription based on player count.
-
 ### 5.3 Major features
 
 - **Network creation** — academy admin signs up, claims subdomain, configures branding
@@ -635,12 +639,12 @@ The network owner pays a monthly subscription based on player count.
 - **Tournament-day live dashboard** — current matches across courts, upcoming, completed
 - **Standings / leaderboards** — per network, per event, all-time
 - **White-label overlays** — network-branded overlay templates for streamed matches
-- **Payments** — Razorpay (India) + Stripe (rest of world), platform fee 2-5%
+- **Payments** — online entry fees
 
 ### 5.4 v3 stack additions
 
 - Multi-tenancy via Supabase RLS + subdomain routing
-- Razorpay for India, Stripe for international
+- A payment provider for entry fees
 - Bracket generation library (or hand-rolled — there are well-known algorithms for single-elim/round-robin/Swiss)
 - Email / SMS notifications via Postmark / Twilio (or Supabase Edge Functions calling them)
 - Public network pages with SSR (re-enable SSR for these routes)
@@ -671,7 +675,7 @@ The network owner pays a monthly subscription based on player count.
 |---|---|---|---|---|---|
 | Badminton | ⚠️ generic | ❌ | ❌ | ✅ BWF rules | ✅ |
 | Mobile-first control | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Open source | ❌ | ❌ | ✅ GPLv3 | ✅ MIT | ✅ MIT |
+| Open source | ❌ | ❌ | ✅ GPLv3 | ✅ AGPL-3.0 | ✅ AGPL-3.0 |
 | Hosted (zero install) | ✅ | ✅ | ❌ | ✅ | ✅ |
 | Self-hostable | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Watermark-free free tier | ❌ | ❌ | ✅ | ✅ | ✅ |
@@ -682,4 +686,4 @@ The network owner pays a monthly subscription based on player count.
 | Tournament brackets | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Network / academy | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Payments | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Capacitor |
+| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Expo |

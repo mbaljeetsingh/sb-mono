@@ -13,7 +13,8 @@ const SIZES: Record<
   xl: { gap: 'gap-4', image: 'h-16', text: 'text-2xl', emphasized: 'text-3xl' },
 };
 
-/** Icon mark + "Scoreboard" wordmark with the build version, linking home. */
+/** Icon mark + "Scoreboard" wordmark, linking home. The build version is in
+ *  the footer and the More sheet. */
 export function AppLogo({
   size = 'md',
   isEmphasized = false,
@@ -38,18 +39,13 @@ export function AppLogo({
         alt=""
         className={cn('w-auto rounded-lg', classes.image)}
       />
-      <span className="relative">
-        <span
-          className={cn(
-            isEmphasized ? classes.emphasized : classes.text,
-            isEmphasized ? 'font-bold' : 'font-medium'
-          )}
-        >
-          Scoreboard
-        </span>
-        <span className="absolute right-0 -bottom-1.5 text-[9px] leading-none whitespace-nowrap text-fg-muted">
-          v{__APP_VERSION__}
-        </span>
+      <span
+        className={cn(
+          isEmphasized ? classes.emphasized : classes.text,
+          isEmphasized ? 'font-bold' : 'font-medium'
+        )}
+      >
+        Scoreboard
       </span>
     </Link>
   );

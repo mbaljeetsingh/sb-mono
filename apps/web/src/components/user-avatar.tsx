@@ -20,7 +20,7 @@ export function UserAvatar({
     <Avatar size={size} className={className}>
       {src && <AvatarImage src={src} alt={label} />}
       <AvatarFallback
-        className="bg-primary/10 font-medium text-primary"
+        className="bg-secondary font-semibold text-foreground"
         aria-label={label}
       >
         {initial}

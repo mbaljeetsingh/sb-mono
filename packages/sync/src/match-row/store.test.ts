@@ -1,4 +1,13 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
+import { storageKeys } from '../storage/keys';
+import { createMemoryStore } from '../storage/memory';
 import { FakeSupabase } from '../testing/fake-supabase';
 import { settle } from '../testing/helpers';
 import { resolveWriteAccess } from './access';
@@ -12,10 +21,18 @@ const MATCH = 'm1';
 let fake: FakeSupabase;
 const stores: MatchRowStore[] = [];
 
-const open = async (deviceId = 'dev-1') => {
+/** A store on a device holding `ownerKey` (the creator's, by default);
+ *  pass null for a device that only watches. */
+const open = async (
+  deviceId = 'dev-1',
+  { ownerKey = `owner-${MATCH}` }: { ownerKey?: string | null } = {}
+) => {
+  const keys = createMemoryStore();
+  if (ownerKey) await keys.set(storageKeys.ownerKey(MATCH), ownerKey);
   const store = createMatchRowStore({
     matchId: MATCH,
     supabase: fake.client,
+    store: keys,
     deviceId,
   });
   stores.push(store);
@@ -46,7 +63,6 @@ describe('reading', () => {
       players: { a1: 'alice', a2: 'bob', b1: 'carol' },
       round: 'QF',
       overlay_theme_id: 'neon',
-      scoreboard_theme_id: '',
       started_at: '2026-01-01T10:00:00.000Z',
     });
     const s = (await open()).getSnapshot();
@@ -54,7 +70,7 @@ describe('reading', () => {
       status: 'ready',
       loaded: true,
       format: { preset: 'pickleball-official', gamesToWin: 2 },
-      theme: { overlay: 'neon', scoreboard: 'filmable' },
+      theme: { overlay: 'neon' },
       scorer: { deviceId: null, isActive: true, isClaimedByMe: false },
       isEnded: false,
       startedAt: Date.parse('2026-01-01T10:00:00.000Z'),
@@ -156,13 +172,14 @@ describe('reading', () => {
     fake.deleteRow('matches', MATCH);
     await settle();
     expect(store.getSnapshot().deleted).toBe(true);
-    expect(resolveWriteAccess(store.getSnapshot(), null).canScore).toBe(false);
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
   });
 });
 
 describe('writing', () => {
   const lastUpdate = () =>
-    fake.operations.filter((o) => o.kind === 'update').at(-1)?.payload;
+    fake.operations.filter((o) => o.rpc === 'update_match').at(-1)?.args
+      ?.p_patch;
 
   it('updateMeta writes only the given meta columns, blanks as null', async () => {
     fake.seedMatch({
@@ -210,8 +227,8 @@ describe('writing', () => {
   it('updateTheme and setEnded touch only their columns', async () => {
     fake.seedMatch({ id: MATCH });
     const store = await open();
-    await store.updateTheme({ scoreboard: 'venue' });
-    expect(lastUpdate()).toEqual({ scoreboard_theme_id: 'venue' });
+    await store.updateTheme({ overlay: 'venue' });
+    expect(lastUpdate()).toEqual({ overlay_theme_id: 'venue' });
     await store.setEnded(true);
     expect(Object.keys(lastUpdate() as object)).toEqual(['ended_at']);
     expect(store.getSnapshot().isEnded).toBe(true);
@@ -240,16 +257,16 @@ describe('writing', () => {
   it('rolls back and throws when the write fails', async () => {
     fake.seedMatch({ id: MATCH });
     const store = await open();
-    fake.fail({ kind: 'update' });
+    fake.fail({ kind: 'rpc', rpc: 'update_match' });
     await expect(store.updateTheme({ overlay: 'neon' })).rejects.toBeInstanceOf(
       MatchUpdateError
     );
     expect(store.getSnapshot().theme.overlay).toBe('broadcast-classic');
   });
 
-  it('throws when RLS silently filters the update', async () => {
+  it('throws when this device may not edit the match', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'someone-else' });
-    const store = await open();
+    const store = await open('dev-1', { ownerKey: null });
     await expect(store.updateMeta({ round: 'SF' })).rejects.toBeInstanceOf(
       MatchUpdateError
     );
@@ -276,16 +293,16 @@ describe('active scorer', () => {
     });
   });
 
-  it('passes the write token to claim_scoring and reports refusal', async () => {
-    fake.seedMatch({
-      id: MATCH,
-      owner_id: 'owner',
-      write_token: 'tok',
-      active_scorer_device_id: 'dev-2',
-    });
-    const store = await open('dev-1');
-    expect(await store.claimScoring(null)).toBe(false);
-    expect(await store.claimScoring('tok')).toBe(true);
+  it('claims with the presented scorer key and reports refusal', async () => {
+    fake.seedMatch(
+      { id: MATCH, owner_id: 'owner', active_scorer_device_id: 'dev-2' },
+      { scorer: 'tok' }
+    );
+    const store = await open('dev-1', { ownerKey: null });
+    expect(await store.claimScoring()).toBe(false);
+    store.presentKey('tok');
+    await settle();
+    expect(await store.claimScoring()).toBe(true);
     expect(
       fake.operations.filter((o) => o.rpc === 'claim_scoring').at(-1)?.args
     ).toMatchObject({
@@ -301,36 +318,43 @@ describe('write access', () => {
     const store = createMatchRowStore({
       matchId: MATCH,
       supabase: fake.client,
+      store: createMemoryStore(),
       deviceId: 'd',
     });
-    expect(resolveWriteAccess(store.getSnapshot(), null)).toMatchObject({
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
       canScore: true,
       isAnonMatch: false,
     });
   });
 
-  it('opens anonymous, missing and unreadable matches to anyone', async () => {
+  it('lets only the device with the owner key score an anonymous match', async () => {
     fake.seedMatch({ id: MATCH });
-    expect(
-      resolveWriteAccess((await open()).getSnapshot(), null)
-    ).toMatchObject({
+    expect(resolveWriteAccess((await open()).getSnapshot())).toMatchObject({
       isAnonMatch: true,
+      isOwner: true,
       canScore: true,
       canEditMatch: true,
+      writeToken: `owner-${MATCH}`,
+    });
+    const viewer = await open('dev-2', { ownerKey: null });
+    expect(resolveWriteAccess(viewer.getSnapshot())).toMatchObject({
+      isAnonMatch: true,
+      isOwner: false,
+      canScore: false,
+      canEditMatch: false,
       writeToken: null,
     });
   });
 
-  it('lets the owner score directly, even with a token in the URL and after the end', async () => {
+  it('lets the signed-in owner score directly, even after the end', async () => {
     fake.seedMatch({
       id: MATCH,
       owner_id: 'u1',
-      write_token: 'tok',
       ended_at: '2026-01-01T00:00:00Z',
     });
     fake.uid = 'u1';
-    const access = resolveWriteAccess((await open()).getSnapshot(), 'tok');
-    expect(access).toMatchObject({
+    const store = await open('dev-1', { ownerKey: null });
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
       isOwner: true,
       canScore: true,
       canEditMatch: true,
@@ -338,49 +362,58 @@ describe('write access', () => {
     });
   });
 
-  it('gives a token holder the RPC path until the token rotates or the match ends', async () => {
-    fake.seedMatch({ id: MATCH, owner_id: 'u1', write_token: 'tok' });
-    const store = await open();
-    expect(resolveWriteAccess(store.getSnapshot(), 'tok')).toMatchObject({
+  it('gives a scorer key holder scoring until the key is reset or the match ends', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'u1' }, { scorer: 'tok' });
+    const store = await open('dev-1', { ownerKey: null });
+    store.presentKey('wrong');
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
+    store.presentKey('tok');
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
       isOwner: false,
-      hasValidToken: true,
+      isScorer: true,
       canScore: true,
       canEditMatch: false,
       writeToken: 'tok',
     });
-    expect(resolveWriteAccess(store.getSnapshot(), 'wrong').canScore).toBe(
-      false
-    );
-    // The owner rotates the token: the co-scorer is bounced.
-    fake.updateRow('matches', MATCH, { write_token: 'tok-2' });
+    // The owner resets the key: the co-scorer drops to watching.
+    fake.uid = 'u1';
+    const owner = await open('dev-2', { ownerKey: null });
+    await owner.scorerKey(true);
+    fake.uid = null;
     await settle();
-    expect(resolveWriteAccess(store.getSnapshot(), 'tok')).toMatchObject({
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isScorer: false,
       canScore: false,
-      writeToken: null,
     });
+    // A valid key stops scoring once the match ends.
+    fake.uid = 'u1';
+    const fresh = await owner.scorerKey();
+    fake.uid = null;
+    store.presentKey(fresh);
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(true);
     fake.updateRow('matches', MATCH, { ended_at: '2026-01-02T00:00:00Z' });
     await settle();
-    expect(resolveWriteAccess(store.getSnapshot(), 'tok-2').canScore).toBe(
-      false
-    );
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
   });
 
   it('follows sign-in after load', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'u1' });
-    const store = await open();
-    expect(resolveWriteAccess(store.getSnapshot(), null).isOwner).toBe(false);
+    const store = await open('dev-1', { ownerKey: null });
+    expect(resolveWriteAccess(store.getSnapshot()).isOwner).toBe(false);
     fake.signIn('u1');
-    expect(resolveWriteAccess(store.getSnapshot(), null).isOwner).toBe(true);
+    expect(resolveWriteAccess(store.getSnapshot()).isOwner).toBe(true);
   });
 
-  it('regenerates the token for the owner only', async () => {
+  it('mints the scorer key for the owner only, and reset replaces it', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'u1' });
-    const store = await open();
-    await expect(store.regenerateWriteToken()).rejects.toBeInstanceOf(
-      MatchUpdateError
-    );
+    const viewer = await open('dev-1', { ownerKey: null });
+    await expect(viewer.scorerKey()).rejects.toBeInstanceOf(MatchUpdateError);
     fake.uid = 'u1';
-    const token = await store.regenerateWriteToken();
-    expect(store.getSnapshot().row?.write_token).toBe(token);
+    const key = await viewer.scorerKey();
+    expect(await viewer.scorerKey()).toBe(key);
+    expect(await viewer.scorerKey(true)).not.toBe(key);
   });
 });

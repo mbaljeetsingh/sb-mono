@@ -2,72 +2,48 @@
   "name": "sb-mono",
   "version": "0.0.1",
   "private": true,
-  "description": "Open-source live scorecards for racquet sports. Mobile-controlled, OBS-ready, theme-swappable.",
-  "license": "MIT",
+  "description": "Open-source live scorecards for racquet sports. Phone-controlled, OBS-ready.",
+  "license": "AGPL-3.0-only",
   "type": "module",
-  "packageManager": "pnpm@9.12.0",
+  "packageManager": "pnpm@10.33.0",
   "scripts": {
-    "dev": "turbo dev",
-    "build": "turbo build",
-    "build:native": "NUXT_NATIVE=1 turbo run generate --filter=@sb/app",
-    "test": "turbo test",
-    "typecheck": "turbo typecheck",
-    "lint": "biome lint .",
-    "format": "prettier --write \"apps/**/*.{ts,vue,css,json}\" \"packages/**/*.{ts,json}\" \"layers/**/*.{ts,vue}\"",
+    "dev": "pnpm --filter @sb/web dev",
+    "build": "vp run -r build",
+    "test": "vp run -r test",
+    "typecheck": "vp run -r typecheck",
+    "lint": "vp lint",
+    "format": "vp fmt",
     "supabase:start": "supabase start",
     "supabase:stop": "supabase stop",
     "supabase:reset": "supabase db reset",
     "supabase:types": "supabase gen types typescript > packages/shared/src/types/supabase.ts",
-    "shadcn:update": "tsx ./scripts/shadcn/index.ts",
-    "shadcn:patches-only": "tsx ./scripts/shadcn/index.ts --patches-only",
-    "render-emails": "pnpm --filter @sb/app exec vitest run emails/generate.test.ts",
-    "release": "commit-and-tag-version --skip.commit --skip.changelog --skip.tag --release-as patch --packageFiles apps/app/package.json --bumpFiles apps/app/package.json",
-    "prepare": "husky"
+    "release": "commit-and-tag-version --skip.commit --skip.changelog --skip.tag --release-as patch --packageFiles apps/web/package.json --bumpFiles apps/web/package.json",
+    "prepare": "vp config --no-agent"
   },
   "devDependencies": {
-    "@biomejs/biome": "^1.9.4",
     "commit-and-tag-version": "^12.6.1",
-    "husky": "^9.1.7",
-    "lint-staged": "^16.2.7",
-    "prettier": "^3.8.1",
     "supabase": "^3.5.0",
-    "tsx": "^4.19.2",
-    "turbo": "^2.9.5",
     "typescript": "^5.6.3",
-    "vue-tsc": "^3.3.4"
+    "vite-plus": "catalog:"
   },
   "pnpm": {
-    "overrides": {
-      "vue": "^3.5.27",
-      "@vue/runtime-core": "^3.5.27",
-      "@vue/runtime-dom": "^3.5.27",
-      "@vue/reactivity": "^3.5.27",
-      "@vue/shared": "^3.5.27",
-      "@vue/compiler-dom": "^3.5.27",
-      "@vue/compiler-core": "^3.5.27",
-      "@vue/compiler-sfc": "^3.5.27",
-      "@vue/server-renderer": "^3.5.27"
-    },
     "onlyBuiltDependencies": [
-      "@biomejs/biome",
       "@parcel/watcher",
       "core-js",
       "esbuild",
       "sharp",
-      "supabase",
-      "vue-demi"
-    ]
-  },
-  "dependencies": {
-    "@tanstack/vue-table": "^8.21.3",
-    "@vee-validate/zod": "^4.15.1",
-    "@vueuse/core": "^14.3.0",
-    "embla-carousel-vue": "^8.6.0",
-    "reka-ui": "^2.9.6",
-    "vaul-vue": "^0.4.1",
-    "vee-validate": "^4.15.1",
-    "vue-input-otp": "^0.3.2",
-    "vue-sonner": "^2.0.9",
-    "zod": "3.25.76"
+      "supabase"
+    ],
+    "overrides": {
+      "vite@*": "npm:@voidzero-dev/vite-plus-core@8.4.0"
+    },
+    "peerDependencyRules": {
+      "allowAny": [
+        "vite"
+      ],
+      "allowedVersions": {
+        "vite": "*"
+      }
+    }
   }
 }

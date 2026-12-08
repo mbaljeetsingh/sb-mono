@@ -1,13 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { DynamicUrlScreen } from '@/features/dynamic/dynamic-url-screen';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-// Signed-in only: /d/ is not a public prefix in lib/access.ts.
+// Permanent OBS URLs are managed on /profile; a match goes on air from its
+// match sheet. Signed-in only, like before: /d/ is not a public prefix.
 export const Route = createFileRoute('/_app/d/$id/')({
-  head: () => ({ meta: [{ title: 'OBS URL · Scoreboard' }] }),
-  component: DynamicUrlRoute,
+  beforeLoad: ({ location }) => {
+    throw redirect({
+      href: `/profile${location.searchStr}`,
+      replace: true,
+    });
+  },
 });
-
-function DynamicUrlRoute() {
-  const { id } = Route.useParams();
-  return <DynamicUrlScreen dynamicId={id} />;
-}

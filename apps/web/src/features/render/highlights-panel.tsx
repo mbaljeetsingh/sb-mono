@@ -6,6 +6,7 @@ import type { ClipCard } from './clip-cards';
 import { UnsupportedNote } from './export-progress';
 import { HighlightCard } from './highlight-card';
 import { OptionToggle } from './option-toggle';
+import { RenderCard } from './render-card';
 import type { Highlights } from './use-highlights';
 import type { RenderExport } from './use-render-export';
 import { useThumbnails } from './use-thumbnails';
@@ -31,19 +32,19 @@ export function HighlightsPanel({
   const thumbs = useThumbnails(cards);
   const totalMs = selected.reduce((sum, c) => sum + c.endMs - c.startMs, 0);
   const empty = (text: string) => (
-    <p className="rounded-lg border border-dashed border-border-strong bg-surface p-8 text-center text-sm text-fg-muted">
+    <p className="rounded-3xl border-2 border-dashed border-border-strong px-6 py-10 text-center text-sm text-fg-muted">
       {text}
     </p>
   );
 
   return (
-    <section className="space-y-3">
+    <section className="space-y-4">
       {/* Thumbnails seek this copy so the operator's playhead never jumps. */}
       <video {...thumbs.videoProps} src={url} muted preload="auto" hidden />
       {!exporter.isSupported && <UnsupportedNote />}
       {!highlights.hasClips ? (
         empty(
-          'No highlights yet — sync a game above and clips will appear here, or scrub to a moment and add one at the playhead.'
+          'No highlights yet. Sync a game and its clips appear here, or scrub to a moment and add a clip at the playhead.'
         )
       ) : (
         <>
@@ -58,7 +59,7 @@ export function HighlightsPanel({
                 { value: 'B', label: teamNames.b || 'Team B' },
               ]}
             />
-            <div className="flex items-center gap-2 text-xs text-fg-muted">
+            <div className="flex items-center gap-2 text-sm text-fg-muted tabular-nums">
               {selected.length} of {cards.length} selected
               <Button variant="ghost" size="sm" onClick={highlights.toggleAll}>
                 {highlights.allSelected ? 'Clear' : 'Select all'}
@@ -82,7 +83,7 @@ export function HighlightsPanel({
               ))}
             </div>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+          <RenderCard className="flex flex-wrap items-center justify-between gap-3">
             <OptionToggle
               label="Score overlay"
               value={withScore ? 'score' : 'clean'}
@@ -92,10 +93,11 @@ export function HighlightsPanel({
                 { value: 'clean', label: 'Clean footage' },
               ]}
             />
-            <span className="text-[13px] text-fg-subtle">
-              {formatClockMs(totalMs)} total · each clip is its own MP4
+            <span className="text-sm text-fg-muted">
+              {formatClockMs(totalMs)} in total. Each clip is its own MP4.
             </span>
             <Button
+              className="h-11 font-semibold"
               disabled={
                 !exporter.isSupported ||
                 !selected.length ||
@@ -106,10 +108,10 @@ export function HighlightsPanel({
               <Download />
               Download {selected.length} clip{selected.length === 1 ? '' : 's'}
             </Button>
-          </div>
-          <p className="text-[11px] text-fg-subtle">
-            Clips export at the source aspect ratio — crop to 9:16 in your
-            editor for Reels.
+          </RenderCard>
+          <p className="text-xs text-fg-subtle">
+            Clips export at the source aspect ratio. Crop to 9:16 in your editor
+            for Reels.
           </p>
         </>
       )}

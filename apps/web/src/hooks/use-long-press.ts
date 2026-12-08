@@ -1,5 +1,5 @@
-import { POINTER_SLOP_PX } from '@/lib/recent-players';
-import { type PointerEvent, useEffect, useRef } from 'react';
+import { POINTER_SLOP_PX } from '@sb/sync';
+import { type PointerEvent, useEffect, useLayoutEffect, useRef } from 'react';
 
 /**
  * Long-press on an element that keeps its ordinary click for the short tap
@@ -14,7 +14,9 @@ export function useLongPress(
   { delay = 400, slop = POINTER_SLOP_PX } = {}
 ) {
   const callback = useRef(onLongPress);
-  callback.current = onLongPress;
+  useLayoutEffect(() => {
+    callback.current = onLongPress;
+  });
   const timer = useRef<number | undefined>(undefined);
   const origin = useRef<{ x: number; y: number } | null>(null);
   const hasFired = useRef(false);

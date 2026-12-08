@@ -169,7 +169,7 @@ class Query implements PromiseLike<Result> {
     return this;
   }
 
-  // biome-ignore lint/suspicious/noThenProperty: PostgREST query builders are thenables; this mimics one.
+  // oxlint-disable-next-line unicorn/no-thenable -- PostgREST query builders are thenables; this mimics one.
   then<A = Result, B = never>(
     onFulfilled?: ((value: Result) => A | PromiseLike<A>) | null,
     onRejected?: ((reason: unknown) => B | PromiseLike<B>) | null
@@ -268,6 +268,8 @@ class Query implements PromiseLike<Result> {
 }
 
 export class FakeSupabase {
+  /** match_keys: no client can read it; only the functions below use it. */
+  readonly keys = new Map<string, { owner: string; scorer: string | null }>();
   readonly tables: Record<TableName, Map<string, Row>> = {
     matches: new Map(),
     events: new Map(),
@@ -370,13 +372,92 @@ export class FakeSupabase {
       error: { message, code: 'P0001' },
     });
     const match = this.tables.matches.get(String(args.p_match_id));
+    const ok = (data: unknown = null): Result => ({ data, error: null });
+    const denied = (message: string): Result => ({
+      data: null,
+      error: { message, code: '42501' },
+    });
+    const role = this.roleOf(
+      String(args.p_match_id),
+      args.p_key ?? args.p_token
+    );
+    // assert_can_score: the owner always, a scorer until the match ends.
+    const scoreDenied = () =>
+      role === 'owner'
+        ? null
+        : role === 'scorer'
+          ? match?.ended_at
+            ? raise('match has ended; scorer keys are revoked')
+            : null
+          : denied('not allowed to score this match');
     switch (name) {
+      case 'match_role':
+        return ok(role);
+      case 'create_match': {
+        const row = args.p_match as Row;
+        if (this.tables.matches.has(row.id))
+          return {
+            data: null,
+            error: { message: 'duplicate key', code: '23505' },
+          };
+        const key = `owner-${row.id}`;
+        this.seedMatch(
+          { ...(row as { id: string }), owner_id: this.uid },
+          { owner: key }
+        );
+        this.emit(
+          'matches',
+          'INSERT',
+          this.tables.matches.get(row.id),
+          undefined
+        );
+        return ok(key);
+      }
+      case 'update_match': {
+        if (!match) return raise('match not found');
+        if (role !== 'owner') return denied('not the owner of this match');
+        const { owner_id: _o, id: _i, ...patch } = args.p_patch as Row;
+        return ok(this.updateRow('matches', match.id, patch));
+      }
+      case 'delete_match': {
+        if (role !== 'owner') return denied('not the owner of this match');
+        if (match) this.deleteRow('matches', match.id);
+        return ok();
+      }
+      case 'claim_matches': {
+        if (!this.uid) return denied('sign in to claim matches');
+        const ids = args.p_match_ids as string[];
+        const keys = args.p_keys as string[];
+        let claimed = 0;
+        ids.forEach((id, i) => {
+          const m = this.tables.matches.get(id);
+          if (
+            m &&
+            m.owner_id === null &&
+            this.keys.get(id)?.owner === keys[i]
+          ) {
+            this.updateRow('matches', id, { owner_id: this.uid });
+            claimed++;
+          }
+        });
+        return ok(claimed);
+      }
+      case 'scorer_key': {
+        if (!match) return raise('match not found');
+        if (role !== 'owner') return denied('not the owner of this match');
+        const keys = this.keys.get(match.id) ?? { owner: '', scorer: null };
+        if (!keys.scorer || args.p_reset) {
+          keys.scorer = `scorer-${Math.random().toString(36).slice(2, 10)}`;
+          this.keys.set(match.id, keys);
+          if (args.p_reset)
+            this.updateRow('matches', match.id, { keys_reset_at: this.now() });
+        }
+        return ok(keys.scorer);
+      }
       case 'append_event_with_token':
       case 'delete_events_with_token': {
-        if (!match || !args.p_token || match.write_token !== args.p_token)
-          return raise('invalid write token');
-        if (match.ended_at)
-          return raise('match has ended; token-path writes are revoked');
+        const refused = scoreDenied();
+        if (refused) return refused;
         if (name === 'append_event_with_token') {
           if (!this.tables.events.has(String(args.p_event_id))) {
             this.insertRow('events', {
@@ -395,30 +476,17 @@ export class FakeSupabase {
               this.deleteRow('events', id);
           }
         }
-        return { data: null, error: null };
+        return ok();
       }
       case 'claim_scoring': {
         if (!match) return raise('match not found');
-        const allowed =
-          match.owner_id === null ||
-          match.owner_id === this.uid ||
-          (!!args.p_token &&
-            match.write_token === args.p_token &&
-            !match.ended_at);
-        if (!allowed) return raise('not allowed to score this match');
+        const refused = scoreDenied();
+        if (refused) return refused;
         this.updateRow('matches', match.id, {
           active_scorer_device_id: args.p_device_id,
           active_scorer_at: this.now(),
         });
-        return { data: null, error: null };
-      }
-      case 'regenerate_write_token': {
-        if (!match) return raise('match not found');
-        if (match.owner_id === null || match.owner_id !== this.uid)
-          return raise('not the owner of this match');
-        const token = `tok-${Math.random().toString(36).slice(2, 10)}`;
-        this.updateRow('matches', match.id, { write_token: token });
-        return { data: token, error: null };
+        return ok();
       }
       default:
         return raise(`unknown rpc ${name}`);
@@ -491,11 +559,17 @@ export class FakeSupabase {
     for (const channel of this.channels) channel.statusCallback?.('SUBSCRIBED');
   }
 
+  /** A match row plus its keys (owner key `owner-{id}` unless given). */
   seedMatch(
     row: Partial<Database['public']['Tables']['matches']['Row']> & {
       id: string;
-    }
+    },
+    keys: { owner?: string; scorer?: string | null } = {}
   ) {
+    this.keys.set(row.id, {
+      owner: keys.owner ?? `owner-${row.id}`,
+      scorer: keys.scorer ?? null,
+    });
     const full = {
       active_scorer_at: null,
       active_scorer_device_id: null,
@@ -511,7 +585,6 @@ export class FakeSupabase {
       owner_id: null,
       players: {},
       round: null,
-      scoreboard_theme_id: 'filmable',
       sport_family: 'racquet',
       sport_preset: 'badminton-21',
       started_at: null,
@@ -519,7 +592,7 @@ export class FakeSupabase {
       team_name_b: null,
       updated_at: this.now(),
       venue: null,
-      write_token: null,
+      keys_reset_at: null,
       ...row,
     };
     this.tables.matches.set(row.id, full);
@@ -575,10 +648,23 @@ export class FakeSupabase {
 
   // ─── Internals (used by Query) ──────────────────────────────────────────
 
-  /** Direct-write RLS: anonymous matches are open, owned ones owner-only. */
+  /** Direct-write RLS: the signed-in owner only; everyone else writes
+   *  through the key-checked functions. */
   mayWrite(matchId: string) {
     const match = this.tables.matches.get(matchId);
-    return !match || match.owner_id === null || match.owner_id === this.uid;
+    return !!match && match.owner_id !== null && match.owner_id === this.uid;
+  }
+
+  /** match_role: what a caller with this key (and the session) may do. */
+  roleOf(matchId: string, key: unknown): 'owner' | 'scorer' | null {
+    const match = this.tables.matches.get(matchId);
+    if (!match) return null;
+    if (match.owner_id !== null && match.owner_id === this.uid) return 'owner';
+    const keys = this.keys.get(matchId);
+    if (!key || !keys) return null;
+    if (key === keys.owner) return 'owner';
+    if (key === keys.scorer) return 'scorer';
+    return null;
   }
 
   now() {
@@ -656,7 +742,7 @@ export class FakeSupabase {
     this.emit(table, 'DELETE', undefined, current);
   }
 
-  private emit(
+  emit(
     table: TableName,
     event: 'INSERT' | 'UPDATE' | 'DELETE',
     next: Row | undefined,

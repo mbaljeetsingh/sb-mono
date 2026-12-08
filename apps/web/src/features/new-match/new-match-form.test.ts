@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { formatForSport } from '@/lib/new-match-format';
+import { formatForSport } from '@sb/sync';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   blankMatch,
   enteredNames,
@@ -72,7 +72,6 @@ describe('rematchValues', () => {
     team_name_a: 'Alcaraz',
     team_name_b: 'Sinner',
     overlay_theme_id: 'tour-card',
-    scoreboard_theme_id: '',
     event_name: 'Final',
     round: null,
     court_label: 'Centre',
@@ -89,7 +88,8 @@ describe('rematchValues', () => {
       round: '',
       courtLabel: 'Centre',
       overlayTheme: 'tour-card',
-      scoreboardTheme: 'filmable',
+      // A rematch starts from the near end serving, like a new match.
+      firstServer: 'A',
     });
   });
 
@@ -98,7 +98,7 @@ describe('rematchValues', () => {
       ...row,
       sport_preset: 'gone',
       is_doubles: true,
-      config: null,
+      config: {},
     });
     // No stored length: the sport's natural one (BWF is best of 3).
     expect(v).toMatchObject({

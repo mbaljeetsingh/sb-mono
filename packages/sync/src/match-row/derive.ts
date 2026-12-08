@@ -13,7 +13,6 @@ import type { MatchRowRecord } from '../remote/client';
 
 export const DEFAULT_PRESET: SportPresetId = 'badminton-21';
 export const DEFAULT_OVERLAY_THEME = 'broadcast-classic';
-export const DEFAULT_SCOREBOARD_THEME = 'filmable';
 
 export type TeamNames = { a: string; b: string };
 export type PlayerNames = { a1: string; a2: string; b1: string; b2: string };
@@ -33,8 +32,8 @@ export type MatchMeta = {
 /** `preset` ← `sport_preset`, `gamesToWin` ← `config.gamesToWin`. */
 export type MatchFormat = { preset: SportPresetId; gamesToWin: number };
 
-/** `overlay_theme_id` / `scoreboard_theme_id`, with the baseline themes for blanks. */
-export type ThemeChoice = { overlay: string; scoreboard: string };
+/** `overlay_theme_id`, with the baseline theme for a blank. */
+export type ThemeChoice = { overlay: string };
 
 export type ActiveScorer = {
   /** `matches.active_scorer_device_id` — stamped by the events trigger or `claim_scoring`. */
@@ -96,7 +95,6 @@ export const formatFromRow = (
 
 export const themeFromRow = (row: MatchRowRecord): ThemeChoice => ({
   overlay: row.overlay_theme_id || DEFAULT_OVERLAY_THEME,
-  scoreboard: row.scoreboard_theme_id || DEFAULT_SCOREBOARD_THEME,
 });
 
 export const scorerFromRow = (
@@ -142,7 +140,6 @@ export const DEFAULT_FORMAT: MatchFormat = {
 };
 export const DEFAULT_THEME: ThemeChoice = {
   overlay: DEFAULT_OVERLAY_THEME,
-  scoreboard: DEFAULT_SCOREBOARD_THEME,
 };
 
 /** Structural equality for the small JSON-ish slices above. */

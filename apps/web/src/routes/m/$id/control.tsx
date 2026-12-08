@@ -1,13 +1,12 @@
-import { createFileRoute } from '@tanstack/react-router';
-import { ControlScreen } from '@/features/control/control-screen';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 
-// Layoutless: the scorer's surface owns the whole screen.
+// The court is /m/$id now. Keeps `?wt=` (the scorer key) when a link
+// carries one.
 export const Route = createFileRoute('/m/$id/control')({
-  head: () => ({ meta: [{ title: 'Score · Scoreboard' }] }),
-  component: ControlRoute,
+  beforeLoad: ({ params, location }) => {
+    throw redirect({
+      href: `/m/${encodeURIComponent(params.id)}${location.searchStr}`,
+      replace: true,
+    });
+  },
 });
-
-function ControlRoute() {
-  const { id } = Route.useParams();
-  return <ControlScreen key={id} matchId={id} />;
-}

@@ -1,229 +1,187 @@
-import { type SideId, unitNoun } from '@sb/engine';
-import { presetLabel, seriesLabel } from '@sb/sync';
-import { useNavigate, useRouter } from '@tanstack/react-router';
+import { halfOrder, serveSignature } from '@sb/engine';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
 import { MatchNotFoundScreen } from '@/features/match/match-not-found-screen';
+import { MatchSheet } from '@/features/match/match-sheet';
+import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { useWakeLock } from '@/hooks/use-wake-lock';
-import { courtSurfaceClass } from '@/lib/court-colors';
-import { sportIdFromPreset } from '@/lib/sports';
-import { ControlFooter } from './control-footer';
-import { ControlHeader } from './control-header';
-import { ControlStrip } from './control-strip';
+import type { LayoutMode } from '@/lib/layout-mode';
 import {
-  openServeBox,
-  otherSide,
-  serveSignature,
-  swapWindows,
-} from './control-derive';
-import { halfView } from './court-cells';
-import { CourtFrame, orientationOf } from './court-frame';
-import { GameOverDialog, MatchOverDialog } from './game-over-dialogs';
+  CompactLandscapeLayout,
+  CompactPortraitLayout,
+} from './compact-layouts';
+import { ContextActions } from './context-actions';
+import { GameEndBar } from './game-end-bar';
 import { MatchEventsSheet } from './match-events-sheet';
 import { PauseBanner } from './pause-banner';
-import { partnerSwaps } from './partner-swaps';
+import type { ScoringView } from './scoring-chrome';
 import { ScoreCorrectSheet } from './score-correct-sheet';
 import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
-import { TossDialog } from './toss-dialog';
+import { StatusBadges } from './strip-pills';
 import { useControlActions } from './use-control-actions';
 import { useControlMatch } from './use-control-match';
 import { useControlPrefs } from './use-control-prefs';
+import { useScoringKeys } from './use-scoring-keys';
+import { useScoringParts } from './use-scoring-parts';
 import { useServeHaptic } from './use-serve-haptic';
+import { DesktopLayout, RegularLayout } from './wide-layouts';
 
-type SheetKind = 'events' | 'correct' | 'format' | null;
+type SheetKind = 'events' | 'correct' | 'format' | 'match' | null;
 
-/** /m/$id/control: the scorer's phone courtside. */
-export function ControlScreen({ matchId }: { matchId: string }) {
+const LAYOUTS: Record<
+  LayoutMode,
+  (props: { view: ScoringView }) => React.ReactNode
+> = {
+  'compact-portrait': CompactPortraitLayout,
+  'compact-landscape': CompactLandscapeLayout,
+  regular: RegularLayout,
+  desktop: DesktopLayout,
+};
+
+/** The Floor scoring screen on /m/$id. The court is the input surface; the
+ *  viewport picks one of four layouts around it. */
+export function ControlScreen({
+  matchId,
+  onFinish,
+  onWatch,
+}: {
+  matchId: string;
+  /** Finish on the match-over guard: show the result. */
+  onFinish: () => void;
+  /** This device can't score: show the read-only viewer instead. */
+  onWatch: () => void;
+}) {
   const control = useControlMatch(matchId);
   const { row, match } = control;
   const prefs = useControlPrefs(matchId);
   const act = useControlActions(control, prefs);
-  const navigate = useNavigate();
-  const router = useRouter();
+  const { mode, courtOrientation, turnCourt } = useLayoutMode();
+  const isDesktop = mode === 'desktop';
+  const parts = useScoringParts(control, prefs, act, mode);
   const [sheet, setSheet] = useState<SheetKind>(null);
   const { state, config, events, loaded } = match;
-  const { names, access, scorer, meta, format } = row;
+  const { names, access, scorer } = row;
   useWakeLock();
   useServeHaptic(serveSignature(state, config), loaded);
 
-  const sport = sportIdFromPreset(format.preset);
-  const isSquash = sport === 'squash';
-  const layout = isSquash ? 'stacked' : prefs.layout;
-  const surfaceClass = courtSurfaceClass(sport, prefs.courtColors[sport]);
-  const unit = unitNoun(config);
-  const windows = swapWindows(events, state);
-  const order: [SideId, SideId] = prefs.sidesSwapped ? ['B', 'A'] : ['A', 'B'];
-  const views = {
-    A: halfView('A', state, config, events, names, meta.isDoubles),
-    B: halfView('B', state, config, events, names, meta.isDoubles),
-  };
-  const name = (side: SideId) =>
-    names.teamNames[side === 'A' ? 'a' : 'b'] || `Team ${side}`;
-  const canAct = access.canScore && scorer.isActive;
-  const isSetup = windows.isPreMatch && !state.matchOver;
-  const isTableTennisChoice =
-    config.serveRule === 'alternate' && state.doubles && !windows.isPreMatch;
-  const lastGame = state.games.at(-1) ?? { a: 0, b: 0 };
-  const showToss =
-    !prefs.tossSeen &&
-    loaded &&
-    row.status === 'ready' &&
-    canAct &&
-    windows.isPreMatch;
   const close = (open: boolean) => !open && setSheet(null);
-  const back = () => navigate({ to: '/m/$id', params: { id: matchId } });
+  const correct = () => setSheet('correct');
+  const [first, second] = halfOrder(
+    courtOrientation,
+    parts.isSquash,
+    parts.nearSide
+  );
+  // On desktop the match sheet is the side panel, not a modal: a 'match'
+  // left open from a narrower window must not switch the keys off.
+  const isModalOpen =
+    sheet !== null && !(sheet === 'match' && mode === 'desktop');
+  useScoringKeys(parts.canAct && !isModalOpen, {
+    f: () => act.tap(first),
+    j: () => act.tap(second),
+    z: act.undo,
+    // swapEnds: pre-match the ends swap also hands over the first serve,
+    // as the Change ends button beside the court does.
+    e: () => parts.canChangeEnds && act.swapEnds(),
+    c: correct,
+  });
 
   if (row.deleted || row.status === 'missing') {
     return <MatchNotFoundScreen reason={row.deleted ? 'deleted' : 'bad'} />;
   }
 
-  return (
-    <div className="fixed inset-0 bg-muted/40 pt-[env(safe-area-inset-top)] pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] font-sans sm:bg-muted">
-      <div
-        className={`mx-auto flex h-full flex-col bg-background text-foreground sm:border-x sm:border-border sm:shadow-2xl ${layout === 'sideBySide' ? 'max-w-5xl' : 'max-w-2xl'}`}
-      >
-        <ControlHeader
-          matchId={matchId}
-          label={
-            state.matchOver ? 'Match complete' : `${name('A')} vs ${name('B')}`
-          }
-          pendingCount={match.pendingCount}
-          isScoringHere={scorer.isClaimedByMe}
-          onMore={() => setSheet('events')}
-        />
+  const view: ScoringView = {
+    matchId,
+    orientation: courtOrientation,
+    parts,
+    courtColor: {
+      sport: parts.sport,
+      value: prefs.courtColors[parts.sport],
+      onPick: (id) =>
+        prefs.setCourtColors((c) => ({ ...c, [parts.sport]: id })),
+    },
+    on: {
+      undo: act.undo,
+      correct,
+      changeEnds: act.swapEnds,
+      openMatch: () => setSheet('match'),
+      events: parts.canScore ? () => setSheet('events') : undefined,
+      anytimeEnds:
+        parts.canScore && parts.canChangeEnds ? act.swapEnds : undefined,
+    },
+    slots: {
+      overlay:
+        loaded && !access.canScore ? (
+          <ViewOnlyOverlay onWatch={onWatch} />
+        ) : !scorer.isActive ? (
+          <TakeOverOverlay onClaim={act.claimScoring} />
+        ) : null,
+      banner: (
         <PauseBanner
           timeout={state.timeout}
           isSuspended={state.suspended}
-          name={name}
+          name={(side) => (side === 'A' ? parts.heading.a : parts.heading.b)}
           onEndTimeout={act.endTimeout}
         />
-        <ControlStrip
+      ),
+      badges: (
+        <StatusBadges
           state={state}
           events={events}
-          unit={unit}
           setChoiceAt={config.setChoiceAt ?? 8}
-          formatLabel={`${presetLabel(format)} · ${seriesLabel(format.gamesToWin)}`}
-          onFormat={access.canEditMatch ? () => setSheet('format') : undefined}
-          isEndsChangeDue={windows.isEndsChangeDue}
-          onChangeEnds={act.flipEnds}
-          sport={sport}
-          surfaceClass={surfaceClass}
-          onPickColor={(id) =>
-            prefs.setCourtColors((c) => ({ ...c, [sport]: id }))
+        />
+      ),
+      // Change ends shows when the rules open it (and stays while a due
+      // change is missed); any other time it's E or the panel's row.
+      // Desktop adds Turn court.
+      context: (
+        <ContextActions
+          model={parts.context}
+          turn={
+            turnCourt
+              ? {
+                  isFromBehind: courtOrientation === 'portrait',
+                  onTurn: turnCourt,
+                }
+              : undefined
           }
-          layout={layout}
-          onToggleLayout={
-            isSquash
-              ? undefined
-              : () =>
-                  prefs.setLayout(
-                    layout === 'stacked' ? 'sideBySide' : 'stacked'
-                  )
+          hasKeys={isDesktop}
+          on={{
+            onSwapEnds: act.swapEnds,
+            onSwapServer: act.swapServer,
+            onServeBox: act.chooseServeBox,
+            onSetChoice: act.chooseGameTarget,
+            onSwapPartners: act.swapPartners,
+          }}
+        />
+      ),
+      guard: parts.boundary && (
+        <GameEndBar
+          boundary={parts.boundary}
+          events={events}
+          breakSeconds={parts.breakSeconds}
+          onUndo={act.undo}
+          onNext={state.matchOver ? onFinish : act.startNextGame}
+          onChangeEnds={
+            !state.matchOver && !parts.isSquash ? act.swapEnds : undefined
           }
         />
-        <CourtFrame
-          sport={sport}
-          layout={layout}
-          order={order}
-          views={views}
-          surfaceClass={surfaceClass}
-          servingSide={state.servingSide}
-          serverCourt={state.serverCourt}
-          onTap={act.tap}
-          overlay={
-            loaded && !access.canScore ? (
-              <ViewOnlyOverlay matchId={matchId} />
-            ) : !scorer.isActive ? (
-              <TakeOverOverlay onClaim={act.claimScoring} />
-            ) : null
-          }
-        />
-        {access.canScore && (
-          <ControlFooter
-            isSetup={isSetup}
-            showEnds={
-              !isSquash &&
-              (windows.isPreMatch ||
-                windows.isGameStart ||
-                windows.isEndsChangeDue)
-            }
-            isSideBySide={layout === 'sideBySide'}
-            serveFirstName={name(otherSide(state.servingSide))}
-            onSwapEnds={act.swapEnds}
-            onSwapServer={act.swapServer}
-            onUndo={act.undo}
-            onCorrect={() => setSheet('correct')}
-            serveBox={openServeBox(state, config)}
-            onServeBox={act.chooseServeBox}
-            setChoice={
-              state.awaitingSetChoice && !state.matchOver
-                ? {
-                    chooser: name(otherSide(state.servingSide)),
-                    at: config.setChoiceAt ?? 8,
-                  }
-                : null
-            }
-            onSetChoice={act.chooseGameTarget}
-            partnerSwaps={partnerSwaps({
-              state,
-              windows,
-              isDoubles: meta.isDoubles,
-              isTableTennisChoice,
-              canEditMatch: access.canEditMatch,
-              players: names.players,
-              cellsFor: (side) => views[side].cells,
-              orientationFor: (side) => orientationOf(layout, order, side),
-            })}
-            partnerSwapTitle={
-              isTableTennisChoice
-                ? 'Choose which partner serves first this game'
-                : 'Swap which partner starts in the right service court'
-            }
-            onSwapPartners={act.swapPartners}
-          />
-        )}
-      </div>
+      ),
+    },
+  };
+  const Layout = LAYOUTS[mode];
 
-      {canAct && state.matchOver && (
-        <MatchOverDialog
-          endReason={state.endReason}
-          winnerName={state.winner ? name(state.winner) : ''}
-          gamesWon={state.gamesWon}
-          onRematch={() => router.navigate({ href: `/new?rematch=${matchId}` })}
-          onBack={back}
-          onUndo={act.undo}
-        />
-      )}
-      {canAct && !state.matchOver && state.betweenGames && (
-        <GameOverDialog
-          unit={unit}
-          gameNumber={state.games.length}
-          winnerName={name(lastGame.a > lastGame.b ? 'A' : 'B')}
-          game={lastGame}
-          gamesWon={state.gamesWon}
-          sidesSwapped={prefs.sidesSwapped}
-          showEnds={!isSquash}
-          onSwapEnds={act.flipEnds}
-          onStartNext={act.startNextGame}
-          onUndo={act.undo}
-        />
-      )}
-      {showToss && (
-        <TossDialog
-          // Picking the starting partners edits the row; co-scorers can't.
-          isDoubles={meta.isDoubles && access.canEditMatch}
-          teamNames={names.teamNames}
-          players={names.players}
-          onCommit={act.commitToss}
-          onSkip={() => prefs.setTossSeen(true)}
-        />
-      )}
+  return (
+    <div
+      data-layout={mode}
+      className="fixed inset-0 overflow-hidden bg-background font-sans text-foreground"
+    >
+      <Layout view={view} />
       <MatchEventsSheet
         open={sheet === 'events'}
         onOpenChange={close}
         names={names.teamNames}
         isSingleGame={config.gamesToWin <= 1}
-        on={{ ...act, openCorrection: () => setSheet('correct') }}
+        on={{ ...act, openCorrection: correct }}
       />
       <ScoreCorrectSheet
         open={sheet === 'correct'}
@@ -231,13 +189,24 @@ export function ControlScreen({ matchId }: { matchId: string }) {
         games={state.games}
         gamesWon={state.gamesWon}
         gamesToWin={config.gamesToWin}
-        unit={unit}
+        unit={parts.unit}
         names={names.teamNames}
         onApply={(games, gamesWon) => {
           act.correctScore(games, gamesWon);
           setSheet(null);
         }}
       />
+      {mode !== 'desktop' && (
+        <MatchSheet
+          matchId={matchId}
+          open={sheet === 'match'}
+          onOpenChange={close}
+          onCorrect={parts.canScore ? correct : undefined}
+          onChangeEnds={view.on.anytimeEnds}
+          onEvents={view.on.events}
+          courtColor={view.courtColor}
+        />
+      )}
       <FormatSheet
         matchId={matchId}
         open={sheet === 'format'}

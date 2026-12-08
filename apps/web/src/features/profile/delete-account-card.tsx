@@ -5,13 +5,6 @@ import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from '@/components/ui/card';
-import {
   Dialog,
   DialogContent,
   DialogDescription,
@@ -26,6 +19,7 @@ import { deleteMyAccount } from '@/data/account';
 import { errorMessage } from '@/lib/errors';
 import { signOut, useAuthStore } from '@/stores/auth';
 import { clearDeviceData } from './clear-device-data';
+import { ProfileSection } from './profile-section';
 
 // The public /delete-account page tells people to type this word.
 const CONFIRM_WORD = 'DELETE';
@@ -67,20 +61,23 @@ export function DeleteAccountCard() {
   };
 
   return (
-    <Card className="ring-destructive/40">
-      <CardHeader>
-        <CardTitle className="text-destructive">Delete account</CardTitle>
-        <CardDescription>
-          Permanently deletes your account and every match you own, including
-          their scores. Shared overlay and scoreboard links for those matches
-          stop working.
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Button variant="destructive" onClick={open}>
-          Delete account
-        </Button>
-      </CardContent>
+    <ProfileSection
+      id="delete-account"
+      title="Delete account"
+      description="Permanently deletes your account and every match you own, with their scores."
+      className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
+    >
+      <p className="text-sm text-fg-muted">
+        Shared links for those matches stop working and player names saved on
+        this device are cleared. Matches scored without signing in stay.
+      </p>
+      <Button
+        variant="destructive"
+        className="h-11 shrink-0 px-4"
+        onClick={open}
+      >
+        Delete account
+      </Button>
 
       <Dialog
         open={isOpen}
@@ -138,6 +135,6 @@ export function DeleteAccountCard() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Card>
+    </ProfileSection>
   );
 }

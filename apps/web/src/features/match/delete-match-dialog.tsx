@@ -25,7 +25,7 @@ type DeleteMatchDialogProps = {
   onDeleted?: () => void;
 };
 
-/** Confirm, then delete a match: its row (events cascade), this device's copy and its control layout. */
+/** Confirm, then delete a match: its row (events cascade), this device's copy and its screen prefs. */
 export function DeleteMatchDialog({
   matchId,
   matchLabel,
@@ -41,7 +41,9 @@ export function DeleteMatchDialog({
     setIsDeleting(true);
     try {
       await syncClient.deleteMatch(matchId);
-      writeStorage(`sb:control-layout:${matchId}`, undefined);
+      // This device's screen prefs for the match go with it.
+      writeStorage(`sb:control-sides-swapped:${matchId}`, undefined);
+      writeStorage(`sb:render-anchors:${matchId}`, undefined);
       void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
       toast.success('Match deleted');
       onOpenChange(false);

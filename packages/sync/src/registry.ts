@@ -77,6 +77,8 @@ export const createRegistry = <T extends Lifecycle>(
     },
     size: () => entries.size,
     clear() {
+      // A copy: drop() deletes from the map we're walking.
+      // oxlint-disable-next-line unicorn/no-useless-spread
       for (const [key, e] of [...entries]) {
         if (e.timer) clearTimeout(e.timer);
         drop(key, e);

@@ -3,18 +3,13 @@ import { queryOptions } from '@tanstack/react-query';
 import { queryKeys } from './query-keys';
 import { supabase } from './supabase';
 
-// /new is the only writer that creates `matches` rows; every other surface
-// UPDATEs the columns it owns through @sb/sync.
+// Setup creates `matches` rows (through @sb/sync's createMatch, which keeps
+// the owner key); every other surface edits through @sb/sync.
 
 export type MatchInsert = Database['public']['Tables']['matches']['Insert'];
 
-export async function insertMatch(row: MatchInsert): Promise<void> {
-  const { error } = await supabase.from('matches').insert(row);
-  if (error) throw error;
-}
-
 const REMATCH_COLUMNS =
-  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, scoreboard_theme_id, event_name, round, court_label';
+  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, event_name, round, court_label';
 
 async function fetchRematchSource(matchId: string) {
   const { data, error } = await supabase

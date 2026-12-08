@@ -12,7 +12,6 @@ import { supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
 import { isGranted } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
-import { publicOrigin } from '@/lib/native';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
@@ -119,10 +118,11 @@ function applySession(
   return detailsLoaded;
 }
 
-// Give the user the matches this device scored anonymously. Idempotent (only
-// rows still unowned are touched), so firing on every SIGNED_IN is safe.
-async function claimDeviceMatches(userId: string) {
-  const claimed = await syncClient.claimAnonymousMatches(userId);
+// Give the user the anonymous matches created on this device (it holds their
+// owner keys). Idempotent (only rows still unowned are touched), so firing on
+// every SIGNED_IN is safe.
+async function claimDeviceMatches() {
+  const claimed = await syncClient.claimAnonymousMatches();
   if (claimed > 0) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast.success(
@@ -140,7 +140,7 @@ async function claimDeviceMatches(userId: string) {
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) {
-    void claimDeviceMatches(session.user.id).catch((error: unknown) =>
+    void claimDeviceMatches().catch((error: unknown) =>
       console.warn('[auth] claim', error)
     );
   }
@@ -212,7 +212,7 @@ export async function signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${publicOrigin()}/auth/callback`,
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
       data: displayName ? { display_name: displayName } : undefined,
     },
   });
@@ -226,14 +226,14 @@ export async function signUp({
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${publicOrigin()}/auth/callback` },
+    options: { redirectTo: `${window.location.origin}/auth/callback` },
   });
   if (error) throw error;
 }
 
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${publicOrigin()}/auth/reset-password`,
+    redirectTo: `${window.location.origin}/auth/reset-password`,
   });
   if (error) throw error;
 }

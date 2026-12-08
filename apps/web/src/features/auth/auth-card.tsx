@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
 import { AppLogo } from '@/components/app-logo';
 
-/** Title block for an auth form; the logo shows on phones, where the carousel is hidden. */
+/** Title block for an auth form; the logo shows on phones, where the court
+ *  panel is hidden. */
 export function AuthHeading({
   title,
   description,
@@ -10,16 +11,12 @@ export function AuthHeading({
   description: ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-1.5">
-      <AppLogo
-        size="xl"
-        isEmphasized
-        className="mb-8 justify-center md:hidden"
-      />
-      <h1 className="text-2xl leading-none font-semibold tracking-tight">
+    <div className="flex flex-col gap-2">
+      <AppLogo size="lg" isEmphasized className="mb-8 self-start md:hidden" />
+      <h1 className="text-3xl leading-tight font-bold tracking-tight">
         {title}
       </h1>
-      <p className="text-sm text-muted-foreground">{description}</p>
+      <p className="text-[15px] leading-relaxed text-fg-muted">{description}</p>
     </div>
   );
 }
@@ -27,7 +24,7 @@ export function AuthHeading({
 /** Small print under a form: "Already have an account? Sign in". */
 export function AuthFooter({ children }: { children: ReactNode }) {
   return (
-    <p className="mt-4 text-center text-sm [&_a]:underline [&_a]:underline-offset-4">
+    <p className="mt-6 text-center text-sm text-fg-muted [&_a]:font-semibold [&_a]:text-foreground [&_a]:underline-offset-4 [&_a:hover]:underline">
       {children}
     </p>
   );

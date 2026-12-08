@@ -3,7 +3,7 @@
 // receiver's set-one / set-two choice at 8–all. The server chooses a service
 // box at the start of every hand and alternates while retaining serve.
 
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import { squashClassic, squashPar11 } from '../../../registry';
 import type { RacquetEvent, SideId } from '../../racquet-shared';
 import { reduce } from '../index';

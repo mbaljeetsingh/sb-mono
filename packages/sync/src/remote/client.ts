@@ -5,6 +5,7 @@ export type SyncSupabaseClient = SupabaseClient<Database>;
 
 export type MatchRowRecord = Database['public']['Tables']['matches']['Row'];
 export type MatchRowUpdate = Database['public']['Tables']['matches']['Update'];
+export type MatchRowInsert = Database['public']['Tables']['matches']['Insert'];
 export type EventRowRecord = Database['public']['Tables']['events']['Row'];
 
 /** The shape of a Supabase/PostgREST error we look at. */

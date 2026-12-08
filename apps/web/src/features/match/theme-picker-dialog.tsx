@@ -1,10 +1,4 @@
-import {
-  getTheme,
-  type ThemeEntry,
-  type ThemeSurface,
-  themesFor,
-} from '@sb/themes-react';
-import type { ThemeChoice } from '@sb/sync';
+import { getTheme, type ThemeEntry, themesFor } from '@sb/themes-react';
 import { Check, ChevronRight, Palette } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
@@ -14,27 +8,22 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { sampleById } from '@/features/theme-gallery/samples';
 import { ThemeFrame } from '@/features/theme-gallery/theme-frame';
 import { useElementSize } from '@/hooks/use-element-size';
-
-const SURFACES = [
-  { surface: 'overlay', label: 'Overlay (OBS)' },
-  { surface: 'scoreboard', label: 'Scoreboard (TV)' },
-] as const satisfies { surface: ThemeSurface; label: string }[];
 
 const PREVIEW = sampleById('preview').props;
 
 type ThemePickerDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  value: ThemeChoice;
-  onPick: (surface: ThemeSurface, id: string) => void;
+  /** The overlay theme id. */
+  value: string;
+  onPick: (id: string) => void;
 };
 
-/** Pick the overlay and scoreboard themes from live previews. */
+/** Pick the OBS overlay's theme from live previews. */
 export function ThemePickerDialog({
   open,
   onOpenChange,
@@ -43,51 +32,33 @@ export function ThemePickerDialog({
 }: ThemePickerDialogProps) {
   return (
     <Dialog open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
-      {/* The grid scrolls, not the dialog, so the tabs stay in reach. */}
+      {/* The grid scrolls, not the dialog, so the title stays in reach. */}
       <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-3xl">
         <DialogHeader className="shrink-0 px-6 pt-6 pb-3">
-          <DialogTitle>Themes</DialogTitle>
+          <DialogTitle>Overlay theme</DialogTitle>
           <DialogDescription>
-            Pick how the overlay (OBS) and venue scoreboard look. Applies to
-            this match only.
+            How the score looks over your stream in OBS. Applies to this match
+            only.
           </DialogDescription>
         </DialogHeader>
-        <Tabs
-          defaultValue="overlay"
-          className="flex min-h-0 flex-1 flex-col px-6 pb-6"
-        >
-          <TabsList className="grid w-full shrink-0 grid-cols-2">
-            {SURFACES.map(({ surface, label }) => (
-              <TabsTrigger key={surface} value={surface}>
-                {label}
-              </TabsTrigger>
+        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
+          <ToggleGroup
+            aria-label="Overlay theme"
+            variant="outline"
+            deselectable={false}
+            value={[value]}
+            onValueChange={(v: string[]) => v[0] && onPick(v[0])}
+            className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+          >
+            {themesFor('overlay').map((entry) => (
+              <ThemeOption
+                key={entry.manifest.id}
+                entry={entry}
+                isSelected={value === entry.manifest.id}
+              />
             ))}
-          </TabsList>
-          {SURFACES.map(({ surface, label }) => (
-            <TabsContent
-              key={surface}
-              value={surface}
-              className="mt-4 min-h-0 flex-1 overflow-y-auto overscroll-contain"
-            >
-              <ToggleGroup
-                aria-label={`${label} theme`}
-                variant="outline"
-                deselectable={false}
-                value={[value[surface]]}
-                onValueChange={(v: string[]) => v[0] && onPick(surface, v[0])}
-                className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
-              >
-                {themesFor(surface).map((entry) => (
-                  <ThemeOption
-                    key={entry.manifest.id}
-                    entry={entry}
-                    isSelected={value[surface] === entry.manifest.id}
-                  />
-                ))}
-              </ToggleGroup>
-            </TabsContent>
-          ))}
-        </Tabs>
+          </ToggleGroup>
+        </div>
       </DialogContent>
     </Dialog>
   );
@@ -126,12 +97,12 @@ function ThemeOption({
   );
 }
 
-/** "Look & feel": the chosen themes, opening the picker. */
+/** "Look & feel": the chosen overlay theme, opening the picker. */
 export function LookAndFeelCard({
   value,
   onOpen,
 }: {
-  value: ThemeChoice;
+  value: string;
   onOpen: () => void;
 }) {
   return (
@@ -151,10 +122,7 @@ export function LookAndFeelCard({
             Theme
           </span>
           <span className="block truncate text-sm font-semibold">
-            {getTheme(value.overlay, 'overlay').manifest.name}
-          </span>
-          <span className="block truncate text-[10px] font-normal text-fg-subtle">
-            Scoreboard: {getTheme(value.scoreboard, 'scoreboard').manifest.name}
+            {getTheme(value, 'overlay').manifest.name}
           </span>
         </span>
         <ChevronRight className="text-fg-subtle" />

@@ -12,10 +12,10 @@ export const queryKeys = {
     /** Most recent match: owned when signed in, scored on this device when not. */
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
-    /** The /matches list. */
+    /** The history list (`/?history=1`). */
     list: (userId: string | null) =>
       [...matches, 'list', userId ?? 'device'] as const,
-    /** Status + scoreline for one page of the /matches list. */
+    /** Status + scoreline for one page of the history list. */
     summaries: (matchIds: readonly string[]) =>
       [...matches, 'summaries', ...matchIds] as const,
   },
@@ -23,8 +23,6 @@ export const queryKeys = {
   dynamicUrls: {
     all: dynamicUrls,
     list: (userId: string) => [...dynamicUrls, userId] as const,
-    /** The owner's recent matches offered on a URL's setup page. */
-    bindable: (userId: string) => [...dynamicUrls, 'bindable', userId] as const,
   },
   profile: {
     all: profile,
@@ -35,8 +33,13 @@ export const queryKeys = {
     replayEvents: (matchId: string) =>
       [...render, 'replay-events', matchId] as const,
   },
+  device: {
+    /** Whether this device created or scored a match (`sb:scored`, IDB). */
+    scoredHere: (matchId: string) =>
+      ['device', 'scored-here', matchId] as const,
+  },
   newMatch: {
-    /** A finished match's settings, prefilling /new?rematch=. */
+    /** A finished match's settings, prefilling /?rematch=. */
     rematch: (matchId: string) => ['new-match', 'rematch', matchId] as const,
   },
 } as const;

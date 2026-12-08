@@ -10,6 +10,8 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <!-- iOS Safari's Smart App Banner; ignored by OBS and TVs. -->
+    <meta name="apple-itunes-app" content="app-id=6820560329" />
     <!-- Link previews: crawlers don't run JS, so these must be in the HTML. -->
     <meta
       name="description"
@@ -48,7 +50,7 @@
         try {
           theme = JSON.parse(localStorage.getItem('sb:theme') || '"system"');
         } catch (e) {}
-        if (/\/(overlay|scoreboard)\/?$/.test(location.pathname)) theme = 'light';
+        if (/\/overlay\/?$/.test(location.pathname)) theme = 'light';
         else if (theme !== 'light' && theme !== 'dark')
           theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
         document.documentElement.classList.add(theme);

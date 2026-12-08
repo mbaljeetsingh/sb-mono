@@ -1,11 +1,15 @@
 import { Link, useRouter } from '@tanstack/react-router';
-import { House, Play, RefreshCcw } from 'lucide-react';
+import { History, House, Play, RefreshCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/app-header';
 import { Button } from '@/components/ui/button';
 import { AccessDeniedError } from '@/lib/errors';
+import { HISTORY } from '@/lib/nav';
 
-/** Big status code, a title, one line of help and the way out. */
+/**
+ * Big status code in the court's numeral face (Inter 800), a title, one line
+ * of help and the way out: one primary action and a quiet second one.
+ */
 export function StatusScreen({
   code,
   title,
@@ -19,11 +23,14 @@ export function StatusScreen({
 }) {
   return (
     <div className="flex flex-1 flex-col items-center justify-center px-6 py-16 text-center">
-      <p className="score mb-2 text-[96px] leading-none tracking-tight text-border-strong">
+      <p
+        aria-hidden="true"
+        className="mb-4 text-[112px] leading-[0.8] font-extrabold tracking-[-0.05em] text-border-strong tabular-nums"
+      >
         {code}
       </p>
-      <h1 className="mb-2 text-2xl font-semibold tracking-tight">{title}</h1>
-      <p className="mb-7 max-w-sm text-sm leading-relaxed text-fg-muted">
+      <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
+      <p className="mt-2 mb-8 max-w-sm text-[15px] leading-relaxed text-fg-muted">
         {children}
       </p>
       <div className="flex w-full max-w-xs flex-col gap-2">{actions}</div>
@@ -37,29 +44,42 @@ export function FullPage({ children }: { children: ReactNode }) {
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground">
       <AppHeader />
       {children}
-      <p className="flex h-14 shrink-0 items-end justify-center pb-4 text-[11px] text-fg-subtle">
-        scoreboard.app
-      </p>
     </div>
   );
 }
 
-function StartMatchButton() {
+export const STATUS_PRIMARY = 'h-12 w-full text-base font-semibold';
+export const STATUS_SECONDARY = 'h-11 w-full text-[15px]';
+
+export function StartMatchButton() {
+  return (
+    <Button size="lg" className={STATUS_PRIMARY} render={<Link to="/" />}>
+      <Play />
+      Start a match
+    </Button>
+  );
+}
+
+export function HistoryButton() {
   return (
     <Button
-      size="lg"
-      className="h-11 font-semibold"
-      render={<Link to="/new" />}
+      variant="ghost"
+      className={STATUS_SECONDARY}
+      render={<Link to={HISTORY.to} search={HISTORY.search} />}
     >
-      <Play />
-      Start a new match
+      <History />
+      Match history
     </Button>
   );
 }
 
 function HomeButton() {
   return (
-    <Button variant="ghost" render={<Link to="/" />}>
+    <Button
+      variant="ghost"
+      className={STATUS_SECONDARY}
+      render={<Link to="/" />}
+    >
       <House />
       Go to home
     </Button>
@@ -74,12 +94,11 @@ export function NotFoundStatus() {
       actions={
         <>
           <StartMatchButton />
-          <HomeButton />
+          <HistoryButton />
         </>
       }
     >
-      That URL doesn't lead anywhere. Maybe the link was mistyped, or the page
-      moved.
+      Nothing lives at this address. Check the link, or start from the court.
     </StatusScreen>
   );
 }
@@ -97,7 +116,7 @@ export function ErrorStatus({ error }: { error: unknown }) {
         <>
           <Button
             size="lg"
-            className="h-11 font-semibold"
+            className={STATUS_PRIMARY}
             onClick={() => void router.invalidate()}
           >
             <RefreshCcw />
@@ -108,7 +127,7 @@ export function ErrorStatus({ error }: { error: unknown }) {
       }
     >
       {message ||
-        'An unexpected error broke this page. The match data is safe — your scores are stored locally and in the cloud.'}
+        'This page hit an unexpected error. Match data is safe: points are stored on this device and in the cloud.'}
     </StatusScreen>
   );
 }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scoreboard",
     "slug": "scoreboard",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "scoreboard",
@@ -13,7 +13,11 @@
       "supportsTablet": true,
       "config": {
         "usesNonExemptEncryption": false
-      }
+      },
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": false
+      },
+      "associatedDomains": ["applinks:scoreboard.beejaysoft.com"]
     },
     "android": {
       "package": "com.beejaysoft.scoreboard",
@@ -28,6 +32,25 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathPattern": "/m/.*/control"
+            },
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathAdvancedPattern": "/m/[^/]+"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "plugins": [
@@ -45,6 +68,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3ef3e44e-dd4d-4c17-b50e-c4b24e63c569"
+      }
+    },
+    "owner": "beejaysoft"
   }
 }
