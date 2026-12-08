@@ -12,8 +12,9 @@ import { usePresentedToken } from '@/hooks/use-presented-token';
 import { MatchNotFoundScreen } from './match-not-found-screen';
 
 /**
- * /m/$id, the one match page. The device that created or scored the match,
- * or that presents a scorer key, gets the court; everyone else the
+ * /m/$id, the one match page. The owner (signed in, on any device), the
+ * device that created or scored the match, or one that presents a scorer
+ * key gets the court; everyone else the
  * read-only viewer, or the TV board on a landscape screen. Once the
  * match is over it shows the result (the TV keeps its board), except on a
  * scorer's court mid-finish: the game-end guard keeps Undo there until the
@@ -37,12 +38,14 @@ export function MatchScreen({ matchId }: { matchId: string }) {
     return <MatchNotFoundScreen reason={row.deleted ? 'deleted' : 'bad'} />;
   }
   const isAsked = !!presentedToken;
-  // No flash of the wrong view while IndexedDB answers. The court doesn't
-  // wait for the network (offline scoring); the viewer waits for the log.
-  if (!isAsked && scored.isPending) {
+  const isScoredHere = scored.data === true;
+  // No flash of the wrong view while IndexedDB and the row answer. A device
+  // that scored here doesn't wait for the network (offline scoring).
+  if (!isAsked && (scored.isPending || (!isScoredHere && !row.loaded))) {
     return <div className="fixed inset-0 bg-background" aria-busy="true" />;
   }
-  const isScorer = (isAsked || scored.data === true) && !isWatching;
+  const isScorer =
+    (isAsked || isScoredHere || row.access.isOwner) && !isWatching;
 
   const scoreHere = async () => {
     await claimMatchHere(client, matchId);
