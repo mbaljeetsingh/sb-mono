@@ -1,6 +1,5 @@
 node_modules
 dist
-dist-native
 .cache
 *.log
 .DS_Store

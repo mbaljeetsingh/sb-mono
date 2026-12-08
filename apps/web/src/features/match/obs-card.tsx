@@ -8,7 +8,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { publicOrigin } from '@/lib/native';
 import type { QrTarget } from './qr-dialog';
 import { copyLink } from './share-link';
 import { ROW_ACTION } from './sheet-row';
@@ -73,7 +72,7 @@ function OnAirSlot({
     matchId,
     (created) =>
       onShowQr({
-        url: dynamicUrls(publicOrigin(), created.id).overlay,
+        url: dynamicUrls(window.location.origin, created.id).overlay,
         title: 'Permanent OBS URL',
         description:
           'Paste this into an OBS browser source once. After that, put any match on air from its page and OBS follows.',

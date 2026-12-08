@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import { RallySheetCard } from '@/features/control/rally-sheet-card';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
 import { shareLink } from '@/features/match/share-link';
-import { isNative, publicOrigin } from '@/lib/native';
 import { ScoreCard } from './score-card';
 import { useMatchView } from './use-match-view';
 import { ViewerCourt } from './viewer-court';
@@ -29,7 +28,7 @@ export function ViewerScreen({
   if (!loaded) {
     return <div className="fixed inset-0 bg-background" aria-busy="true" />;
   }
-  const urls = matchUrls(publicOrigin(), matchId);
+  const urls = matchUrls(window.location.origin, matchId);
   const unit = unitNoun(config);
   const hasStarted = events.some((e) => e.type === 'point');
   const title = `${who.team('A')} v ${who.team('B')}`;
@@ -98,12 +97,10 @@ export function ViewerScreen({
         )}
         <footer className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
           <p>View only. The scorer's phone updates this live.</p>
-          {!isNative && (
-            <div className="flex flex-col items-center gap-2">
-              <span>Get the app</span>
-              <GetTheApp />
-            </div>
-          )}
+          <div className="flex flex-col items-center gap-2">
+            <span>Get the app</span>
+            <GetTheApp />
+          </div>
         </footer>
       </main>
     </div>

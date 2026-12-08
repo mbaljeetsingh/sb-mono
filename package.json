@@ -9,7 +9,6 @@
   "scripts": {
     "dev": "pnpm --filter @sb/web dev",
     "build": "vp run -r build",
-    "build:native": "pnpm --filter @sb/web build:native",
     "test": "vp run -r test",
     "typecheck": "vp run -r typecheck",
     "lint": "vp lint",

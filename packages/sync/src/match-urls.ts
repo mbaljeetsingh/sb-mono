@@ -1,7 +1,6 @@
 // The URLs a match is shared by, built in one place. Callers pass the public
-// web origin (the web's publicOrigin(), the Expo app's env): inside a native
-// app the page origin is the phone itself, and these URLs end up in OBS, QR
-// codes and messages.
+// web origin (the page origin on the web, the Expo app's env): these URLs end
+// up in OBS, QR codes and messages, so never the phone itself.
 
 export type MatchUrls = {
   hub: string;

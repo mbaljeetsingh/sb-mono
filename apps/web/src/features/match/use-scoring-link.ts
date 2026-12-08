@@ -1,6 +1,5 @@
 import { matchUrls } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
-import { publicOrigin } from '@/lib/native';
 
 /**
  * The hand-over link: this match's page with the scorer key (`?wt=`), minted
@@ -10,7 +9,7 @@ import { publicOrigin } from '@/lib/native';
 export function useScoringLink(matchId: string) {
   const { access, scorerKey } = useMatchRow(matchId);
   const linkFor = (key: string) =>
-    matchUrls(publicOrigin(), matchId, { scorerKey: key }).control;
+    matchUrls(window.location.origin, matchId, { scorerKey: key }).control;
   return {
     canHandOver: access.isOwner,
     ensureLink: async () => linkFor(await scorerKey()),

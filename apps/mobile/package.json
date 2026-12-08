@@ -2,7 +2,7 @@
   "name": "@sb/mobile",
   "version": "1.0.0",
   "private": true,
-  "description": "Expo (React Native) app. Replaces the Capacitor shell in apps/mobile-native under the same bundle id.",
+  "description": "The Scoreboard iOS and Android app (Expo), shipped under the store listings the Capacitor shell used.",
   "main": "index.ts",
   "scripts": {
     "start": "expo start",

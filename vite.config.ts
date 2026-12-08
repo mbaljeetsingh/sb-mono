@@ -18,8 +18,6 @@ const NATIVE = [
   'apps/mobile/ios/**',
   'apps/mobile/android/**',
   'apps/mobile/.expo/**',
-  'apps/mobile-native/ios/**',
-  'apps/mobile-native/android/**',
   '.claude/**',
   'supabase/.temp/**',
 ];

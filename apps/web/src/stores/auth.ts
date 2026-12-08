@@ -12,7 +12,6 @@ import { supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
 import { isGranted } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
-import { publicOrigin } from '@/lib/native';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
 
@@ -213,7 +212,7 @@ export async function signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${publicOrigin()}/auth/callback`,
+      emailRedirectTo: `${window.location.origin}/auth/callback`,
       data: displayName ? { display_name: displayName } : undefined,
     },
   });
@@ -227,14 +226,14 @@ export async function signUp({
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${publicOrigin()}/auth/callback` },
+    options: { redirectTo: `${window.location.origin}/auth/callback` },
   });
   if (error) throw error;
 }
 
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${publicOrigin()}/auth/reset-password`,
+    redirectTo: `${window.location.origin}/auth/reset-password`,
   });
   if (error) throw error;
 }

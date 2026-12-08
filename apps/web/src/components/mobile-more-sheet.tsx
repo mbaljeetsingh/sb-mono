@@ -24,7 +24,6 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth/use-sign-out';
-import { isNative } from '@/lib/native';
 import { HISTORY } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
@@ -200,9 +199,8 @@ export function MobileMoreSheet({
   );
 }
 
-/** The store badges; the native shell is the app, so it shows neither. */
+/** The store badges. */
 function GetTheAppCard() {
-  if (isNative) return null;
   return (
     <section className="rounded-2xl bg-card px-4 pt-4 pb-5 text-center">
       <h2 className="text-[15px] font-semibold">Get the app</h2>

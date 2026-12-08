@@ -1,4 +1,3 @@
-import { isNative } from '@/lib/native';
 import { STORE_URLS } from '@/lib/stores';
 import { cn } from '@/lib/utils';
 
@@ -20,9 +19,8 @@ const BADGES = [
   },
 ];
 
-/** The store badges. Hidden inside the native shell, which is the app. */
+/** The store badges. */
 export function GetTheApp({ className }: { className?: string }) {
-  if (isNative) return null;
   return (
     <div className={cn('flex items-center gap-2', className)}>
       {BADGES.map((badge) => (

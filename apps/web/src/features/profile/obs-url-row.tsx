@@ -4,7 +4,6 @@ import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import type { DynamicUrl } from '@/data/dynamic-urls';
 import { useClipboard } from '@/hooks/use-clipboard';
-import { publicOrigin } from '@/lib/native';
 import { NowShowing } from './now-showing';
 import { RenameField } from './rename-field';
 
@@ -24,7 +23,7 @@ export function ObsUrlRow({
   onDelete: () => void;
 }) {
   const { copy, copied } = useClipboard();
-  const overlayUrl = dynamicUrls(publicOrigin(), url.id).overlay;
+  const overlayUrl = dynamicUrls(window.location.origin, url.id).overlay;
 
   const copyUrl = async () => {
     if (await copy(overlayUrl)) toast.success('OBS link copied');

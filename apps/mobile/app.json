@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scoreboard",
     "slug": "scoreboard",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "scoreboard",
@@ -16,7 +16,8 @@
       },
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": false
-      }
+      },
+      "associatedDomains": ["applinks:scoreboard.beejaysoft.com"]
     },
     "android": {
       "package": "com.beejaysoft.scoreboard",
@@ -31,6 +32,20 @@
         "android.permission.SYSTEM_ALERT_WINDOW",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathPattern": "/m/.*/control"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
       ]
     },
     "plugins": [

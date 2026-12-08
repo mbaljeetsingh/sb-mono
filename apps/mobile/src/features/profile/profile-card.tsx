@@ -1,4 +1,4 @@
-import { LogOut } from 'lucide-react-native';
+import { LogOut, Trash2 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -13,16 +13,20 @@ import {
   signOut,
   type UserProfile,
 } from '@/lib/auth';
+import { useDeleteAccount } from './use-delete-account';
 
-/** Who you are on shared scoreboards and overlays, and Sign out. Photos
- *  are changed on the web. */
+/** Who you are on shared scoreboards and overlays, Sign out and Delete
+ *  account. Photos are changed on the web. */
 export function ProfileCard({
+  userId,
   email,
   profile,
 }: {
+  userId: string;
   email: string;
   profile: UserProfile | null;
 }) {
+  const deleteAccount = useDeleteAccount();
   const [name, setName] = useState(profile?.display_name ?? '');
   const [isSaving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
@@ -84,6 +88,14 @@ export function ProfileCard({
       >
         <Icon as={LogOut} size={18} className="text-muted-foreground" />
         <Text className="text-[15px] text-muted-foreground">Sign out</Text>
+      </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => deleteAccount(userId)}
+        className="h-11 flex-row items-center justify-center gap-2 rounded-xl active:bg-accent"
+      >
+        <Icon as={Trash2} size={18} className="text-destructive" />
+        <Text className="text-[15px] text-destructive">Delete account</Text>
       </Pressable>
     </View>
   );

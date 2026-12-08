@@ -5,7 +5,6 @@ import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
 import { safeRedirect } from '@/lib/access';
 import { errorMessage } from '@/lib/errors';
-import { isNative, publicOrigin } from '@/lib/native';
 import { signInWithPassword } from '@/stores/auth';
 import { AuthFooter, AuthHeading } from './auth-card';
 import { FormField } from './form-field';
@@ -15,21 +14,6 @@ import { SocialSignIn } from './social-sign-in';
 function ForgotPasswordLink() {
   const className =
     'ml-auto text-sm text-fg-muted underline-offset-4 hover:text-foreground hover:underline';
-  // In the shell the reset runs on the web: the PKCE verifier lives in the
-  // WebView, so a reset link (which opens in the phone's browser) could never
-  // be exchanged there. Starting it in that browser keeps the two together.
-  if (isNative) {
-    return (
-      <a
-        href={`${publicOrigin()}/auth/forgot-password`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className={className}
-      >
-        Forgot your password?
-      </a>
-    );
-  }
   return (
     <Link to="/auth/forgot-password" className={className}>
       Forgot your password?

@@ -19,7 +19,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 ];
 
 /** /profile: who you are (or Sign in), this phone's appearance, and the
- *  legal pages. OBS links, password and account deletion are on the web. */
+ *  legal pages. OBS links and password changes are on the web. */
 export function ProfileScreen() {
   const { status, user, profile } = useAuth();
   const [theme, setTheme] = useThemeChoice();
@@ -31,6 +31,7 @@ export function ProfileScreen() {
       {status === 'loading' ? null : user ? (
         <ProfileCard
           key={`${user.id}:${profile?.display_name ?? ''}`}
+          userId={user.id}
           email={user.email ?? ''}
           profile={profile}
         />

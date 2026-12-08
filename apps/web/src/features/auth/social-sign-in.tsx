@@ -1,16 +1,13 @@
 import { AppleIcon, GoogleIcon } from '@/components/brand-icons';
 import { Button } from '@/components/ui/button';
 import { FieldSeparator } from '@/components/ui/field';
-import { isNative } from '@/lib/native';
 
 /**
  * Disabled until social sign-in ships. Google and Apple ship together: App
  * Store 4.8 requires Sign in with Apple wherever another social login is
- * offered. Hidden in the native shell, where App Review rejects visible
- * buttons that do nothing (Guideline 2.1).
+ * offered.
  */
 export function SocialSignIn() {
-  if (isNative) return null;
   return (
     <>
       <FieldSeparator className="my-2">Or continue with</FieldSeparator>

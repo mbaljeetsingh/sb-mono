@@ -3,9 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { env } from '@/env';
 
 // The one Supabase client. PKCE (a magic link or OAuth return carries a `code`
-// the client exchanges itself on load) and a localStorage session, which
-// survives a cold start in the native shell where cookies on capacitor://
-// do not.
+// the client exchanges itself on load) and a localStorage session.
 export const supabase = createClient<Database>(
   env.supabaseUrl,
   env.supabaseKey,

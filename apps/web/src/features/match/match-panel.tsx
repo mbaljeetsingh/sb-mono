@@ -17,7 +17,6 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
-import { publicOrigin } from '@/lib/native';
 import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { useAuthStore } from '@/stores/auth';
 import { type CourtColorPick, CourtColorRow } from './court-color-row';
@@ -71,7 +70,7 @@ export function MatchPanel({
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [qr, setQr] = useState<QrTarget | null>(null);
-  const urls = matchUrls(publicOrigin(), matchId);
+  const urls = matchUrls(window.location.origin, matchId);
   const { access, meta, theme } = row;
   const close = (open: boolean) => !open && setDialog(null);
   const showQr = (target: QrTarget) => {

@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { publicOrigin } from '@/lib/native';
 import { cn } from '@/lib/utils';
 import { copyLink, shareLink } from './share-link';
 
@@ -27,7 +26,7 @@ export function ShareDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const urls = matchUrls(publicOrigin(), matchId);
+  const urls = matchUrls(window.location.origin, matchId);
   const canShare = typeof navigator.share === 'function';
   return (
     <Dialog open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>

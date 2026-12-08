@@ -49,7 +49,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 | Theme marketplace + paid theme packs | | ✅ | | |
 | Custom branding / sponsor logos | | ✅ | | |
 | Multi-scorekeeper per match | | ✅ | | |
-| Capacitor mobile app (iOS + Android) | | ✅ | | |
+| Native mobile app (Expo, iOS + Android) | | ✅ | | |
 | Post-production video burn-in (FFmpeg) | | ✅ | | |
 | Networks / academies / clubs (multi-tenant) | | | ✅ | |
 | Player registration for events | | | ✅ | |
@@ -267,7 +267,7 @@ type TournamentRecord = {
 | Toolchain | **Vite+** (`vp`): Vite 8, Vitest, Oxlint, Oxfmt, `vp run` | One tool and one config for build, test, lint, format and tasks |
 | Monorepo | pnpm workspaces | Mirrors np-mono pattern |
 | Hosting | Netlify (web) + Supabase managed (DB) | Existing pipeline |
-| Mobile | **Expo** (`apps/mobile`); a Capacitor shell wraps the web app until it ships | Native screens built once from the shared design |
+| Mobile | **Expo** (`apps/mobile`) | Native screens built once from the shared design |
 
 ### 3.12 Pages / routes (v1) *(refined 2026-05-05)*
 
@@ -325,7 +325,7 @@ Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. 
 | Custom branding / sponsor logos | v2 | Pro feature |
 | Theme marketplace / paid themes | v2 | Validate v1 first |
 | Multi-scorekeeper per match | v2 | Edge case in v1 — one phone is enough |
-| Native mobile app | v2 (Capacitor) | PWA covers 95% of need |
+| Native mobile app | v2 (Expo) | PWA covers 95% of need |
 | Tennis tiebreaks, volleyball, squash | v1.x | Add as community PRs |
 | Visual / drag-and-drop theme editor | v3 (or never) | Ship 3 great themes; let demand pull editor work |
 | Tournament brackets / draws | v3 | Real product category, months of work |
@@ -337,7 +337,6 @@ Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. 
 | Tournament-day live dashboard | v3 | Tied to scheduling |
 | Tauri desktop app | v4 | Only if WiFi-less venue complaints become real |
 | Server-side video composition | v4 | Heavy infra, unclear demand |
-| Native iOS/Android Expo apps | Likely never | Capacitor covers it |
 
 ### 3.14 Doubles support (v1, must)
 
@@ -598,13 +597,13 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 - **Custom branding** on overlays (sponsor logo upload, color overrides)
 - **Multi-scorekeeper per match** (assistant on second phone, same control surface)
 - **Theme marketplace** — paid theme packs
-- **Capacitor mobile app** — iOS + Android wrap of the existing PWA
+- **Native mobile app** — Expo (React Native), iOS + Android
 - **Post-production video burn-in** — upload an MP4 of a recorded match, get back the same MP4 with the scoreboard overlay rendered into the pixels using FFmpeg + the event log
 
 ### 4.3 v2 stack additions
 
 - Supabase Auth (already available, just turned on)
-- Capacitor for iOS/Android wrapping
+- Expo for iOS/Android
 - FFmpeg WASM or server-side worker for video burn-in
 - Cloudflare Workers or Supabase Edge Functions for theme delivery / payment webhooks
 
@@ -687,4 +686,4 @@ A **network** is a multi-tenant container with its own:
 | Tournament brackets | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Network / academy | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Payments | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Capacitor |
+| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Expo |

@@ -9,7 +9,6 @@ import { MatchSheet } from '@/features/match/match-sheet';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@/features/viewer/use-match-view';
-import { publicOrigin } from '@/lib/native';
 import { ResultTitle } from './result-title';
 
 /**
@@ -32,7 +31,7 @@ export function ResultScreen({
     () => gameSheets(events, preset.reducer, config, who),
     [events, preset.reducer, config, who]
   );
-  const hub = matchUrls(publicOrigin(), matchId).hub;
+  const hub = matchUrls(window.location.origin, matchId).hub;
   const title = `${who.team('A')} v ${who.team('B')}`;
 
   return (
