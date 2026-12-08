@@ -113,7 +113,7 @@ export function ContextActions({
   );
 }
 
-/** Change ends under the court: here, and on setup before the match exists. */
+/** Change ends under the court, while it's on offer. */
 export function ChangeEndsButton({
   isDue = false,
   onClick,
@@ -137,8 +137,7 @@ export function ChangeEndsButton({
   );
 }
 
-/** Desktop's Change ends, with its E key: the match's controls row and the
- *  setup court. */
+/** Desktop's Change ends, with its E key, in the match's controls row. */
 export function ChangeEndsKeyButton({
   isDue = false,
   onClick,

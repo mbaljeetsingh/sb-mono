@@ -98,8 +98,7 @@ export function ContextActions({
   );
 }
 
-/** Change ends under the court: here, and on setup before the match exists. */
-export function ChangeEndsAction({
+function ChangeEndsAction({
   isDue = false,
   onPress,
 }: {

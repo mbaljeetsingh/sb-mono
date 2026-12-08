@@ -19,7 +19,7 @@ export function StartButton() {
       type="submit"
       size="lg"
       variant={canCreate ? 'default' : 'secondary'}
-      className="h-12 w-full shrink-0 text-base font-semibold"
+      className="h-12 min-w-0 flex-1 text-base font-semibold"
       disabled={!canCreate || isSubmitting}
     >
       {isSubmitting ? <Loader2 className="animate-spin" /> : <Play />}

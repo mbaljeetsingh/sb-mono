@@ -1,9 +1,9 @@
 import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
-import { courtLayout, doublesFor } from '@sb/court';
+import { doublesFor } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { History, Menu } from 'lucide-react';
+import { ArrowLeftRight, History, Menu } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   FormProvider,
@@ -20,10 +20,6 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
-import {
-  ChangeEndsButton,
-  ChangeEndsKeyButton,
-} from '@/features/control/context-actions';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { ContinueLink } from './continue-link';
@@ -151,42 +147,33 @@ function SetupLayout({
       )}
     </div>
   );
-  // Change ends sits right under the court, as it does on the match: the
-  // court's box takes the drawing's shape, so the button meets its edge.
-  const { view } = courtLayout(sport, setup.isDoubles, courtOrientation);
   const court = (
-    <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-3">
-      <div
-        className="min-h-0 w-full shrink"
-        style={{ aspectRatio: `${view.w} / ${view.h}` }}
-      >
-        <SetupCourt
-          setup={setup}
-          recent={recent}
-          orientation={courtOrientation}
-          isCompact={isCompact}
-          className="size-full"
-        />
-      </div>
-      {/* Right-aligned as on the match, and its row is always kept, so the
-          court doesn't move when the first name brings it in. */}
-      {mode === 'desktop' ? (
-        <ChangeEndsKeyButton
+    <SetupCourt
+      setup={setup}
+      recent={recent}
+      orientation={courtOrientation}
+      isCompact={isCompact}
+      className="flex-1"
+    />
+  );
+  // Change ends rides with Start, as Undo rides with Match on the match:
+  // no row of its own, so the court never moves when it comes and goes.
+  const start = (
+    <div className="flex shrink-0 gap-2">
+      {setup.canChangeEnds && (
+        <Button
+          type="button"
+          variant="secondary"
+          size="icon-lg"
+          aria-label="Change ends"
+          title={mode === 'desktop' ? 'Change ends (E)' : 'Change ends'}
+          className="size-12 shrink-0 rounded-2xl"
           onClick={setup.changeEnds}
-          className={cn(
-            'shrink-0 self-end',
-            !setup.canChangeEnds && 'invisible'
-          )}
-        />
-      ) : (
-        <ChangeEndsButton
-          onClick={setup.changeEnds}
-          className={cn(
-            'shrink-0 self-end px-4',
-            !setup.canChangeEnds && 'invisible'
-          )}
-        />
+        >
+          <ArrowLeftRight />
+        </Button>
       )}
+      <StartButton />
     </div>
   );
 
@@ -203,7 +190,7 @@ function SetupLayout({
               <FormatRail orientation="vertical" setFormat={setFormat} />
             </aside>
           </div>
-          <StartButton />
+          {start}
         </div>
       ) : (
         <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8')}>
@@ -223,7 +210,7 @@ function SetupLayout({
             <div className={cn(isShort && 'min-h-0 flex-1 overflow-y-auto')}>
               <FormatRail orientation="horizontal" setFormat={setFormat} />
             </div>
-            <StartButton />
+            {start}
           </div>
         </div>
       )}

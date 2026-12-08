@@ -1,11 +1,12 @@
-import {
-  courtLayout,
-  isPartnerSlot,
-  namesOnCourt,
-  pickerTitle,
-} from '@sb/court';
+import { isPartnerSlot, namesOnCourt, pickerTitle } from '@sb/court';
 import { router } from 'expo-router';
-import { History, Loader2, Play, UserRound } from 'lucide-react-native';
+import {
+  ArrowLeftRight,
+  History,
+  Loader2,
+  Play,
+  UserRound,
+} from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,7 +17,6 @@ import { missingNames } from '@/data/matches';
 import { useCourtColors } from '@/lib/court-color';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { useRecentPlayers } from '@/lib/recent-players';
-import { ChangeEndsAction } from '@/features/control/context-actions';
 import { cn } from '@/lib/utils';
 import { FormatRail } from './format-rail';
 import { NamePicker } from './name-picker';
@@ -53,55 +53,44 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
       </IconButton>
     </View>
   );
-  // Change ends sits right under the court, as it does on the match: the
-  // court's box takes the drawing's shape, so the button meets its edge.
-  const { view } = courtLayout(format.sport, isDoubles, orientation);
   const court = (
-    <View className="min-h-0 flex-1 justify-center gap-3">
-      <View
-        className="min-h-0 w-full shrink"
-        style={{ aspectRatio: view.w / view.h }}
-      >
-        <SetupCourt
-          setup={setup}
-          sport={format.sport}
-          orientation={orientation}
-          colorId={colors[format.sport]}
-        />
-      </View>
-      {/* Right-aligned as on the match, and its row is always kept, so the
-          court doesn't move when the first name brings it in. */}
-      <View
-        className={cn(
-          'flex-row justify-end',
-          !setup.canChangeEnds && 'opacity-0'
-        )}
-        pointerEvents={setup.canChangeEnds ? 'auto' : 'none'}
-        accessibilityElementsHidden={!setup.canChangeEnds}
-        importantForAccessibility={
-          setup.canChangeEnds ? 'auto' : 'no-hide-descendants'
-        }
-      >
-        <ChangeEndsAction onPress={setup.changeEnds} />
-      </View>
-    </View>
+    <SetupCourt
+      setup={setup}
+      sport={format.sport}
+      orientation={orientation}
+      colorId={colors[format.sport]}
+    />
   );
   const missing = missingNames(isDoubles, players);
+  // Change ends rides with Start, as Undo rides with Match on the match:
+  // no row of its own, so the court never moves when it comes and goes.
   const start = (
-    <StartButton
-      label={
-        isCreating
-          ? 'Creating…'
-          : missing.length === 0
-            ? 'Start match'
-            : isDoubles
-              ? 'Add all four players to start'
-              : 'Add both players to start'
-      }
-      isReady={missing.length === 0}
-      isBusy={isCreating}
-      onPress={() => create(setup)}
-    />
+    <View className="flex-row gap-2">
+      {setup.canChangeEnds && (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Change ends"
+          onPress={setup.changeEnds}
+          className="size-13 items-center justify-center rounded-2xl bg-secondary active:opacity-80"
+        >
+          <Icon as={ArrowLeftRight} size={20} />
+        </Pressable>
+      )}
+      <StartButton
+        label={
+          isCreating
+            ? 'Creating…'
+            : missing.length === 0
+              ? 'Start match'
+              : isDoubles
+                ? 'Add all four players to start'
+                : 'Add both players to start'
+        }
+        isReady={missing.length === 0}
+        isBusy={isCreating}
+        onPress={() => create(setup)}
+      />
+    </View>
   );
 
   return (
@@ -216,7 +205,7 @@ function StartButton({
       disabled={!isReady || isBusy}
       onPress={onPress}
       className={cn(
-        'h-13 flex-row items-center justify-center gap-2 rounded-2xl active:opacity-90',
+        'h-13 flex-1 flex-row items-center justify-center gap-2 rounded-2xl active:opacity-90',
         isReady ? 'bg-primary' : 'bg-secondary'
       )}
     >
