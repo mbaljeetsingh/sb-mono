@@ -2,6 +2,7 @@ import {
   completedGames,
   gameEndBoundary,
   type GameEndBoundary,
+  matchDescription,
   openServeBox,
   otherSide,
   partnerSwaps,
@@ -131,10 +132,6 @@ export function useScoringParts(
     }),
   };
 
-  const length =
-    config.gamesToWin <= 1
-      ? `one ${unit}`
-      : `best of ${config.gamesToWin * 2 - 1} ${unit}s`;
   return {
     sport,
     isSquash,
@@ -160,7 +157,7 @@ export function useScoringParts(
     heading: {
       a: team('A'),
       b: team('B'),
-      description: `${sportLabel(sport)} ${meta.isDoubles ? 'doubles' : 'singles'}, ${length}.`,
+      description: matchDescription(sportLabel(sport), meta.isDoubles, config),
     },
     undo: undoSummary(events, reduce, config, team),
     boundary,

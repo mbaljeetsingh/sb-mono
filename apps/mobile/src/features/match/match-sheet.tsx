@@ -1,11 +1,11 @@
+import { matchDescription, standingLine } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { View } from 'react-native';
 
 import { Sheet } from '@/components/sheet';
 import { TeamsHeading } from '@/components/teams-heading';
 import { Text } from '@/components/ui/text';
-import { sportOf } from '@/lib/sports';
-import { matchDescription, standingLine } from './match-description';
+import { sportLabel } from '@/lib/sports';
 import { MatchPanel } from './match-panel';
 
 /** The match sheet over the court or the result: who's playing, where it
@@ -34,7 +34,7 @@ export function MatchSheet({
             className="text-2xl"
           />
           <Text className="text-[15px] text-muted-foreground">
-            {matchDescription(sportOf(preset.sport), meta.isDoubles, config)}
+            {matchDescription(sportLabel(preset.sport), meta.isDoubles, config)}
             {standing ? ` ${standing}` : ''}
           </Text>
         </View>

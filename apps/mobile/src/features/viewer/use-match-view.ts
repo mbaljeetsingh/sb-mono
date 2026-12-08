@@ -1,10 +1,9 @@
-import { type SideId, scoreLabel } from '@sb/engine';
+import { matchDescription, type SideId, scoreLabel } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useMemo } from 'react';
 
-import { matchDescription } from '@/features/match/match-description';
 import { useCourtColors } from '@/lib/court-color';
-import { sportOf } from '@/lib/sports';
+import { sportLabel, sportOf } from '@/lib/sports';
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 
@@ -31,7 +30,7 @@ export function useMatchView(matchId: string) {
     sport,
     who,
     title: `${who.team('A')} v ${who.team('B')}`,
-    description: matchDescription(sport, meta.isDoubles, config),
+    description: matchDescription(sportLabel(sport), meta.isDoubles, config),
     courtLabel: meta.courtLabel.trim(),
     colorId: colors[sport],
     scores: {

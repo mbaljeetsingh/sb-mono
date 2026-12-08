@@ -1,5 +1,5 @@
 import { SportIcon } from '@sb/themes-react';
-import { seriesLabel } from '@sb/sync';
+import { formatRelativeTime, seriesLabel } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { MoreVertical, Radio, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
@@ -13,7 +13,6 @@ import {
 import type { MatchListRow } from '@/data/matches';
 import { DeleteMatchDialog } from '@/features/match/delete-match-dialog';
 import type { MatchSummary } from '@sb/engine';
-import { formatRelativeTime } from '@/lib/relative-time';
 import {
   type SportId,
   presetDisplayName,

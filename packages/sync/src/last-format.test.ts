@@ -9,7 +9,14 @@ import {
 
 describe('seedFormat', () => {
   it('falls back to badminton singles, single game', () => {
-    for (const stored of [undefined, null, 'x', 42, {}]) {
+    for (const stored of [
+      undefined,
+      null,
+      'x',
+      42,
+      {},
+      { sport: 'constructor' },
+    ]) {
       expect(seedFormat(stored)).toEqual({
         sport: 'badminton',
         isDoubles: false,

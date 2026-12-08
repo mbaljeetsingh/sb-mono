@@ -89,6 +89,7 @@ export * from './scorer/control-derive';
 export * from './scorer/partner-swaps';
 export * from './scorer/rally-sheet';
 export * from './scorer/game-sheets';
+export * from './scorer/match-description';
 export * from './scorer/match-summary';
 export * from './scorer/scoring-text';
 export * from './scorer/team-names';

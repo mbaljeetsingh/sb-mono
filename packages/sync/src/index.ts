@@ -81,6 +81,7 @@ export { isTerminalError, type SyncSupabaseClient } from './remote/client';
 // device-local recent-players list behind setup's name picker.
 export { dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
 export { fetchMatchSummaries } from './match-summaries';
+export { formatRelativeTime } from './relative-time';
 export {
   addRecentNames,
   isNameList,

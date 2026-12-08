@@ -1,3 +1,5 @@
+// How the match lists date a match, the same on the web and in the Expo app.
+
 const MINUTE = 60_000;
 
 /** "just now", "5m ago", "3h ago", "2d ago", then the locale date. */

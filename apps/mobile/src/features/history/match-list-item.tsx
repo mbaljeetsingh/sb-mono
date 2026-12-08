@@ -1,5 +1,5 @@
 import { getPreset, type MatchSummary } from '@sb/engine';
-import { seriesLabel } from '@sb/sync';
+import { formatRelativeTime, seriesLabel } from '@sb/sync';
 import { router } from 'expo-router';
 import { Trash2, Trophy } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
@@ -8,7 +8,6 @@ import { SportIcon } from '@/components/sport-icon';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { gamesToWinIn, type MatchListRow } from '@/data/matches';
-import { formatRelativeTime } from '@/lib/relative-time';
 import { sportOf } from '@/lib/sports';
 import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';

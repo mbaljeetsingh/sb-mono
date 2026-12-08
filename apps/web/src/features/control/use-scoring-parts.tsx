@@ -18,11 +18,12 @@ import {
   serveSentence,
   undoSummary,
   gameEndBoundary,
+  matchDescription,
 } from '@sb/engine';
 import { useMemo } from 'react';
 import { useOnline } from '@/hooks/use-online';
 import type { LayoutMode } from '@/lib/layout-mode';
-import { SPORTS, sportIdFromPreset } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import type { ContextModel } from './context-actions';
 import type { Boundary } from './game-end-bar';
 import type { ScoringCourtModel } from './scoring-court';
@@ -141,11 +142,6 @@ export function useScoringParts(
       : 'Swap which partner starts in the right service court',
   };
 
-  const sportLabel = SPORTS.find((s) => s.id === sport)?.label ?? 'Match';
-  const length =
-    config.gamesToWin <= 1
-      ? `one ${unit}`
-      : `best of ${config.gamesToWin * 2 - 1} ${unit}s`;
   return {
     mode,
     sport,
@@ -173,7 +169,7 @@ export function useScoringParts(
     heading: {
       a: team('A'),
       b: team('B'),
-      description: `${sportLabel} ${meta.isDoubles ? 'doubles' : 'singles'}, ${length}.`,
+      description: matchDescription(sportLabel(sport), meta.isDoubles, config),
     },
     undo: undoSummary(events, reduce, config, team),
     boundary,

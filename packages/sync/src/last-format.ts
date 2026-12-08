@@ -37,7 +37,7 @@ export const LAST_FORMAT_KEY = 'sb:last-format';
 const FALLBACK_PRESET: SportPresetId = 'badminton-21';
 
 const isSportId = (value: unknown): value is SportId =>
-  typeof value === 'string' && value in defaultPresetBySport;
+  typeof value === 'string' && Object.hasOwn(defaultPresetBySport, value);
 
 const defaultPreset = (sport: SportId): SportPresetId =>
   defaultPresetBySport[sport] ?? FALLBACK_PRESET;

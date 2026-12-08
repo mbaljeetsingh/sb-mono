@@ -1,3 +1,4 @@
+import { matchDescription, standingLine } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { X } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -10,8 +11,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
-import { sportIdFromPreset } from '@/lib/sports';
-import { matchDescription, standingLine } from './match-description';
+import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { MatchPanel } from './match-panel';
 
 /** The match sheet over the court on phones and tablets. */
@@ -47,7 +47,7 @@ export function MatchSheet({
             </SheetTitle>
             <SheetDescription className="mt-1 text-[15px]">
               {matchDescription(
-                sportIdFromPreset(format.preset),
+                sportLabel(sportIdFromPreset(format.preset)),
                 meta.isDoubles,
                 config
               )}{' '}

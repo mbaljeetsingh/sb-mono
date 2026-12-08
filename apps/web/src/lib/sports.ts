@@ -1,14 +1,14 @@
-// Sport identity for the app layer — the union, the display metadata, and the
-// preset → sport mapping. The engine registry types `sport` as a plain string
-// (it doesn't care which sports the UI ships), so the closed union lives here.
+// Sport identity for the app layer — the display metadata and the preset →
+// sport mapping. The engine registry types `sport` as a plain string; the
+// closed union is @sb/sync's, shared with the Expo app.
 //
 // Single source of truth for anything that needs to *show* a sport: SportPicker,
 // SportGlyph, MatchListItem, the match hub.
 
 import { getPreset } from '@sb/engine';
+import type { SportId } from '@sb/sync';
 
-export type SportId =
-  'badminton' | 'tennis' | 'padel' | 'pickleball' | 'table-tennis' | 'squash';
+export type { SportId };
 
 export type SportMeta = {
   id: SportId;
@@ -19,10 +19,6 @@ export type SportMeta = {
    *  and a themed control surface; the flag stays so a sport can be held back
    *  mid-development without deleting its entry. */
   enabled: boolean;
-  /** Played only as doubles (padel) — /new hides the singles option. */
-  doublesOnly?: boolean;
-  /** Played only as singles here (squash) — /new hides the doubles option. */
-  singlesOnly?: boolean;
 };
 
 export const SPORTS: SportMeta[] = [
@@ -50,25 +46,18 @@ export const SPORTS: SportMeta[] = [
     label: 'Padel',
     preset: 'Sets · doubles',
     enabled: true,
-    doublesOnly: true,
   },
   {
     id: 'squash',
     label: 'Squash',
     preset: 'PAR to 11, BO5',
     enabled: true,
-    singlesOnly: true,
   },
 ];
 
-/** Sports that have no singles format. */
-export const isDoublesOnly = (sport: SportId): boolean =>
-  SPORTS.find((s) => s.id === sport)?.doublesOnly ?? false;
-
-/** Sports offered only as singles. Squash doubles exists, but on a wider
- * court with its own rules that nothing here models. */
-export const isSinglesOnly = (sport: SportId): boolean =>
-  SPORTS.find((s) => s.id === sport)?.singlesOnly ?? false;
+/** The sport's name as people say it ("Table tennis"). */
+export const sportLabel = (sport: string): string =>
+  SPORTS.find((s) => s.id === sport)?.label ?? 'Match';
 
 /**
  * Width ÷ length of the real playing surface, as the Tailwind class /control

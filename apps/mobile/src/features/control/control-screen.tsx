@@ -6,7 +6,6 @@ import { View } from 'react-native';
 
 import { haptics } from '@/lib/haptics';
 import { useLayoutMode } from '@/lib/layout-mode';
-import { scorerGate } from '@/lib/scorer-gate';
 import { ContextActions } from './context-actions';
 import { GameEndBar } from './game-end-bar';
 import { MoreSheet } from './more-sheet';
@@ -54,12 +53,6 @@ export function ControlScreen({
   useKeepAwake();
   useServeHaptic(serveSignature(state, config), loaded);
 
-  const gate = scorerGate({
-    status: row.status,
-    canScore: access.canScore,
-    activeDeviceId: scorer.deviceId,
-    isActive: scorer.isActive,
-  });
   const showToss =
     !prefs.tossSeen &&
     loaded &&
@@ -80,9 +73,9 @@ export function ControlScreen({
     },
     slots: {
       overlay:
-        loaded && gate.mode === 'view-only' ? (
+        loaded && !access.canScore ? (
           <ViewOnlyOverlay onWatch={onWatch} />
-        ) : gate.mode === 'take-over' ? (
+        ) : !scorer.isActive ? (
           <TakeOverOverlay onClaim={act.claimScoring} />
         ) : null,
       banner: (

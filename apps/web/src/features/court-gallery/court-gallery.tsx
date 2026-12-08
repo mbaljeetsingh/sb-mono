@@ -1,4 +1,5 @@
 import { openingSeat } from '@sb/court';
+import { legalDoubles } from '@sb/engine';
 import { Court } from '@/features/court/court';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import {
@@ -6,12 +7,7 @@ import {
   type LayoutMode,
   layoutModeFor,
 } from '@/lib/layout-mode';
-import {
-  isDoublesOnly,
-  isSinglesOnly,
-  SPORTS,
-  type SportId,
-} from '@/lib/sports';
+import { SPORTS, type SportId } from '@/lib/sports';
 import { cn } from '@/lib/utils';
 import { courtSample } from './court-samples';
 import type { CourtSearch } from './court-search';
@@ -52,12 +48,9 @@ const FRAMES: {
 
 const SCHEMES = ['dark', 'light'] as const;
 
-const doublesFor = (sport: SportId, wanted: boolean) =>
-  isDoublesOnly(sport) ? true : isSinglesOnly(sport) ? false : wanted;
-
 const sceneOf = (search: CourtSearch): FrameScene => ({
   sport: search.sport,
-  isDoubles: doublesFor(search.sport, search.doubles),
+  isDoubles: legalDoubles(search.sport, search.doubles),
   mode: search.mode,
   moment: search.moment,
   isSwapped: search.swapped,
@@ -127,7 +120,7 @@ function SingleFrame({ search }: { search: CourtSearch }) {
 function SportsMatrix({ search }: { search: CourtSearch }) {
   const variants = SPORTS.flatMap(({ id }) =>
     [false, true]
-      .filter((d) => doublesFor(id, d) === d)
+      .filter((d) => legalDoubles(id, d) === d)
       .map((isDoubles) => ({ sport: id, isDoubles }))
   );
   return (

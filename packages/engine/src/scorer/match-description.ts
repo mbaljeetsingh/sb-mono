@@ -1,10 +1,15 @@
-import { type RacquetConfig, type RacquetState, unitNoun } from '@sb/engine';
+import {
+  type RacquetConfig,
+  type RacquetState,
+  unitNoun,
+} from '../sports/racquet-shared';
 
-import { sportLabel } from '@/lib/sports';
+// The match in a line, for headings and sheets on every surface. The sport's
+// label comes from the app, which owns how a sport is named.
 
 /** "Badminton doubles, best of 3 games." */
 export function matchDescription(
-  sport: string,
+  sportLabel: string,
   isDoubles: boolean,
   config: RacquetConfig
 ): string {
@@ -13,7 +18,7 @@ export function matchDescription(
     config.gamesToWin <= 1
       ? `one ${unit}`
       : `best of ${config.gamesToWin * 2 - 1} ${unit}s`;
-  return `${sportLabel(sport)} ${isDoubles ? 'doubles' : 'singles'}, ${length}.`;
+  return `${sportLabel} ${isDoubles ? 'doubles' : 'singles'}, ${length}.`;
 }
 
 /** "Game 2 at 14–12." while live; empty before the first point and after. */

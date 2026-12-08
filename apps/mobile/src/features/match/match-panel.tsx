@@ -1,3 +1,4 @@
+import { matchDescription } from '@sb/engine';
 import type { ThemeSurface } from '@sb/themes-react';
 import { lookFor } from '@sb/themes-react/catalog';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
@@ -9,12 +10,11 @@ import { Linking, View } from 'react-native';
 import { toast } from '@/components/toast';
 import { Text } from '@/components/ui/text';
 import { matchLinks } from '@/lib/match-links';
-import { sportOf } from '@/lib/sports';
+import { sportLabel } from '@/lib/sports';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';
 import { LookPills } from './look-pills';
 import { LooksSheet } from './looks-sheet';
-import { matchDescription } from './match-description';
 import { ObsRow } from './obs-row';
 import { type QrTarget, QrSheet } from './qr-sheet';
 import { SettingsSheet } from './settings-sheet';
@@ -109,7 +109,7 @@ export function MatchPanel({ matchId }: { matchId: string }) {
             icon={Settings2}
             title="Format"
             hint={matchDescription(
-              sportOf(preset.sport),
+              sportLabel(preset.sport),
               meta.isDoubles,
               config
             )}

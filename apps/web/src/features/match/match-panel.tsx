@@ -1,3 +1,4 @@
+import { matchDescription } from '@sb/engine';
 import { matchUrls } from '@sb/sync';
 import type { ThemeSurface } from '@sb/themes-react';
 import { getTheme } from '@sb/themes-react';
@@ -16,13 +17,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { publicOrigin } from '@/lib/native';
-import { sportIdFromPreset } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { useAuthStore } from '@/stores/auth';
 import { DeleteMatchDialog } from './delete-match-dialog';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';
 import { LookTiles } from './look-tiles';
-import { matchDescription } from './match-description';
 import { ObsRow } from './obs-row';
 import { QrDialog, type QrTarget } from './qr-dialog';
 import { SettingsSheet } from './settings-sheet';
@@ -153,7 +153,7 @@ export function MatchPanel({
             icon={<Settings2 />}
             title="Format"
             hint={matchDescription(
-              sportIdFromPreset(row.format.preset),
+              sportLabel(sportIdFromPreset(row.format.preset)),
               meta.isDoubles,
               config
             )}
