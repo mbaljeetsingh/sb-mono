@@ -108,7 +108,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
       />
       <PointPill pill={parts.pointPill} />
       <span className="ml-auto flex min-w-0 items-baseline gap-3">
-        <span className="text-muted-foreground">Call</span>
+        <span className="text-muted-foreground">Umpire's call</span>
         <span className="truncate text-2xl font-extrabold">
           {parts.call.text}
         </span>

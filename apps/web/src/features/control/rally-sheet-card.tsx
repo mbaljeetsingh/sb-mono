@@ -130,7 +130,7 @@ export function SheetCard({
   );
 }
 
-/** "Call / 14 serving 12 / Arjun serves to Dev, right court". */
+/** "Umpire's call / 14 serving 12 / Arjun serves to Dev, right court". */
 export function CallCard({
   text,
   sentence,
@@ -147,7 +147,7 @@ export function CallCard({
         className
       )}
     >
-      <span className="text-sm text-muted-foreground">Call</span>
+      <span className="text-sm text-muted-foreground">Umpire's call</span>
       <span className="text-4xl leading-none font-extrabold tracking-tight">
         {text}
       </span>
