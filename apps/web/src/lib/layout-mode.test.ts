@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { courtOrientationFor, layoutModeFor } from './layout-mode';
+import {
+  courtOrientationFor,
+  layoutModeFor,
+  seatedOrientation,
+} from './layout-mode';
 
 const touch = (width: number, height: number) =>
   layoutModeFor({ width, height, isFinePointer: false });
@@ -38,6 +42,24 @@ describe('courtOrientationFor', () => {
     );
     expect(courtOrientationFor('desktop', { width: 1440, height: 820 })).toBe(
       'landscape'
+    );
+  });
+});
+
+describe('seatedOrientation', () => {
+  it('turns only a desktop court, and only from behind', () => {
+    expect(seatedOrientation('desktop', 'landscape', 'end')).toBe('portrait');
+    expect(seatedOrientation('desktop', 'landscape', 'side')).toBe('landscape');
+    expect(seatedOrientation('desktop', 'landscape', null)).toBe('landscape');
+  });
+
+  it('leaves phones and tablets to the way they are held', () => {
+    expect(seatedOrientation('regular', 'landscape', 'end')).toBe('landscape');
+    expect(seatedOrientation('compact-landscape', 'landscape', 'end')).toBe(
+      'landscape'
+    );
+    expect(seatedOrientation('compact-portrait', 'portrait', 'side')).toBe(
+      'portrait'
     );
   });
 });

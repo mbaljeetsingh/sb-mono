@@ -30,12 +30,12 @@ export function SportMenu({
             variant="secondary"
             size="lg"
             aria-label={`Sport: ${label}`}
-            className="h-11 rounded-full pr-3.5 pl-3 text-base font-semibold"
+            className="h-11 min-w-0 shrink rounded-full pr-3.5 pl-3 text-base font-semibold"
           />
         }
       >
         <SportIcon sport={value} className="size-5" />
-        {label}
+        <span className="truncate">{label}</span>
         <ChevronDown className="text-muted-foreground" />
       </DropdownMenuTrigger>
       <DropdownMenuContent className="w-56">

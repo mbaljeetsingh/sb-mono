@@ -31,6 +31,8 @@ export type ScoringView = {
     openMatch: () => void;
     /** Timeouts, cards and early ends; absent when this device can't score. */
     events?: () => void;
+    /** Desktop: turn the court to the scorer's seat (see useLayoutMode). */
+    turnCourt?: () => void;
   };
 };
 

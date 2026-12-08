@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { AppLogo } from '@/components/app-logo';
 import { NavUser } from '@/components/nav-user';
 import { SyncStatusPill } from '@/components/sync-status-pill';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { buttonVariants } from '@/components/ui/button';
 import { useOnline } from '@/hooks/use-online';
 import { HISTORY, accountTarget, isNavActive } from '@/lib/nav';
@@ -15,8 +16,8 @@ const NAV_LINK = cn(
 );
 
 /**
- * Minimal top bar: logo, navigation, account and theme. No action buttons;
- * a screen's primary action belongs in its own page header. Keep h-14: the
+ * Minimal top bar: logo, navigation, appearance (md and up) and account. No
+ * action buttons; a screen's primary action belongs in its own page header. Keep h-14: the
  * setup and scoring screens size themselves against it.
  */
 export function AppHeader() {
@@ -50,6 +51,7 @@ export function AppHeader() {
             </Link>
           )}
         </nav>
+        <ThemeToggle className="hidden md:inline-flex" />
         {isAuthenticated && <NavUser />}
       </div>
     </header>

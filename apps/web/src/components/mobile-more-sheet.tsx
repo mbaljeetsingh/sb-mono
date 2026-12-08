@@ -169,6 +169,10 @@ export function MobileMoreSheet({
 
           <GetTheAppCard />
 
+          <p className="text-center text-xs text-fg-muted">
+            Scoreboard v{__APP_VERSION__}
+          </p>
+
           {isAuthenticated && (
             <Button
               variant="ghost"

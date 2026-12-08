@@ -58,7 +58,7 @@ export function ControlScreen({
   const { row, match } = control;
   const prefs = useControlPrefs(matchId);
   const act = useControlActions(control, prefs);
-  const { mode, courtOrientation } = useLayoutMode();
+  const { mode, courtOrientation, turnCourt } = useLayoutMode();
   const parts = useScoringParts(control, prefs, act, mode);
   const navigate = useNavigate();
   const [sheet, setSheet] = useState<SheetKind>(null);
@@ -108,6 +108,7 @@ export function ControlScreen({
       correct,
       changeEnds: act.swapEnds,
       openMatch: () => setSheet('match'),
+      turnCourt,
       events: parts.canScore ? () => setSheet('events') : undefined,
     },
     slots: {

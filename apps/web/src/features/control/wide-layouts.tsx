@@ -4,7 +4,9 @@ import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { MatchConsole } from '@/features/match/match-console';
 import { shareLink } from '@/features/match/share-link';
+import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { publicOrigin } from '@/lib/native';
+import { cn } from '@/lib/utils';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
 import {
@@ -78,6 +80,31 @@ export function RegularLayout({ view }: { view: ScoringView }) {
 
 export function DesktopLayout({ view }: { view: ScoringView }) {
   const { parts, slots, on, matchId } = view;
+  const isFromBehind = view.orientation === 'portrait';
+  const strip = (
+    <div className="flex shrink-0 flex-wrap items-center gap-4">
+      <GamesPill games={parts.completed} unit={parts.unit} />
+      <StripTitle
+        title={parts.title}
+        badges={slots.badges}
+        className="items-start text-xl"
+      />
+      <PointPill pill={parts.pointPill} />
+      <span className="ml-auto flex min-w-0 items-baseline gap-3">
+        <span className="text-muted-foreground">Call</span>
+        <span className="truncate text-2xl font-extrabold">
+          {parts.call.text}
+        </span>
+      </span>
+    </div>
+  );
+  const rest = (
+    <>
+      {slots.context}
+      {slots.guard ?? <DesktopControls view={view} />}
+      <RallySheetCard {...parts.sheet} className="shrink-0" />
+    </>
+  );
   return (
     <div className="flex h-full flex-col">
       <header className="flex h-16 shrink-0 items-center gap-5 border-b border-border px-8">
@@ -111,32 +138,31 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
       </header>
       {slots.banner}
       <div className="flex min-h-0 flex-1 gap-8 px-8 py-5">
-        <main className="flex min-w-0 flex-1 flex-col gap-4">
-          <div className="flex shrink-0 items-center gap-4">
-            <GamesPill games={parts.completed} unit={parts.unit} />
-            <StripTitle
-              title={parts.title}
-              badges={slots.badges}
-              className="items-start text-xl"
-            />
-            <PointPill pill={parts.pointPill} />
-            <span className="ml-auto flex min-w-0 items-baseline gap-3">
-              <span className="text-muted-foreground">Call</span>
-              <span className="truncate text-2xl font-extrabold">
-                {parts.call.text}
-              </span>
-            </span>
-          </div>
+        {/* Seen from behind, the court runs top to bottom, so it takes the
+            column's full height with everything else beside it. */}
+        <main
+          className={cn(
+            'flex min-w-0 flex-1 gap-4',
+            isFromBehind ? 'gap-6' : 'flex-col'
+          )}
+        >
+          {!isFromBehind && strip}
           <ScoringCourt
             court={parts.court}
-            orientation="landscape"
+            orientation={view.orientation}
             rails={parts.rails}
             hasKeycaps
             overlay={slots.overlay}
+            className={cn(isFromBehind && 'w-[42%] max-w-md flex-none')}
           />
-          {slots.context}
-          {slots.guard ?? <DesktopControls view={view} />}
-          <RallySheetCard {...parts.sheet} className="shrink-0" />
+          {isFromBehind ? (
+            <div className="flex min-w-0 flex-1 flex-col gap-4">
+              {strip}
+              {rest}
+            </div>
+          ) : (
+            rest
+          )}
         </main>
         <MatchConsole matchId={matchId} onEvents={on.events} />
       </div>
@@ -146,15 +172,16 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
 
 function DesktopControls({ view }: { view: ScoringView }) {
   const { parts, on } = view;
+  const isFromBehind = view.orientation === 'portrait';
   return (
-    <div className="flex shrink-0 items-center gap-3">
+    <div className="flex shrink-0 flex-wrap items-center gap-3">
       {parts.canScore && (
         <UndoButton
           summary={parts.undo}
           onUndo={on.undo}
           onCorrect={on.correct}
           keycap="Z"
-          className="w-[36%] max-w-[26rem]"
+          className={isFromBehind ? 'w-full' : 'w-[36%] max-w-[26rem]'}
         />
       )}
       {parts.canChangeEnds && (
@@ -179,9 +206,13 @@ function DesktopControls({ view }: { view: ScoringView }) {
           <Keycap>C</Keycap>
         </Button>
       )}
-      <p className="ml-auto max-w-64 text-right text-sm text-muted-foreground">
-        F and J score the side they sit on. They swap when ends change.
-      </p>
+      {on.turnCourt && (
+        <TurnCourtButton
+          isFromBehind={isFromBehind}
+          onTurn={on.turnCourt}
+          hasLabel
+        />
+      )}
     </div>
   );
 }

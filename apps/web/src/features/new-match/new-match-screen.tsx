@@ -20,6 +20,7 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
+import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
@@ -89,32 +90,44 @@ function SetupLayout({
 }) {
   const { control } = useFormContext<NewMatchValues>();
   const sport = useWatch({ control, name: 'sport' });
-  const { mode, courtOrientation } = useLayoutMode();
+  const { mode, screenOrientation, courtOrientation, turnCourt } =
+    useLayoutMode();
   const { setFormat, setSport } = useSetFormat();
   const setup = useSetupPlayers(recent);
   const [isThemeOpen, setThemeOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
   const screen = isCompact ? SCREEN.compact : SCREEN.wide;
-  const isPortrait = courtOrientation === 'portrait';
+  const isShort = mode === 'compact-landscape';
+  // The screen picks the arrangement; the court inside it may be turned.
+  const isPortrait = screenOrientation === 'portrait';
 
   const bar = (
     <div className="flex shrink-0 items-center gap-2">
       <SportMenu value={sport} onChange={setSport} />
       <div className="flex-1" />
+      {turnCourt && (
+        <TurnCourtButton
+          isFromBehind={courtOrientation === 'portrait'}
+          onTurn={turnCourt}
+        />
+      )}
       <MoreOptions
         isCompact={isCompact}
         onOpenThemes={() => setThemeOpen(true)}
       />
-      <Button
-        variant="secondary"
-        size="icon-lg"
-        aria-label="History"
-        className="size-11"
-        render={<Link to="/" search={{ history: 1 }} />}
-      >
-        <History />
-      </Button>
+      {/* Wider screens have History in the app header. */}
+      {isCompact && (
+        <Button
+          variant="secondary"
+          size="icon-lg"
+          aria-label="History"
+          className="size-11"
+          render={<Link to="/" search={{ history: 1 }} />}
+        >
+          <History />
+        </Button>
+      )}
       {isCompact && (
         <Button
           variant="secondary"
@@ -157,15 +170,19 @@ function SetupLayout({
       ) : (
         <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8')}>
           {court}
+          {/* A phone on its side keeps Start at the bottom, under the thumb;
+              wider screens keep it with the format, beside the court. */}
           <div
             className={cn(
               'flex shrink-0 flex-col gap-4',
-              mode === 'compact-landscape' ? 'w-70' : 'w-72 lg:w-80'
+              isShort
+                ? 'w-80'
+                : 'max-h-full w-72 self-center overflow-y-auto lg:w-80'
             )}
           >
             {bar}
             <ContinueLink />
-            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className={cn(isShort && 'min-h-0 flex-1 overflow-y-auto')}>
               <FormatRail orientation="horizontal" setFormat={setFormat} />
             </div>
             <StartButton />

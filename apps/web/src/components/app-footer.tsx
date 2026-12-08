@@ -1,6 +1,5 @@
 import { Link } from '@tanstack/react-router';
 import { GitHubIcon } from '@/components/brand-icons';
-import { AppearanceSetting } from '@/components/appearance-setting';
 import { GetTheApp } from '@/components/get-the-app';
 import { cn } from '@/lib/utils';
 
@@ -21,10 +20,12 @@ export function AppFooter({ className }: { className?: string }) {
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-8 gap-y-5">
         <div className="flex flex-col gap-1">
           <p className="font-semibold text-foreground">Scoreboard</p>
-          <p>Free, MIT-licensed live scoring. © {new Date().getFullYear()}</p>
+          <p>
+            Free, MIT-licensed live scoring. © {new Date().getFullYear()} · v
+            {__APP_VERSION__}
+          </p>
         </div>
         <GetTheApp />
-        <AppearanceSetting isCompact />
         <nav aria-label="Footer" className="flex items-center gap-5">
           <Link to="/privacy" className={FOOTER_LINK}>
             Privacy

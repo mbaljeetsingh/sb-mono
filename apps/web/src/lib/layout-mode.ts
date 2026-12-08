@@ -34,6 +34,23 @@ export function layoutModeFor({
   return 'regular';
 }
 
+/** Where a desktop scorer sits: beside the net (the court runs left to
+ *  right) or behind a baseline (top to bottom). Phones and tablets are
+ *  turned in the hand instead, so they ignore it. */
+export type CourtView = 'side' | 'end';
+
+export const isCourtView = (v: unknown): v is CourtView =>
+  v === 'side' || v === 'end';
+
+/** The court's orientation once the desktop scorer's seat is applied. */
+export function seatedOrientation(
+  mode: LayoutMode,
+  auto: 'portrait' | 'landscape',
+  view: CourtView | null
+): 'portrait' | 'landscape' {
+  return mode === 'desktop' && view === 'end' ? 'portrait' : auto;
+}
+
 /** The court runs top to bottom only in compact portrait, and on a regular
  *  screen held taller than wide (an iPad in portrait). */
 export function courtOrientationFor(
