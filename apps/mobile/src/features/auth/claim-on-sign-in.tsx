@@ -4,15 +4,15 @@ import { useEffect } from 'react';
 import { toast } from '@/components/toast';
 import { onSignedIn } from '@/lib/auth';
 
-/** Gives the account the matches this phone scored anonymously, on every
- *  sign-in. Idempotent (only rows still unowned move), as on the web. */
+/** Gives the account the anonymous matches created on this phone (it holds
+ *  their owner keys), on every sign-in. Idempotent, as on the web. */
 export function ClaimOnSignIn() {
   const client = useSyncClient();
   useEffect(
     () =>
-      onSignedIn((userId) => {
+      onSignedIn(() => {
         client
-          .claimAnonymousMatches(userId)
+          .claimAnonymousMatches()
           .then((claimed) => {
             if (claimed > 0)
               toast(

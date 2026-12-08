@@ -23,7 +23,12 @@ export const eventFromRow = (row: EventRowFields): MatchEvent =>
 const splitEvent = (event: MatchEvent) => {
   const { id, ts, type, ...payload } = event as MatchEvent &
     Record<string, unknown>;
-  return { id, ts: new Date(ts).toISOString(), type, payload: payload as Json };
+  return {
+    id,
+    ts: new Date(ts).toISOString(),
+    type,
+    payload: payload as { [key: string]: Json },
+  };
 };
 
 export const byId = (a: MatchEvent, b: MatchEvent): number =>

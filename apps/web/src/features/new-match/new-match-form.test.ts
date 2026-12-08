@@ -100,7 +100,7 @@ describe('rematchValues', () => {
       ...row,
       sport_preset: 'gone',
       is_doubles: true,
-      config: null,
+      config: {},
     });
     // No stored length: the sport's natural one (BWF is best of 3).
     expect(v).toMatchObject({

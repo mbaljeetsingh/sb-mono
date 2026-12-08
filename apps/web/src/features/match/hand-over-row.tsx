@@ -15,7 +15,8 @@ import type { QrTarget } from './qr-dialog';
 import { SheetRow } from './sheet-row';
 import { useScoringLink } from './use-scoring-link';
 
-/** Hand scoring to a second phone: its QR opens this match's court there. */
+/** Hand scoring to a second phone: its QR carries the scorer key, the only
+ *  link that lets someone else score. Owner only. */
 export function HandOverRow({
   matchId,
   onShowQr,
@@ -31,9 +32,8 @@ export function HandOverRow({
       onShowQr({
         url: await link.ensureLink(),
         title: 'Score from another phone',
-        description: link.isOwner
-          ? 'Scan with the phone that should score. Anyone with this link can score; regenerate it to revoke it.'
-          : 'Scan with the phone that should score.',
+        description:
+          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
         isSensitive: true,
       });
     } catch (error: unknown) {
@@ -49,7 +49,7 @@ export function HandOverRow({
       hint="Scan to hand over scoring"
       onClick={() => void showQr()}
     >
-      {link.canRotate && (
+      {link.canHandOver && (
         <>
           <Button
             variant="link"
@@ -58,12 +58,12 @@ export function HandOverRow({
             onClick={() => setRotateOpen(true)}
           >
             <RefreshCw />
-            Regenerate the link (revokes the old one)
+            Reset the scoring link (revokes the old one)
           </Button>
           <RotateLinkDialog
             open={isRotateOpen}
             onOpenChange={setRotateOpen}
-            onRotate={link.rotate}
+            onRotate={link.reset}
           />
         </>
       )}
@@ -87,10 +87,10 @@ function RotateLinkDialog({
     try {
       await onRotate();
       onOpenChange(false);
-      toast.success('New scoring link generated — old links are revoked');
+      toast.success('Scoring link reset. Old codes no longer work.');
     } catch (error: unknown) {
       console.warn('[hand-over] rotate', error);
-      toast.error("Couldn't regenerate the scoring link");
+      toast.error("Couldn't reset the scoring link");
     } finally {
       setBusy(false);
     }
@@ -102,16 +102,16 @@ function RotateLinkDialog({
     >
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Regenerate the scoring link?</AlertDialogTitle>
+          <AlertDialogTitle>Reset the scoring link?</AlertDialogTitle>
           <AlertDialogDescription>
-            Anyone using the old link is sent to the scoreboard within a second.
-            Share the new link with whoever should keep scoring.
+            Anyone scoring with the old code drops to watching within a second.
+            Show the new code to whoever should keep scoring.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel disabled={isBusy}>Cancel</AlertDialogCancel>
           <Button disabled={isBusy} onClick={() => void rotate()}>
-            {isBusy ? 'Regenerating…' : 'Regenerate'}
+            {isBusy ? 'Resetting…' : 'Reset'}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

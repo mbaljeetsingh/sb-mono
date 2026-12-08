@@ -18,6 +18,7 @@ import { createMemoryChannelHub } from './testing/memory-channel';
 import type { MatchEvent } from './types';
 
 const MATCH = 'm1';
+const OWNER = 'u1';
 const start = {
   type: 'match.start',
   serverSide: 'A',
@@ -61,7 +62,10 @@ const ids = (log: EventLog) => log.getSnapshot().events.map((e) => e.id);
 
 beforeEach(() => {
   fake = new FakeSupabase();
-  fake.seedMatch({ id: MATCH });
+  // The signed-in owner writes the table directly; key-holders' writes go
+  // through the functions (see "write tokens").
+  fake.signIn(OWNER);
+  fake.seedMatch({ id: MATCH, owner_id: OWNER });
   store = createMemoryStore();
   clock = 1_000_000;
   vi.spyOn(console, 'warn').mockImplementation(() => {});
@@ -379,7 +383,7 @@ describe('realtime', () => {
     expect(log.getSnapshot().pendingCount).toBe(0);
     // Realtime is not "scored here".
     const other = await started({ matchId: 'm2' });
-    fake.seedMatch({ id: 'm2' });
+    fake.seedMatch({ id: 'm2', owner_id: OWNER });
     fake.remoteInsertEvent({
       id: 'e-z',
       match_id: 'm2',
@@ -673,7 +677,7 @@ describe('cross-tab', () => {
 
 describe('write token', () => {
   it('routes writes through the token RPCs', async () => {
-    fake.seedMatch({ id: MATCH, owner_id: 'owner', write_token: 'tok' });
+    fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started({ writeToken: 'tok' });
     const a = log.append(start);
     await settle();
@@ -688,7 +692,7 @@ describe('write token', () => {
   });
 
   it('re-pushes events rejected on the direct path once a token arrives', async () => {
-    fake.seedMatch({ id: MATCH, owner_id: 'owner', write_token: 'tok' });
+    fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started();
     log.append(start);
     await settle();

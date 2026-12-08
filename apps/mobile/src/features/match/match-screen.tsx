@@ -12,8 +12,8 @@ import { useScoredHere } from './use-scored-here';
 
 /**
  * /m/[id], the one match screen, gated like the web's: the device that
- * created or scored the match, or that holds a co-scorer token (`?wt=`) or
- * the hand-over link (`?score=1`), gets the court; everyone else watches.
+ * created or scored the match, or that holds a scorer key (`?wt=`), gets
+ * the court; everyone else watches.
  * Once the match is over it shows the result, except on a scorer's court
  * mid-finish: the game-end guard keeps Undo there until the scorer taps
  * Finish.
@@ -21,12 +21,10 @@ import { useScoredHere } from './use-scored-here';
 export function MatchScreen({
   matchId,
   writeToken,
-  isScoreRequested = false,
 }: {
   matchId: string;
+  /** `?wt=`: the scorer key from the hand-over QR. */
   writeToken?: string;
-  /** `?score=1`: the hand-over link of an open match. */
-  isScoreRequested?: boolean;
 }) {
   const token = rememberToken(matchId, writeToken);
   const scored = useScoredHere(matchId);
@@ -41,7 +39,7 @@ export function MatchScreen({
   if (row.deleted || row.status === 'missing') {
     return <MatchNotFound isDeleted={row.deleted} />;
   }
-  const isAsked = !!token || isScoreRequested;
+  const isAsked = !!token;
   // No flash of the wrong view while the store answers.
   if (!isAsked && scored.isScored === null) {
     return (

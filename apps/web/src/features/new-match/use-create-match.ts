@@ -2,7 +2,6 @@ import { handOpeningServe, LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { claimMatchHere } from '@/data/scored-here';
-import { insertMatch } from '@/data/match-create';
 import { writeStorage } from '@/hooks/use-local-storage';
 import { useAuthStore } from '@/stores/auth';
 import { useSyncClient } from '@sb/sync/react';
@@ -23,7 +22,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
   return async (values: NewMatchValues) => {
     const id = ulid();
     try {
-      await insertMatch(toMatchInsert(id, values, ownerId));
+      // Keeps the owner key on this device: it alone scores an anonymous match.
+      await syncClient.createMatch(toMatchInsert(id, values, ownerId));
     } catch (error: unknown) {
       // No row means nothing could sync: stay here and let them retry.
       console.warn('[new-match] insert failed', error);

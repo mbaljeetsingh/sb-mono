@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { ulid } from 'ulid';
 
 import { toast } from '@/components/toast';
-import { buildMatchRow, insertMatch } from '@/data/matches';
+import { buildMatchRow } from '@/data/matches';
 import { supabase } from '@/data/supabase';
 import { claimMatchHere } from '@/lib/scored-here';
 import type { Setup } from './use-setup';
@@ -22,8 +22,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
     const { format, players: p, isDoubles } = setup;
     try {
       const { data } = await supabase.auth.getSession();
-      await insertMatch(
-        supabase,
+      // Keeps the owner key on this phone: it alone scores an anonymous match.
+      await client.createMatch(
         buildMatchRow(id, {
           preset: format.preset,
           bestOf: format.bestOf,

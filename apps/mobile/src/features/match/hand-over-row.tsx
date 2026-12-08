@@ -6,7 +6,8 @@ import type { QrTarget } from './qr-sheet';
 import { SheetRow, TextAction } from './sheet-row';
 import { useScoringLink } from './use-scoring-link';
 
-/** Hand scoring to a second phone: its QR opens this match's court there. */
+/** Hand scoring to a second phone: its QR carries the scorer key, the only
+ *  link that lets someone else score. Owner only. */
 export function HandOverRow({
   matchId,
   onShowQr,
@@ -21,9 +22,8 @@ export function HandOverRow({
       onShowQr({
         url: await link.ensureLink(),
         title: 'Score from another phone',
-        description: link.isOwner
-          ? 'Scan with the phone that should score. Anyone with this link can score; regenerate it to revoke it.'
-          : 'Scan with the phone that should score.',
+        description:
+          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
         isSensitive: true,
       });
     } catch (error: unknown) {
@@ -32,24 +32,24 @@ export function HandOverRow({
     }
   };
 
-  // Rotating kicks any co-scorer mid-rally, so it's confirmed first.
-  const confirmRotate = () =>
+  // Resetting drops any co-scorer mid-rally, so it's confirmed first.
+  const confirmReset = () =>
     Alert.alert(
-      'Regenerate the scoring link?',
-      'Anyone using the old link is sent to the scoreboard within a second. Share the new link with whoever should keep scoring.',
+      'Reset the scoring link?',
+      'Anyone scoring with the old code drops to watching within a second. Show the new code to whoever should keep scoring.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
-          text: 'Regenerate',
+          text: 'Reset',
           onPress: () => {
             link
-              .rotate()
+              .reset()
               .then(() =>
-                toast('New scoring link generated. Old links are revoked.')
+                toast('Scoring link reset. Old codes no longer work.')
               )
               .catch((error: unknown) => {
-                console.warn('[hand-over] rotate', error);
-                toast("Couldn't regenerate the scoring link");
+                console.warn('[hand-over] reset', error);
+                toast("Couldn't reset the scoring link");
               });
           },
         },
@@ -64,13 +64,11 @@ export function HandOverRow({
       onPress={() => void showQr()}
       isLast
     >
-      {link.canRotate ? (
-        <TextAction
-          icon={RefreshCw}
-          label="Regenerate the link (revokes the old one)"
-          onPress={confirmRotate}
-        />
-      ) : null}
+      <TextAction
+        icon={RefreshCw}
+        label="Reset the scoring link (revokes the old one)"
+        onPress={confirmReset}
+      />
     </SheetRow>
   );
 }

@@ -77,7 +77,7 @@ export function MatchPanel({ matchId }: { matchId: string }) {
           />
         </SheetRow>
         <ObsRow overlayUrl={urls.overlay} />
-        {access.canScore && <HandOverRow matchId={matchId} onShowQr={setQr} />}
+        {access.isOwner && <HandOverRow matchId={matchId} onShowQr={setQr} />}
       </View>
 
       {access.canEditMatch && (

@@ -78,20 +78,6 @@ export const buildMatchRow = (
   };
 };
 
-/**
- * Create the match row. Setup is the only writer that creates `matches`
- * rows; the upsert on id makes a retry after a lost response harmless.
- */
-export const insertMatch = async (
-  supabase: SyncSupabaseClient,
-  row: MatchInsert
-) => {
-  const { error } = await supabase
-    .from('matches')
-    .upsert(row, { onConflict: 'id' });
-  if (error) throw error;
-};
-
 export type MatchListRow = Pick<
   Database['public']['Tables']['matches']['Row'],
   | 'id'

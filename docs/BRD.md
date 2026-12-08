@@ -220,7 +220,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 6 | **Event-sourced** data model | Free undo, free replay, free video burn-in, no hardcoded game limits — sidesteps OpenScoreboard's traps |
 | 7 | **Sports as first-class siblings** under `packages/engine/src/sports/` | New racquet sports drop in as siblings of badminton, not a config hack — explicit fix to OpenScoreboard's switch-statement trap |
 | 8 | **Badminton-first** positioning | Clear wedge; existing tools don't cover it; expandable across racquet sports |
-| 9 | **Optional accounts in v1** | Anonymous scoring is the default. Sign-in (E1.0) is optional and unlocks profile + ownership + multi-device. Per-match URL is the access token for anonymous matches. Per-match write tokens for delegated scoring stay in E2.8. |
+| 9 | **Optional accounts in v1** | Anonymous scoring is the default. Sign-in (E1.0) is optional and unlocks profile + ownership + multi-device. The match URL only watches: scoring needs the owner (signed in, or the owner key kept by the creating device) or a scorer key the owner hands over and can reset *(revised 2026-12-08)*. |
 | 10 | **Defer Pro tier and themes until v1 has users** | Avoids building unused tiers; validates demand first |
 | 11 | **Result logging is in v1** | ~1 weekend; expands TAM 5-10×; natural funnel to live scoring |
 | 12 | **Tournament *grouping* is in v1** | One column on `matches` table (`tournament_id`) and one route; near-free architectural keep-the-door-open |

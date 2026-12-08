@@ -8,13 +8,14 @@ import {
 import { type EventLog, createEventLog } from './event-log';
 import {
   claimAnonymousMatches,
+  createMatch,
   deleteMatch,
   listScoredMatchIds,
   markCreated,
 } from './local-matches';
 import { type MatchRowStore, createMatchRowStore } from './match-row/store';
 import { type Registry, createRegistry } from './registry';
-import type { SyncSupabaseClient } from './remote/client';
+import type { MatchRowInsert, SyncSupabaseClient } from './remote/client';
 import { loadReplayEvents } from './replay';
 import { type SyncStatusStore, createSyncStatus } from './sync-status';
 import type {
@@ -45,9 +46,12 @@ export interface SyncClient {
   readonly eventLogs: Registry<EventLog>;
   readonly matchRows: Registry<MatchRowStore>;
   readonly dynamicBindings: Registry<DynamicBindingStore>;
+  /** Create a match (the only way a row is made); keeps its owner key here. */
+  createMatch(row: MatchRowInsert): Promise<void>;
   markCreated(matchId: string): Promise<void>;
   listScoredMatchIds(): Promise<string[]>;
-  claimAnonymousMatches(uid: string): Promise<number>;
+  /** After sign-in: the anonymous matches this device holds owner keys for. */
+  claimAnonymousMatches(): Promise<number>;
   deleteMatch(matchId: string): Promise<void>;
   loadReplayEvents(matchId: string): Promise<MatchEvent[]>;
   /** Dispose every instance (tests, sign-out-and-reset, HMR). */
@@ -79,7 +83,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     { lingerMs }
   );
   const matchRows = createRegistry(
-    (matchId) => createMatchRowStore({ matchId, supabase, deviceId }),
+    (matchId) => createMatchRowStore({ matchId, supabase, store, deviceId }),
     {
       lingerMs,
     }
@@ -99,9 +103,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     eventLogs,
     matchRows,
     dynamicBindings,
+    createMatch: (row) => createMatch(supabase, store, row),
     markCreated: (matchId) => markCreated(store, matchId),
     listScoredMatchIds: () => listScoredMatchIds(store),
-    claimAnonymousMatches: (uid) => claimAnonymousMatches(supabase, store, uid),
+    claimAnonymousMatches: () => claimAnonymousMatches(supabase, store),
     deleteMatch: (matchId) => deleteMatch(supabase, store, matchId),
     loadReplayEvents: (matchId) => loadReplayEvents(supabase, store, matchId),
     dispose() {

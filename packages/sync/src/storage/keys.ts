@@ -12,12 +12,17 @@ const CONFIRMED = 'sb:confirmed:';
 // but never set it, so the anonymous /matches list and claim-on-sign-in only
 // see matches this device actually scored.
 const SCORED = 'sb:scored:';
+// The owner key create_match hands the creating device. It scores, edits and
+// deletes the match, and mints the scorer key for the hand-over QR; it never
+// leaves the device. Lose it (and not signed in) and the match is read-only.
+const OWNER_KEY = 'sb:owner-key:';
 
 export const storageKeys = {
   events: (matchId: string) => `${EVENTS}${matchId}`,
   tombstones: (matchId: string) => `${TOMBSTONES}${matchId}`,
   confirmed: (matchId: string) => `${CONFIRMED}${matchId}`,
   scored: (matchId: string) => `${SCORED}${matchId}`,
+  ownerKey: (matchId: string) => `${OWNER_KEY}${matchId}`,
 } as const;
 
 /** Match ids for every key with the given prefix. */

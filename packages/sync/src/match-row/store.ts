@@ -12,14 +12,16 @@
 // a slow fetch can't overwrite a newer realtime row.
 
 import type { SportPresetId } from '@sb/engine';
+import type { Json } from '@sb/shared';
 import { createObservable } from '../internal/observable';
+import { readOwnerKey } from '../local-matches';
 import {
   type MatchRowRecord,
   type MatchRowUpdate,
   type SyncSupabaseClient,
   channelSuffix,
 } from '../remote/client';
-import type { ReadableStore } from '../types';
+import type { KeyValueStore, ReadableStore } from '../types';
 import {
   type ActiveScorer,
   DEFAULT_FORMAT,
@@ -62,7 +64,18 @@ export type MatchRowSnapshot = {
   authUid: string | null;
   /** The row was deleted while open. Bounce writers off /control. */
   deleted: boolean;
+  role: MatchRole | null;
+  /** `role` is settled: the row, this device's key and any key check are in. */
+  isRoleKnown: boolean;
+  /** The key this device writes with: its owner key, else a presented scorer
+   *  key. Null for a signed-in owner without one (direct writes) and viewers. */
+  key: string | null;
 };
+
+/** What this device may do with the match: 'owner' (signed-in owner or the
+ *  owner key) scores, edits and deletes; 'scorer' (the hand-over key) scores
+ *  until the match ends; null watches. */
+export type MatchRole = 'owner' | 'scorer';
 
 /** A row write or RPC that didn't land; `cause` holds the PostgREST error. */
 export class MatchUpdateError extends Error {
@@ -91,18 +104,21 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
    * un-finishes the match) re-opens it.
    */
   setEnded(isEnded: boolean): Promise<void>;
-  /** Take the active-scorer slot (`claim_scoring`). Token-path callers pass
-   *  their write token; the RPC re-checks it and refuses after match end. */
-  claimScoring(writeToken?: string | null): Promise<boolean>;
-  /** Owner only: mint or rotate `write_token` (rotation revokes every
-   *  outstanding co-scorer link at once). Returns the new token. */
-  regenerateWriteToken(): Promise<string>;
+  /** Take the active-scorer slot (`claim_scoring`), with this device's key. */
+  claimScoring(): Promise<boolean>;
+  /** Owner only: the scorer key for the hand-over QR, minted on first ask.
+   *  `reset` replaces it, which revokes every copy handed out so far. */
+  scorerKey(reset?: boolean): Promise<string>;
+  /** A scorer key this tab was handed (`?wt=`); checked with the server. */
+  presentKey(key: string | null): void;
   dispose(): void;
 }
 
 export type MatchRowStoreOptions = {
   matchId: string;
   supabase: SyncSupabaseClient;
+  /** Where this device's owner keys live (`sb:owner-key:{id}`). */
+  store: KeyValueStore;
   deviceId: string;
   now?: () => number;
 };
@@ -121,6 +137,9 @@ const INITIAL = (deviceId: string): MatchRowSnapshot => ({
   startedAt: null,
   authUid: null,
   deleted: false,
+  role: null,
+  isRoleKnown: false,
+  key: null,
 });
 
 const time = (iso: string | null | undefined) =>
@@ -131,6 +150,7 @@ const blankToNull = (s: string) => s.trim() || null;
 export const createMatchRowStore = ({
   matchId,
   supabase,
+  store,
   deviceId,
   now = Date.now,
 }: MatchRowStoreOptions): MatchRowStore => {
@@ -142,6 +162,14 @@ export const createMatchRowStore = ({
   let writeSeq = 0;
   let authUid: string | null = null;
   let deleted = false;
+  // Keys: the owner key is trusted as is (create_match gave it to this
+  // device and it can't be revoked); a presented scorer key is asked about.
+  let ownerKey: string | null = null;
+  let isOwnerKeyLoaded = false;
+  let presentedKey: string | null = null;
+  let scorerRole: MatchRole | null = null;
+  let isScorerChecked = true;
+  let roleSeq = 0;
 
   let started = false;
   let disposed = false;
@@ -158,6 +186,9 @@ export const createMatchRowStore = ({
       ? ({ ...serverRow, ...overlay } as MatchRowRecord)
       : null;
     const format = row ? formatFromRow(row, prev.format) : prev.format;
+    const isSignedInOwner = !!authUid && row?.owner_id === authUid;
+    const role: MatchRole | null =
+      ownerKey || isSignedInOwner ? 'owner' : scorerRole;
     const next: MatchRowSnapshot = {
       status,
       loaded: status !== 'loading',
@@ -170,6 +201,12 @@ export const createMatchRowStore = ({
       startedAt: row?.started_at ? time(row.started_at) : null,
       authUid,
       deleted,
+      role,
+      isRoleKnown:
+        status !== 'loading' &&
+        isOwnerKeyLoaded &&
+        (role === 'owner' || isScorerChecked),
+      key: ownerKey ?? presentedKey,
     };
     const changed = (Object.keys(next) as (keyof MatchRowSnapshot)[]).some(
       (k) =>
@@ -181,9 +218,39 @@ export const createMatchRowStore = ({
     if (status !== 'loading') markLoaded();
   };
 
+  /** Ask the server what a presented scorer key allows. Offline, assume it
+   *  scores: writes are re-checked on the server anyway. */
+  const checkPresentedKey = async () => {
+    const seq = ++roleSeq;
+    if (!presentedKey || ownerKey) {
+      scorerRole = null;
+      isScorerChecked = true;
+      emit();
+      return;
+    }
+    isScorerChecked = false;
+    emit();
+    const { data, error } = await supabase.rpc('match_role', {
+      p_match_id: matchId,
+      p_key: presentedKey,
+    });
+    if (seq !== roleSeq || disposed) return;
+    if (error) console.warn('[sync] checking the scorer key failed', error);
+    scorerRole = error ? 'scorer' : data === 'scorer' ? 'scorer' : null;
+    isScorerChecked = true;
+    emit();
+  };
+
   /** Accept a server row unless it's older than the one held. */
   const applyServerRow = (row: MatchRowRecord) => {
     if (row.id !== matchId) return;
+    // A reset scorer key: the key held here may be dead now.
+    if (
+      serverRow &&
+      row.keys_reset_at !== serverRow.keys_reset_at &&
+      presentedKey
+    )
+      void checkPresentedKey();
     const incoming = time(row.updated_at);
     const current = time(serverRow?.updated_at);
     if (
@@ -275,6 +342,17 @@ export const createMatchRowStore = ({
       emit();
     });
     unsubscribeAuth = () => data.subscription.unsubscribe();
+    void readOwnerKey(store, matchId)
+      .catch((error: unknown) => {
+        console.warn('[sync] reading the owner key failed', error);
+        return null;
+      })
+      .then((key) => {
+        if (disposed) return;
+        ownerKey = key;
+        isOwnerKeyLoaded = true;
+        emit();
+      });
     void refresh();
   };
 
@@ -287,12 +365,13 @@ export const createMatchRowStore = ({
     for (const column of columns) overlayOwner.set(column, seq);
     emit();
 
-    const { data, error } = await supabase
-      .from('matches')
-      .update(patch)
-      .eq('id', matchId)
-      .select(MATCH_COLUMNS)
-      .maybeSingle();
+    // update_match: the owner's columns only, checked against the key (or
+    // the signed-in owner) on the server.
+    const { data, error } = await supabase.rpc('update_match', {
+      p_match_id: matchId,
+      p_patch: patch as Json,
+      p_key: (ownerKey ?? presentedKey) || undefined,
+    });
 
     // Settle the columns no newer write has claimed since.
     const settled = columns.filter((c) => overlayOwner.get(c) === seq);
@@ -309,9 +388,9 @@ export const createMatchRowStore = ({
       console.warn('[sync] match update failed', error);
       throw new MatchUpdateError(error.message ?? 'Match update failed', error);
     }
-    // No error but no row: RLS filtered the UPDATE (not the owner) or the row
-    // is gone. Surface it rather than pretend the edit landed.
-    if (!data) throw new MatchUpdateError('Match update was not applied');
+    // No error but no row: the row is gone. Surface it rather than pretend
+    // the edit landed.
+    if (!data?.id) throw new MatchUpdateError('Match update was not applied');
   };
 
   const current = () => state.getSnapshot();
@@ -361,12 +440,12 @@ export const createMatchRowStore = ({
     return write(update);
   };
 
-  const claimScoring = async (writeToken?: string | null) => {
+  const claimScoring = async () => {
     const { error } = await supabase.rpc('claim_scoring', {
       p_match_id: matchId,
       p_device_id: deviceId,
       // Generated RPC types model the SQL default as optional, not nullable.
-      p_token: writeToken ?? undefined,
+      p_token: (ownerKey ?? presentedKey) || undefined,
     });
     if (error) {
       console.warn('[sync] claim_scoring failed', error);
@@ -380,22 +459,26 @@ export const createMatchRowStore = ({
     return true;
   };
 
-  const regenerateWriteToken = async () => {
-    const { data, error } = await supabase.rpc('regenerate_write_token', {
+  const scorerKey = async (reset = false) => {
+    const { data, error } = await supabase.rpc('scorer_key', {
       p_match_id: matchId,
+      p_key: ownerKey ?? undefined,
+      p_reset: reset,
     });
     if (error || typeof data !== 'string') {
-      console.warn('[sync] regenerate_write_token failed', error);
+      console.warn('[sync] scorer_key failed', error);
       throw new MatchUpdateError(
         error?.message ?? 'Could not create a scoring link',
         error
       );
     }
-    if (serverRow && !disposed) {
-      serverRow = { ...serverRow, write_token: data };
-      emit();
-    }
     return data;
+  };
+
+  const presentKey = (key: string | null) => {
+    if (key === presentedKey || disposed) return;
+    presentedKey = key;
+    void checkPresentedKey();
   };
 
   return {
@@ -411,7 +494,8 @@ export const createMatchRowStore = ({
     setEnded: (isEnded) =>
       write({ ended_at: isEnded ? new Date(now()).toISOString() : null }),
     claimScoring,
-    regenerateWriteToken,
+    scorerKey,
+    presentKey,
     dispose() {
       if (disposed) return;
       disposed = true;

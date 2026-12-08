@@ -119,10 +119,11 @@ function applySession(
   return detailsLoaded;
 }
 
-// Give the user the matches this device scored anonymously. Idempotent (only
-// rows still unowned are touched), so firing on every SIGNED_IN is safe.
-async function claimDeviceMatches(userId: string) {
-  const claimed = await syncClient.claimAnonymousMatches(userId);
+// Give the user the anonymous matches created on this device (it holds their
+// owner keys). Idempotent (only rows still unowned are touched), so firing on
+// every SIGNED_IN is safe.
+async function claimDeviceMatches() {
+  const claimed = await syncClient.claimAnonymousMatches();
   if (claimed > 0) {
     void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast.success(
@@ -140,7 +141,7 @@ async function claimDeviceMatches(userId: string) {
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) {
-    void claimDeviceMatches(session.user.id).catch((error: unknown) =>
+    void claimDeviceMatches().catch((error: unknown) =>
       console.warn('[auth] claim', error)
     );
   }

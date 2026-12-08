@@ -117,7 +117,7 @@ export function MatchPanel({
           overlayThemeName={getTheme(theme.overlay, 'overlay').manifest.name}
           onShowQr={showQr}
         />
-        {access.canScore && <HandOverRow matchId={matchId} onShowQr={showQr} />}
+        {access.isOwner && <HandOverRow matchId={matchId} onShowQr={showQr} />}
       </ul>
 
       {access.canEditMatch && (

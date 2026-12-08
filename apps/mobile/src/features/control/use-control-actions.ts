@@ -49,7 +49,7 @@ export function useControlActions(
     claimScoring() {
       const failed = () => toast("Couldn't take over scoring. Try again.");
       row
-        .claimScoring(row.access.writeToken)
+        .claimScoring()
         .then((ok) => ok || failed())
         .catch(failed);
     },

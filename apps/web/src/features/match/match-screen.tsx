@@ -11,19 +11,12 @@ import { MatchNotFoundScreen } from './match-not-found-screen';
 
 /**
  * /m/$id, the one match page. The device that created or scored the match,
- * or that presents a co-scorer token, gets the court; everyone else the
+ * or that presents a scorer key, gets the court; everyone else the
  * read-only viewer. Once the match is over it shows the result, except on a
  * scorer's court mid-finish: the game-end guard keeps Undo there until the
  * scorer taps Finish.
  */
-export function MatchScreen({
-  matchId,
-  isScoreRequested = false,
-}: {
-  matchId: string;
-  /** `?score=1`: the hand-over link of an open match. */
-  isScoreRequested?: boolean;
-}) {
+export function MatchScreen({ matchId }: { matchId: string }) {
   const client = useSyncClient();
   const queryClient = useQueryClient();
   const presentedToken = usePresentedToken(matchId);
@@ -39,7 +32,7 @@ export function MatchScreen({
   if (row.deleted || row.status === 'missing') {
     return <MatchNotFoundScreen reason={row.deleted ? 'deleted' : 'bad'} />;
   }
-  const isAsked = !!presentedToken || isScoreRequested;
+  const isAsked = !!presentedToken;
   // No flash of the wrong view while IndexedDB answers. The court doesn't
   // wait for the network (offline scoring); the viewer waits for the log.
   if (!isAsked && scored.isPending) {
