@@ -20,7 +20,11 @@ import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { cn } from '@/lib/utils';
-import { ChangeEndsButton } from '@/features/control/context-actions';
+import {
+  ChangeEndsButton,
+  ChangeEndsKeyButton,
+} from '@/features/control/context-actions';
+import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
@@ -100,6 +104,10 @@ function SetupLayout({
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
   const screen = isCompact ? SCREEN.compact : SCREEN.wide;
   const isShort = mode === 'compact-landscape';
+  // E changes ends here too, as on the match; not while naming a player.
+  useScoringKeys(mode === 'desktop' && setup.canChangeEnds && !setup.editing, {
+    e: setup.changeEnds,
+  });
   // The screen picks the arrangement; the court inside it may be turned.
   const isPortrait = screenOrientation === 'portrait';
 
@@ -160,9 +168,18 @@ function SetupLayout({
           className="size-full"
         />
       </div>
-      {setup.canChangeEnds && (
-        <ChangeEndsButton onClick={setup.changeEnds} className="shrink-0" />
-      )}
+      {setup.canChangeEnds &&
+        (mode === 'desktop' ? (
+          <ChangeEndsKeyButton
+            onClick={setup.changeEnds}
+            className="shrink-0 self-center"
+          />
+        ) : (
+          <ChangeEndsButton
+            onClick={setup.changeEnds}
+            className="shrink-0 self-center px-5"
+          />
+        ))}
     </div>
   );
 

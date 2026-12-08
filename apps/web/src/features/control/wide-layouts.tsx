@@ -1,5 +1,5 @@
 import { matchUrls } from '@sb/sync';
-import { ArrowLeftRight, PencilLine, Share2 } from 'lucide-react';
+import { PencilLine, Share2 } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { Button } from '@/components/ui/button';
 import { MatchConsole } from '@/features/match/match-console';
@@ -7,6 +7,7 @@ import { shareLink } from '@/features/match/share-link';
 import { TurnCourtButton } from '@/features/court/turn-court-button';
 import { publicOrigin } from '@/lib/native';
 import { cn } from '@/lib/utils';
+import { ChangeEndsKeyButton } from './context-actions';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
 import {
@@ -185,15 +186,10 @@ function DesktopControls({ view }: { view: ScoringView }) {
         />
       )}
       {parts.canChangeEnds && (
-        <Button
-          variant="secondary"
-          className="h-14 gap-2.5 rounded-2xl px-5 text-[15px]"
+        <ChangeEndsKeyButton
+          isDue={parts.context?.isEndsChangeDue}
           onClick={on.changeEnds}
-        >
-          <ArrowLeftRight className="size-5" />
-          {parts.context?.isEndsChangeDue ? 'Change ends now' : 'Change ends'}
-          <Keycap>E</Keycap>
-        </Button>
+        />
       )}
       {parts.canScore && (
         <Button

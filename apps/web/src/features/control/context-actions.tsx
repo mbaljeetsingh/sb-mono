@@ -2,6 +2,7 @@ import type { SideId, PartnerSwap } from '@sb/engine';
 import { ArrowLeftRight, Repeat } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { Keycap } from './keycap';
 
 // The choices that are only open for a moment: before the first rally (ends,
 // first server, which partner starts right), when ends are due, squash's
@@ -128,6 +129,31 @@ export function ChangeEndsButton({
     >
       <ArrowLeftRight />
       {isDue ? 'Change ends now' : 'Change ends'}
+    </Button>
+  );
+}
+
+/** Desktop's Change ends, with its E key: the match's controls row and the
+ *  setup court. */
+export function ChangeEndsKeyButton({
+  isDue = false,
+  onClick,
+  className,
+}: {
+  isDue?: boolean;
+  onClick: () => void;
+  className?: string;
+}) {
+  return (
+    <Button
+      type="button"
+      variant="secondary"
+      className={cn('h-14 gap-2.5 rounded-2xl px-5 text-[15px]', className)}
+      onClick={onClick}
+    >
+      <ArrowLeftRight className="size-5" />
+      {isDue ? 'Change ends now' : 'Change ends'}
+      <Keycap>E</Keycap>
     </Button>
   );
 }
