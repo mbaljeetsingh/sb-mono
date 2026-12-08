@@ -40,7 +40,11 @@ export type RacquetReducer = (
 ) => RacquetState;
 
 export type HighlightKind =
-  'match-point' | 'game-point' | 'point-saved' | 'clutch' | 'long-rally';
+  | 'match-point'
+  | 'game-point'
+  | 'point-saved'
+  | 'clutch'
+  | 'long-rally';
 
 /** Everything a card/band can be: engine-derived kinds plus operator-added. */
 export type ClipKind = HighlightKind | 'manual';

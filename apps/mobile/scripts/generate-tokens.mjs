@@ -46,7 +46,8 @@ const dark = [
 ];
 
 // Literal colours only: a native style prop cannot resolve var() or calc().
-const isColor = (v) => /^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v) || v === 'transparent';
+const isColor = (v) =>
+  /^#[0-9a-f]{3,8}$/i.test(v) || /^rgba?\(/i.test(v) || v === 'transparent';
 
 // Utility tokens: every colour alias, plus the score sizes. Radii are computed
 // from --radius rather than copied, because their calc() is web-only.

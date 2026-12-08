@@ -45,12 +45,14 @@ export default defineConfig({
     printWidth: 80,
     tabWidth: 2,
     useTabs: false,
+    // Key order in package.json is the author's.
+    sortPackageJson: false,
     // Code only, as before: docs, SQL, HTML and email templates are written by hand.
     ignorePatterns: [
       ...GENERATED,
       ...NATIVE,
       '**/*.md',
-      '**/*.{yml,yaml}',
+      '**/*.{yml,yaml,toml}',
       '**/*.html',
       'supabase/**',
       'docs/**',

@@ -62,7 +62,12 @@ function LinkRow({
 }: {
   icon: LucideIcon;
   to:
-    '/' | '/profile' | '/auth/signin' | '/auth/signup' | '/privacy' | '/terms';
+    | '/'
+    | '/profile'
+    | '/auth/signin'
+    | '/auth/signup'
+    | '/privacy'
+    | '/terms';
   search?: { history: 1 };
   onClick: () => void;
   children: ReactNode;

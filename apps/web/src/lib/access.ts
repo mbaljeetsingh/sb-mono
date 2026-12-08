@@ -64,7 +64,9 @@ export function safeRedirect(value: unknown, fallback = '/'): string {
 }
 
 export type AccessDecision =
-  { kind: 'allow' } | { kind: 'home' } | { kind: 'signin'; redirect: string };
+  | { kind: 'allow' }
+  | { kind: 'home' }
+  | { kind: 'signin'; redirect: string };
 
 export function decideAccess({
   path,

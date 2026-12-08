@@ -5,7 +5,10 @@
 // narrow Split View is compact portrait.
 
 export type LayoutMode =
-  'desktop' | 'compact-landscape' | 'compact-portrait' | 'regular';
+  | 'desktop'
+  | 'compact-landscape'
+  | 'compact-portrait'
+  | 'regular';
 
 export type Viewport = {
   width: number;

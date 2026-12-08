@@ -13,7 +13,12 @@ import { isPresetId } from './match-row/derive';
 
 /** Every sport the apps score: the registry's sports. */
 export type SportId =
-  'badminton' | 'tennis' | 'padel' | 'pickleball' | 'table-tennis' | 'squash';
+  | 'badminton'
+  | 'tennis'
+  | 'padel'
+  | 'pickleball'
+  | 'table-tennis'
+  | 'squash';
 
 export type FormatChoice = {
   sport: SportId;
