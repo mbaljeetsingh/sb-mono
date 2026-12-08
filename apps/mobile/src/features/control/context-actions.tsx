@@ -49,21 +49,13 @@ export function ContextActions({
   if (!hasContextActions(model)) return null;
   const { setChoice } = model;
   return (
-    <View className="flex-row flex-wrap items-center justify-end gap-2">
-      {model.showEnds && (
-        <ChangeEndsAction
-          isDue={model.isEndsChangeDue}
-          onPress={on.onSwapEnds}
-        />
-      )}
-      {model.isPreMatch && (
-        <Action
-          icon={Repeat}
-          label="Switch server"
-          hint={`Hand the first serve to ${model.serveFirstName}`}
-          onPress={on.onSwapServer}
-        />
-      )}
+    <CourtToolsRow>
+      <CourtTools
+        onChangeEnds={model.showEnds ? on.onSwapEnds : undefined}
+        isEndsDue={model.isEndsChangeDue}
+        onSwitchServer={model.isPreMatch ? on.onSwapServer : undefined}
+        nextServer={model.serveFirstName}
+      />
       {model.serveBox && (
         <Action
           icon={ArrowLeftRight}
@@ -94,24 +86,57 @@ export function ContextActions({
           onPress={() => on.onSwapPartners(side)}
         />
       ))}
-    </View>
+    </CourtToolsRow>
   );
 }
 
-function ChangeEndsAction({
-  isDue = false,
-  onPress,
+/** The court's own controls, set before play: which end each team takes and
+ *  who serves first. One look on setup and on the match. */
+export function CourtTools({
+  onChangeEnds,
+  isEndsDue = false,
+  onSwitchServer,
+  nextServer,
 }: {
-  isDue?: boolean;
-  onPress: () => void;
+  /** Absent when not on offer (squash, mid-game). */
+  onChangeEnds?: () => void;
+  /** The rules call for the change now: stronger, and says so. */
+  isEndsDue?: boolean;
+  /** Absent once play has started. */
+  onSwitchServer?: () => void;
+  /** Named in the hint: who would serve after switching. */
+  nextServer?: string;
 }) {
   return (
-    <Action
-      icon={ArrowLeftRight}
-      label={isDue ? 'Change ends now' : 'Change ends'}
-      isStrong={isDue}
-      onPress={onPress}
-    />
+    <>
+      {onChangeEnds && (
+        <Action
+          icon={ArrowLeftRight}
+          label={isEndsDue ? 'Change ends now' : 'Change ends'}
+          isStrong={isEndsDue}
+          onPress={onChangeEnds}
+        />
+      )}
+      {onSwitchServer && (
+        <Action
+          icon={Repeat}
+          label="Switch server"
+          hint={
+            nextServer ? `Hand the first serve to ${nextServer}` : undefined
+          }
+          onPress={onSwitchServer}
+        />
+      )}
+    </>
+  );
+}
+
+/** Right-aligned, kept at one button's height when empty. */
+export function CourtToolsRow({ children }: { children: React.ReactNode }) {
+  return (
+    <View className="min-h-11 flex-row flex-wrap items-center justify-end gap-2">
+      {children}
+    </View>
   );
 }
 

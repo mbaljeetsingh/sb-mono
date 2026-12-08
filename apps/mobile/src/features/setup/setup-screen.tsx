@@ -1,12 +1,6 @@
 import { isPartnerSlot, namesOnCourt, pickerTitle } from '@sb/court';
 import { router } from 'expo-router';
-import {
-  ArrowLeftRight,
-  History,
-  Loader2,
-  Play,
-  UserRound,
-} from 'lucide-react-native';
+import { History, Loader2, Play, UserRound } from 'lucide-react-native';
 import { Pressable, ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -18,6 +12,7 @@ import { useCourtColors } from '@/lib/court-color';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { useRecentPlayers } from '@/lib/recent-players';
 import { cn } from '@/lib/utils';
+import { CourtTools, CourtToolsRow } from '@/features/control/context-actions';
 import { FormatRail } from './format-rail';
 import { NamePicker } from './name-picker';
 import { describeZone, SetupCourt } from './setup-court';
@@ -62,35 +57,31 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
     />
   );
   const missing = missingNames(isDoubles, players);
-  // Change ends rides with Start, as Undo rides with Match on the match:
-  // no row of its own, so the court never moves when it comes and goes.
-  const start = (
-    <View className="flex-row gap-2">
-      {setup.canChangeEnds && (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Change ends"
-          onPress={setup.changeEnds}
-          className="size-13 items-center justify-center rounded-2xl bg-secondary active:opacity-80"
-        >
-          <Icon as={ArrowLeftRight} size={20} />
-        </Pressable>
-      )}
-      <StartButton
-        label={
-          isCreating
-            ? 'Creating…'
-            : missing.length === 0
-              ? 'Start match'
-              : isDoubles
-                ? 'Add all four players to start'
-                : 'Add both players to start'
-        }
-        isReady={missing.length === 0}
-        isBusy={isCreating}
-        onPress={() => create(setup)}
+  // As on the match: the court tools just above the main action, their row
+  // kept whether shown or not, so the court never moves.
+  const tools = (
+    <CourtToolsRow>
+      <CourtTools
+        onChangeEnds={setup.canChangeEnds ? setup.changeEnds : undefined}
+        onSwitchServer={setup.hasNames ? setup.switchServer : undefined}
       />
-    </View>
+    </CourtToolsRow>
+  );
+  const start = (
+    <StartButton
+      label={
+        isCreating
+          ? 'Creating…'
+          : missing.length === 0
+            ? 'Start match'
+            : isDoubles
+              ? 'Add all four players to start'
+              : 'Add both players to start'
+      }
+      isReady={missing.length === 0}
+      isBusy={isCreating}
+      onPress={() => create(setup)}
+    />
   );
 
   return (
@@ -114,11 +105,15 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
               />
             </ScrollView>
           </View>
+          {tools}
           {start}
         </View>
       ) : (
         <View className="flex-1 flex-row gap-4 px-3 py-2">
-          {court}
+          <View className="flex-1 gap-2">
+            {court}
+            {tools}
+          </View>
           <View className="w-72 gap-4">
             {bar}
             <ScrollView className="flex-1" showsVerticalScrollIndicator={false}>
@@ -205,7 +200,7 @@ function StartButton({
       disabled={!isReady || isBusy}
       onPress={onPress}
       className={cn(
-        'h-13 flex-1 flex-row items-center justify-center gap-2 rounded-2xl active:opacity-90',
+        'h-13 flex-row items-center justify-center gap-2 rounded-2xl active:opacity-90',
         isReady ? 'bg-primary' : 'bg-secondary'
       )}
     >

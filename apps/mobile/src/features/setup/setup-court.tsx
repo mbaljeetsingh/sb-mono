@@ -5,6 +5,7 @@ import {
   courtNamesOf,
   openingSeat,
 } from '@sb/court';
+import type { SideId } from '@sb/engine';
 import { Plus, User, Users } from 'lucide-react-native';
 import { View } from 'react-native';
 
@@ -16,12 +17,14 @@ import type { Setup } from './use-setup';
 
 // The court as the players form: tap a service court (squash: a half) to
 // place or change a player there through the name picker. Team A takes the
-// near end and serves first; the toss on the court can change that.
+// near end; Switch server under the court picks who serves first.
 
-const OPENING = openingSeat('A');
 // Squash serves from the left box here, so each plate sits in the half its
 // taps open.
-const SQUASH_OPENING: CourtSeat = { ...OPENING, serverCourt: 'left' };
+const seatFor = (server: SideId, isSquash: boolean): CourtSeat => {
+  const seat = openingSeat(server);
+  return isSquash ? { ...seat, serverCourt: 'left' } : seat;
+};
 
 export const describeZone = (zone: CourtZone, isSquash: boolean) => {
   const team = `Team ${zone.side}`;
@@ -55,7 +58,7 @@ export function SetupCourt({
         orientation={orientation}
         nearSide="A"
         mode="setup"
-        seat={isSquash ? SQUASH_OPENING : OPENING}
+        seat={seatFor(setup.firstServer, isSquash)}
         names={courtNamesOf(isDoubles, players)}
         colorId={colorId}
         selectedZone={editing?.zone.kind === 'box' ? editing.zone : null}

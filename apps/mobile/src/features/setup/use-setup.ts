@@ -7,7 +7,7 @@ import {
   swapEnds,
   zoneForSlot,
 } from '@sb/court';
-import type { Players } from '@sb/engine';
+import type { Players, SideId } from '@sb/engine';
 import {
   type FormatChoice,
   formatForSport,
@@ -38,13 +38,17 @@ export function useSetup(rematch: RematchSetup | null = null) {
   );
   const [players, setPlayers] = useState<Players>(NO_PLAYERS);
   const [editing, setEditing] = useState<Editing | null>(null);
+  // Who serves first; the near end (A) unless switched.
+  const [firstServer, setFirstServer] = useState<SideId>('A');
   const [applied, setApplied] = useState<RematchSetup | null>(null);
   if (rematch && rematch !== applied) {
     setApplied(rematch);
     setFormatState(rematch.format);
     setPlayers(rematch.players);
+    setFirstServer('A');
   }
   const isDoubles = doublesFor(format.sport, players);
+  const hasNames = Object.values(players).some((name) => name.trim());
 
   const save = (next: FormatChoice, nextPlayers: Players) =>
     writePref(
@@ -90,10 +94,13 @@ export function useSetup(rematch: RematchSetup | null = null) {
       isInPlay(slot, isDoubles) ? players[slot].trim() : '',
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
-    /** Offered once a name is on court; squash has no ends. */
-    canChangeEnds:
-      format.sport !== 'squash' &&
-      Object.values(players).some((name) => name.trim()),
+    firstServer,
+    /** Offered once a name is on court. */
+    hasNames,
+    switchServer: () => setFirstServer((side) => (side === 'A' ? 'B' : 'A')),
+    /** Squash has no ends. */
+    canChangeEnds: format.sport !== 'squash' && hasNames,
+    /** The names swap ends; the near end keeps the first serve. */
     changeEnds: () => {
       const next = swapEnds(players);
       setPlayers(next);

@@ -1,4 +1,4 @@
-import { namesInPlay } from '@sb/sync';
+import { handOpeningServe, namesInPlay } from '@sb/sync';
 import { useSyncClient } from '@sb/sync/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
@@ -45,6 +45,8 @@ export function useCreateMatch(remember: (names: string[]) => void) {
     // the match.
     await claimMatchHere(client, id);
     setCreating(false);
+    // The court's first event serves from the side picked on setup.
+    handOpeningServe(id, setup.firstServer);
     router.push(`/m/${id}`);
   };
 
