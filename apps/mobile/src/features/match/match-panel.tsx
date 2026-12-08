@@ -5,6 +5,7 @@ import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { router } from 'expo-router';
 import {
   ArrowLeftRight,
+  ListChecks,
   Pencil,
   PencilLine,
   QrCode,
@@ -38,20 +39,23 @@ const CARD = 'rounded-2xl bg-background px-4';
 
 /**
  * Everything about a match beside the court, in groups: showing the score
- * (the watch link, then TV and OBS, each with its look), scoring (correction
- * and the ends on the scorer's court; handing it to another phone), the
+ * (the watch link, then TV and OBS, each with its look), scoring (correction,
+ * timeouts and cards, the ends on the scorer's court; handing it to another phone), the
  * match itself (names, format, delete) and this device's court colour.
  * Links point at the public web app, never at this phone.
  */
 export function MatchPanel({
   matchId,
   onCorrect,
+  onEvents,
   onChangeEnds,
   courtColor,
 }: {
   matchId: string;
   /** Score correction, on the scorer's court. */
   onCorrect?: () => void;
+  /** Timeouts, cards and early ends, likewise. */
+  onEvents?: () => void;
   /** Swap the ends any time, beside the court's own Change ends that shows
    *  only when the rules open it. */
   onChangeEnds?: () => void;
@@ -141,7 +145,7 @@ export function MatchPanel({
         </View>
       </Group>
 
-      {(onCorrect || onChangeEnds || access.isOwner) && (
+      {(onCorrect || onEvents || onChangeEnds || access.isOwner) && (
         <Group label="Scoring">
           <View className={CARD}>
             {onCorrect && (
@@ -149,8 +153,17 @@ export function MatchPanel({
                 icon={PencilLine}
                 title="Correct score"
                 hint="Set the games and points by hand"
-                isLast={!onChangeEnds && !access.isOwner}
+                isLast={!onEvents && !onChangeEnds && !access.isOwner}
                 onPress={onCorrect}
+              />
+            )}
+            {onEvents && (
+              <SheetRow
+                icon={ListChecks}
+                title="Timeouts, cards and more"
+                hint="Retirement, walkover, suspension"
+                isLast={!onChangeEnds && !access.isOwner}
+                onPress={onEvents}
               />
             )}
             {onChangeEnds && (

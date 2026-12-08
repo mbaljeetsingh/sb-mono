@@ -64,6 +64,29 @@ export function useControlActions(
       haptics.undo();
       replace(undoLog(events, state));
     },
+    resetMatch() {
+      if (!canWrite()) return;
+      haptics.undo();
+      prefs.setSidesSwapped(false);
+      restart('A', false);
+    },
+    /** Zero the live game, keeping finished ones. Under tennis scoring the
+     *  live entry is the whole set, so the game is the point tier. */
+    resetGame() {
+      const isTennis = config.scoring === 'tennis';
+      emit(
+        {
+          type: 'score.correct',
+          games: isTennis
+            ? state.games
+            : [...state.games.slice(0, -1), { a: 0, b: 0 }],
+          gamesWon: state.gamesWon,
+          ...(isTennis && { points: { a: 0, b: 0 } }),
+          reason: 'Reset current game',
+        },
+        haptics.undo
+      );
+    },
     correctScore(games: GameScore[], gamesWon: GameScore) {
       // The sheet edits games and sets; carry the live point tier through
       // or a tennis set fix resets the game in progress.
@@ -119,6 +142,12 @@ export function useControlActions(
         court: state.serverCourt === 'right' ? 'left' : 'right',
       }),
     chooseGameTarget: (to: number) => emit({ type: 'game.target', to }),
+    walkover: (winner: SideId) => emit({ type: 'walkover', winner }),
+    retirement: (retiring: SideId) => emit({ type: 'retirement', retiring }),
+    penalty: (side: SideId, card: 'yellow' | 'red' | 'black') =>
+      emit({ type: 'penalty', side, card }),
+    timeout: (side: SideId, kind: 'standard' | 'medical') =>
+      emit({ type: 'timeout.start', side, kind }),
   };
 }
 

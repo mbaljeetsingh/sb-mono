@@ -8,6 +8,7 @@ import { haptics } from '@/lib/haptics';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { ContextActions } from './context-actions';
 import { GameEndBar } from './game-end-bar';
+import { MatchEventsSheet } from './match-events-sheet';
 import { PauseBanner } from './pause-banner';
 import { ScoreCorrectSheet } from './score-correct-sheet';
 import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
@@ -19,7 +20,7 @@ import { useControlMatch } from './use-control-match';
 import { useControlPrefs } from './use-control-prefs';
 import { useScoringParts } from './use-scoring-parts';
 
-type SheetKind = 'correct' | 'match' | null;
+type SheetKind = 'correct' | 'events' | 'match' | null;
 
 /** The scorer's court on /m/[id]. The court is the input surface; the
  *  phone's orientation picks the layout around it. */
@@ -43,8 +44,16 @@ export function ControlScreen({
   const parts = useScoringParts(control, prefs, act);
   const { mode } = useLayoutMode();
   const [sheet, setSheet] = useState<SheetKind>(null);
-  // A sheet to open once the match sheet has gone: iOS shows one at a time.
+  // A sheet to open once the current one has gone: iOS shows one at a time.
   const [queued, setQueued] = useState<SheetKind>(null);
+  const openNext = (kind: SheetKind) => {
+    setQueued(kind);
+    setSheet(null);
+  };
+  const reveal = () => {
+    setSheet(queued);
+    setQueued(null);
+  };
   const { state, config, events, loaded } = match;
   const { names, access, scorer } = row;
   useKeepAwake();
@@ -117,6 +126,14 @@ export function ControlScreen({
       ) : (
         <PortraitLayout view={view} />
       )}
+      <MatchEventsSheet
+        isOpen={sheet === 'events'}
+        onClose={close}
+        onClosed={reveal}
+        names={names.teamNames}
+        isSingleGame={config.gamesToWin <= 1}
+        on={{ ...act, openCorrection: () => openNext('correct') }}
+      />
       <ScoreCorrectSheet
         isOpen={sheet === 'correct'}
         onClose={close}
@@ -134,18 +151,9 @@ export function ControlScreen({
         matchId={matchId}
         isOpen={sheet === 'match'}
         onClose={close}
-        onClosed={() => {
-          setSheet(queued);
-          setQueued(null);
-        }}
-        onCorrect={
-          access.canScore
-            ? () => {
-                setQueued('correct');
-                close();
-              }
-            : undefined
-        }
+        onClosed={reveal}
+        onCorrect={access.canScore ? () => openNext('correct') : undefined}
+        onEvents={access.canScore ? () => openNext('events') : undefined}
         onChangeEnds={
           access.canScore && parts.canChangeEnds
             ? () => {
