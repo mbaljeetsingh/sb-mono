@@ -1,7 +1,7 @@
 {
   "name": "@sb/shared",
   "version": "0.0.1",
-  "description": "Shared types, sport configs, and Supabase types.",
+  "description": "Generated Supabase schema types.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./src/index.ts",

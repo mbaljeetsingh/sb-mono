@@ -1,8 +1,8 @@
 {
   "mcpServers": {
-    "shadcn-vue": {
+    "shadcn": {
       "command": "npx",
-      "args": ["-y", "shadcn-vue@latest", "mcp"]
+      "args": ["-y", "shadcn@latest", "mcp"]
     },
     "supabase": {
       "type": "http",
