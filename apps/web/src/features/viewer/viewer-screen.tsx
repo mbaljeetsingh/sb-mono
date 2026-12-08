@@ -1,6 +1,6 @@
 import { matchUrls } from '@sb/sync';
 import { unitNoun } from '@sb/engine';
-import { Share2, Smartphone, Tv } from 'lucide-react';
+import { Share2, Smartphone } from 'lucide-react';
 import { GetTheApp } from '@/components/get-the-app';
 import { Button } from '@/components/ui/button';
 import { RallySheetCard } from '@/features/control/rally-sheet-card';
@@ -13,7 +13,7 @@ import { ViewerCourt } from './viewer-court';
 
 /**
  * /m/$id for everyone but the scorer: the live score, who serves to whom on
- * a small court, the rally sheet, and links to a TV and to share. Read only.
+ * a small court and the rally sheet, with Share in the header. Read only.
  */
 export function ViewerScreen({
   matchId,
@@ -86,24 +86,6 @@ export function ViewerScreen({
             names={who}
           />
         )}
-        <div className="grid grid-cols-2 gap-3">
-          <Button
-            variant="secondary"
-            className="h-14 gap-2 rounded-2xl text-base"
-            onClick={() => window.open(urls.scoreboard, '_blank', 'noopener')}
-          >
-            <Tv className="size-5" />
-            Show on a TV
-          </Button>
-          <Button
-            variant="secondary"
-            className="h-14 gap-2 rounded-2xl text-base"
-            onClick={() => void shareLink(urls.hub, title)}
-          >
-            <Share2 className="size-5" />
-            Share link
-          </Button>
-        </div>
         {onScoreHere && (
           <Button
             variant="outline"

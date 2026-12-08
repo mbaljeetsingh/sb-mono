@@ -101,27 +101,37 @@ export function SheetRow({
   );
 }
 
-/** The secondary pill a row's own action uses (Open, Copy URL). */
+/** The secondary pill a row's own action uses (Open, Copy URL); primary
+ *  for the one main action of a sheet. */
 export function RowAction({
   label,
   icon,
   accessibilityLabel,
+  isPrimary = false,
+  className,
   onPress,
 }: {
   label: string;
   icon?: LucideIcon;
   accessibilityLabel?: string;
+  isPrimary?: boolean;
+  className?: string;
   onPress: () => void;
 }) {
+  const text = isPrimary ? 'text-primary-foreground' : undefined;
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityLabel={accessibilityLabel ?? label}
       onPress={onPress}
-      className="h-11 flex-row items-center justify-center gap-2 rounded-xl bg-secondary px-4 active:opacity-80"
+      className={cn(
+        'h-11 flex-row items-center justify-center gap-2 rounded-xl px-4 active:opacity-80',
+        isPrimary ? 'bg-primary' : 'bg-secondary',
+        className
+      )}
     >
-      {icon && <Icon as={icon} size={18} />}
-      <Text className="text-[15px] font-semibold">{label}</Text>
+      {icon && <Icon as={icon} size={18} className={text} />}
+      <Text className={cn('text-[15px] font-semibold', text)}>{label}</Text>
     </Pressable>
   );
 }

@@ -13,9 +13,10 @@ import {
   Trash2,
   Tv,
 } from 'lucide-react';
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
+import { cn } from '@/lib/utils';
 import { publicOrigin } from '@/lib/native';
 import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { useAuthStore } from '@/stores/auth';
@@ -27,27 +28,31 @@ import { ObsRow } from './obs-row';
 import { QrDialog, type QrTarget } from './qr-dialog';
 import { SettingsSheet } from './settings-sheet';
 import { ROW_ACTION, SheetRow } from './sheet-row';
+import { OverlayPreview } from './overlay-preview';
+import { SectionLabel } from './section-label';
 import { ThemePickerDialog } from './theme-picker-dialog';
-import { WatchLinkCard } from './watch-link-card';
 
 type Dialog = 'qr' | 'settings' | 'format' | 'themes' | 'delete' | null;
 
 /**
- * Everything about a match that isn't scoring: the watch link, the TV and
- * OBS links (with the permanent OBS URL), handing scoring to another phone,
- * the look, names, format and delete. A sheet over the court on phones, the
- * console's right-hand panel on desktop.
+ * Everything about a match beside the court, in three groups: showing the
+ * score (TV, OBS with its look and permanent URL), scoring (handing it to
+ * another phone, timeouts and cards) and the match itself (looks, names,
+ * format, delete). The watch link is Share, in the header. A sheet over the
+ * court on phones, the console's right-hand panel on desktop.
  */
 export function MatchPanel({
   matchId,
-  showWatchLink = true,
   onEvents,
+  place = 'sheet',
 }: {
   matchId: string;
-  /** The console shows the watch link in its own card. */
-  showWatchLink?: boolean;
   /** Timeouts, cards and early ends, on the scorer's device. */
   onEvents?: () => void;
+  /** The desktop console has room for the live overlay in the OBS card;
+   *  the phone sheet, card-coloured itself, puts its cards on the page
+   *  colour. */
+  place?: 'console' | 'sheet';
 }) {
   const navigate = useNavigate();
   const row = useMatchRow(matchId);
@@ -58,7 +63,6 @@ export function MatchPanel({
   const [qr, setQr] = useState<QrTarget | null>(null);
   const urls = matchUrls(publicOrigin(), matchId);
   const { access, meta, theme } = row;
-  const { teamNames } = row.names;
   const close = (open: boolean) => !open && setDialog(null);
   const showQr = (target: QrTarget) => {
     setQr(target);
@@ -70,124 +74,140 @@ export function MatchPanel({
       toast.error("Couldn't change the look");
     });
 
+  const isRenderable = state.matchOver && isAdmin;
+  const hasPreview = place === 'console';
+  const card = cn('rounded-2xl px-4', hasPreview ? 'bg-card' : 'bg-background');
+
   return (
-    <div className="flex flex-col gap-4">
-      {showWatchLink && (
-        <WatchLinkCard
-          url={urls.hub}
-          title={`${teamNames.a} v ${teamNames.b}`}
-        />
-      )}
-      <ul className="flex flex-col">
-        <SheetRow
-          icon={<Tv />}
-          title="TV scoreboard"
-          hint="Open on a screen at the venue"
-          action={
-            // window.open, not a link: in an installed PWA a _blank link
-            // can open inside the app window with no way back.
-            <Button
-              variant="secondary"
-              className={ROW_ACTION}
-              onClick={() => window.open(urls.scoreboard, '_blank', 'noopener')}
-            >
-              Open
-            </Button>
-          }
-        >
-          <Button
-            variant="link"
-            size="sm"
-            className="h-8 px-0 text-muted-foreground"
-            onClick={() =>
-              showQr({
-                url: urls.scoreboard,
-                title: 'TV scoreboard',
-                description:
-                  'Scan from a TV or tablet to show the live scoreboard.',
-              })
+    <div className="flex flex-col gap-6">
+      <Group label="Show the score">
+        <ul className={card}>
+          <SheetRow
+            icon={<Tv />}
+            title="TV scoreboard"
+            hint="Open on a screen at the venue"
+            action={
+              // window.open, not a link: in an installed PWA a _blank link
+              // can open inside the app window with no way back.
+              <Button
+                variant="secondary"
+                className={ROW_ACTION}
+                onClick={() =>
+                  window.open(urls.scoreboard, '_blank', 'noopener')
+                }
+              >
+                Open
+              </Button>
             }
           >
-            Show its QR code
-          </Button>
-        </SheetRow>
-        <ObsRow
-          matchId={matchId}
-          overlayUrl={urls.overlay}
-          overlayThemeName={getTheme(theme.overlay, 'overlay').manifest.name}
-          onShowQr={showQr}
-        />
-        {access.isOwner && <HandOverRow matchId={matchId} onShowQr={showQr} />}
-      </ul>
+            <Button
+              variant="link"
+              size="sm"
+              className="h-8 px-0 text-muted-foreground"
+              onClick={() =>
+                showQr({
+                  url: urls.scoreboard,
+                  title: 'TV scoreboard',
+                  description:
+                    'Scan from a TV or tablet to show the live scoreboard.',
+                })
+              }
+            >
+              Show its QR code
+            </Button>
+          </SheetRow>
+        </ul>
+        <div className={card}>
+          <ObsRow
+            matchId={matchId}
+            overlayUrl={urls.overlay}
+            overlayThemeName={getTheme(theme.overlay, 'overlay').manifest.name}
+            onShowQr={showQr}
+          >
+            {hasPreview && <OverlayPreview matchId={matchId} />}
+            {access.canEditMatch && (
+              <LookTiles
+                surface="overlay"
+                value={getTheme(theme.overlay, 'overlay').manifest.id}
+                onPick={(id) => pickTheme('overlay', id)}
+              />
+            )}
+          </ObsRow>
+        </div>
+      </Group>
 
-      {access.canEditMatch && (
-        <section className="flex flex-col gap-2">
-          <h3 className="text-sm text-muted-foreground">Overlay look</h3>
-          <LookTiles
-            surface="overlay"
-            value={getTheme(theme.overlay, 'overlay').manifest.id}
-            onPick={(id) => pickTheme('overlay', id)}
-          />
-        </section>
+      {(access.isOwner || onEvents) && (
+        <Group label="Scoring">
+          <ul className={card}>
+            {access.isOwner && (
+              <HandOverRow matchId={matchId} onShowQr={showQr} />
+            )}
+            {onEvents && (
+              <SheetRow
+                icon={<ListChecks />}
+                title="Timeouts, cards and more"
+                hint="Retirement, walkover, suspension"
+                onClick={onEvents}
+              />
+            )}
+          </ul>
+        </Group>
       )}
 
-      <ul className="flex flex-col">
-        {access.canEditMatch && (
-          <SheetRow
-            icon={<Palette />}
-            title="All looks"
-            hint={`TV: ${getTheme(theme.scoreboard, 'scoreboard').manifest.name}`}
-            onClick={() => setDialog('themes')}
-          />
-        )}
-        {access.canEditMatch && (
-          <SheetRow
-            icon={<Pencil />}
-            title="Players and event"
-            hint="Names, event, round and court"
-            onClick={() => setDialog('settings')}
-          />
-        )}
-        {access.canEditMatch && (
-          <SheetRow
-            icon={<Settings2 />}
-            title="Format"
-            hint={matchDescription(
-              sportLabel(sportIdFromPreset(row.format.preset)),
-              meta.isDoubles,
-              config
+      {(access.canEditMatch || isRenderable) && (
+        <Group label="Match">
+          <ul className={card}>
+            {access.canEditMatch && (
+              <>
+                <SheetRow
+                  icon={<Palette />}
+                  title="All looks"
+                  hint={`TV: ${getTheme(theme.scoreboard, 'scoreboard').manifest.name}`}
+                  onClick={() => setDialog('themes')}
+                />
+                <SheetRow
+                  icon={<Pencil />}
+                  title="Players and event"
+                  hint="Names, event, round and court"
+                  onClick={() => setDialog('settings')}
+                />
+                <SheetRow
+                  icon={<Settings2 />}
+                  title="Format"
+                  hint={matchDescription(
+                    sportLabel(sportIdFromPreset(row.format.preset)),
+                    meta.isDoubles,
+                    config
+                  )}
+                  onClick={() => setDialog('format')}
+                />
+              </>
             )}
-            onClick={() => setDialog('format')}
-          />
-        )}
-        {onEvents && (
-          <SheetRow
-            icon={<ListChecks />}
-            title="Timeouts, cards and more"
-            hint="Retirement, walkover, suspension"
-            onClick={onEvents}
-          />
-        )}
-        {state.matchOver && isAdmin && (
-          <SheetRow
-            icon={<Film />}
-            title="Render video"
-            hint="Beta: the score over your recording"
-            onClick={() =>
-              void navigate({ to: '/m/$id/render', params: { id: matchId } })
-            }
-          />
-        )}
-        {access.canEditMatch && (
-          <SheetRow
-            icon={<Trash2 />}
-            title="Delete match"
-            hint="Removes it for everyone"
-            isDestructive
-            onClick={() => setDialog('delete')}
-          />
-        )}
-      </ul>
+            {isRenderable && (
+              <SheetRow
+                icon={<Film />}
+                title="Render video"
+                hint="Beta: the score over your recording"
+                onClick={() =>
+                  void navigate({
+                    to: '/m/$id/render',
+                    params: { id: matchId },
+                  })
+                }
+              />
+            )}
+            {access.canEditMatch && (
+              <SheetRow
+                icon={<Trash2 />}
+                title="Delete match"
+                hint="Removes it for everyone"
+                isDestructive
+                onClick={() => setDialog('delete')}
+              />
+            )}
+          </ul>
+        </Group>
+      )}
 
       <QrDialog open={dialog === 'qr'} onOpenChange={close} target={qr} />
       <ThemePickerDialog
@@ -227,5 +247,14 @@ export function MatchPanel({
         }
       />
     </div>
+  );
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section>
+      <SectionLabel>{label}</SectionLabel>
+      <div className="flex flex-col gap-3">{children}</div>
+    </section>
   );
 }

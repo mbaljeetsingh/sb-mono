@@ -1,6 +1,6 @@
 import { unitNoun } from '@sb/engine';
-import { Share2, Smartphone, Tv } from 'lucide-react-native';
-import { Linking, ScrollView, View } from 'react-native';
+import { Share2, Smartphone } from 'lucide-react-native';
+import { ScrollView, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TeamsHeading } from '@/components/teams-heading';
@@ -15,8 +15,8 @@ import { ViewerCourt } from './viewer-court';
 
 /**
  * /m/[id] for everyone but the scorer: the live score, who serves to whom
- * on a small court, the rally sheet, and links to a TV and to share. Read
- * only; "Score on this device" when this phone may take over.
+ * on a small court and the rally sheet, with Share at the top. Read only;
+ * "Score on this device" when this phone may take over.
  */
 export function ViewerScreen({
   matchId,
@@ -87,14 +87,6 @@ export function ViewerScreen({
             names={who}
           />
         )}
-        <View className="flex-row gap-3">
-          <BigButton
-            icon={Tv}
-            label="Show on a TV"
-            onPress={() => void Linking.openURL(urls.scoreboard)}
-          />
-          <BigButton icon={Share2} label="Share link" onPress={share} />
-        </View>
         {onScoreHere && (
           <BigButton
             icon={Smartphone}

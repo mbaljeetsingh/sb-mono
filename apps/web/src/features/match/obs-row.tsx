@@ -1,6 +1,7 @@
 import { dynamicUrls } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Cast, Check, Infinity as InfinityIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -14,40 +15,47 @@ import { copyLink } from './share-link';
 import { ROW_ACTION, SheetRow } from './sheet-row';
 import { usePutOnAir } from './use-put-on-air';
 
-/** The per-match overlay URL, and the permanent OBS URL that follows
- *  whichever match is on air (it was the /d/$id bind page). */
+/** The per-match overlay URL, then `children` (the preview and looks) at
+ *  full width, then the permanent OBS URL that follows whichever match is
+ *  on air (it was the /d/$id bind page). */
 export function ObsRow({
   matchId,
   overlayUrl,
   overlayThemeName,
   onShowQr,
+  children,
 }: {
   matchId: string;
   overlayUrl: string;
   overlayThemeName: string;
   onShowQr: (target: QrTarget) => void;
+  children?: ReactNode;
 }) {
   return (
-    <SheetRow
-      icon={<Cast />}
-      title="OBS overlay"
-      hint="Paste into a browser source"
-      action={
-        <Button
-          variant="secondary"
-          className={ROW_ACTION}
-          onClick={() => void copyLink(overlayUrl, 'Overlay URL')}
-        >
-          Copy URL
-        </Button>
-      }
-    >
+    <div className="flex flex-col gap-3 pb-3">
+      <ul>
+        <SheetRow
+          icon={<Cast />}
+          title="Stream (OBS)"
+          hint="Paste into a browser source"
+          action={
+            <Button
+              variant="secondary"
+              className={ROW_ACTION}
+              onClick={() => void copyLink(overlayUrl, 'Overlay URL')}
+            >
+              Copy URL
+            </Button>
+          }
+        />
+      </ul>
+      {children}
       <OnAirSlot
         matchId={matchId}
         overlayThemeName={overlayThemeName}
         onShowQr={onShowQr}
       />
-    </SheetRow>
+    </div>
   );
 }
 

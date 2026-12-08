@@ -1,4 +1,4 @@
-import { RefreshCw, Smartphone } from 'lucide-react';
+import { Copy, RefreshCw, Smartphone } from 'lucide-react';
 import { useState } from 'react';
 import {
   AlertDialog,
@@ -12,6 +12,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import type { QrTarget } from './qr-dialog';
+import { copyLink } from './share-link';
 import { SheetRow } from './sheet-row';
 import { useScoringLink } from './use-scoring-link';
 
@@ -27,20 +28,25 @@ export function HandOverRow({
   const link = useScoringLink(matchId);
   const [isRotateOpen, setRotateOpen] = useState(false);
 
-  const showQr = async () => {
+  // The key is minted on first use, so both actions wait for it.
+  const withLink = async (use: (url: string) => unknown) => {
     try {
-      onShowQr({
-        url: await link.ensureLink(),
-        title: 'Score from another phone',
-        description:
-          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
-        isSensitive: true,
-      });
+      await use(await link.ensureLink());
     } catch (error: unknown) {
       console.warn('[hand-over] token', error);
       toast.error("Couldn't create the scoring link");
     }
   };
+  const showQr = () =>
+    withLink((url) =>
+      onShowQr({
+        url,
+        title: 'Score from another phone',
+        description:
+          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
+        isSensitive: true,
+      })
+    );
 
   return (
     <SheetRow
@@ -50,7 +56,16 @@ export function HandOverRow({
       onClick={() => void showQr()}
     >
       {link.canHandOver && (
-        <>
+        <div className="flex flex-wrap gap-x-4">
+          <Button
+            variant="link"
+            size="sm"
+            className="h-8 px-0 text-muted-foreground"
+            onClick={() => void withLink((url) => copyLink(url, 'Scorer link'))}
+          >
+            <Copy />
+            Copy scorer link
+          </Button>
           <Button
             variant="link"
             size="sm"
@@ -58,14 +73,14 @@ export function HandOverRow({
             onClick={() => setRotateOpen(true)}
           >
             <RefreshCw />
-            Reset the scoring link (revokes the old one)
+            Reset
           </Button>
           <RotateLinkDialog
             open={isRotateOpen}
             onOpenChange={setRotateOpen}
             onRotate={link.reset}
           />
-        </>
+        </div>
       )}
     </SheetRow>
   );

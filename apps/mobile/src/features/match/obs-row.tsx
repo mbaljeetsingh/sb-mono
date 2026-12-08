@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Cast, Infinity as InfinityIcon } from 'lucide-react-native';
-import { Linking, Pressable } from 'react-native';
+import type { ReactNode } from 'react';
+import { Linking, Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
@@ -10,25 +11,35 @@ import { RowAction, SheetRow, TextAction } from './sheet-row';
 import { copyLink } from './share-link';
 
 /**
- * The per-match overlay URL to paste into OBS. The permanent OBS URL that
- * follows whichever match is on air is managed on the web (OBS runs on a
- * computer), so here it's the sign-in pitch or a link there.
+ * The per-match overlay URL to paste into OBS, then `children` (the look)
+ * at full width. The permanent OBS URL that follows whichever match is on
+ * air is managed on the web (OBS runs on a computer), so here it's the
+ * sign-in pitch or a link there.
  */
-export function ObsRow({ overlayUrl }: { overlayUrl: string }) {
+export function ObsRow({
+  overlayUrl,
+  children,
+}: {
+  overlayUrl: string;
+  children?: ReactNode;
+}) {
   const { user } = useAuth();
   return (
-    <SheetRow
-      icon={Cast}
-      title="OBS overlay"
-      hint="Paste into a browser source"
-      action={
-        <RowAction
-          label="Copy URL"
-          accessibilityLabel="Copy overlay URL"
-          onPress={() => void copyLink(overlayUrl, 'Overlay URL')}
-        />
-      }
-    >
+    <View className="gap-3 pb-3">
+      <SheetRow
+        icon={Cast}
+        title="Stream (OBS)"
+        hint="Paste into a browser source"
+        isLast
+        action={
+          <RowAction
+            label="Copy URL"
+            accessibilityLabel="Copy overlay URL"
+            onPress={() => void copyLink(overlayUrl, 'Overlay URL')}
+          />
+        }
+      />
+      {children}
       {user ? (
         <TextAction
           icon={InfinityIcon}
@@ -54,6 +65,6 @@ export function ObsRow({ overlayUrl }: { overlayUrl: string }) {
           </Text>
         </Pressable>
       )}
-    </SheetRow>
+    </View>
   );
 }

@@ -32,6 +32,7 @@ export function Sheet({
   onClose,
   title,
   description,
+  action,
   children,
   isScrollable = true,
 }: {
@@ -39,6 +40,8 @@ export function Sheet({
   onClose: () => void;
   title?: ReactNode;
   description?: string;
+  /** A button beside Close (the match sheet's Share). */
+  action?: ReactNode;
   children: ReactNode;
   isScrollable?: boolean;
 }) {
@@ -69,6 +72,7 @@ export function Sheet({
           </Text>
         ) : null}
       </View>
+      {action}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel="Close"

@@ -1,9 +1,10 @@
-import { RefreshCw, Smartphone } from 'lucide-react-native';
-import { Alert } from 'react-native';
+import { Copy, RefreshCw, Smartphone } from 'lucide-react-native';
+import { Alert, View } from 'react-native';
 
 import { toast } from '@/components/toast';
 import type { QrTarget } from './qr-sheet';
 import { SheetRow, TextAction } from './sheet-row';
+import { copyLink } from './share-link';
 import { useScoringLink } from './use-scoring-link';
 
 /** Hand scoring to a second phone: its QR carries the scorer key, the only
@@ -17,20 +18,25 @@ export function HandOverRow({
 }) {
   const link = useScoringLink(matchId);
 
-  const showQr = async () => {
+  // The key is minted on first use, so both actions wait for it.
+  const withLink = async (use: (url: string) => unknown) => {
     try {
-      onShowQr({
-        url: await link.ensureLink(),
-        title: 'Score from another phone',
-        description:
-          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
-        isSensitive: true,
-      });
+      await use(await link.ensureLink());
     } catch (error: unknown) {
       console.warn('[hand-over] token', error);
       toast("Couldn't create the scoring link");
     }
   };
+  const showQr = () =>
+    withLink((url) =>
+      onShowQr({
+        url,
+        title: 'Score from another phone',
+        description:
+          'Scan with the phone that should score. Anyone with this code can score until the match ends; reset it to revoke it.',
+        isSensitive: true,
+      })
+    );
 
   // Resetting drops any co-scorer mid-rally, so it's confirmed first.
   const confirmReset = () =>
@@ -64,11 +70,14 @@ export function HandOverRow({
       onPress={() => void showQr()}
       isLast
     >
-      <TextAction
-        icon={RefreshCw}
-        label="Reset the scoring link (revokes the old one)"
-        onPress={confirmReset}
-      />
+      <View className="flex-row flex-wrap gap-x-4">
+        <TextAction
+          icon={Copy}
+          label="Copy scorer link"
+          onPress={() => void withLink((url) => copyLink(url, 'Scorer link'))}
+        />
+        <TextAction icon={RefreshCw} label="Reset" onPress={confirmReset} />
+      </View>
     </SheetRow>
   );
 }

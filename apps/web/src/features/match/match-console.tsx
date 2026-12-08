@@ -1,8 +1,7 @@
 import { MatchPanel } from './match-panel';
-import { OverlayPreview } from './overlay-preview';
 
-/** The desktop console's right-hand panel: the live overlay over the match
- *  sheet's content. */
+/** The desktop console's right-hand panel: the match sheet's content, with
+ *  the live overlay in its OBS card. */
 export function MatchConsole({
   matchId,
   onEvents,
@@ -12,11 +11,10 @@ export function MatchConsole({
 }) {
   return (
     <aside
-      aria-label="Stream and share"
-      className="flex w-[22rem] shrink-0 flex-col gap-4 overflow-y-auto pr-1 [scrollbar-width:thin] xl:w-[26rem]"
+      aria-label="Match"
+      className="flex w-[22rem] shrink-0 flex-col overflow-y-auto pr-1 [scrollbar-width:thin] xl:w-[26rem]"
     >
-      <OverlayPreview matchId={matchId} />
-      <MatchPanel matchId={matchId} onEvents={onEvents} />
+      <MatchPanel matchId={matchId} onEvents={onEvents} place="console" />
     </aside>
   );
 }
