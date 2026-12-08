@@ -1,5 +1,4 @@
 import { halfOrder, serveSignature } from '@sb/engine';
-import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
 import { MatchNotFoundScreen } from '@/features/match/match-not-found-screen';
@@ -14,7 +13,6 @@ import {
 import { ContextActions } from './context-actions';
 import { GameEndBar } from './game-end-bar';
 import { MatchEventsSheet } from './match-events-sheet';
-import { MoreMenu } from './more-menu';
 import { PauseBanner } from './pause-banner';
 import type { ScoringView } from './scoring-chrome';
 import { ScoreCorrectSheet } from './score-correct-sheet';
@@ -60,7 +58,6 @@ export function ControlScreen({
   const { mode, courtOrientation, turnCourt } = useLayoutMode();
   const isDesktop = mode === 'desktop';
   const parts = useScoringParts(control, prefs, act, mode);
-  const navigate = useNavigate();
   const [sheet, setSheet] = useState<SheetKind>(null);
   const { state, config, events, loaded } = match;
   const { names, access, scorer } = row;
@@ -68,7 +65,6 @@ export function ControlScreen({
   useServeHaptic(serveSignature(state, config), loaded);
 
   const close = (open: boolean) => !open && setSheet(null);
-  const home = () => navigate({ to: '/' });
   const correct = () => setSheet('correct');
   const [first, second] = halfOrder(
     courtOrientation,
@@ -97,6 +93,12 @@ export function ControlScreen({
     matchId,
     orientation: courtOrientation,
     parts,
+    courtColor: {
+      sport: parts.sport,
+      value: prefs.courtColors[parts.sport],
+      onPick: (id) =>
+        prefs.setCourtColors((c) => ({ ...c, [parts.sport]: id })),
+    },
     on: {
       undo: act.undo,
       correct,
@@ -105,21 +107,6 @@ export function ControlScreen({
       events: parts.canScore ? () => setSheet('events') : undefined,
     },
     slots: {
-      menu: (
-        <MoreMenu
-          sport={parts.sport}
-          colorId={prefs.courtColors[parts.sport]}
-          canScore={access.canScore}
-          onPickColor={(id) =>
-            prefs.setCourtColors((c) => ({ ...c, [parts.sport]: id }))
-          }
-          onChangeEnds={parts.canChangeEnds ? act.swapEnds : undefined}
-          onCorrect={correct}
-          onEvents={() => setSheet('events')}
-          onFormat={access.canEditMatch ? () => setSheet('format') : undefined}
-          onHome={home}
-        />
-      ),
       overlay:
         loaded && !access.canScore ? (
           <ViewOnlyOverlay onWatch={onWatch} />
@@ -215,7 +202,9 @@ export function ControlScreen({
           matchId={matchId}
           open={sheet === 'match'}
           onOpenChange={close}
+          onCorrect={parts.canScore ? correct : undefined}
           onEvents={view.on.events}
+          courtColor={view.courtColor}
         />
       )}
       <FormatSheet

@@ -12,6 +12,7 @@ import {
 } from '@/components/ui/sheet';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
 import { sportIdFromPreset, sportLabel } from '@/lib/sports';
+import type { CourtColorPick } from './court-color-row';
 import { MatchPanel } from './match-panel';
 
 /** The match sheet over the court on phones and tablets. */
@@ -19,12 +20,16 @@ export function MatchSheet({
   matchId,
   open,
   onOpenChange,
+  onCorrect,
   onEvents,
+  courtColor,
 }: {
   matchId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onCorrect?: () => void;
   onEvents?: () => void;
+  courtColor?: CourtColorPick;
 }) {
   const { names, meta, format } = useMatchRow(matchId);
   const { state, config } = useMatchState(matchId);
@@ -67,7 +72,14 @@ export function MatchSheet({
             <X />
           </SheetClose>
         </SheetHeader>
-        {open && <MatchPanel matchId={matchId} onEvents={onEvents} />}
+        {open && (
+          <MatchPanel
+            matchId={matchId}
+            onCorrect={onCorrect}
+            onEvents={onEvents}
+            courtColor={courtColor}
+          />
+        )}
       </SheetContent>
     </Sheet>
   );

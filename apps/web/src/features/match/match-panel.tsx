@@ -8,6 +8,7 @@ import {
   Film,
   ListChecks,
   Pencil,
+  PencilLine,
   QrCode,
   Settings2,
   Share2,
@@ -21,6 +22,7 @@ import { cn } from '@/lib/utils';
 import { publicOrigin } from '@/lib/native';
 import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { useAuthStore } from '@/stores/auth';
+import { type CourtColorPick, CourtColorRow } from './court-color-row';
 import { DeleteMatchDialog } from './delete-match-dialog';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';
@@ -37,18 +39,26 @@ type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
 /**
  * Everything about a match beside the court, in three groups: showing the
  * score (the watch link, then the TV and OBS, each with its preview and
- * look), scoring (handing it to another phone, timeouts and cards) and the
- * match itself (names, format, delete). A sheet over the court on phones,
+ * look), scoring (correction, timeouts and cards on phones and tablets;
+ * handing it to another phone), the match itself (names, format, delete)
+ * and this device's court colour. A sheet over the court on phones,
  * the console's right-hand panel on desktop.
  */
 export function MatchPanel({
   matchId,
+  onCorrect,
   onEvents,
+  courtColor,
   place = 'sheet',
 }: {
   matchId: string;
-  /** Timeouts, cards and early ends, on the scorer's device. */
+  /** Score correction, on the scorer's phone or tablet (desktop has it by
+   *  the court). */
+  onCorrect?: () => void;
+  /** Timeouts, cards and early ends, likewise. */
   onEvents?: () => void;
+  /** This device's mat colour, on the scoring court. */
+  courtColor?: CourtColorPick;
   /** The phone sheet, card-coloured itself, puts its cards on the page
    *  colour; the desktop console puts them on card colour. */
   place?: 'console' | 'sheet';
@@ -158,11 +168,16 @@ export function MatchPanel({
         </div>
       </Group>
 
-      {(access.isOwner || onEvents) && (
+      {(onCorrect || onEvents || access.isOwner) && (
         <Group label="Scoring">
           <ul className={card}>
-            {access.isOwner && (
-              <HandOverRow matchId={matchId} onShowQr={showQr} />
+            {onCorrect && (
+              <SheetRow
+                icon={<PencilLine />}
+                title="Correct score"
+                hint="Set the games and points by hand"
+                onClick={onCorrect}
+              />
             )}
             {onEvents && (
               <SheetRow
@@ -171,6 +186,9 @@ export function MatchPanel({
                 hint="Retirement, walkover, suspension"
                 onClick={onEvents}
               />
+            )}
+            {access.isOwner && (
+              <HandOverRow matchId={matchId} onShowQr={showQr} />
             )}
           </ul>
         </Group>
@@ -221,6 +239,14 @@ export function MatchPanel({
                 onClick={() => setDialog('delete')}
               />
             )}
+          </ul>
+        </Group>
+      )}
+
+      {courtColor && (
+        <Group label="This device">
+          <ul className={card}>
+            <CourtColorRow {...courtColor} />
           </ul>
         </Group>
       )}

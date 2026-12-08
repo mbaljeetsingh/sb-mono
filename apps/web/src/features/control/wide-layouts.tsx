@@ -1,4 +1,4 @@
-import { PencilLine } from 'lucide-react';
+import { ListChecks, PencilLine } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
 import {
+  HomeButton,
   MatchButton,
   PointPill,
   type ScoringView,
@@ -44,7 +45,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           <LivePill {...parts.live} />
           <ThemeToggle className="size-11" />
           <MatchButton onClick={on.openMatch} className="h-11" />
-          {slots.menu}
+          <HomeButton />
         </span>
       </header>
       <ScoringCourt
@@ -77,7 +78,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
 }
 
 export function DesktopLayout({ view }: { view: ScoringView }) {
-  const { parts, slots, on, matchId } = view;
+  const { parts, slots, matchId } = view;
   const isFromBehind = view.orientation === 'portrait';
   const strip = (
     <div className="flex shrink-0 flex-wrap items-center gap-4">
@@ -119,7 +120,6 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
         <span className="ml-auto flex items-center gap-2">
           <LivePill {...parts.live} showSynced />
           <ThemeToggle className="size-11" />
-          {slots.menu}
         </span>
       </header>
       {slots.banner}
@@ -150,7 +150,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
             rest
           )}
         </main>
-        <MatchConsole matchId={matchId} onEvents={on.events} />
+        <MatchConsole matchId={matchId} courtColor={view.courtColor} />
       </div>
     </div>
   );
@@ -178,6 +178,16 @@ function DesktopControls({ view }: { view: ScoringView }) {
           <PencilLine className="size-5" />
           Correct score
           <Keycap>C</Keycap>
+        </Button>
+      )}
+      {on.events && (
+        <Button
+          variant="secondary"
+          className="h-14 gap-2.5 rounded-2xl px-5 text-[15px]"
+          onClick={on.events}
+        >
+          <ListChecks className="size-5" />
+          Timeouts and cards
         </Button>
       )}
     </div>

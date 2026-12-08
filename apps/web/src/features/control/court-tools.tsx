@@ -5,7 +5,8 @@ import { Keycap } from './keycap';
 
 // The court's own controls, set before play: which end each team takes, who
 // serves first and, on a desktop, which way the court is drawn. One look on
-// setup and on the match, in the row just above the main action.
+// setup and on the match: centred under the court, or sharing a narrow row
+// (a phone's) evenly.
 
 export const TOOL = 'h-11 rounded-xl px-4';
 
@@ -82,8 +83,9 @@ function Label({ children }: { children: React.ReactNode }) {
   return <span className="@max-xs:sr-only">{children}</span>;
 }
 
-/** The row the tools sit in: right-aligned, and kept at one button's height
- *  when empty, so the court never moves as they come and go. */
+/** The row the tools sit in: centred, or the full width shared evenly when
+ *  it's narrow, and kept at one button's height when empty, so the court
+ *  never moves as they come and go. */
 export function CourtToolsRow({
   className,
   children,
@@ -94,7 +96,7 @@ export function CourtToolsRow({
   return (
     <div
       className={cn(
-        '@container flex min-h-11 w-full shrink-0 flex-wrap items-center justify-end gap-2',
+        '@container flex min-h-11 w-full shrink-0 flex-wrap items-center justify-center gap-2 @max-lg:*:flex-1',
         className
       )}
     >

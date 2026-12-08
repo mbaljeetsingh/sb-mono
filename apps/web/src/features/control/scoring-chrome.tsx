@@ -1,21 +1,24 @@
 import type { SideId } from '@sb/engine';
-import { Share2 } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { House, Share2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { GamePointPill } from '@/features/court/game-point-pill';
 import { cn } from '@/lib/utils';
+import type { CourtColorPick } from '@/features/match/court-color-row';
 import type { ScoringParts } from './use-scoring-parts';
 
 // Pieces every scoring layout shares: the parts it draws, the nodes the
-// screen builds once (menu, overlay, banners, the guard), and the handlers.
+// screen builds once (overlay, banners, the guard), and the handlers.
 
 export type ScoringView = {
   matchId: string;
   /** Which way the court runs (an iPad held upright runs it top to bottom). */
   orientation: 'portrait' | 'landscape';
   parts: ScoringParts;
+  /** This device's mat colour, picked in the match panel. */
+  courtColor: CourtColorPick;
   slots: {
-    menu: ReactNode;
     overlay: ReactNode;
     banner: ReactNode;
     badges: ReactNode;
@@ -33,6 +36,21 @@ export type ScoringView = {
     events?: () => void;
   };
 };
+
+/** To setup (/), where the next match starts. Desktop has the logo. */
+export function HomeButton() {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-lg"
+      className="size-11 shrink-0 rounded-full"
+      aria-label="Home"
+      render={<Link to="/" />}
+    >
+      <House />
+    </Button>
+  );
+}
 
 /** Opens the match sheet: share, QR, OBS, TV, look and settings. */
 export function MatchButton({

@@ -1,20 +1,21 @@
+import type { CourtColorPick } from './court-color-row';
 import { MatchPanel } from './match-panel';
 
-/** The desktop console's right-hand panel: the match sheet's content, with
- *  the live overlay in its OBS card. */
+/** The desktop console's right-hand panel: the match sheet's content. Undo,
+ *  Correct score and Timeouts sit by the court instead. */
 export function MatchConsole({
   matchId,
-  onEvents,
+  courtColor,
 }: {
   matchId: string;
-  onEvents?: () => void;
+  courtColor: CourtColorPick;
 }) {
   return (
     <aside
       aria-label="Match"
       className="flex w-[22rem] shrink-0 flex-col overflow-y-auto pr-1 [scrollbar-width:thin] xl:w-[26rem]"
     >
-      <MatchPanel matchId={matchId} onEvents={onEvents} place="console" />
+      <MatchPanel matchId={matchId} courtColor={courtColor} place="console" />
     </aside>
   );
 }
