@@ -1,8 +1,7 @@
 // Sample matches for the dev theme gallery. Each is a real event log reduced
 // through the engine — not a hand-written state — so the themes see exactly the
 // shapes a live match produces. The one exception is `preview`, a verbatim copy
-// of apps/app's ThemePreview default, kept so the two picker previews can be
-// compared one-for-one during the port.
+// of the Vue app's ThemePreview default, the picker's preview since the port.
 
 import {
   badminton21,
@@ -95,7 +94,7 @@ const MOCKUP = {
   players: { a1: 'Arjun', a2: 'Ravi', b1: 'Dev', b2: 'Sam' },
 };
 
-// apps/app/components/match/ThemePreview.vue's `defaultState`, verbatim.
+// The Vue app's ThemePreview `defaultState`, verbatim.
 const previewState: RacquetState = {
   games: [
     { a: 21, b: 18 },

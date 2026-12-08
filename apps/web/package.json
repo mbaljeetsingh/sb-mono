@@ -1,7 +1,7 @@
 {
   "name": "@sb/web",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.5.53",
   "type": "module",
   "description": "The Scoreboard web app, and the bundle the Capacitor shell wraps.",
   "scripts": {

@@ -14,7 +14,9 @@
       "apps/mobile/android/**",
       "apps/mobile/.expo/**",
       ".claude/**",
-      "supabase/.temp/**"
+      "supabase/.temp/**",
+      "apps/mobile-native/ios/**",
+      "apps/mobile-native/android/**"
     ]
   },
   "formatter": {
@@ -28,17 +30,5 @@
         "noNonNullAssertion": "off"
       }
     }
-  },
-  "overrides": [
-    {
-      "include": ["**/*.vue"],
-      "linter": {
-        "rules": {
-          "style": {
-            "useImportType": "off"
-          }
-        }
-      }
-    }
-  ]
+  }
 }

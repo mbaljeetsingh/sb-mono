@@ -23,7 +23,7 @@ export type FormatChoice = {
   bestOf: number;
 };
 
-/** `sb:last-format`, in the shape apps/app wrote it. */
+/** `sb:last-format`, in the shape the Vue app wrote it. */
 export type StoredFormat = {
   sport: SportId;
   isDoubles: boolean;

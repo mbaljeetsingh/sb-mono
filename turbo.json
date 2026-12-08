@@ -1,18 +1,14 @@
 {
   "$schema": "https://turborepo.com/schema.json",
-  "globalEnv": ["NUXT_NATIVE", "NATIVE_DEV"],
+  "globalEnv": ["NATIVE_DEV"],
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "outputs": [".output/**", ".nuxt/**", "dist/**"]
+      "outputs": ["dist/**", "dist-native/**"]
     },
     "dev": {
       "cache": false,
       "persistent": true
-    },
-    "generate": {
-      "dependsOn": ["^build"],
-      "outputs": [".output/**", ".nuxt/**"]
     },
     "typecheck": {
       "dependsOn": ["^build"]

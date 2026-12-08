@@ -2,8 +2,8 @@
 // joined `team_name_*` must move together, or themes put the serve chip on
 // the wrong partner after a swap on /control.
 //
-// TODO(@sb/themes-react): restore the theme-agreement checks from
-// apps/app/lib/__tests__/partner-swap.test.ts (the server highlight resolved by
+// TODO(@sb/themes-react): restore the theme-agreement checks from the Vue
+// app's lib/__tests__/partner-swap.test.ts, in git history (the server highlight resolved by
 // useThemeState, including the desynced match 01KYXRJ440FP0B0QEAN4J9NFPF) once
 // the React theme state hook exists.
 

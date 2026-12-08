@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { RenderScreen } from '@/features/render/render-screen';
 import { initAuth, useAuthStore } from '@/stores/auth';
 
-// Admin-only while in beta (browser-dependent, compute-heavy), as in apps/app.
+// Admin-only while in beta (browser-dependent, compute-heavy).
 // /m/ is a public prefix, so the gate lives here rather than in lib/access.
 export const Route = createFileRoute('/_app/m/$id/render')({
   head: () => ({ meta: [{ title: 'Render · Scoreboard' }] }),

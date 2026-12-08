@@ -1,6 +1,6 @@
 @layer ui-sdk;
 
-/* @import rules must come first. Fonts match apps/app so the port looks the same. */
+/* @import rules must come first. */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap');
 @import 'tailwindcss';
 @import 'tw-animate-css';

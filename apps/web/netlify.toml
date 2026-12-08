@@ -1,7 +1,6 @@
-# For the apps/web Netlify site, set up like apps/app's: base directory = repo
-# root, package directory = apps/web; build command and publish directory
-# (apps/web/dist) live in the site settings. Not wired to any site yet:
-# production deploys apps/app until cutover.
+# The apps/web Netlify site: base directory = repo root, package directory =
+# apps/web; build command and publish directory (apps/web/dist) live in the
+# site settings.
 [build]
   ignore = "bash scripts/netlify-ignore.sh web"
 

@@ -7,7 +7,7 @@
 
 set -u
 
-APP="${1:?app name required: app|web}"
+APP="${1:?app name required: web}"
 
 # Always rebuild on lockfile / turbo / repo-wide config changes.
 COMMON=(
@@ -17,19 +17,10 @@ COMMON=(
 )
 
 case "$APP" in
-  app)
-    PATHS=(
-      "apps/app/"
-      "packages/engine/"
-      "packages/themes/"
-      "packages/shared/"
-      "layers/ui/"
-      "layers/app-base/"
-    )
-    ;;
   web)
     PATHS=(
       "apps/web/"
+      "packages/court/"
       "packages/engine/"
       "packages/shared/"
       "packages/sync/"

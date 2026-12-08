@@ -8,9 +8,9 @@ the code. The public policy is `apps/web/src/features/legal/privacy-screen.tsx` 
 
 | Data | Where it goes | Code |
 | --- | --- | --- |
-| Email address | Supabase auth + `public.users` | `composables/useAuth.ts`; only if the user signs up — scoring needs no account |
+| Email address | Supabase auth + `public.users` | `apps/web/src/stores/auth.ts`; only if the user signs up — scoring needs no account |
 | Display name (optional) | `public.users` | sign-up form / profile |
-| Profile photo (optional) | Supabase Storage `avatars` bucket (public URL) | `components/common/ProfilePhotoUpload.vue`, `lib/storage.ts` |
+| Profile photo (optional) | Supabase Storage `avatars` bucket (public URL) | `apps/web/src/features/profile/` |
 | Match data: team and player names, scores, tournament fields | Supabase `matches` + `events` | the product itself. Owned by the account when signed in; anonymous matches are readable by anyone with the match URL |
 | Usage analytics | PostHog (us.i.posthog.com) | `plugins/posthog.client.ts`: pageviews, autocapture with text and attributes masked. `lib/posthog-privacy.ts` strips match ids, query strings, emails and hrefs. No `identify()` call anywhere, `person_profiles: 'identified_only'` — events are never tied to the account |
 | Crash / diagnostics | PostHog | JavaScript exceptions only: type, script frames, and a known phrase or `[message withheld]` (`lib/posthog-privacy.ts`) |

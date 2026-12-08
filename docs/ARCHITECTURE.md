@@ -17,7 +17,7 @@ These are not negotiable in v1. Every other decision follows from them.
 3. **Sport-pluggable.** Each sport *family* is a self-contained module under `packages/engine/src/sports/<family>/` with its own event vocabulary and reducer. Within the racquet family, sports share one reducer and differ by `RacquetConfig.scoring` — `rally` (badminton, table tennis), `side-out` (official pickleball: only the serving side scores), and `tennis` (tennis and padel: rallies win points, points win games, games win sets). A new family adds a sibling reducer; a new racquet sport adds a registry entry.
 4. **Rendering surfaces from one match state.** The court, the watch link (with its big-screen TV board) and the overlay are different views over the same data; the data layer doesn't know about presentation.
 5. **Themes are user-replaceable.** Plain HTML + CSS files with `data-bind` attributes hydrated at runtime. No build step required to author a theme.
-6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in Nuxt, Capacitor, Tauri, Node, Cloudflare Workers — anywhere.
+6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in the browser, Expo, Capacitor, Node, Cloudflare Workers — anywhere.
 
 If a proposed change violates one of these, it's wrong. Update the principles deliberately, not the implementation incidentally.
 
@@ -103,11 +103,11 @@ This purity is what makes `?at=<ms>` work — passing a slice of events through 
 
 Three layers, in order of authority:
 
-1. **Pinia store / Vue refs** (in-memory, reactive UI state) — derived from the local event log
+1. **In-memory event log** (`@sb/sync`, read through its React hooks) — the UI's source
 2. **IndexedDB via `idb-keyval`** (local persistence) — append-only event log per match, one key per match (`sb:events:{matchId}`)
 3. **Supabase Postgres** (remote sync target) — canonical source of truth across devices
 
-Writes go local-first: Vue ref → IndexedDB (async, non-blocking) → fire-and-forget Supabase upsert. Reads are local-first: the in-memory ref is the UI's source. Pending events (in IDB but not yet confirmed in Supabase) are retried on `online` events and every 10s.
+Writes go local-first: memory → IndexedDB (async, non-blocking) → fire-and-forget Supabase upsert. Reads are local-first: the in-memory ref is the UI's source. Pending events (in IDB but not yet confirmed in Supabase) are retried on `online` events and every 10s.
 
 ### 4.2 Schema (Postgres)
 
@@ -205,11 +205,11 @@ Migrations (in chronological order):
 
 ### 4.5 Sync flow *(refined 2026-05-22 — E1.11 done: IDB-backed offline-first)*
 
-`useEvents` (in `layers/app-base/composables/useEvents.ts`) is IDB-first + Supabase-synced. Storage uses `idb-keyval` directly (one key per match: `sb:events:{matchId}`); enumeration and migration helpers live in `layers/app-base/lib/eventStore.ts`.
+The event log (`packages/sync/src/event-log.ts`) is IDB-first + Supabase-synced, one key per match (`sb:events:{matchId}`).
 
 ```
 Score tap (any device)
-  └──► append() — push event into Vue ref (synchronous, UI repaints)
+  └──► append() — push event into memory (synchronous, UI repaints)
       ├──► persist to IndexedDB via idb-keyval (async, non-blocking)
       ├──► postMessage to BroadcastChannel `sb-match-{id}` (same-device cross-tab)
       ├──► reportPending() — bump global useSyncStatus count
@@ -304,7 +304,7 @@ A theme is `index.html` + `index.css` + `theme.manifest.json`. The HTML uses two
 <div data-show="servingSide==A,serverCourt==right">⬤</div>
 ```
 
-A ~50-line runtime in `apps/app/composables/useTheme.ts`:
+*(Superseded: themes are React components in `packages/themes-react`.)* The original plan was a ~50-line runtime that:
 1. Loads the theme HTML into the page
 2. Walks the DOM for `data-bind` and `data-show` attributes
 3. Subscribes those nodes to reactive state changes
@@ -394,12 +394,11 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 
 | Component | Where | Why |
 |---|---|---|
-| `apps/app` | Netlify | Existing pipeline, edge functions, Git-driven deploys |
-| `apps/web` (marketing) | Netlify | Same |
-| `apps/mobile-native` | App Store + Play Store | Capacitor 8 shell around a `NUXT_NATIVE=1 nuxt generate` static bundle of `apps/app` (no PWA/SW, localStorage-backed Supabase session, prod backend baked from `native-env.ts`); see its README |
+| `apps/web` | Netlify | Git-driven deploys of the static SPA |
+| `apps/mobile` | App Store + Play Store | The Expo app; replaces the Capacitor shell |
+| `apps/mobile-native` | App Store + Play Store | Capacitor 8 shell around `apps/web`'s `vite build --mode native` bundle (no PWA/SW, prod backend from `.env.native`); see its README |
 | Supabase project | Supabase managed | Postgres + Realtime + Auth as one service |
 | `@sb/engine` | npm | Public consumption from third-party apps |
-| Theme bundles | Static, served from `apps/app/public/themes/` | No CDN needed at v1 scale |
 | og:image rendering | Netlify Edge Functions or Supabase Edge Functions | Satori-based PNG generation |
 | Stale-match cleanup cron | Supabase Edge Function, nightly | Cost containment |
 
@@ -407,9 +406,9 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 
 Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownership, profile, history-eligibility, and primes the `pro` role for v2.
 
-**Stack:** `@nuxtjs/supabase` with `redirect: false` (custom middleware), 30-day cookie. Email confirmation on, branded templates in `supabase/templates/`. Google OAuth wired but `enabled = false` (UI button rendered disabled).
+**Stack:** `supabase-js` with its default localStorage session. Email confirmation on, branded templates in `supabase/templates/`. Google OAuth wired but `enabled = false` (UI button rendered disabled).
 
-**Client:** Pinia store `apps/app/stores/user.ts` exposes `currentUser`, `userRole`, `permissions`, plus `signIn*/signUp/signOut/resetPassword/updateProfile/initAuth`. `composables/useAuth.ts` wraps it with form state. `composables/useRolePermissions.ts` exposes `hasPermission`/`isAdmin`/`isPro`. `plugins/permission.ts` registers a `v-permission="'…'"` directive. `middleware/auth.global.ts` is allowlist-based — anonymous-OK on `/`, `/new`, `/m/*`, `/d/*`, `/t/*`, `/auth/*`; everything else requires sign-in.
+**Client:** the Zustand auth store (`apps/web/src/stores/auth.ts`) holds the user, role and permissions; route guards (`beforeLoad`, `lib/access.ts`) are allowlist-based — anonymous-OK on `/`, `/m/*`, `/d/*`, `/auth/*`; everything else requires sign-in.
 
 **SQL** (migration `20260505000001_roles_and_permissions`):
 - `app_role` ENUM: `admin`, `free`, `pro`. `app_permission` ENUM (8 perms).
@@ -421,14 +420,14 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 **Account deletion:** `/profile` → `DeleteAccountCard` removes the avatar files, then calls the `delete_my_account()` RPC (security definer, caller-only), which deletes the user's matches (events cascade) and the `auth.users` row in one transaction; profile, roles and dynamic URLs cascade. Required by App Store 5.1.1(v) / Play.
 
-**Avatar upload:** drag-drop or click in `ProfilePhotoUpload.vue` → `browser-image-compression` (≤200KB / ≤512px / WebP) → `supabase.storage.from('avatars').upload(`{userId}/{ts}.{ext}`)` → `public.users.avatar_url`. Bucket is public-read, owner-write under `{user_id}/...` (folder-prefix RLS in migration `20260505000002_avatars_storage`).
+**Avatar upload:** the profile card → `browser-image-compression` (≤200KB / ≤512px / WebP) → `supabase.storage.from('avatars').upload(`{userId}/{ts}.{ext}`)` → `public.users.avatar_url`. Bucket is public-read, owner-write under `{user_id}/...` (folder-prefix RLS in migration `20260505000002_avatars_storage`).
 
 ## 13. Monorepo + apps split
 
-`apps/web` is the React port of `apps/app` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base), built alongside it and replacing it at cutover. Until then `apps/app` stays live and untouched. It keeps the Supabase schema (additive changes only until cutover, since production still runs `apps/app`) and, for now, the URL paths; it does not read anything `apps/app` stored on a device. Framework-free code (`packages/engine`, `packages/shared`) is shared by both. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court.
+`apps/web` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover; `apps/mobile` (Expo) and the Capacitor shell are the native apps. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court.
 
 ## 14. Open architectural questions
 
 1. **Where does the og:image render?** Netlify Edge Function (closer to user) vs Supabase Edge Function (closer to data). Recommendation: Netlify, since most reads are anonymous and don't need DB context beyond the match row.
-2. **Bundle splitting strategy.** Each surface (control / overlay / scoreboard) is its own route; Nuxt should code-split automatically. Verify after v1 implementation that the overlay route doesn't pull in control-only code (it shouldn't need haptics, wake-lock, etc.).
+2. **Bundle splitting strategy.** Each surface (match page / overlay / render) is its own route; the router code-splits them. Verify after v1 implementation that the overlay route doesn't pull in control-only code (it shouldn't need haptics, wake-lock, etc.).
 3. **Realtime subscription cost at scale.** Supabase Realtime free tier: 200 concurrent connections. Each viewer of an overlay is a connection. For a match with 1,000 viewers, we'd hit limits. Mitigation: read-only viewers can poll the match-card og:image cache (1Hz) instead of subscribing. Implement only if a real match exceeds 100 concurrent viewers.

@@ -188,7 +188,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 26 | **Open source decision re-locked: AGPL-3.0-only, full app + engine.** Not BSL, not closed, not partial. | Distribution > forking risk for a product this size; OSS purity protects v3 academy trust; monetization paths (SaaS, themes, Pro, academy) all work without closed code |
 | 27 | `@sb/engine` published to npm at v1 ship | Concretizes the OSS claim; enables Capacitor / Tauri / third-party builds against the same engine |
 | 28 | No closed-source / open-core split in v1 | All v1 features ship open source; gating happens via hosted services + accounts in v2, not via license |
-| 29 | **Two apps in the monorepo** | `apps/app` = auth-aware product. `apps/web` = marketing + free anonymous scorer + theme gallery. Lets the marketing surface deploy without auth code; Pro features get a clean home in `apps/app`. |
+| 29 | ~~**Two apps in the monorepo**~~ | Superseded by #16: `apps/web` is the one web app since the 2026-12 cutover; the Nuxt `apps/app` is gone. |
 | 30 | **Anonymous scoring is DB-backed** | Free scorer writes to Supabase with `owner_id = null` so cross-device sync works via Realtime. One backend for free + Pro; no separate relay. |
 
 ## 13. Phase gates — explicit

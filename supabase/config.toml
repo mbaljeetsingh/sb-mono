@@ -151,28 +151,23 @@ max_indexes = 5
 enabled = true
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
-site_url = "https://sb-app.localhost"
+site_url = "https://sb-web.localhost"
 # The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
 # external_url = ""
 # A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-# Dev servers run through portless at https://sb-app.localhost; the *. entries cover
-# git-worktree branch prefixes (e.g. https://my-branch.sb-app.localhost). The
-# localhost:3000 entries are kept as a fallback for running `nuxt dev` directly.
+# Dev servers run through portless at https://sb-web.localhost; the *. entries
+# cover git-worktree branch prefixes (e.g. https://my-branch.sb-web.localhost).
 additional_redirect_urls = [
-    "https://sb-app.localhost",
-    "https://sb-app.localhost/auth/callback",
-    "https://*.sb-app.localhost",
-    "https://*.sb-app.localhost/auth/callback",
     "https://sb-web.localhost",
     "https://sb-web.localhost/auth/callback",
     "https://sb-web.localhost/auth/reset-password",
     "https://*.sb-web.localhost",
     "https://*.sb-web.localhost/auth/callback",
     "https://*.sb-web.localhost/auth/reset-password",
-    "http://localhost:3000",
-    "http://127.0.0.1:3000",
-    "http://localhost:3000/auth/callback",
-    "http://127.0.0.1:3000/auth/callback",
+    "http://localhost:3001",
+    "http://127.0.0.1:3001",
+    "http://localhost:3001/auth/callback",
+    "http://127.0.0.1:3001/auth/callback",
 ]
 # How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
 jwt_expiry = 3600
@@ -205,7 +200,7 @@ password_requirements = ""
 # [auth.webauthn]
 # rp_display_name = "Supabase"
 # rp_id = "localhost"
-# rp_origins = ["http://127.0.0.1:3000"]
+# rp_origins = ["http://127.0.0.1:3001"]
 
 [auth.rate_limit]
 # Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.

@@ -20,16 +20,15 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 | Match | `/m/[id]` | The court on the scoring phone, the live score for everyone else (full-screen on a TV or laptop), the result once it's over (`/m/[id]/control` redirects here) |
 | Overlay | `/m/[id]/overlay` | Transparent OBS Browser Source |
 | Dynamic overlay | `/d/[id]/overlay` | Stable URL that swaps between matches |
-| Tournament ticker | `/t/[id]/overlay` | Court-by-court current scores |
 
-Stack: Nuxt 4 · Vue 3 · TypeScript · Tailwind v4 · shadcn-vue · Supabase (Postgres + Auth + Realtime + Storage) · pnpm workspaces · Turbo.
+Stack: React 19 · Vite · TanStack Router · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Expo for the native app · pnpm workspaces.
 
 ## Self-host
 
 Scoreboard is open source (AGPL-3.0) and self-hostable. Two pieces:
 
 1. **Supabase project** — for database, auth, and realtime sync. You can use [supabase.com](https://supabase.com) (free tier works) or [self-host Supabase](https://supabase.com/docs/guides/self-hosting).
-2. **The Nuxt app** — any static host that supports SSR-disabled Nuxt builds. Netlify, Vercel, Cloudflare Pages, your own VPS — all work.
+2. **The web app** (`apps/web`) — a static SPA; any static host with an SPA fallback works. Netlify, Vercel, Cloudflare Pages, your own VPS.
 
 ### Quick deploy
 
@@ -39,8 +38,8 @@ Scoreboard is open source (AGPL-3.0) and self-hostable. Two pieces:
 After deploying, set the environment variables in your host's dashboard:
 
 ```
-SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-SUPABASE_KEY=YOUR-ANON-KEY
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 ```
 
 Then run the migrations against your Supabase project (see [Setup](#setup) below).
@@ -57,15 +56,15 @@ pnpm install
 #    Copy the project URL + anon key.
 
 # 3. Configure env
-cp apps/app/.env.example apps/app/.env
-# edit SUPABASE_URL and SUPABASE_KEY
+cp apps/web/.env.example apps/web/.env
+# edit VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
 
 # 4. Apply migrations to your Supabase project
 supabase link --project-ref YOUR-PROJECT-REF
 supabase db push --remote
 
 # 5. Run
-pnpm --filter @sb/app dev
+pnpm --filter @sb/web dev
 ```
 
 The app boots at `http://localhost:3000`.
