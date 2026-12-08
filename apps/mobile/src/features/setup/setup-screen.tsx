@@ -69,11 +69,21 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
           colorId={colors[format.sport]}
         />
       </View>
-      {setup.canChangeEnds && (
-        <View className="flex-row">
-          <ChangeEndsAction onPress={setup.changeEnds} />
-        </View>
-      )}
+      {/* Right-aligned as on the match, and its row is always kept, so the
+          court doesn't move when the first name brings it in. */}
+      <View
+        className={cn(
+          'flex-row justify-end',
+          !setup.canChangeEnds && 'opacity-0'
+        )}
+        pointerEvents={setup.canChangeEnds ? 'auto' : 'none'}
+        accessibilityElementsHidden={!setup.canChangeEnds}
+        importantForAccessibility={
+          setup.canChangeEnds ? 'auto' : 'no-hide-descendants'
+        }
+      >
+        <ChangeEndsAction onPress={setup.changeEnds} />
+      </View>
     </View>
   );
   const missing = missingNames(isDoubles, players);

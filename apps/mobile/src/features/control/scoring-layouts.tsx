@@ -45,7 +45,7 @@ export function PortraitLayout({ view }: { view: ScoringView }) {
       <View className="gap-2 px-4 pt-2 pb-1">
         {slots.guard ?? (
           <>
-            {slots.context}
+            <View className="min-h-11">{slots.context}</View>
             <View className="flex-row gap-2.5">
               <UndoButton
                 summary={parts.undo}

@@ -56,7 +56,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
         rails={parts.rails}
         overlay={slots.overlay}
       />
-      {slots.context}
+      <div className="min-h-11 shrink-0">{slots.context}</div>
       <div className="flex h-52 shrink-0 gap-4">
         <RallySheetCard {...parts.sheet} className="min-w-0 flex-[2]" />
         <div className="flex min-w-0 flex-1 flex-col gap-3">
@@ -101,7 +101,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
   );
   const rest = (
     <>
-      {slots.context}
+      <div className="min-h-11 shrink-0">{slots.context}</div>
       {slots.guard ?? <DesktopControls view={view} />}
       <RallySheetCard {...parts.sheet} className="shrink-0" />
     </>

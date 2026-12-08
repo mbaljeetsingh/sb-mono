@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils';
 // The choices that are only open for a moment: before the first rally (ends,
 // first server, which partner starts right), when ends are due, squash's
 // service box at the start of a hand and its set-one / set-two call at 8-all.
+// Compact and to the right, over Match; the layouts keep a row for them
+// whether shown or not, so the court never jumps when they come and go.
 
 export type ContextModel = {
   isPreMatch: boolean;
@@ -47,7 +49,7 @@ export function ContextActions({
   if (!hasContextActions(model)) return null;
   const { setChoice } = model;
   return (
-    <View className="flex-row flex-wrap items-center gap-2">
+    <View className="flex-row flex-wrap items-center justify-end gap-2">
       {model.showEnds && (
         <ChangeEndsAction
           isDue={model.isEndsChangeDue}
@@ -71,7 +73,7 @@ export function ContextActions({
       )}
       {setChoice && (
         <>
-          <Text className="w-full text-xs font-semibold text-muted-foreground">
+          <Text className="w-full text-right text-xs font-semibold text-muted-foreground">
             {setChoice.at}-all. {setChoice.chooser} chooses
           </Text>
           {[1, 2].map((n) => (
@@ -138,8 +140,6 @@ function Action({
         'h-11 min-w-0 flex-row items-center justify-center gap-2 rounded-xl px-3 active:opacity-80',
         isStrong ? 'bg-secondary' : 'border border-border'
       )}
-      // Two to a row, growing to fill it (doubles can offer four).
-      style={{ flexGrow: 1, flexBasis: '40%' }}
     >
       {icon && <Icon as={icon} size={16} className={iconClassName} />}
       <Text numberOfLines={1} className="shrink text-sm font-medium">

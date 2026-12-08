@@ -168,18 +168,25 @@ function SetupLayout({
           className="size-full"
         />
       </div>
-      {setup.canChangeEnds &&
-        (mode === 'desktop' ? (
-          <ChangeEndsKeyButton
-            onClick={setup.changeEnds}
-            className="shrink-0 self-center"
-          />
-        ) : (
-          <ChangeEndsButton
-            onClick={setup.changeEnds}
-            className="shrink-0 self-center px-5"
-          />
-        ))}
+      {/* Right-aligned as on the match, and its row is always kept, so the
+          court doesn't move when the first name brings it in. */}
+      {mode === 'desktop' ? (
+        <ChangeEndsKeyButton
+          onClick={setup.changeEnds}
+          className={cn(
+            'shrink-0 self-end',
+            !setup.canChangeEnds && 'invisible'
+          )}
+        />
+      ) : (
+        <ChangeEndsButton
+          onClick={setup.changeEnds}
+          className={cn(
+            'shrink-0 self-end px-4',
+            !setup.canChangeEnds && 'invisible'
+          )}
+        />
+      )}
     </div>
   );
 

@@ -7,6 +7,8 @@ import { Keycap } from './keycap';
 // The choices that are only open for a moment: before the first rally (ends,
 // first server, which partner starts right), when ends are due, squash's
 // service box at the start of a hand and its set-one / set-two call at 8-all.
+// Compact and to the right, over Match; the layouts keep a row for them
+// whether shown or not, so the court never jumps when they come and go.
 
 export type ContextModel = {
   isPreMatch: boolean;
@@ -35,7 +37,7 @@ export const hasContextActions = (m: ContextModel) =>
   !!m.setChoice ||
   m.partnerSwaps.length > 0;
 
-const ITEM = 'h-11 min-w-0 flex-1 basis-36 rounded-xl';
+const ITEM = 'h-11 rounded-xl px-4';
 
 export function ContextActions({
   model,
@@ -49,7 +51,9 @@ export function ContextActions({
   if (!hasContextActions(model)) return null;
   const { setChoice } = model;
   return (
-    <div className={cn('flex flex-wrap items-center gap-2', className)}>
+    <div
+      className={cn('flex flex-wrap items-center justify-end gap-2', className)}
+    >
       {model.showEnds && (
         <ChangeEndsButton
           isDue={model.isEndsChangeDue}
@@ -76,7 +80,7 @@ export function ContextActions({
       )}
       {setChoice && (
         <>
-          <span className="w-full text-xs font-semibold text-muted-foreground">
+          <span className="w-full text-right text-xs font-semibold text-muted-foreground">
             {setChoice.at}-all. {setChoice.chooser} chooses
           </span>
           {[1, 2].map((n) => (

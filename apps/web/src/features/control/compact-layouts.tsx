@@ -39,7 +39,7 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
       <footer className="flex shrink-0 flex-col gap-2 px-4 pt-2 pb-safe-or-3">
         {slots.guard ?? (
           <>
-            {slots.context}
+            <div className="min-h-11">{slots.context}</div>
             <div className="flex gap-2.5">
               {parts.canScore && (
                 <UndoButton
