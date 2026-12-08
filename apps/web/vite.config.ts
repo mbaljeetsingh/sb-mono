@@ -4,7 +4,7 @@ import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackRouter } from '@tanstack/router-plugin/vite';
 import react from '@vitejs/plugin-react';
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const { version } = JSON.parse(
@@ -13,11 +13,27 @@ const { version } = JSON.parse(
 
 // `--mode native` builds the Capacitor shell bundle (apps/mobile-native) with
 // the production backend from .env.native; `--mode native-dev` is the same
-// shell against .env (local Supabase) for an on-device dev loop.
+// shell against .env (local Supabase) for an on-device dev loop. Shell builds
+// go to dist-native, so a web build can never be synced into the app.
 const NATIVE_MODES = new Set(['native', 'native-dev']);
+
+/** native-build.json: capacitor.config.ts, the Gradle task and the Xcode
+ *  phase refuse a bundle without it, or one aimed at a local backend. */
+const nativeStamp = (supabaseUrl: string): Plugin => ({
+  name: 'sb-native-stamp',
+  apply: 'build',
+  generateBundle() {
+    this.emitFile({
+      type: 'asset',
+      fileName: 'native-build.json',
+      source: JSON.stringify({ supabaseUrl }),
+    });
+  },
+});
 
 export default defineConfig(({ mode }) => {
   const isNative = NATIVE_MODES.has(mode);
+  const env = loadEnv(mode, process.cwd(), 'VITE_');
   return {
     plugins: [
       // The router plugin must run before the React plugin.
@@ -26,8 +42,11 @@ export default defineConfig(({ mode }) => {
       tailwindcss(),
       // No service worker in the shell: every asset is already in the binary,
       // and WKWebView refuses SW registration on capacitor:// anyway.
-      ...(isNative ? [] : [VitePWA(pwaOptions)]),
+      ...(isNative
+        ? [nativeStamp(env.VITE_SUPABASE_URL ?? '')]
+        : [VitePWA(pwaOptions)]),
     ],
+    build: { outDir: isNative ? 'dist-native' : 'dist' },
     resolve: {
       alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
     },

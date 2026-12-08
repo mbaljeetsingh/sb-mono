@@ -1,5 +1,5 @@
 /**
- * Capacitor shell configuration — wraps the apps/app SPA for the App Store
+ * Capacitor shell configuration — wraps the apps/web SPA for the App Store
  * and Play Store.
  *
  * Settings marked "np-mono" were ported from ~/Code/np-mono/apps/mobile-native,
@@ -13,15 +13,13 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 // The Capacitor CLI transpiles this file to CJS (no import.meta) and only runs
 // it with cwd = this package, so cwd-relative resolution is the reliable one.
-const webDirAbs = resolve(process.cwd(), '../app/.output/public');
+const webDirAbs = resolve(process.cwd(), '../web/dist-native');
 const stampPath = resolve(webDirAbs, 'native-build.json');
 
-// Refuse to copy anything that isn't a native build. The web build
-// (`nuxt build`) writes the same apps/app/.output/public, and turbo can
-// restore either from cache — without this check a web build syncs into the
-// shell and ships as a white screen, or a bundle pointed at a developer's
-// local Supabase ships as an app with no data. Both fail silently.
-// The stamp is written by apps/app/nuxt.config.ts under NUXT_NATIVE=1.
+// Refuse to copy anything that isn't a native build: a stale or hand-copied
+// folder syncs into the shell and ships as a white screen, or a bundle pointed
+// at a developer's local Supabase ships as an app with no data. Both fail
+// silently. The stamp is written by apps/web/vite.config.ts in native modes.
 //
 // Enforced only for commands that copy webDir — `cap open` and
 // capacitor-assets also load this file and read nothing from .output.
@@ -58,23 +56,23 @@ const config: CapacitorConfig = {
   appId: 'com.beejaysoft.scoreboard',
   appName: 'Scoreboard',
 
-  // Built by `pnpm build:native` (NUXT_NATIVE=1 → nitro static). The web
-  // build and `cap sync` must run as a pair — hence `sync:app`.
-  webDir: '../app/.output/public',
+  // Built by `pnpm build:native` (`vite build --mode native`). The build
+  // and `cap sync` must run as a pair — hence `sync:app`.
+  webDir: '../web/dist-native',
 
   plugins: {
     SplashScreen: {
-      // No fixed timer (np-mono): the WebView is blank until the Nuxt bundle
-      // mounts, and a timer can't know when that is. plugins/native.client.ts
-      // hides the splash from the app:mounted hook.
+      // No fixed timer (np-mono): the WebView is blank until the bundle
+      // mounts, and a timer can't know when that is. NativeShellEffects
+      // (apps/web) hides the splash once the app has rendered.
       launchAutoHide: false,
       androidScaleType: 'CENTER_CROP',
       showSpinner: false,
     },
     Keyboard: {
       // `native` resizes the WebView frame when the keyboard opens, so `dvh`
-      // and safe-area insets shrink with it and the /new form's Start button
-      // stays reachable (np-mono).
+      // and safe-area insets shrink with it and the setup screen's Start
+      // button stays reachable (np-mono).
       resize: 'native',
       resizeOnFullScreen: true,
     },

@@ -2,7 +2,7 @@
 
 Fill Apple's App Privacy section and Play's Data safety form from this file.
 Each row cites the code that makes it true; change this file in the same PR as
-the code. The public policy is `apps/app/pages/privacy.vue` and must agree.
+the code. The public policy is `apps/web/src/features/legal/privacy-screen.tsx` and must agree.
 
 ## What the app collects
 

@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-native
 .output
 .nuxt
 .nitro

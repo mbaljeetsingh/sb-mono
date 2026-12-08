@@ -1,8 +1,9 @@
 # @sb/mobile-native
 
-Capacitor 8 shell that wraps `apps/app` for the App Store and Play Store
-(ROADMAP E2.9). No Vue code lives here — `apps/app` is the product; this
+Capacitor 8 shell that wraps `apps/web` for the App Store and Play Store
+(ROADMAP E2.9). No UI code lives here — `apps/web` is the product; this
 package holds only the native projects and the tooling that builds them.
+The Expo app (`apps/mobile`) replaces it next.
 Modeled on `~/Code/np-mono/apps/mobile-native`, single-brand.
 
 | | |
@@ -14,10 +15,10 @@ Modeled on `~/Code/np-mono/apps/mobile-native`, single-brand.
 ## Workflow
 
 The web bundle and the native copy must move together — `cap sync` copies
-whatever `apps/app/.output/public` currently holds. Use the paired script:
+whatever `apps/web/dist-native` currently holds. Use the paired script:
 
 ```bash
-pnpm --filter @sb/mobile-native sync:app       # NUXT_NATIVE=1 build → cap sync
+pnpm --filter @sb/mobile-native sync:app       # vite build --mode native → cap sync
 pnpm --filter @sb/mobile-native open:ios       # then ⌘R in Xcode
 pnpm --filter @sb/mobile-native open:android
 ```
@@ -62,41 +63,33 @@ Store form answers and review notes live in [`store/`](./store/).
 
 ## How the native build differs from web
 
-`NUXT_NATIVE=1` is an additive branch in `apps/app/nuxt.config.ts`:
+`vite build --mode native` (`apps/web/vite.config.ts`), into `dist-native`:
 
-- `nitro.preset: 'static'` → `.output/public` is a plain SPA bundle.
-- `@vite-pwa/nuxt` dropped — assets are in the binary; WKWebView can't
-  register a service worker on `capacitor://` anyway.
-- `supabase.useSsrCookies: false` — the cookie session doesn't survive a cold
-  start on `capacitor://`; localStorage does.
-- Production Supabase / PostHog / app URL baked from `apps/app/native-env.ts`,
-  written straight into the config with `nitro.envPrefix` moved off `NUXT_`,
-  because dotenv re-applies `apps/app/.env` (local Supabase) after the config
-  is evaluated.
-- `__NUXT_NATIVE__` (read via `isNativePlatform()`) gates every
-  `@capacitor/*` import, so the web bundle stays Capacitor-free.
-
-`NUXT_NATIVE` / `NATIVE_DEV` are in `turbo.json`'s `globalEnv` so turbo never
-serves a cached web build for the native task.
+- No service worker: assets are in the binary, and WKWebView can't register
+  one on `capacitor://` anyway.
+- Production Supabase / PostHog / app URL from `apps/web/.env.native`;
+  `NATIVE_DEV=1` builds `--mode native-dev` against `.env` instead.
+- `__NATIVE__` gates every `@capacitor/*` import, so the web bundle stays
+  Capacitor-free.
+- `native-build.json` records the backend the bundle points at.
 
 ## App behavior in the shell
 
-- **Shareable URLs** (overlay, scoreboard, control, QR codes, auth emails) use
+- **Shareable URLs** (watch, overlay, scorer QR codes, auth emails) use
   `publicOrigin()` → `https://scoreboard.beejaysoft.com`. The WebView's own
   origin is the phone itself, useless to OBS on another machine.
-- **Screen stays on** on `/m/[id]/control` and `/m/[id]/scoreboard` via
+- **Screen stays on** on the scoring court and the TV board via
   `@capacitor-community/keep-awake` (OS idle-timer flag), through
-  `useKeepAwake()`. On web the same composable uses the Wake Lock API and
-  re-acquires on every tap / visibility change.
-- **Deep links** — `/m/*/control` and `/m/*/scoreboard` links on
+  `useWakeLock()`. On web the same hook uses the Wake Lock API.
+- **Deep links** — `/m/*/control` links on
   `scoreboard.beejaysoft.com` open the app when it's installed (iOS Universal
   Links, Android App Links), and the website otherwise. Claimed in
-  `apps/app/public/.well-known/` (served by Netlify), `App.entitlements` and
-  `AndroidManifest.xml`; routed by `deepLinkRoute()` in `apps/app/lib/native.ts`.
+  `apps/web/public/.well-known/` (served by Netlify), `App.entitlements` and
+  `AndroidManifest.xml`; routed by `deepLinkRoute()` in `apps/web/src/lib/native.ts`.
   Overlay and `/auth/*` links are deliberately left to the browser. iOS ignores
   Universal Links typed into Safari's address bar — test from Messages, Notes
   or a camera QR scan.
-- **Splash** is held until the Nuxt app mounts (`plugins/native.client.ts`),
+- **Splash** is held until the app has rendered (`NativeShellEffects`),
   which also matches status-bar icons to the color mode.
 
 ## Open items
@@ -112,5 +105,5 @@ serves a cached web build for the native task.
 - **Password reset** in the app opens the web `/auth/forgot-password` in the
   system browser: the PKCE verifier lives in the WebView, so a reset link
   (which opens in the browser) can only be completed if it started there.
-- **Real-device QA** — keep-awake, keyboard resize on `/new`, landscape
+- **Real-device QA** — keep-awake, keyboard resize on setup, landscape
   control layout, offline scoring through a venue WiFi drop.

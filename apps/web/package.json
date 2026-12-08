@@ -3,10 +3,11 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "React port of apps/app. Replaces it at cutover; see docs/ARCHITECTURE.md.",
+  "description": "The Scoreboard web app, and the bundle the Capacitor shell wraps.",
   "scripts": {
     "dev": "portless run --name sb-web vite",
     "build": "vite build",
+    "build:native": "vite build --mode native${NATIVE_DEV:+-dev}",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run --passWithNoTests"

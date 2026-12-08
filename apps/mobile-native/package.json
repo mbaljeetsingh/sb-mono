@@ -3,10 +3,10 @@
   "private": true,
   "version": "0.0.1",
   "type": "module",
-  "description": "Capacitor shell wrapping apps/app for the App Store and Play Store. No Vue UI — only the native projects and their tooling.",
+  "description": "Capacitor shell wrapping apps/web for the App Store and Play Store. No UI code — only the native projects and their tooling.",
   "scripts": {
     "build:web": "cd ../.. && pnpm build:native",
-    "clean:output": "rm -rf ../app/.output",
+    "clean:output": "rm -rf ../web/dist-native",
     "sync": "LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cap sync",
     "sync:app": "pnpm clean:output && pnpm build:web && pnpm sync",
     "open:ios": "cap open ios",
