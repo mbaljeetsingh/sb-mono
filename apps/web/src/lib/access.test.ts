@@ -1,0 +1,127 @@
+import { describe, expect, it } from 'vite-plus/test';
+import {
+  decideAccess,
+  isGranted,
+  isGuestOnlyPath,
+  isPublicPath,
+  safeRedirect,
+} from './access';
+
+describe('isPublicPath', () => {
+  it.each([
+    '/',
+    '/new',
+    '/matches',
+    '/privacy',
+    '/privacy/',
+    '/terms/',
+    '/delete-account',
+    '/auth/signin',
+    '/auth/callback',
+    '/m/01ABC',
+    '/m/01ABC/control',
+    '/d/xyz/overlay',
+    '/d/xyz/overlay/',
+  ])('%s is public', (path) => {
+    expect(isPublicPath(path)).toBe(true);
+  });
+
+  it.each([
+    '/profile',
+    '/profile/',
+    '/d/xyz',
+    '/admin',
+    '/matchesx',
+    '/auth',
+    '/m',
+  ])('%s needs a session', (path) => {
+    expect(isPublicPath(path)).toBe(false);
+  });
+});
+
+describe('isGuestOnlyPath', () => {
+  it('covers signin, signup and forgot-password only', () => {
+    expect(isGuestOnlyPath('/auth/signin')).toBe(true);
+    expect(isGuestOnlyPath('/auth/signup/')).toBe(true);
+    expect(isGuestOnlyPath('/auth/forgot-password')).toBe(true);
+    expect(isGuestOnlyPath('/auth/reset-password')).toBe(false);
+    expect(isGuestOnlyPath('/auth/callback')).toBe(false);
+  });
+});
+
+describe('decideAccess', () => {
+  it('sends signed-out users to sign-in with the full href', () => {
+    expect(
+      decideAccess({
+        path: '/profile',
+        href: '/profile?tab=a#b',
+        isAuthenticated: false,
+      })
+    ).toEqual({ kind: 'signin', redirect: '/profile?tab=a#b' });
+  });
+
+  it('lets signed-out users through public paths', () => {
+    expect(
+      decideAccess({
+        path: '/m/x/control',
+        href: '/m/x/control',
+        isAuthenticated: false,
+      })
+    ).toEqual({ kind: 'allow' });
+  });
+
+  it('bounces signed-in users off the guest-only auth pages', () => {
+    expect(
+      decideAccess({
+        path: '/auth/signin',
+        href: '/auth/signin',
+        isAuthenticated: true,
+      })
+    ).toEqual({ kind: 'home' });
+    expect(
+      decideAccess({
+        path: '/auth/reset-password',
+        href: '/auth/reset-password',
+        isAuthenticated: true,
+      })
+    ).toEqual({ kind: 'allow' });
+  });
+
+  it('lets signed-in users through private paths', () => {
+    expect(
+      decideAccess({
+        path: '/profile',
+        href: '/profile',
+        isAuthenticated: true,
+      })
+    ).toEqual({ kind: 'allow' });
+  });
+});
+
+describe('safeRedirect', () => {
+  it('keeps same-origin paths', () => {
+    expect(safeRedirect('/m/x/control?y=1')).toBe('/m/x/control?y=1');
+  });
+
+  it.each([
+    undefined,
+    '',
+    'https://evil.example',
+    '//evil.example',
+    '/\\evil.example',
+    42,
+  ])('refuses %s', (value) => {
+    expect(safeRedirect(value)).toBe('/');
+  });
+});
+
+describe('isGranted', () => {
+  it('matches one permission or any of several', () => {
+    expect(isGranted(['match.create'], 'match.create')).toBe(true);
+    expect(isGranted(['match.create'], ['theme.use.pro', 'match.create'])).toBe(
+      true
+    );
+    expect(isGranted([], 'match.create')).toBe(false);
+    expect(isGranted(['theme.use.free'], ['theme.use.pro'])).toBe(false);
+  });
+});

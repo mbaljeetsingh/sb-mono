@@ -6,7 +6,7 @@
 // Scoreboard is racquet-only by design. The BaseEvent / BaseState shape is kept
 // generic so storage and sync stay uniform if a sibling family is added later.
 
-export type SportFamily = "racquet";
+export type SportFamily = 'racquet';
 
 /** Every event ever stored has at minimum these fields. */
 export type BaseEvent = {

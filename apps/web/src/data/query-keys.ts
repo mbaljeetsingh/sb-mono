@@ -1,0 +1,45 @@
+// Every TanStack Query key in the app, so invalidations can't drift from the
+// queries they target. Live match data is not here: it comes from @sb/sync.
+
+const matches = ['matches'] as const;
+const dynamicUrls = ['dynamic-urls'] as const;
+const profile = ['profile'] as const;
+const render = ['render'] as const;
+
+export const queryKeys = {
+  matches: {
+    all: matches,
+    /** Most recent match: owned when signed in, scored on this device when not. */
+    recent: (userId: string | null) =>
+      [...matches, 'recent', userId ?? 'device'] as const,
+    /** The history list (`/?history=1`). */
+    list: (userId: string | null) =>
+      [...matches, 'list', userId ?? 'device'] as const,
+    /** Status + scoreline for one page of the history list. */
+    summaries: (matchIds: readonly string[]) =>
+      [...matches, 'summaries', ...matchIds] as const,
+  },
+  /** The signed-in user's dynamic overlay URLs. */
+  dynamicUrls: {
+    all: dynamicUrls,
+    list: (userId: string) => [...dynamicUrls, userId] as const,
+  },
+  profile: {
+    all: profile,
+  },
+  render: {
+    all: render,
+    /** A match's event log as loaded for replay (tombstone-filtered, one-shot). */
+    replayEvents: (matchId: string) =>
+      [...render, 'replay-events', matchId] as const,
+  },
+  device: {
+    /** Whether this device created or scored a match (`sb:scored`, IDB). */
+    scoredHere: (matchId: string) =>
+      ['device', 'scored-here', matchId] as const,
+  },
+  newMatch: {
+    /** A finished match's settings, prefilling /?rematch=. */
+    rematch: (matchId: string) => ['new-match', 'rematch', matchId] as const,
+  },
+} as const;

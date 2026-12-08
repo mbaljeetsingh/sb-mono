@@ -1,0 +1,33 @@
+# The apps/web Netlify site: base directory = repo root, package directory =
+# apps/web; build command and publish directory (apps/web/dist) live in the
+# site settings.
+[build]
+  ignore = "bash scripts/netlify-ignore.sh web"
+
+# Keep in sync with .nvmrc.
+[build.environment]
+  NODE_VERSION = "24"
+
+# SPA fallback: every unknown path serves the shell and the router resolves it.
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    # `screen-wake-lock` is the spec name; Chrome rejects `wake-lock`.
+    Permissions-Policy = "screen-wake-lock=*, fullscreen=*"
+
+# Universal Links (iOS): the AASA file has no extension and must be JSON.
+[[headers]]
+  for = "/.well-known/apple-app-site-association"
+  [headers.values]
+    Content-Type = "application/json"
+
+# The service worker must never be cached, or a deploy is never picked up.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

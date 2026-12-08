@@ -16,20 +16,19 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 
 | Surface | Path | Use |
 | --- | --- | --- |
-| Control | `/m/[id]/control` | Phone-friendly tap-to-score |
+| Setup | `/` | Put the players on a court, pick the format, Start |
+| Match | `/m/[id]` | The court on the scoring phone, the live score for everyone else (full-screen on a TV or laptop), the result once it's over (`/m/[id]/control` redirects here) |
 | Overlay | `/m/[id]/overlay` | Transparent OBS Browser Source |
-| Scoreboard | `/m/[id]/scoreboard` | Full-screen TV view |
 | Dynamic overlay | `/d/[id]/overlay` | Stable URL that swaps between matches |
-| Tournament ticker | `/t/[id]/overlay` | Court-by-court current scores |
 
-Stack: Nuxt 4 · Vue 3 · TypeScript · Tailwind v4 · shadcn-vue · Supabase (Postgres + Auth + Realtime + Storage) · pnpm workspaces · Turbo.
+Stack: React 19 · Vite · TanStack Router · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Expo for the native app · pnpm workspaces.
 
 ## Self-host
 
-Scoreboard is MIT-licensed and self-hostable. Two pieces:
+Scoreboard is open source (AGPL-3.0) and self-hostable. Two pieces:
 
 1. **Supabase project** — for database, auth, and realtime sync. You can use [supabase.com](https://supabase.com) (free tier works) or [self-host Supabase](https://supabase.com/docs/guides/self-hosting).
-2. **The Nuxt app** — any static host that supports SSR-disabled Nuxt builds. Netlify, Vercel, Cloudflare Pages, your own VPS — all work.
+2. **The web app** (`apps/web`) — a static SPA; any static host with an SPA fallback works. Netlify, Vercel, Cloudflare Pages, your own VPS.
 
 ### Quick deploy
 
@@ -39,8 +38,8 @@ Scoreboard is MIT-licensed and self-hostable. Two pieces:
 After deploying, set the environment variables in your host's dashboard:
 
 ```
-SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-SUPABASE_KEY=YOUR-ANON-KEY
+VITE_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=YOUR-PUBLISHABLE-KEY
 ```
 
 Then run the migrations against your Supabase project (see [Setup](#setup) below).
@@ -57,15 +56,15 @@ pnpm install
 #    Copy the project URL + anon key.
 
 # 3. Configure env
-cp apps/app/.env.example apps/app/.env
-# edit SUPABASE_URL and SUPABASE_KEY
+cp apps/web/.env.example apps/web/.env
+# edit VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
 
 # 4. Apply migrations to your Supabase project
 supabase link --project-ref YOUR-PROJECT-REF
-supabase db push
+supabase db push --remote
 
 # 5. Run
-pnpm --filter @sb/app dev
+pnpm --filter @sb/web dev
 ```
 
 The app boots at `http://localhost:3000`.
@@ -101,8 +100,7 @@ A full setup guide with screenshots is on the roadmap (E1.37).
 
 ## License
 
-**Code:** MIT — see [LICENSE](./LICENSE). Fork it, self-host it, build on it.
+**Code:** AGPL-3.0 — see [LICENSE](./LICENSE). Copyright © 2026 BeeJaySoft. Fork it, self-host it, build on it; if you run a changed version as an online service, publish your changes under the same license.
+**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at scoreboard.beejaysoft.com are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
 
-**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at scoreboard.beejaysoft.com are **not** covered by the MIT license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
-
-**Premium theme packs** (when they ship) are sold as content, not source. The code that loads them is MIT; the theme files themselves are commercial assets.
+**Premium theme packs** (when they ship) are sold as content, not source. The code that loads them is AGPL-3.0; the theme files themselves are commercial assets.

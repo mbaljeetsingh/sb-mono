@@ -1,0 +1,84 @@
+@layer ui-sdk;
+
+/* @import rules must come first. */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Kalam:wght@400;700&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+@import 'tailwindcss-safe-area';
+@import './styles/theme.css';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Engine and shared packages render classes too. */
+@source "../../../packages/engine/src";
+@source "../../../packages/themes-react/src";
+
+/* Base body/HTML reset for app surfaces */
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family:
+    'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  overscroll-behavior: none;
+}
+
+body {
+  user-select: none;
+}
+
+/* Overlay routes are OBS browser sources: nothing may paint behind the theme.
+ * Theme panel fills must be opaque, and backdrop-filter has nothing to
+ * sample here, since OBS composites the video after the page renders. */
+html.transparent-page,
+html.transparent-page body,
+html.transparent-page #root {
+  background: transparent !important;
+}
+
+input,
+textarea,
+[contenteditable='true'] {
+  user-select: text;
+}
+
+/* Numeric (score) — tabular-nums always, used by .score-* utilities */
+.score {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 0.9;
+}
+
+.score-xs {
+  font-size: var(--score-xs);
+}
+.score-sm {
+  font-size: var(--score-sm);
+}
+.score-md {
+  font-size: var(--score-md);
+}
+.score-lg {
+  font-size: var(--score-lg);
+}
+.score-xl {
+  font-size: var(--score-xl);
+}
+
+/* Tap target minimum — Apple HIG 88×88px, Material 48dp */
+.tap-target {
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+}
+.tap-zone {
+  min-width: 5.5rem;
+  min-height: 5.5rem;
+}

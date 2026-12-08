@@ -1,0 +1,419 @@
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vite-plus/test';
+import { storageKeys } from '../storage/keys';
+import { createMemoryStore } from '../storage/memory';
+import { FakeSupabase } from '../testing/fake-supabase';
+import { settle } from '../testing/helpers';
+import { resolveWriteAccess } from './access';
+import {
+  type MatchRowStore,
+  MatchUpdateError,
+  createMatchRowStore,
+} from './store';
+
+const MATCH = 'm1';
+let fake: FakeSupabase;
+const stores: MatchRowStore[] = [];
+
+/** A store on a device holding `ownerKey` (the creator's, by default);
+ *  pass null for a device that only watches. */
+const open = async (
+  deviceId = 'dev-1',
+  { ownerKey = `owner-${MATCH}` }: { ownerKey?: string | null } = {}
+) => {
+  const keys = createMemoryStore();
+  if (ownerKey) await keys.set(storageKeys.ownerKey(MATCH), ownerKey);
+  const store = createMatchRowStore({
+    matchId: MATCH,
+    supabase: fake.client,
+    store: keys,
+    deviceId,
+  });
+  stores.push(store);
+  store.start();
+  await store.whenLoaded();
+  await settle();
+  return store;
+};
+
+beforeEach(() => {
+  fake = new FakeSupabase();
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  for (const s of stores.splice(0)) s.dispose();
+  vi.restoreAllMocks();
+});
+
+describe('reading', () => {
+  it('derives meta, format, theme, scorer and ended state from one row', async () => {
+    fake.seedMatch({
+      id: MATCH,
+      sport_preset: 'pickleball-official',
+      config: { gamesToWin: 2 },
+      is_doubles: true,
+      team_name_a: 'alice / bob',
+      players: { a1: 'alice', a2: 'bob', b1: 'carol' },
+      round: 'QF',
+      overlay_theme_id: 'neon',
+      started_at: '2026-01-01T10:00:00.000Z',
+    });
+    const s = (await open()).getSnapshot();
+    expect(s).toMatchObject({
+      status: 'ready',
+      loaded: true,
+      format: { preset: 'pickleball-official', gamesToWin: 2 },
+      theme: { overlay: 'neon' },
+      scorer: { deviceId: null, isActive: true, isClaimedByMe: false },
+      isEnded: false,
+      startedAt: Date.parse('2026-01-01T10:00:00.000Z'),
+      deleted: false,
+    });
+    expect(s.meta).toEqual({
+      isDoubles: true,
+      teamNames: { a: 'alice / bob', b: '' },
+      players: { a1: 'alice', a2: 'bob', b1: 'carol', b2: '' },
+      eventName: '',
+      round: 'QF',
+      category: '',
+      courtLabel: '',
+    });
+    expect(fake.channels.size).toBe(1);
+  });
+
+  it('keeps the known preset when the row carries an unknown one', async () => {
+    fake.seedMatch({
+      id: MATCH,
+      sport_preset: 'curling-8',
+      config: { gamesToWin: 0 },
+    });
+    expect((await open()).getSnapshot().format).toEqual({
+      preset: 'badminton-21',
+      gamesToWin: 1,
+    });
+  });
+
+  it('reports a missing row and a failed fetch as loaded', async () => {
+    const missing = await open();
+    expect(missing.getSnapshot()).toMatchObject({
+      status: 'missing',
+      loaded: true,
+      row: null,
+    });
+    fake.fail({ kind: 'select', table: 'matches' }, undefined, 2); // first read + the join re-read
+    const failed = await open();
+    expect(failed.getSnapshot()).toMatchObject({
+      status: 'error',
+      loaded: true,
+    });
+  });
+
+  it('picks up a row created after it started (INSERT)', async () => {
+    const store = await open();
+    fake.seedMatch({ id: MATCH });
+    fake.insertRow('matches', fake.tables.matches.get(MATCH)!);
+    await settle();
+    expect(store.getSnapshot().status).toBe('ready');
+  });
+
+  it('applies realtime updates, keeping untouched slices identical', async () => {
+    fake.seedMatch({ id: MATCH, team_name_a: 'A' });
+    const store = await open();
+    const before = store.getSnapshot();
+    fake.updateRow('matches', MATCH, { overlay_theme_id: 'neon' });
+    await settle();
+    const after = store.getSnapshot();
+    expect(after.theme.overlay).toBe('neon');
+    expect(after.meta).toBe(before.meta);
+    expect(after.format).toBe(before.format);
+  });
+
+  it('ignores a row older than the one it holds', async () => {
+    fake.seedMatch({
+      id: MATCH,
+      team_name_a: 'New',
+      updated_at: '2026-06-01T00:00:00.000Z',
+    });
+    const store = await open();
+    fake.deliver('matches', 'UPDATE', {
+      new: {
+        ...fake.tables.matches.get(MATCH),
+        team_name_a: 'Old',
+        updated_at: '2026-05-01T00:00:00.000Z',
+      },
+    });
+    expect(store.getSnapshot().meta.teamNames.a).toBe('New');
+  });
+
+  it('re-reads the row when the channel rejoins', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    fake.realtime = false;
+    fake.updateRow('matches', MATCH, { round: 'Final' });
+    await settle();
+    expect(store.getSnapshot().meta.round).toBe('');
+    fake.rejoinAll();
+    await settle();
+    expect(store.getSnapshot().meta.round).toBe('Final');
+  });
+
+  it('flags deletion only for its own id', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    fake.deliver('matches', 'DELETE', { old: { id: 'other' } });
+    expect(store.getSnapshot().deleted).toBe(false);
+    fake.deleteRow('matches', MATCH);
+    await settle();
+    expect(store.getSnapshot().deleted).toBe(true);
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
+  });
+});
+
+describe('writing', () => {
+  const lastUpdate = () =>
+    fake.operations.filter((o) => o.rpc === 'update_match').at(-1)?.args
+      ?.p_patch;
+
+  it('updateMeta writes only the given meta columns, blanks as null', async () => {
+    fake.seedMatch({
+      id: MATCH,
+      sport_preset: 'tennis-official',
+      players: { a1: 'x', b1: 'y' },
+    });
+    const store = await open();
+    await store.updateMeta({
+      teamNames: { a: '  Ann ', b: ' ' },
+      players: { a1: 'Ann', a2: '', b1: 'y', b2: '' },
+    });
+    expect(lastUpdate()).toEqual({
+      team_name_a: 'Ann',
+      team_name_b: null,
+      players: { a1: 'Ann', a2: '', b1: 'y', b2: '' },
+    });
+    await store.updateMeta({ round: ' ', isDoubles: true });
+    expect(lastUpdate()).toEqual({ round: null, is_doubles: true });
+    expect(fake.tables.matches.get(MATCH)?.sport_preset).toBe(
+      'tennis-official'
+    );
+  });
+
+  it('updateFormat writes preset and match length; rejects bad values', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    await store.updateFormat({ preset: 'table-tennis', gamesToWin: 3 });
+    expect(lastUpdate()).toEqual({
+      sport_preset: 'table-tennis',
+      config: { gamesToWin: 3 },
+    });
+    expect(store.getSnapshot().format).toEqual({
+      preset: 'table-tennis',
+      gamesToWin: 3,
+    });
+    await expect(
+      store.updateFormat({ preset: 'nope' as never })
+    ).rejects.toThrow(RangeError);
+    await expect(store.updateFormat({ gamesToWin: 0 })).rejects.toThrow(
+      RangeError
+    );
+  });
+
+  it('updateTheme and setEnded touch only their columns', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    await store.updateTheme({ overlay: 'venue' });
+    expect(lastUpdate()).toEqual({ overlay_theme_id: 'venue' });
+    await store.setEnded(true);
+    expect(Object.keys(lastUpdate() as object)).toEqual(['ended_at']);
+    expect(store.getSnapshot().isEnded).toBe(true);
+    await store.setEnded(false);
+    expect(lastUpdate()).toEqual({ ended_at: null });
+  });
+
+  it('shows an edit immediately and holds it against stale realtime rows', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    fake.pause();
+    const write = store.updateTheme({ overlay: 'neon' });
+    expect(store.getSnapshot().theme.overlay).toBe('neon');
+    // Another column changes elsewhere; that row still has the old theme.
+    fake.updateRow('matches', MATCH, { active_scorer_device_id: 'dev-2' });
+    await settle();
+    expect(store.getSnapshot().theme.overlay).toBe('neon');
+    expect(store.getSnapshot().scorer.deviceId).toBe('dev-2');
+    fake.resume();
+    await write;
+    await settle();
+    expect(store.getSnapshot().theme.overlay).toBe('neon');
+    expect(fake.tables.matches.get(MATCH)?.overlay_theme_id).toBe('neon');
+  });
+
+  it('rolls back and throws when the write fails', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open();
+    fake.fail({ kind: 'rpc', rpc: 'update_match' });
+    await expect(store.updateTheme({ overlay: 'neon' })).rejects.toBeInstanceOf(
+      MatchUpdateError
+    );
+    expect(store.getSnapshot().theme.overlay).toBe('broadcast-classic');
+  });
+
+  it('throws when this device may not edit the match', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'someone-else' });
+    const store = await open('dev-1', { ownerKey: null });
+    await expect(store.updateMeta({ round: 'SF' })).rejects.toBeInstanceOf(
+      MatchUpdateError
+    );
+    expect(store.getSnapshot().meta.round).toBe('');
+  });
+});
+
+describe('active scorer', () => {
+  it('is open until a device is stamped, then gated to that device', async () => {
+    fake.seedMatch({ id: MATCH });
+    const store = await open('dev-1');
+    expect(store.getSnapshot().scorer.isActive).toBe(true);
+    fake.updateRow('matches', MATCH, { active_scorer_device_id: 'dev-2' });
+    await settle();
+    expect(store.getSnapshot().scorer).toMatchObject({
+      isActive: false,
+      isClaimedByMe: false,
+    });
+    expect(await store.claimScoring()).toBe(true);
+    expect(store.getSnapshot().scorer).toMatchObject({
+      deviceId: 'dev-1',
+      isActive: true,
+      isClaimedByMe: true,
+    });
+  });
+
+  it('claims with the presented scorer key and reports refusal', async () => {
+    fake.seedMatch(
+      { id: MATCH, owner_id: 'owner', active_scorer_device_id: 'dev-2' },
+      { scorer: 'tok' }
+    );
+    const store = await open('dev-1', { ownerKey: null });
+    expect(await store.claimScoring()).toBe(false);
+    store.presentKey('tok');
+    await settle();
+    expect(await store.claimScoring()).toBe(true);
+    expect(
+      fake.operations.filter((o) => o.rpc === 'claim_scoring').at(-1)?.args
+    ).toMatchObject({
+      p_match_id: MATCH,
+      p_device_id: 'dev-1',
+      p_token: 'tok',
+    });
+  });
+});
+
+describe('write access', () => {
+  it('is optimistic while loading', () => {
+    const store = createMatchRowStore({
+      matchId: MATCH,
+      supabase: fake.client,
+      store: createMemoryStore(),
+      deviceId: 'd',
+    });
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      canScore: true,
+      isAnonMatch: false,
+    });
+  });
+
+  it('lets only the device with the owner key score an anonymous match', async () => {
+    fake.seedMatch({ id: MATCH });
+    expect(resolveWriteAccess((await open()).getSnapshot())).toMatchObject({
+      isAnonMatch: true,
+      isOwner: true,
+      canScore: true,
+      canEditMatch: true,
+      writeToken: `owner-${MATCH}`,
+    });
+    const viewer = await open('dev-2', { ownerKey: null });
+    expect(resolveWriteAccess(viewer.getSnapshot())).toMatchObject({
+      isAnonMatch: true,
+      isOwner: false,
+      canScore: false,
+      canEditMatch: false,
+      writeToken: null,
+    });
+  });
+
+  it('lets the signed-in owner score directly, even after the end', async () => {
+    fake.seedMatch({
+      id: MATCH,
+      owner_id: 'u1',
+      ended_at: '2026-01-01T00:00:00Z',
+    });
+    fake.uid = 'u1';
+    const store = await open('dev-1', { ownerKey: null });
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isOwner: true,
+      canScore: true,
+      canEditMatch: true,
+      writeToken: null,
+    });
+  });
+
+  it('gives a scorer key holder scoring until the key is reset or the match ends', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'u1' }, { scorer: 'tok' });
+    const store = await open('dev-1', { ownerKey: null });
+    store.presentKey('wrong');
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
+    store.presentKey('tok');
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isOwner: false,
+      isScorer: true,
+      canScore: true,
+      canEditMatch: false,
+      writeToken: 'tok',
+    });
+    // The owner resets the key: the co-scorer drops to watching.
+    fake.uid = 'u1';
+    const owner = await open('dev-2', { ownerKey: null });
+    await owner.scorerKey(true);
+    fake.uid = null;
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isScorer: false,
+      canScore: false,
+    });
+    // A valid key stops scoring once the match ends.
+    fake.uid = 'u1';
+    const fresh = await owner.scorerKey();
+    fake.uid = null;
+    store.presentKey(fresh);
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(true);
+    fake.updateRow('matches', MATCH, { ended_at: '2026-01-02T00:00:00Z' });
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
+  });
+
+  it('follows sign-in after load', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'u1' });
+    const store = await open('dev-1', { ownerKey: null });
+    expect(resolveWriteAccess(store.getSnapshot()).isOwner).toBe(false);
+    fake.signIn('u1');
+    expect(resolveWriteAccess(store.getSnapshot()).isOwner).toBe(true);
+  });
+
+  it('mints the scorer key for the owner only, and reset replaces it', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'u1' });
+    const viewer = await open('dev-1', { ownerKey: null });
+    await expect(viewer.scorerKey()).rejects.toBeInstanceOf(MatchUpdateError);
+    fake.uid = 'u1';
+    const key = await viewer.scorerKey();
+    expect(await viewer.scorerKey()).toBe(key);
+    expect(await viewer.scorerKey(true)).not.toBe(key);
+  });
+});

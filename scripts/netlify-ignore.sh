@@ -7,31 +7,24 @@
 
 set -u
 
-APP="${1:?app name required: app|web}"
+APP="${1:?app name required: web}"
 
-# Always rebuild on lockfile / turbo / repo-wide config changes.
+# Always rebuild on lockfile / repo-wide config changes.
 COMMON=(
   "pnpm-lock.yaml"
-  "turbo.json"
+  "vite.config.ts"
   "pnpm-workspace.yaml"
 )
 
 case "$APP" in
-  app)
-    PATHS=(
-      "apps/app/"
-      "packages/engine/"
-      "packages/themes/"
-      "packages/shared/"
-      "layers/ui/"
-      "layers/app-base/"
-    )
-    ;;
   web)
     PATHS=(
       "apps/web/"
+      "packages/court/"
+      "packages/engine/"
       "packages/shared/"
-      "layers/ui/"
+      "packages/sync/"
+      "packages/themes-react/"
     )
     ;;
   *)

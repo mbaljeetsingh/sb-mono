@@ -98,7 +98,8 @@ const freshGameFields = (
   gameTarget: null,
 });
 
-/** A change of server (a new hand): squash's box choice and run reset. */
+/** A change of server (a new hand): the run and the box it starts from
+ *  (squash's choice; side-out doubles' first server) reset. */
 const newHand = { serveRun: 0, handBox: 'right' } as const;
 
 function applyEvent(
@@ -459,7 +460,14 @@ function rotatePartners(
  */
 function sideOut(working: RacquetState): RacquetState {
   if (working.doubles && working.serverNumber === 1) {
-    return { ...working, ...newHand, serverNumber: 2, serverIsPartner: true };
+    return {
+      ...working,
+      ...newHand,
+      // The partner stands opposite the first server's last court.
+      handBox: flip(working.serverCourt),
+      serverNumber: 2,
+      serverIsPartner: true,
+    };
   }
   return {
     ...working,
@@ -681,15 +689,19 @@ function seat(s: RacquetState, cfg: RacquetConfig): RacquetState {
     return { ...s, serverCourt: court, serverSlot: 1, receiverSlot: 1 };
   }
 
-  // Badminton, pickleball (both modes): the server stands in the court their
-  // own score's parity dictates — or, for side-out's second server, in the
-  // other one, because they serve from wherever they already stand.
+  // Badminton, rally pickleball, side-out singles: the server stands in the
+  // court their own score's parity dictates. Side-out doubles (USAP 4.B.6):
+  // each side-out's first server is whoever stands in the right court, the
+  // second serves from where they stand (handBox), and either crosses over
+  // on every point they score.
   const game = s.matchOver ? s.games[s.games.length - 1]! : liveGame(s);
   const serving = s.servingSide;
   const serverScore = serving === 'A' ? game.a : game.b;
   const court =
-    cfg.scoring === 'side-out' && s.serverIsPartner
-      ? flip(parityCourt(serverScore))
+    cfg.scoring === 'side-out' && s.doubles
+      ? s.serveRun % 2 === 0
+        ? s.handBox
+        : flip(s.handBox)
       : parityCourt(serverScore);
   return {
     ...s,

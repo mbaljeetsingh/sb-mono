@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import type { RacquetEvent, SideId } from '../../racquet-shared';
 import { applyUndo, badminton15, badminton21, reduce } from '../index';
 
@@ -790,7 +790,6 @@ describe('badminton doubles — partner rotation (BWF Law 8)', () => {
     // Win game 1 with several "won on serve" points so a flips a few times.
     const game1: SideId[] = [];
     for (let i = 0; i < 21; i++) game1.push('A');
-    const s = reduce([start('A'), ...points(game1)], badminton21);
     // Just before game.end, A had been winning on serve repeatedly.
     // After the game ends and game 2 starts (auto-bootstrap on next point):
     const s2 = reduce([start('A'), ...points([...game1, 'B'])], badminton21);

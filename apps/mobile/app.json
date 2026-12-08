@@ -1,0 +1,79 @@
+{
+  "expo": {
+    "name": "Scoreboard",
+    "slug": "scoreboard",
+    "version": "1.1.0",
+    "orientation": "default",
+    "icon": "./assets/images/icon.png",
+    "scheme": "scoreboard",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#0c0f0d",
+    "ios": {
+      "bundleIdentifier": "com.beejaysoft.scoreboard",
+      "supportsTablet": true,
+      "config": {
+        "usesNonExemptEncryption": false
+      },
+      "infoPlist": {
+        "UIViewControllerBasedStatusBarAppearance": false
+      },
+      "associatedDomains": ["applinks:scoreboard.beejaysoft.com"]
+    },
+    "android": {
+      "package": "com.beejaysoft.scoreboard",
+      "adaptiveIcon": {
+        "backgroundColor": "#001b4c",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE"
+      ],
+      "intentFilters": [
+        {
+          "action": "VIEW",
+          "autoVerify": true,
+          "data": [
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathPattern": "/m/.*/control"
+            },
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathAdvancedPattern": "/m/[^/]+"
+            }
+          ],
+          "category": ["BROWSABLE", "DEFAULT"]
+        }
+      ]
+    },
+    "plugins": [
+      "expo-router",
+      "expo-secure-store",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#001b4c",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 200
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "3ef3e44e-dd4d-4c17-b50e-c4b24e63c569"
+      }
+    },
+    "owner": "beejaysoft"
+  }
+}

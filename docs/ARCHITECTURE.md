@@ -15,9 +15,9 @@ These are not negotiable in v1. Every other decision follows from them.
 1. **Event-sourced.** Match state is *always* computed from an append-only event log. Never store state directly.
 2. **Local-first.** Every score tap writes to local storage (IndexedDB) before the network. UI reads from local state synchronously.
 3. **Sport-pluggable.** Each sport *family* is a self-contained module under `packages/engine/src/sports/<family>/` with its own event vocabulary and reducer. Within the racquet family, sports share one reducer and differ by `RacquetConfig.scoring` — `rally` (badminton, table tennis), `side-out` (official pickleball: only the serving side scores), and `tennis` (tennis and padel: rallies win points, points win games, games win sets). A new family adds a sibling reducer; a new racquet sport adds a registry entry.
-4. **Three rendering surfaces from one match state.** Control / overlay / scoreboard are different views over the same data; the data layer doesn't know about presentation.
+4. **Rendering surfaces from one match state.** The court, the watch link (with its big-screen TV board) and the overlay are different views over the same data; the data layer doesn't know about presentation.
 5. **Themes are user-replaceable.** Plain HTML + CSS files with `data-bind` attributes hydrated at runtime. No build step required to author a theme.
-6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in Nuxt, Capacitor, Tauri, Node, Cloudflare Workers — anywhere.
+6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in the browser, Expo, Node, Cloudflare Workers — anywhere.
 
 If a proposed change violates one of these, it's wrong. Update the principles deliberately, not the implementation incidentally.
 
@@ -103,11 +103,11 @@ This purity is what makes `?at=<ms>` work — passing a slice of events through 
 
 Three layers, in order of authority:
 
-1. **Pinia store / Vue refs** (in-memory, reactive UI state) — derived from the local event log
+1. **In-memory event log** (`@sb/sync`, read through its React hooks) — the UI's source
 2. **IndexedDB via `idb-keyval`** (local persistence) — append-only event log per match, one key per match (`sb:events:{matchId}`)
 3. **Supabase Postgres** (remote sync target) — canonical source of truth across devices
 
-Writes go local-first: Vue ref → IndexedDB (async, non-blocking) → fire-and-forget Supabase upsert. Reads are local-first: the in-memory ref is the UI's source. Pending events (in IDB but not yet confirmed in Supabase) are retried on `online` events and every 10s.
+Writes go local-first: memory → IndexedDB (async, non-blocking) → fire-and-forget Supabase upsert. Reads are local-first: the in-memory ref is the UI's source. Pending events (in IDB but not yet confirmed in Supabase) are retried on `online` events and every 10s.
 
 ### 4.2 Schema (Postgres)
 
@@ -165,10 +165,7 @@ This matters for offline-merge: two devices appending events offline can sort th
 RLS supports both **anonymous** and **authenticated** scoring against the same DB (Option A — see BRD #30):
 
 - **Read** — public for matches + events. The match ULID is the access token.
-- **Anonymous match** (`owner_id IS NULL`):
-  - `anon` role can `INSERT` matches with `owner_id = null`.
-  - `anon` role can `UPDATE` such matches and `INSERT` events into them.
-  - `authenticated` users can also score anonymous matches (covers the "started anonymous, signed in mid-match" case).
+- **Anonymous match** (`owner_id IS NULL`) *(revised 2026-12-08)*: no direct writes from any client. `create_match(p_match)` inserts the row and returns an **owner key** (144 bits), kept in IndexedDB on the creating device; `update_match`, `delete_match` and the event RPCs check it. Keys live in `match_keys`, which no client role can read; `claim_matches` hands keyed matches to a user who signs in.
 - **Owned match** (`owner_id = auth.uid()`):
   - Only the owner can `INSERT` / `UPDATE` / `DELETE` the match row.
   - Only the owner can `INSERT` events into their match.
@@ -185,16 +182,12 @@ RLS supports both **anonymous** and **authenticated** scoring against the same D
 - Owner-only write under `{user_id}/...` (folder-name guard via `(storage.foldername(name))[1] = auth.uid()::text`).
 
 Risks intentionally accepted in v1:
-- Anonymous match URLs can be scored by anyone who has the URL. Mitigation: match URLs are ULID-secret (not enumerable). Owned matches gate scoring on auth — see E2.8 below for delegated co-scorer access.
+- The match URL is watch-only: scoring needs the owner (signed in or holding the owner key) or the scorer key below.
 - Anonymous matches accumulate; a 30-day GC job (E1.x) cleans them up.
 
-**E2.8 — per-match write tokens (delegated scoring).** Owned matches default to owner-only writes. The owner can mint a short opaque token (`matches.write_token`, 144 bits, URL-safe), embed it as `?wt=<token>` in the control URL, and hand the link to a co-scorer (typically via QR). Two `SECURITY DEFINER` RPCs gate the token path:
-- `regenerate_write_token(p_match_id)` — owner-only; mints or rotates the token (rotation invalidates any outstanding co-scorer link instantly via realtime UPDATE on `matches`).
-- `append_event_with_token(...)` / `delete_events_with_token(...)` — anyone with a valid token can write/undo; the function validates `matches.write_token = caller token` before touching `events`, and additionally rejects when `matches.ended_at IS NOT NULL` so co-scorer access auto-revokes at match end. RLS for owned matches stays strict — direct writes are still owner-only.
+**Scorer key (delegated scoring)** *(revised 2026-12-08)*. A match has at most one scorer key in `match_keys`, minted by the owner through `scorer_key(p_match_id, p_key, p_reset)` and handed over as `?wt=<key>` (QR). `append_event_with_token`, `delete_events_with_token` and `claim_scoring` accept the owner key or the scorer key; the scorer key stops working once the match ends. Reset mints a new key and bumps `matches.keys_reset_at`, so open co-scorer devices re-check with `match_role` and drop to watching.
 
-UI: one consolidated "Score from your phone" row on `/m/[id]` carries the QR. For owned matches the QR includes the token (lazy-minted on first reveal); for anon matches it's the bare URL. An adjacent rotate icon (owner-only, visible only when a token exists) opens an `AlertDialog` confirm — accepting calls `regenerate_write_token`, which rotates the column and the Postgres realtime UPDATE bounces any open co-scorer tab to `/scoreboard`.
-
-**Handoff lock (one active scorer at a time).** `matches.active_scorer_device_id` is the soft lock; an AFTER-INSERT trigger on `events` (`events_bump_active_scorer`) flips it to the writing device whenever it changes (no-op when the same device keeps scoring, so realtime stays quiet during normal play). On `/control` the `useScorerActive` composable subscribes to the column and gates every event-emitting handler via `guardActive()`; a non-active device sees a translucent overlay with a "Score from this device" button that calls the `claim_scoring(p_match_id, p_device_id, p_token)` RPC. `claim_scoring` enforces the same access policy as the event RPCs (owner, anon match, or valid token + not-ended), so a stale invite can't reclaim scoring. Result: simultaneous double-counts go from "best effort dedup" to architecturally impossible — only the active device can write events at any moment.
+**Handoff lock (one active scorer at a time).** `matches.active_scorer_device_id` is the soft lock; an AFTER-INSERT trigger on `events` (`events_bump_active_scorer`) flips it to the writing device whenever it changes (no-op when the same device keeps scoring, so realtime stays quiet during normal play). On `/control` the `useScorerActive` composable subscribes to the column and gates every event-emitting handler via `guardActive()`; a non-active device sees a translucent overlay with a "Score from this device" button that calls the `claim_scoring(p_match_id, p_device_id, p_token)` RPC. `claim_scoring` enforces the same access policy as the event RPCs (owner key, signed-in owner, or scorer key + not ended), so a stale invite can't reclaim scoring. Result: simultaneous double-counts go from "best effort dedup" to architecturally impossible — only the active device can write events at any moment.
 
 `POINT_DEDUP_WINDOW_MS = 250ms` in `useEvents.append` stays as a belt-and-braces local guard against fat-finger double-taps on the active device. It is **not** a cross-device dedup; the handoff lock is. Window is short by design — anything longer starts blocking legitimate fast scoring during quick rallies.
 
@@ -208,14 +201,15 @@ Migrations (in chronological order):
 7. `20260505000005_handle_new_user_oauth.sql` — pull display_name + avatar from OAuth metadata.
 8. `20260505000006_anonymous_matches.sql` — anon-OK insert/update for `owner_id IS NULL` matches + events.
 9. `20260522000000_write_tokens.sql` — E2.8 RPCs (`regenerate_write_token`, `append_event_with_token`, `delete_events_with_token`); `matches.write_token` and `matches.ended_at` columns added on `20260504000000`.
+10. `20261208000000_match_keys.sql` — owner and scorer keys in `match_keys`; `create_match`, `update_match`, `delete_match`, `claim_matches`, `scorer_key`, `match_role`; drops `write_token`, `regenerate_write_token` and the anon write policies.
 
 ### 4.5 Sync flow *(refined 2026-05-22 — E1.11 done: IDB-backed offline-first)*
 
-`useEvents` (in `layers/app-base/composables/useEvents.ts`) is IDB-first + Supabase-synced. Storage uses `idb-keyval` directly (one key per match: `sb:events:{matchId}`); enumeration and migration helpers live in `layers/app-base/lib/eventStore.ts`.
+The event log (`packages/sync/src/event-log.ts`) is IDB-first + Supabase-synced, one key per match (`sb:events:{matchId}`).
 
 ```
 Score tap (any device)
-  └──► append() — push event into Vue ref (synchronous, UI repaints)
+  └──► append() — push event into memory (synchronous, UI repaints)
       ├──► persist to IndexedDB via idb-keyval (async, non-blocking)
       ├──► postMessage to BroadcastChannel `sb-match-{id}` (same-device cross-tab)
       ├──► reportPending() — bump global useSyncStatus count
@@ -259,11 +253,13 @@ Initial mount
 
 **Same-device cross-tab sync** still uses BroadcastChannel — faster than going through Supabase Realtime when both tabs are on the same machine. Lifted from OpenScoreboard's `getBroadcastChannelName.ts` pattern.
 
+**Cross-device undo in `@sb/sync` (React port).** A filtered postgres_changes DELETE never arrives (without `REPLICA IDENTITY FULL` the old record holds only the id, so `match_id=eq.…` can't match), so the deleting device announces the ids on a Realtime broadcast (`events-deleted` on `match-events:{id}`) once the delete lands; receivers re-check the ids against the server before dropping anything, since anyone with the URL can broadcast.
+
 **Stable per-browser device id** (`localStorage:sb:device-id`) is included on every event row (`device_id` column) for provenance + debugging. Kept in localStorage (not IDB) because it must be readable synchronously at module init.
 
 **Global pending pill.** `useSyncStatus` is a module-scoped reactive store fed by `useEvents.reportPending()`. `AppHeader` renders a `SyncStatusPill` showing "Syncing N…" (online with pending) or "Offline — N queued" (offline with pending). The pill hides when `total === 0`.
 
-**Capacitor / SQLite (deferred).** The native shell (E2.9) ships on the same IDB store, which persists in both WebViews. If it ever proves insufficient, swap the storage layer to `@capacitor-community/sqlite` behind a thin `Storage` interface. The diff-based reconciliation logic stays unchanged.
+**Native storage.** The Expo app runs the same `@sb/sync` core on MMKV (`apps/mobile/src/lib/storage.ts`) behind its `KeyValueStore` interface; the diff-based reconciliation logic is unchanged.
 
 ## 5. The three rendering surfaces
 
@@ -294,10 +290,9 @@ All three surfaces:
 - Read-only; subscribes to events, never writes
 - Designed for 1920×1080 output; theme handles smaller sizes
 
-### 5.3 Scoreboard (`/m/[id]/scoreboard`)
-- Tablet / TV / sharing link
-- Opaque background, fullscreen
-- High-contrast typography optimized for being filmed by a camera
+### 5.3 Watch link in landscape (`/m/[id]`)
+- The watch link on a landscape viewport (venue TV, laptop, a tablet or phone on its side) renders one fixed board, the Chair TV board (`TvBoard` from `@sb/themes-react`); themes and `matches.scoreboard_theme_id` are overlay-only since #43
+- Opaque background, fullscreen, screen kept awake
 - Read-only
 
 ### 5.4 Theme runtime
@@ -309,7 +304,7 @@ A theme is `index.html` + `index.css` + `theme.manifest.json`. The HTML uses two
 <div data-show="servingSide==A,serverCourt==right">⬤</div>
 ```
 
-A ~50-line runtime in `apps/app/composables/useTheme.ts`:
+*(Superseded: themes are React components in `packages/themes-react`.)* The original plan was a ~50-line runtime that:
 1. Loads the theme HTML into the page
 2. Walks the DOM for `data-bind` and `data-show` attributes
 3. Subscribes those nodes to reactive state changes
@@ -369,14 +364,14 @@ Nothing in v1 needs to know about networks; the column is added in v3 with a def
 | Threat | v1 mitigation |
 |---|---|
 | Match URL leaked → unauthorized read | Not a threat; matches are public-by-URL by design |
-| Anon match URL leaked → unauthorized writes (trolling) | Accepted for anon matches (URL = access token by design); fixable via score.correct |
-| Owned match URL leaked → unauthorized writes | Owner-only writes via RLS; co-scorer access requires a separate `?wt=` token (E2.8) that the owner can rotate |
-| Co-scorer link leaked → unauthorized writes | Owner rotates the token via `regenerate_write_token`; old links instantly fail |
+| Match URL leaked → unauthorized writes | The URL is watch-only; writes need the owner key, the signed-in owner, or the scorer key |
+| Owned match URL leaked → unauthorized writes | Owner-only writes via RLS; co-scorer access requires a separate `?wt=` scorer key that the owner can reset |
+| Co-scorer link leaked → unauthorized writes | Owner resets the scorer key (`scorer_key(…, p_reset => true)`); old links fail at once |
 | Concurrent scorers double-count a rally | Handoff lock — `matches.active_scorer_device_id` (kept current by trigger on events); only the active device can write events. Inactive devices see a "Score from this device" overlay. Local `POINT_DEDUP_WINDOW_MS` is a same-device fat-finger backstop. |
 | Malicious theme code (XSS) | Themes are HTML+CSS only; no `<script>` allowed; CSP forbids external resources; PR review before merge |
 | SQL injection | Not a threat; Supabase client uses parameterized queries; we don't write raw SQL |
 | Account takeover (v2+) | Supabase Auth handles password hashing, OAuth, MFA |
-| Payment fraud (v3) | Razorpay/Stripe handle PCI; we never see card numbers |
+| Payment fraud (v3) | The payment provider handles PCI; we never see card numbers |
 | DDoS on free tier | Supabase tier limits act as natural shedding; Cloudflare in front of `scoreboard.app` |
 | PII leakage in error tracking | Sentry configured with no-PII default scope; team names sanitized before send |
 
@@ -399,12 +394,10 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 
 | Component | Where | Why |
 |---|---|---|
-| `apps/app` | Netlify | Existing pipeline, edge functions, Git-driven deploys |
-| `apps/web` (marketing) | Netlify | Same |
-| `apps/mobile-native` | App Store + Play Store | Capacitor 8 shell around a `NUXT_NATIVE=1 nuxt generate` static bundle of `apps/app` (no PWA/SW, localStorage-backed Supabase session, prod backend baked from `native-env.ts`); see its README |
+| `apps/web` | Netlify | Git-driven deploys of the static SPA |
+| `apps/mobile` | App Store + Play Store (EAS) | The Expo app, under the listings the Capacitor shell used; see its README |
 | Supabase project | Supabase managed | Postgres + Realtime + Auth as one service |
 | `@sb/engine` | npm | Public consumption from third-party apps |
-| Theme bundles | Static, served from `apps/app/public/themes/` | No CDN needed at v1 scale |
 | og:image rendering | Netlify Edge Functions or Supabase Edge Functions | Satori-based PNG generation |
 | Stale-match cleanup cron | Supabase Edge Function, nightly | Cost containment |
 
@@ -412,9 +405,9 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 
 Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownership, profile, history-eligibility, and primes the `pro` role for v2.
 
-**Stack:** `@nuxtjs/supabase` with `redirect: false` (custom middleware), 30-day cookie. Email confirmation on, branded templates in `supabase/templates/`. Google OAuth wired but `enabled = false` (UI button rendered disabled).
+**Stack:** `supabase-js` with its default localStorage session. Email confirmation on, branded templates in `supabase/templates/`. Google OAuth wired but `enabled = false` (UI button rendered disabled).
 
-**Client:** Pinia store `apps/app/stores/user.ts` exposes `currentUser`, `userRole`, `permissions`, plus `signIn*/signUp/signOut/resetPassword/updateProfile/initAuth`. `composables/useAuth.ts` wraps it with form state. `composables/useRolePermissions.ts` exposes `hasPermission`/`isAdmin`/`isPro`. `plugins/permission.ts` registers a `v-permission="'…'"` directive. `middleware/auth.global.ts` is allowlist-based — anonymous-OK on `/`, `/new`, `/m/*`, `/d/*`, `/t/*`, `/auth/*`; everything else requires sign-in.
+**Client:** the Zustand auth store (`apps/web/src/stores/auth.ts`) holds the user, role and permissions; route guards (`beforeLoad`, `lib/access.ts`) are allowlist-based — anonymous-OK on `/`, `/m/*`, `/d/*`, `/auth/*`; everything else requires sign-in.
 
 **SQL** (migration `20260505000001_roles_and_permissions`):
 - `app_role` ENUM: `admin`, `free`, `pro`. `app_permission` ENUM (8 perms).
@@ -426,14 +419,14 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 **Account deletion:** `/profile` → `DeleteAccountCard` removes the avatar files, then calls the `delete_my_account()` RPC (security definer, caller-only), which deletes the user's matches (events cascade) and the `auth.users` row in one transaction; profile, roles and dynamic URLs cascade. Required by App Store 5.1.1(v) / Play.
 
-**Avatar upload:** drag-drop or click in `ProfilePhotoUpload.vue` → `browser-image-compression` (≤200KB / ≤512px / WebP) → `supabase.storage.from('avatars').upload(`{userId}/{ts}.{ext}`)` → `public.users.avatar_url`. Bucket is public-read, owner-write under `{user_id}/...` (folder-prefix RLS in migration `20260505000002_avatars_storage`).
+**Avatar upload:** the profile card → `browser-image-compression` (≤200KB / ≤512px / WebP) → `supabase.storage.from('avatars').upload(`{userId}/{ts}.{ext}`)` → `public.users.avatar_url`. Bucket is public-read, owner-write under `{user_id}/...` (folder-prefix RLS in migration `20260505000002_avatars_storage`).
 
 ## 13. Monorepo + apps split
 
-`apps/app` is the auth-aware product; `apps/web` (planned) hosts marketing + a public free anonymous scorer. Both consume `packages/engine` (publishable as `@sb/engine`), `packages/themes`, `layers/ui` (shadcn-vue), and `layers/app-base` (Pinia, `useEvents`, `useMatchState`). The split lets the marketing surface deploy without auth code and gives Pro features a clean home in `apps/app`.
+`apps/web` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover; `apps/mobile` (Expo) is the native app; it replaced the Capacitor shell that wrapped the web build. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court.
 
 ## 14. Open architectural questions
 
 1. **Where does the og:image render?** Netlify Edge Function (closer to user) vs Supabase Edge Function (closer to data). Recommendation: Netlify, since most reads are anonymous and don't need DB context beyond the match row.
-2. **Bundle splitting strategy.** Each surface (control / overlay / scoreboard) is its own route; Nuxt should code-split automatically. Verify after v1 implementation that the overlay route doesn't pull in control-only code (it shouldn't need haptics, wake-lock, etc.).
+2. **Bundle splitting strategy.** Each surface (match page / overlay / render) is its own route; the router code-splits them. Verify after v1 implementation that the overlay route doesn't pull in control-only code (it shouldn't need haptics, wake-lock, etc.).
 3. **Realtime subscription cost at scale.** Supabase Realtime free tier: 200 concurrent connections. Each viewer of an overlay is a connection. For a match with 1,000 viewers, we'd hit limits. Mitigation: read-only viewers can poll the match-card og:image cache (1Hz) instead of subscribing. Implement only if a real match exceeds 100 concurrent viewers.

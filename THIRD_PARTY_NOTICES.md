@@ -1,11 +1,11 @@
 # Third-party notices
 
-Scoreboard is MIT-licensed. It redistributes the following third-party
+Scoreboard is licensed under the GNU AGPL v3. It redistributes the following third-party
 material under its own licence.
 
 ## Sport icons
 
-`packages/themes/src/sport-icon.vue` contains SVG path data from:
+`packages/themes-react/src/components/sport-icon.tsx` contains SVG path data from:
 
 - **Material Symbols** — badminton, padel, pickleball, tennis (`sports_tennis`).
   Copyright Google LLC. Licensed under the Apache License, Version 2.0.

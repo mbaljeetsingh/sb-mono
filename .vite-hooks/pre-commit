@@ -1,0 +1,20 @@
+# GUI git clients don't load the shell profile: find node and pnpm.
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && . "$NVM_DIR/nvm.sh"
+export PATH="$PATH:$HOME/.local/share/pnpm:$HOME/.npm-global/bin:/usr/local/bin:$HOME/Library/pnpm"
+
+# Bump the web app's patch version when apps/web has staged changes.
+if git diff --cached --name-only | grep -q "^apps/web/"; then
+  pnpm run release
+  git add apps/web/package.json
+fi
+
+# Keep the generated Supabase types in lockstep with migrations: a schema
+# change never lands without its regenerated types.
+if git diff --cached --name-only | grep -q "^supabase/migrations/"; then
+  pnpm run supabase:types
+  git add packages/shared/src/types/supabase.ts
+fi
+
+# Format the staged files.
+vp staged
