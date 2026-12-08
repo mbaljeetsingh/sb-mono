@@ -4,7 +4,9 @@ import { lookFor } from '@sb/themes-react/catalog';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { router } from 'expo-router';
 import {
+  ArrowLeftRight,
   Pencil,
+  PencilLine,
   QrCode,
   Settings2,
   Share2,
@@ -18,6 +20,7 @@ import { toast } from '@/components/toast';
 import { SectionLabel } from '@/components/option-group';
 import { matchLinks } from '@/lib/match-links';
 import { sportLabel } from '@/lib/sports';
+import { type CourtColorPick, CourtColorRow } from './court-color-row';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';
 import { LookPills } from './look-pills';
@@ -34,13 +37,27 @@ type Dialog = 'share' | 'settings' | 'format' | null;
 const CARD = 'rounded-2xl bg-background px-4';
 
 /**
- * Everything about a match beside the court, in three groups: showing the
- * score (TV and OBS, each with its look), scoring (handing it to another
- * phone) and the match itself (names, format, delete). The watch link is Share,
- * beside the sheet's Close. Links point at the public web app, never at
- * this phone.
+ * Everything about a match beside the court, in groups: showing the score
+ * (the watch link, then TV and OBS, each with its look), scoring (correction
+ * and the ends on the scorer's court; handing it to another phone), the
+ * match itself (names, format, delete) and this device's court colour.
+ * Links point at the public web app, never at this phone.
  */
-export function MatchPanel({ matchId }: { matchId: string }) {
+export function MatchPanel({
+  matchId,
+  onCorrect,
+  onChangeEnds,
+  courtColor,
+}: {
+  matchId: string;
+  /** Score correction, on the scorer's court. */
+  onCorrect?: () => void;
+  /** Swap the ends any time, beside the court's own Change ends that shows
+   *  only when the rules open it. */
+  onChangeEnds?: () => void;
+  /** This phone's court colour, on the scorer's court. */
+  courtColor?: CourtColorPick;
+}) {
   const row = useMatchRow(matchId);
   const { config, events, preset } = useMatchState(matchId);
   const deleteMatch = useDeleteMatch();
@@ -124,10 +141,30 @@ export function MatchPanel({ matchId }: { matchId: string }) {
         </View>
       </Group>
 
-      {access.isOwner && (
+      {(onCorrect || onChangeEnds || access.isOwner) && (
         <Group label="Scoring">
           <View className={CARD}>
-            <HandOverRow matchId={matchId} onShowQr={setQr} />
+            {onCorrect && (
+              <SheetRow
+                icon={PencilLine}
+                title="Correct score"
+                hint="Set the games and points by hand"
+                isLast={!onChangeEnds && !access.isOwner}
+                onPress={onCorrect}
+              />
+            )}
+            {onChangeEnds && (
+              <SheetRow
+                icon={ArrowLeftRight}
+                title="Change ends"
+                hint="Swap the teams' ends on the court"
+                isLast={!access.isOwner}
+                onPress={onChangeEnds}
+              />
+            )}
+            {access.isOwner && (
+              <HandOverRow matchId={matchId} onShowQr={setQr} />
+            )}
           </View>
         </Group>
       )}
@@ -161,6 +198,14 @@ export function MatchPanel({ matchId }: { matchId: string }) {
                 deleteMatch(matchId, label, () => router.dismissTo('/'))
               }
             />
+          </View>
+        </Group>
+      )}
+
+      {courtColor && (
+        <Group label="This device">
+          <View className={CARD}>
+            <CourtColorRow {...courtColor} />
           </View>
         </Group>
       )}

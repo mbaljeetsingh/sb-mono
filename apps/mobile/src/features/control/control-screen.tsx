@@ -1,14 +1,13 @@
 import { serveSignature } from '@sb/engine';
-import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
 
+import { MatchSheet } from '@/features/match/match-sheet';
 import { haptics } from '@/lib/haptics';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { ContextActions } from './context-actions';
 import { GameEndBar } from './game-end-bar';
-import { MoreSheet } from './more-sheet';
 import { PauseBanner } from './pause-banner';
 import { ScoreCorrectSheet } from './score-correct-sheet';
 import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
@@ -20,7 +19,7 @@ import { useControlMatch } from './use-control-match';
 import { useControlPrefs } from './use-control-prefs';
 import { useScoringParts } from './use-scoring-parts';
 
-type SheetKind = 'more' | 'correct' | 'match' | null;
+type SheetKind = 'correct' | 'match' | null;
 
 /** The scorer's court on /m/[id]. The court is the input surface; the
  *  phone's orientation picks the layout around it. */
@@ -29,7 +28,6 @@ export function ControlScreen({
   presentedToken,
   onFinish,
   onWatch,
-  renderMatchSheet,
 }: {
   matchId: string;
   presentedToken: string | null;
@@ -37,8 +35,6 @@ export function ControlScreen({
   onFinish: () => void;
   /** This device can't score: show the read-only viewer instead. */
   onWatch: () => void;
-  /** The match sheet (share, QR, settings), opened from the Match button. */
-  renderMatchSheet?: (isOpen: boolean, onClose: () => void) => React.ReactNode;
 }) {
   const control = useControlMatch(matchId, presentedToken);
   const { row, match } = control;
@@ -47,6 +43,8 @@ export function ControlScreen({
   const parts = useScoringParts(control, prefs, act);
   const { mode } = useLayoutMode();
   const [sheet, setSheet] = useState<SheetKind>(null);
+  // A sheet to open once the match sheet has gone: iOS shows one at a time.
+  const [queued, setQueued] = useState<SheetKind>(null);
   const { state, config, events, loaded } = match;
   const { names, access, scorer } = row;
   useKeepAwake();
@@ -60,7 +58,6 @@ export function ControlScreen({
     on: {
       undo: act.undo,
       correct,
-      more: () => setSheet('more'),
       openMatch: () => setSheet('match'),
     },
     slots: {
@@ -120,17 +117,6 @@ export function ControlScreen({
       ) : (
         <PortraitLayout view={view} />
       )}
-      <MoreSheet
-        isOpen={sheet === 'more'}
-        onClose={close}
-        sport={parts.sport}
-        colorId={prefs.courtColors[parts.sport]}
-        canScore={access.canScore}
-        onPickColor={(id) => prefs.setCourtColor(parts.sport, id)}
-        onChangeEnds={parts.canChangeEnds ? act.swapEnds : undefined}
-        onCorrect={correct}
-        onHome={() => router.replace('/')}
-      />
       <ScoreCorrectSheet
         isOpen={sheet === 'correct'}
         onClose={close}
@@ -144,7 +130,36 @@ export function ControlScreen({
           close();
         }}
       />
-      {renderMatchSheet?.(sheet === 'match', close)}
+      <MatchSheet
+        matchId={matchId}
+        isOpen={sheet === 'match'}
+        onClose={close}
+        onClosed={() => {
+          setSheet(queued);
+          setQueued(null);
+        }}
+        onCorrect={
+          access.canScore
+            ? () => {
+                setQueued('correct');
+                close();
+              }
+            : undefined
+        }
+        onChangeEnds={
+          access.canScore && parts.canChangeEnds
+            ? () => {
+                close();
+                act.swapEnds();
+              }
+            : undefined
+        }
+        courtColor={{
+          sport: parts.sport,
+          value: prefs.courtColors[parts.sport],
+          onPick: (id) => prefs.setCourtColor(parts.sport, id),
+        }}
+      />
     </View>
   );
 }

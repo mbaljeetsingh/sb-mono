@@ -10,8 +10,9 @@ import { cn } from '@/lib/utils';
 // The choices that are only open for a moment: before the first rally (ends,
 // first server, which partner starts right), when ends are due, squash's
 // service box at the start of a hand and its set-one / set-two call at 8-all.
-// Compact and to the right, over Match; the layouts keep a row for them
-// whether shown or not, so the court never jumps when they come and go.
+// Centred under the court, each button growing to share the row; the
+// layouts keep a row for them whether shown or not, so the court never
+// jumps when they come and go.
 
 export type ContextModel = {
   isPreMatch: boolean;
@@ -65,7 +66,7 @@ export function ContextActions({
       )}
       {setChoice && (
         <>
-          <Text className="w-full text-right text-xs font-semibold text-muted-foreground">
+          <Text className="w-full text-center text-xs font-semibold text-muted-foreground">
             {setChoice.at}-all. {setChoice.chooser} chooses
           </Text>
           {[1, 2].map((n) => (
@@ -131,10 +132,10 @@ export function CourtTools({
   );
 }
 
-/** Right-aligned, kept at one button's height when empty. */
+/** Centred and full width, kept at one button's height when empty. */
 export function CourtToolsRow({ children }: { children: React.ReactNode }) {
   return (
-    <View className="min-h-11 flex-row flex-wrap items-center justify-end gap-2">
+    <View className="min-h-11 w-full flex-row flex-wrap items-center justify-center gap-2">
       {children}
     </View>
   );
@@ -161,7 +162,7 @@ function Action({
       accessibilityHint={hint}
       onPress={onPress}
       className={cn(
-        'h-11 min-w-0 flex-row items-center justify-center gap-2 rounded-xl px-3 active:opacity-80',
+        'h-11 max-w-80 min-w-0 grow flex-row items-center justify-center gap-2 rounded-xl px-3 active:opacity-80',
         isStrong ? 'bg-secondary' : 'border border-border'
       )}
     >

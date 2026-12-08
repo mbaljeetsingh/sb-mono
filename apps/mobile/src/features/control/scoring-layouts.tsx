@@ -3,8 +3,8 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { LivePill, GamesPill } from './strip-pills';
 import {
+  HomeButton,
   MatchButton,
-  MoreButton,
   PointPill,
   type ScoringView,
   StripTitle,
@@ -30,7 +30,7 @@ export function PortraitLayout({ view }: { view: ScoringView }) {
         <StripTitle title={parts.title} badges={slots.badges} />
         <View className="flex-1 flex-row items-center justify-end">
           <LivePill {...parts.live} />
-          <MoreButton onPress={on.more} />
+          <HomeButton />
         </View>
       </View>
       <View className="min-h-0 flex-1 py-1">
@@ -79,7 +79,7 @@ export function LandscapeLayout({ view }: { view: ScoringView }) {
         <View className="min-w-0 shrink flex-row items-center gap-2">
           <PointPill pill={parts.pointPill} />
           <LivePill {...parts.live} />
-          <MoreButton onPress={on.more} />
+          <HomeButton />
         </View>
       </View>
       <ScoringCourt

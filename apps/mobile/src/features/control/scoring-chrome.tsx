@@ -1,5 +1,6 @@
 import type { SideId } from '@sb/engine';
-import { Ellipsis, Flag, Share2 } from 'lucide-react-native';
+import { router } from 'expo-router';
+import { Flag, House, Share2 } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -24,7 +25,6 @@ export type ScoringView = {
   on: {
     undo: () => void;
     correct: () => void;
-    more: () => void;
     /** The match sheet (share, QR, OBS, TV, look, settings). */
     openMatch: () => void;
   };
@@ -45,16 +45,17 @@ export function MatchButton({ onPress }: { onPress: () => void }) {
   );
 }
 
-export function MoreButton({ onPress }: { onPress: () => void }) {
+/** Back to the start screen; the match carries on from where it stood. */
+export function HomeButton() {
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel="More"
-      onPress={onPress}
+      accessibilityLabel="Home"
+      onPress={() => router.replace('/')}
       hitSlop={6}
       className="size-10 items-center justify-center rounded-full active:bg-accent"
     >
-      <Icon as={Ellipsis} size={20} />
+      <Icon as={House} size={20} />
     </Pressable>
   );
 }

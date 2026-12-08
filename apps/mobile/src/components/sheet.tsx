@@ -1,8 +1,9 @@
 import { X } from 'lucide-react-native';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useRef } from 'react';
 import { setStatusBarStyle } from 'expo-status-bar';
 import {
   Modal,
+  Platform,
   Pressable,
   ScrollView,
   useColorScheme,
@@ -34,9 +35,13 @@ export function Sheet({
   description,
   children,
   isScrollable = true,
+  onClosed,
 }: {
   isOpen: boolean;
   onClose: () => void;
+  /** Once the sheet is fully gone: the moment another sheet can open in its
+   *  place (iOS can't present one while the last is still sliding away). */
+  onClosed?: () => void;
   title?: ReactNode;
   description?: string;
   children: ReactNode;
@@ -53,6 +58,12 @@ export function Sheet({
       fitStatusBar(scheme);
     };
   }, [isOpen, scheme]);
+  // Android has no dismiss event, and its dialogs don't need to wait.
+  const wasOpen = useRef(isOpen);
+  useEffect(() => {
+    if (wasOpen.current && !isOpen && Platform.OS !== 'ios') onClosed?.();
+    wasOpen.current = isOpen;
+  }, [isOpen, onClosed]);
   const header = (title || description) && (
     <View className="flex-row items-start gap-3 px-5 pt-5 pb-2">
       <View className="min-w-0 flex-1 gap-1">
@@ -86,7 +97,10 @@ export function Sheet({
       presentationStyle="pageSheet"
       onRequestClose={onClose}
       // iOS resets the status bar as a page sheet finishes closing.
-      onDismiss={() => fitStatusBar(scheme)}
+      onDismiss={() => {
+        fitStatusBar(scheme);
+        onClosed?.();
+      }}
     >
       <View className="flex-1 bg-card">
         {header}

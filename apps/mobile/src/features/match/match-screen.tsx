@@ -7,7 +7,6 @@ import { ResultScreen } from '@/features/result/result-screen';
 import { ViewerScreen } from '@/features/viewer/viewer-screen';
 import { presentedToken as rememberToken } from '@/lib/presented-token';
 import { MatchNotFound } from './match-not-found';
-import { MatchSheet } from './match-sheet';
 import { useScoredHere } from './use-scored-here';
 
 /**
@@ -82,9 +81,6 @@ export function MatchScreen({
       presentedToken={token}
       onFinish={() => setResultOpen(true)}
       onWatch={() => setWatching(true)}
-      renderMatchSheet={(isOpen, onClose) => (
-        <MatchSheet matchId={matchId} isOpen={isOpen} onClose={onClose} />
-      )}
     />
   );
 }
