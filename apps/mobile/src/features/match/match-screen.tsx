@@ -10,9 +10,9 @@ import { MatchNotFound } from './match-not-found';
 import { useScoredHere } from './use-scored-here';
 
 /**
- * /m/[id], the one match screen, gated like the web's: the device that
- * created or scored the match, or that holds a scorer key (`?wt=`), gets
- * the court; everyone else watches.
+ * /m/[id], the one match screen, gated like the web's: the owner (signed
+ * in, on any device), the device that created or scored the match, or one
+ * that holds a scorer key (`?wt=`) gets the court; everyone else watches.
  * Once the match is over it shows the result, except on a scorer's court
  * mid-finish: the game-end guard keeps Undo there until the scorer taps
  * Finish.
@@ -39,8 +39,13 @@ export function MatchScreen({
     return <MatchNotFound isDeleted={row.deleted} />;
   }
   const isAsked = !!token;
-  // No flash of the wrong view while the store answers.
-  if (!isAsked && scored.isScored === null) {
+  const isScoredHere = scored.isScored === true;
+  // No flash of the wrong view while the store and the row answer. A device
+  // that scored here doesn't wait for the network (offline scoring).
+  if (
+    !isAsked &&
+    (scored.isScored === null || (!isScoredHere && !row.loaded))
+  ) {
     return (
       <View
         className="flex-1 bg-background"
@@ -48,7 +53,8 @@ export function MatchScreen({
       />
     );
   }
-  const isScorer = (isAsked || scored.isScored === true) && !isWatching;
+  const isScorer =
+    (isAsked || isScoredHere || row.access.isOwner) && !isWatching;
   const scoreHere = async () => {
     await scored.claim();
     setWatching(false);
