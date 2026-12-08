@@ -9,7 +9,10 @@
 //    it can't bank a free fault. The player on the right still serves, so that
 //    is a call-out convention rather than a position.
 //  - The serving team's partners swap courts on every point they score, which
-//    keeps the server's court in step with their score parity (even = right).
+//    keeps the team's starting server in step with its score parity (even =
+//    right). Each side-out's first serve still comes from the right court —
+//    by whoever stands there — and the second server serves from where they
+//    stand (USAP 4.B.6).
 
 import { describe, expect, it } from 'vite-plus/test';
 import { pickleballClassic, pickleballOfficial } from '../../../registry';
@@ -118,11 +121,38 @@ describe('pickleball side-out — court and partner positions', () => {
     expect(two.serverSlot).toBe(1);
   });
 
-  it("a side-out puts the incoming team's parity player on serve", () => {
+  it("a side-out puts the incoming team's right-court player on serve", () => {
     // B takes over at 0 points → even → right court.
     const s = play(doubles, ['B']);
     expect(s.serverCourt).toBe('right');
     expect(s.serverSlot).toBe(1);
+  });
+
+  it('on an odd score the first serve after a side-out is still from the right', () => {
+    // A scores once (partners swap: slot 2 now on the right), B wins the
+    // serve, scores once, then faults twice.
+    const s = play(doubles, ['A', 'B', 'B', 'A', 'A']);
+    expect(s.games[0]).toEqual({ a: 1, b: 1 });
+    expect(s.servingSide).toBe('A');
+    expect(s.serverNumber).toBe(1);
+    expect(s.serverCourt).toBe('right');
+    expect(s.serverSlot).toBe(2); // the starting server is on the left at 1
+    expect(s.receiverSlot).toBe(
+      s.partnerOnRight.b // diagonal: B's right-court player
+    );
+  });
+
+  it('the second server serves from where they stand, then crosses over', () => {
+    // From 1–1–1 above: A's first server scores (2–1), then faults.
+    const base: SideId[] = ['A', 'B', 'B', 'A', 'A'];
+    const second = play(doubles, [...base, 'A', 'B']);
+    expect(second.games[0]).toEqual({ a: 2, b: 1 });
+    expect(second.serverNumber).toBe(2);
+    expect(second.serverSlot).toBe(1);
+    expect(second.serverCourt).toBe('right'); // slot 1 stands right at 2
+    const scored = play(doubles, [...base, 'A', 'B', 'A']);
+    expect(scored.serverSlot).toBe(1);
+    expect(scored.serverCourt).toBe('left');
   });
 });
 
