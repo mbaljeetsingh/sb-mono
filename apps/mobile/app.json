@@ -42,6 +42,11 @@
               "scheme": "https",
               "host": "scoreboard.beejaysoft.com",
               "pathPattern": "/m/.*/control"
+            },
+            {
+              "scheme": "https",
+              "host": "scoreboard.beejaysoft.com",
+              "pathAdvancedPattern": "/m/[^/]+"
             }
           ],
           "category": ["BROWSABLE", "DEFAULT"]

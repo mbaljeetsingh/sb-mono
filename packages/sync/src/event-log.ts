@@ -54,6 +54,9 @@ import type {
 export const POINT_DEDUP_WINDOW_MS = 250;
 /** Retry cadence while events or deletes are unconfirmed. */
 export const SYNC_RETRY_INTERVAL_MS = 10_000;
+/** Retry ticks between full passes when nothing is pending: a broadcast or
+ *  insert lost while the socket stayed up is caught within a minute. */
+const IDLE_RECONCILE_TICKS = 6;
 /** Realtime broadcast announcing deleted event ids to other devices. */
 const DELETED_EVENT = 'events-deleted';
 
@@ -166,6 +169,9 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   let tombstones = new Set<string>();
   // Tombstoned ids whose remote delete no fetch has confirmed yet.
   const pendingDeletes = new Set<string>();
+  // Confirmed ids missing from a fetch that the per-id check couldn't reach:
+  // kept (never re-pushed) and checked again on the next pass.
+  const unverified = new Set<string>();
 
   let started = false;
   let hydrated = false;
@@ -297,6 +303,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     if (!remote) return; // offline / failing: the retry tick tries again.
     hasFetched = true;
     const remoteSet = new Set(remote.map((e) => e.id));
+    for (const id of unverified) if (remoteSet.has(id)) unverified.delete(id);
 
     // Deletes confirmed gone leave the retry set; anything tombstoned but still
     // present remotely (failed delete, or a stale device pushed it back) gets
@@ -312,15 +319,19 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     // missed the announcement. Pushing it back would resurrect the point.
     // Checked per id (the fetch is capped by PostgREST's max_rows); whatever
     // survives is still there or couldn't be checked — confirmed either way,
-    // never re-pushed.
+    // never re-pushed, and rechecked until a check gets through.
     const vanished = events
       .filter((e) => confirmedBefore.has(e.id) && !remoteSet.has(e.id))
       .map((e) => e.id);
     if (vanished.length) {
-      await dropDeleted(vanished);
+      const isChecked = await dropDeleted(vanished);
       if (disposed) return;
-      for (const id of vanished)
-        if (events.some((e) => e.id === id)) remoteSet.add(id);
+      for (const id of vanished) {
+        const isKept = events.some((e) => e.id === id);
+        if (isKept) remoteSet.add(id);
+        if (isKept && !isChecked) unverified.add(id);
+        else unverified.delete(id);
+      }
     }
 
     // Pull — never tombstoned ids, or an undo resurrects on the next pass.
@@ -382,14 +393,15 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   // tombstones). A local event is dropped only if it was confirmed before the
   // check: an unpushed one is pending, not deleted, even if its push lands
   // while the check is in flight.
-  const dropDeleted = async (ids: readonly string[]) => {
+  // Resolves false when the check couldn't reach the server.
+  const dropDeleted = async (ids: readonly string[]): Promise<boolean> => {
     const candidates = [...new Set(ids)].filter((id) => !tombstones.has(id));
-    if (!candidates.length) return;
+    if (!candidates.length) return true;
     const confirmedBefore = new Set(
       candidates.filter((id) => remoteIds.has(id))
     );
     const present = await fetchExistingIds(supabase, matchId, candidates);
-    if (disposed || !present) return;
+    if (disposed || !present) return false;
     const gone: string[] = [];
     for (const id of candidates) {
       if (present.has(id)) continue; // not deleted (or a forged announcement)
@@ -398,7 +410,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         gone.push(id);
       // Not local and no fetch in flight: nothing could resurrect it.
     }
-    if (!gone.length) return;
+    if (!gone.length) return true;
     // Tombstoning ids that aren't here yet matters while a reconcile is in
     // flight: its fetch may predate the delete and would merge them back.
     addTombstones(gone);
@@ -408,6 +420,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       remoteIds = new Set([...remoteIds].filter((id) => !goneSet.has(id)));
     }
     emit();
+    return true;
   };
 
   const onCrossTab = (message: unknown) => {
@@ -524,13 +537,16 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       loaded = true;
       emit();
       markLoaded();
+      let ticks = 0;
       retryTimer = setInterval(() => {
+        ticks += 1;
         const hasPending =
           !hasFetched ||
           events.some((e) => !remoteIds.has(e.id)) ||
           pendingDeletes.size > 0 ||
+          unverified.size > 0 ||
           remoteIds.size === 0;
-        if (hasPending) void reconcile();
+        if (hasPending || ticks % IDLE_RECONCILE_TICKS === 0) void reconcile();
       }, retryIntervalMs);
       unsubscribeConnectivity =
         connectivity?.subscribe((isOnline) => {

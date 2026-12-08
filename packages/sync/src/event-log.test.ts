@@ -628,6 +628,42 @@ describe('undo missed by this device', () => {
     expect(fake.eventIds(MATCH)).toEqual([pending.id]);
   });
 
+  it('rechecks an undo it could not verify until a check gets through', async () => {
+    vi.useFakeTimers();
+    const { viewer, scorer, a, b } = await scorerAndViewer();
+    fake.realtime = false; // the announcement never arrives
+    scorer.replace([a]);
+    await settle();
+    // The fetch answers; the per-id check behind it fails.
+    fake.holdResponses({ kind: 'select', table: 'events' }, { onlyNext: true });
+    const pass = viewer.reconcile();
+    await settle();
+    fake.fail({ kind: 'select', table: 'events' });
+    fake.releaseResponses();
+    await pass;
+    await settle();
+    expect(ids(viewer)).toEqual([a.id, b.id]); // unknown, not deleted
+    expect(viewer.getSnapshot().pendingCount).toBe(0);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+    expect(upserts(b.id)).toBe(1);
+  });
+
+  it('catches a lost announcement within a minute while connected', async () => {
+    vi.useFakeTimers();
+    const { viewer, scorer, a } = await scorerAndViewer();
+    fake.realtime = false;
+    scorer.replace([a]);
+    await settle();
+    fake.realtime = true;
+    await vi.advanceTimersByTimeAsync(50_000);
+    expect(ids(viewer)).toHaveLength(2);
+    await vi.advanceTimersByTimeAsync(10_000);
+    await settle();
+    expect(ids(viewer)).toEqual([a.id]);
+  });
+
   it('keeps everything while offline throughout, then catches up', async () => {
     const connectivity = createTestConnectivity(true);
     const viewerFake = fake.connect();
