@@ -5,7 +5,8 @@ import { isBoolean, usePref } from '@/lib/prefs';
 // of them sync: they change how this operator's screen looks.
 
 export function useControlPrefs(matchId: string) {
-  // Visual ends swap, kept so a relaunch mid-match keeps the teams' ends.
+  // A view-only device's own turn of the court, on top of the logged ends
+  // (sides.swap), kept across relaunches.
   const [sidesSwapped, setSidesSwapped] = usePref(
     `sb:control-sides-swapped:${matchId}`,
     false,

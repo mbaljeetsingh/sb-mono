@@ -1,4 +1,9 @@
-import { getPreset, type RacquetEvent, type SportPresetId } from '../index';
+import {
+  applyRacquetUndo,
+  getPreset,
+  type RacquetEvent,
+  type SportPresetId,
+} from '../index';
 import type { NewRacquetEvent as NewMatchEvent } from './control-derive';
 import { describe, expect, it } from 'vitest';
 import {
@@ -115,6 +120,24 @@ describe('control-derive', () => {
       isPreMatch: false,
       isGameStart: false,
     });
+  });
+
+  it('stays pre-match through a change of ends, which Undo keeps', () => {
+    const start = log(matchStartEvent('A', false), { type: 'sides.swap' });
+    const fresh = reduce('badminton-21', start);
+    expect(fresh.state.sidesSwapped).toBe(true);
+    expect(swapWindows(start, fresh.state).isPreMatch).toBe(true);
+    const played = [
+      ...start,
+      ...log(...points('A', 1), { type: 'sides.swap' }),
+    ];
+    const undone = applyRacquetUndo([...played]);
+    expect(undone.map((e) => e.type)).toEqual([
+      'match.start',
+      'sides.swap',
+      'sides.swap',
+    ]);
+    expect(reduce('badminton-21', undone).state.sidesSwapped).toBe(false);
   });
 
   it('closes the game-start window once a tennis point is played', () => {

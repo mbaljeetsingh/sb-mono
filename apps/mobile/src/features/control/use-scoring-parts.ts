@@ -46,7 +46,9 @@ export function useScoringParts(
   const isSquash = sport === 'squash';
   const unit = unitNoun(config);
   const windows = swapWindows(events, state);
-  const nearSide: SideId = prefs.sidesSwapped ? 'B' : 'A';
+  // The logged ends, turned once more if this viewer flipped their own view.
+  const nearSide: SideId =
+    state.sidesSwapped !== prefs.sidesSwapped ? 'B' : 'A';
   const canAct = access.canScore && scorer.isActive;
   const reduce = preset.reducer;
 

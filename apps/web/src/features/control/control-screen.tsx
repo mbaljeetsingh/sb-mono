@@ -1,4 +1,4 @@
-import { halfOrder, serveSignature } from '@sb/engine';
+import { halfOrder, isPreMatchLog, serveSignature } from '@sb/engine';
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
@@ -72,8 +72,7 @@ export function ControlScreen({
     loaded &&
     row.status === 'ready' &&
     parts.canAct &&
-    events.length === 1 &&
-    events[0]?.type === 'match.start';
+    isPreMatchLog(events);
   const close = (open: boolean) => !open && setSheet(null);
   const home = () => navigate({ to: '/' });
   const correct = () => setSheet('correct');
@@ -168,7 +167,7 @@ export function ControlScreen({
           onUndo={act.undo}
           onNext={state.matchOver ? onFinish : act.startNextGame}
           onChangeEnds={
-            !state.matchOver && !parts.isSquash ? act.flipEnds : undefined
+            !state.matchOver && !parts.isSquash ? act.swapEnds : undefined
           }
         />
       ),

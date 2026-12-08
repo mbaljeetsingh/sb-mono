@@ -153,8 +153,14 @@ export const intervalSecondsLeft = (
   return anchor?.ts ? Math.ceil((anchor.ts + intervalMs - nowMs) / 1000) : null;
 };
 
+/** Nothing played yet: only the bootstrap match.start, and any change of ends
+ *  since. Setup may still rewrite the log. */
+export const isPreMatchLog = (events: readonly RacquetEvent[]): boolean =>
+  events[0]?.type === 'match.start' &&
+  events.every((e, i) => i === 0 || e.type === 'sides.swap');
+
 export type SwapWindows = {
-  /** Only the bootstrap match.start is logged: setup may rewrite it. */
+  /** Nothing played yet (isPreMatchLog). */
   isPreMatch: boolean;
   /** A later game (a set, under tennis scoring) still at 0–0. */
   isGameStart: boolean;
@@ -172,7 +178,7 @@ export const swapWindows = (
   // unplayed too, or the window stays open through the whole first game.
   const isUnplayed = [unit, state.points].every((s) => s.a === 0 && s.b === 0);
   return {
-    isPreMatch: events.length === 1 && events[0]?.type === 'match.start',
+    isPreMatch: isPreMatchLog(events),
     isGameStart: inPlay && isUnplayed,
     isEndsChangeDue: inPlay && state.endsChange,
   };

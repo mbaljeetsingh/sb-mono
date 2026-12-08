@@ -15,8 +15,8 @@ const isColorMap = (v: unknown): v is Record<string, string> =>
 
 export function useControlPrefs(matchId: string) {
   const key = (name: string): StorageKey => `sb:${name}:${matchId}`;
-  // Visual ends swap, kept across reloads so a refresh mid-match doesn't put
-  // the teams back on the wrong ends.
+  // A view-only device's own turn of the court, on top of the logged ends
+  // (sides.swap), kept across reloads.
   const [sidesSwapped, setSidesSwapped] = useLocalStorage(
     key('control-sides-swapped'),
     false,

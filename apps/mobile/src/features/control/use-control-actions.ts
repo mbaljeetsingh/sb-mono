@@ -1,6 +1,7 @@
 import {
   type GameScore,
   matchStartEvent,
+  isPreMatchLog,
   otherSide,
   type SideId,
   swapTeamPlayers,
@@ -41,17 +42,15 @@ export function useControlActions(
     buzz();
     append(event);
   };
-  const restart = (serverSide: SideId) => {
+  // A fresh log keeps the ends as they are unless told otherwise.
+  const restart = (serverSide: SideId, isSwapped = state.sidesSwapped) => {
     replace([]);
     append(matchStartEvent(serverSide, isDoubles));
+    if (isSwapped) append({ type: 'sides.swap' });
   };
   const firstServer = () =>
     events[0]?.type === 'match.start' ? events[0].serverSide : 'A';
-  const isPreMatch = events.length === 1 && events[0]?.type === 'match.start';
-  const flipEnds = () => {
-    haptics.select();
-    prefs.setSidesSwapped(!prefs.sidesSwapped);
-  };
+  const isPreMatch = isPreMatchLog(events);
 
   return {
     claimScoring() {
@@ -90,11 +89,19 @@ export function useControlActions(
       if (state.timeout)
         emit({ type: 'timeout.end', side: state.timeout.side });
     },
-    flipEnds,
-    /** Pre-match the ends swap also mirrors who serves first. */
+    /** Change ends: logged, so the TV and every other device follow. Pre-match
+     *  it also mirrors who serves first. A device that can't score only
+     *  turns its own view, to match where its viewer sits. */
     swapEnds() {
-      flipEnds();
-      if (isPreMatch && canWrite()) restart(otherSide(firstServer()));
+      if (!row.access.canScore) {
+        haptics.select();
+        prefs.setSidesSwapped(!prefs.sidesSwapped);
+        return;
+      }
+      if (!canWrite()) return;
+      haptics.select();
+      if (isPreMatch) restart(otherSide(firstServer()), !state.sidesSwapped);
+      else append({ type: 'sides.swap' });
     },
     swapServer() {
       if (!isPreMatch || !canWrite()) return;

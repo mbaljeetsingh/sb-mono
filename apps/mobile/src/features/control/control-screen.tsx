@@ -1,4 +1,4 @@
-import { serveSignature } from '@sb/engine';
+import { isPreMatchLog, serveSignature } from '@sb/engine';
 import { router } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
@@ -58,8 +58,7 @@ export function ControlScreen({
     loaded &&
     row.status === 'ready' &&
     parts.canAct &&
-    events.length === 1 &&
-    events[0]?.type === 'match.start';
+    isPreMatchLog(events);
   const close = () => setSheet(null);
   const correct = () => setSheet('correct');
 
@@ -114,7 +113,7 @@ export function ControlScreen({
           onUndo={act.undo}
           onNext={state.matchOver ? onFinish : act.startNextGame}
           onChangeEnds={
-            !state.matchOver && !parts.isSquash ? act.flipEnds : undefined
+            !state.matchOver && !parts.isSquash ? act.swapEnds : undefined
           }
         />
       ),
@@ -145,7 +144,7 @@ export function ControlScreen({
         colorId={prefs.courtColors[parts.sport]}
         canScore={access.canScore}
         onPickColor={(id) => prefs.setCourtColor(parts.sport, id)}
-        onChangeEnds={parts.canChangeEnds ? act.flipEnds : undefined}
+        onChangeEnds={parts.canChangeEnds ? act.swapEnds : undefined}
         onCorrect={correct}
         onHome={() => router.replace('/')}
       />
