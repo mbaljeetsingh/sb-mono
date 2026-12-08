@@ -13,7 +13,6 @@ import {
 import { TeamsHeading } from '@/features/control/scoring-chrome';
 import { sportIdFromPreset, sportLabel } from '@/lib/sports';
 import { MatchPanel } from './match-panel';
-import { ShareButton } from './share-dialog';
 
 /** The match sheet over the court on phones and tablets. */
 export function MatchSheet({
@@ -55,11 +54,6 @@ export function MatchSheet({
               {standingLine(state, config)}
             </SheetDescription>
           </div>
-          <ShareButton
-            matchId={matchId}
-            title={`${names.teamNames.a} v ${names.teamNames.b}`}
-            isIconOnly
-          />
           <SheetClose
             render={
               <Button

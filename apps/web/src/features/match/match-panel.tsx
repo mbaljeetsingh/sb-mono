@@ -10,6 +10,7 @@ import {
   Pencil,
   QrCode,
   Settings2,
+  Share2,
   Trash2,
   Tv,
 } from 'lucide-react';
@@ -26,18 +27,19 @@ import { HandOverRow } from './hand-over-row';
 import { ObsCard } from './obs-card';
 import { QrDialog, type QrTarget } from './qr-dialog';
 import { SettingsSheet } from './settings-sheet';
+import { ShareDialog } from './share-dialog';
 import { SectionLabel } from './section-label';
 import { ROW_ACTION, SheetRow } from './sheet-row';
 import { CARD_LINK, SurfaceCard } from './surface-card';
 
-type Dialog = 'qr' | 'settings' | 'format' | 'delete' | null;
+type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
 
 /**
  * Everything about a match beside the court, in three groups: showing the
- * score (the TV and OBS, each with its preview and look), scoring (handing
- * it to another phone, timeouts and cards) and the match itself (names,
- * format, delete). The watch link is Share, in the header. A sheet over the
- * court on phones, the console's right-hand panel on desktop.
+ * score (the watch link, then the TV and OBS, each with its preview and
+ * look), scoring (handing it to another phone, timeouts and cards) and the
+ * match itself (names, format, delete). A sheet over the court on phones,
+ * the console's right-hand panel on desktop.
  */
 export function MatchPanel({
   matchId,
@@ -88,6 +90,22 @@ export function MatchPanel({
   return (
     <div className="flex flex-col gap-6">
       <Group label="Show the score">
+        <ul className={card}>
+          <SheetRow
+            icon={<Share2 />}
+            title="Watch link"
+            hint="Anyone with it follows the live score"
+            action={
+              <Button
+                variant="secondary"
+                className={ROW_ACTION}
+                onClick={() => setDialog('share')}
+              >
+                Share
+              </Button>
+            }
+          />
+        </ul>
         <div className={card}>
           <SurfaceCard
             matchId={matchId}
@@ -207,6 +225,12 @@ export function MatchPanel({
         </Group>
       )}
 
+      <ShareDialog
+        matchId={matchId}
+        title={`${row.names.teamNames.a} v ${row.names.teamNames.b}`}
+        open={dialog === 'share'}
+        onOpenChange={close}
+      />
       <QrDialog open={dialog === 'qr'} onOpenChange={close} target={qr} />
       <SettingsSheet
         matchId={matchId}

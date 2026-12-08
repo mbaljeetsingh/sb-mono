@@ -1,8 +1,8 @@
 import { PencilLine } from 'lucide-react';
 import { AppLogo } from '@/components/app-logo';
+import { ThemeToggle } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import { MatchConsole } from '@/features/match/match-console';
-import { ShareButton } from '@/features/match/share-dialog';
 import { cn } from '@/lib/utils';
 import { Keycap } from './keycap';
 import { CallCard, RallySheetCard } from './rally-sheet-card';
@@ -42,6 +42,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           <PointPill pill={parts.pointPill} />
           <GamesPill games={parts.completed} unit={parts.unit} />
           <LivePill {...parts.live} />
+          <ThemeToggle className="size-11" />
           <MatchButton onClick={on.openMatch} className="h-11" />
           {slots.menu}
         </span>
@@ -117,10 +118,7 @@ export function DesktopLayout({ view }: { view: ScoringView }) {
         </span>
         <span className="ml-auto flex items-center gap-2">
           <LivePill {...parts.live} showSynced />
-          <ShareButton
-            matchId={matchId}
-            title={`${parts.heading.a} v ${parts.heading.b}`}
-          />
+          <ThemeToggle className="size-11" />
           {slots.menu}
         </span>
       </header>

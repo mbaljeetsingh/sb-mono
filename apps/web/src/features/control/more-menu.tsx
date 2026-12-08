@@ -6,9 +6,7 @@ import {
   Palette,
   PencilLine,
   Settings2,
-  SunMoon,
 } from 'lucide-react';
-import { ThemeRadioGroup } from '@/components/theme-toggle';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -27,7 +25,8 @@ import type { SportId } from '@/lib/sports';
 
 // Everything the scorer needs now and then, kept off the court: ends, score
 // correction, the match-events sheet (timeouts, cards, early ends, resets,
-// theme), the format, this device's court colour and the app's appearance.
+// theme), the format and this device's court colour. Appearance is the
+// header's toggle.
 
 export function MoreMenu({
   sport,
@@ -110,15 +109,6 @@ export function MoreMenu({
                 </DropdownMenuRadioItem>
               ))}
             </DropdownMenuRadioGroup>
-          </DropdownMenuSubContent>
-        </DropdownMenuSub>
-        <DropdownMenuSub>
-          <DropdownMenuSubTrigger>
-            <SunMoon />
-            Appearance
-          </DropdownMenuSubTrigger>
-          <DropdownMenuSubContent>
-            <ThemeRadioGroup />
           </DropdownMenuSubContent>
         </DropdownMenuSub>
         <DropdownMenuSeparator />

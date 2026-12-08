@@ -7,7 +7,6 @@ import { TeamsHeading } from '@/components/teams-heading';
 import { Text } from '@/components/ui/text';
 import { sportLabel } from '@/lib/sports';
 import { MatchPanel } from './match-panel';
-import { ShareButton } from './share-sheet';
 
 /** The match sheet over the court or the result: who's playing, where it
  *  stands, then the panel. */
@@ -27,12 +26,6 @@ export function MatchSheet({
     <Sheet
       isOpen={isOpen}
       onClose={onClose}
-      action={
-        <ShareButton
-          matchId={matchId}
-          title={`${names.teamNames.a || 'Team A'} v ${names.teamNames.b || 'Team B'}`}
-        />
-      }
       title={
         <View className="gap-1">
           <TeamsHeading

@@ -1,15 +1,12 @@
-import { isTheme, THEME_OPTIONS } from '@/components/appearance-setting';
+import { THEME_OPTIONS } from '@/components/appearance-setting';
 import { useTheme } from '@/components/theme-provider';
 import { Button } from '@/components/ui/button';
-import {
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
-} from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
 
-/** The header's appearance button (md and up): its icon is the current
- *  choice, and each click moves to the next, System → Light → Dark. Phones
- *  keep the labelled toggle in the More sheet. */
+/** The headers' appearance button (the app header from md, the match
+ *  page's on tablets and desktops): its icon is the current choice, and
+ *  each click moves to the next, System → Light → Dark. Phones keep the
+ *  labelled toggle in the More sheet. */
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();
   const at = Math.max(
@@ -30,26 +27,5 @@ export function ThemeToggle({ className }: { className?: string }) {
     >
       <current.icon />
     </Button>
-  );
-}
-
-/** System / Light / Dark as menu radio items; the scoring More menu uses it
- *  too. */
-export function ThemeRadioGroup() {
-  const { theme, setTheme } = useTheme();
-  return (
-    <DropdownMenuRadioGroup
-      value={theme}
-      onValueChange={(value: unknown) => {
-        if (isTheme(value)) setTheme(value);
-      }}
-    >
-      {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
-        <DropdownMenuRadioItem key={value} value={value}>
-          <Icon />
-          {label}
-        </DropdownMenuRadioItem>
-      ))}
-    </DropdownMenuRadioGroup>
   );
 }

@@ -14,13 +14,13 @@ export const THEME_OPTIONS = [
   icon: typeof Sun;
 }[];
 
-export const isTheme = (value: unknown): value is Theme =>
+const isTheme = (value: unknown): value is Theme =>
   THEME_OPTIONS.some((option) => option.value === value);
 
 /**
  * Light / Dark / System, a set-once preference. This toggle sits in the More
- * sheet (phones) and on Profile; the header (md and up) cycles through them
- * (ThemeToggle) and the scoring More menu lists them (ThemeRadioGroup).
+ * sheet (phones) and on Profile; the headers (md and up) cycle through them
+ * (ThemeToggle).
  * Broadcast surfaces force light whatever is picked.
  */
 export function AppearanceSetting({ className }: { className?: string }) {

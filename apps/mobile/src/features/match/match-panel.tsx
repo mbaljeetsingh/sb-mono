@@ -3,7 +3,14 @@ import type { ThemeSurface } from '@sb/themes-react';
 import { lookFor } from '@sb/themes-react/catalog';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { router } from 'expo-router';
-import { Pencil, QrCode, Settings2, Trash2, Tv } from 'lucide-react-native';
+import {
+  Pencil,
+  QrCode,
+  Settings2,
+  Share2,
+  Trash2,
+  Tv,
+} from 'lucide-react-native';
 import { type ReactNode, useState } from 'react';
 import { Linking, View } from 'react-native';
 
@@ -17,10 +24,11 @@ import { LookPills } from './look-pills';
 import { ObsRow } from './obs-row';
 import { type QrTarget, QrSheet } from './qr-sheet';
 import { SettingsSheet } from './settings-sheet';
+import { ShareSheet } from './share-sheet';
 import { RowAction, SheetRow, TextAction } from './sheet-row';
 import { useDeleteMatch } from './use-delete-match';
 
-type Dialog = 'settings' | 'format' | null;
+type Dialog = 'share' | 'settings' | 'format' | null;
 
 // Cards on the page colour: the sheet itself is card-coloured.
 const CARD = 'rounded-2xl bg-background px-4';
@@ -53,6 +61,21 @@ export function MatchPanel({ matchId }: { matchId: string }) {
   return (
     <View className="gap-6">
       <Group label="Show the score">
+        <View className={CARD}>
+          <SheetRow
+            icon={Share2}
+            title="Watch link"
+            hint="Anyone with it follows the live score"
+            isLast
+            action={
+              <RowAction
+                label="Share"
+                accessibilityLabel="Share watch link"
+                onPress={() => setDialog('share')}
+              />
+            }
+          />
+        </View>
         <View className={`${CARD} gap-3 pb-3`}>
           <SheetRow
             icon={Tv}
@@ -142,6 +165,12 @@ export function MatchPanel({ matchId }: { matchId: string }) {
         </Group>
       )}
 
+      <ShareSheet
+        matchId={matchId}
+        title={`${row.names.teamNames.a || 'Team A'} v ${row.names.teamNames.b || 'Team B'}`}
+        isOpen={dialog === 'share'}
+        onClose={close}
+      />
       <QrSheet target={qr} onClose={() => setQr(null)} />
       <SettingsSheet
         matchId={matchId}
