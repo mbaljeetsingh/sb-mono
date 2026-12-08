@@ -84,20 +84,20 @@ export function TermsScreen() {
         the Service.
       </p>
       <p>
-        The Scoreboard source code is released under the MIT License. The name
+        The Scoreboard source code is released under the GNU AGPL v3. The name
         “Scoreboard,” the logo, and the visual design of the hosted service are
         owned by BeeJaySoft.
       </p>
 
       <h2>7. Open source &amp; self-hosting</h2>
       <p>
-        Scoreboard is available under the MIT License at{' '}
+        Scoreboard is available under the GNU AGPL v3 at{' '}
         <a href={REPO_URL} target="_blank" rel="noopener noreferrer">
           github.com/mbaljeetsingh/sb-mono
         </a>
         . You are free to self-host the software. These Terms apply only to the
         hosted instance at <code>scoreboard.beejaysoft.com</code>; self-hosted
-        deployments are governed solely by the MIT License.
+        deployments are governed solely by the GNU AGPL v3.
       </p>
 
       <h2>8. No warranty</h2>

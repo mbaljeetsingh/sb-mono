@@ -372,7 +372,7 @@ Nothing in v1 needs to know about networks; the column is added in v3 with a def
 | Malicious theme code (XSS) | Themes are HTML+CSS only; no `<script>` allowed; CSP forbids external resources; PR review before merge |
 | SQL injection | Not a threat; Supabase client uses parameterized queries; we don't write raw SQL |
 | Account takeover (v2+) | Supabase Auth handles password hashing, OAuth, MFA |
-| Payment fraud (v3) | Razorpay/Stripe handle PCI; we never see card numbers |
+| Payment fraud (v3) | The payment provider handles PCI; we never see card numbers |
 | DDoS on free tier | Supabase tier limits act as natural shedding; Cloudflare in front of `scoreboard.app` |
 | PII leakage in error tracking | Sentry configured with no-PII default scope; team names sanitized before send |
 

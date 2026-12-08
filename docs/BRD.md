@@ -5,7 +5,7 @@
 **Last updated:** 2026-05-04
 **Working name:** Scoreboard (public brand TBD before launch — likely Rally, Crest, or similar)
 **Repo:** `sb-mono` · `@sb/*` packages
-**License:** MIT (locked — see Decision #2 in §12)
+**License:** AGPL-3.0 (see Decision #31 in §12)
 
 ---
 
@@ -86,46 +86,9 @@ Each phase is a complete product on its own. None is a stepping stone that depen
 
 ## 7. Business model
 
-### 7.1 v1 — Open and free
+Open core: the scorer and engine are free and open source; optional paid layers (accounts, premium themes, club and academy plans) sit around them, never inside. The details live in the owner's private planning board.
 
-Zero monetization at launch. No watermarks, no feature gates, no account requirement. **Goal: trust + traction.** OSS distribution rewards generosity at the start.
-
-### 7.2 v2 — Optional Pro accounts (~$5/month or $50/year)
-
-Account-based features that don't make sense free:
-- Cloud match history (anonymous v1 history stays in browser; Pro syncs to cloud)
-- Lifetime stats, head-to-head records
-- Custom branding (sponsor logos on overlay)
-- Multiple scorekeepers per match
-- Priority support
-
-**Target:** semi-pro streamers, league operators, coaches.
-
-### 7.3 v2 — Paid theme packs (one-time, $9–15 each)
-
-Premium animated themes (BWF broadcast style, ESPN style, neon esports). Sold via Gumroad / Lemon Squeezy. Low ops burden. Pairs naturally with OSS goodwill.
-
-### 7.4 v3 — Network / academy plans (~$15–50/month per academy, tiered by player count)
-
-The real business:
-- Academy / club / league dashboards
-- Player registration management
-- Tournament management (brackets, scheduling)
-- Custom-branded subdomain (`xperience.scoreboard.app`)
-- Analytics for academy admins
-- White-label overlays
-
-**Target:** the 5,000+ badminton academies in India alone, plus tens of thousands more across racquet sports globally.
-
-### 7.5 v3 — Tournament entry fees as platform fee
-
-When tournaments charge entry fees, take a 2-5% platform fee + Razorpay/Stripe processing.
-
-### 7.6 v4 — Self-hosted desktop license (one-time, $25-40)
-
-Tauri app for venue-WiFi-less environments. Lifetime theme packs included. For tournament directors who need offline reliability.
-
-### 7.7 What is never paywalled
+### What is never paywalled
 
 - The scoring engine itself
 - Sport presets (community contributions stay free)
@@ -133,17 +96,6 @@ Tauri app for venue-WiFi-less environments. Lifetime theme packs included. For t
 - Watermark-free output on the free tier
 - Self-hosting the open core
 - Anonymous, browser-stored result logging (free forever)
-
-### 7.8 Under consideration (not locked)
-
-Parking lot for revenue ideas worth revisiting at phase gates. None of these are decisions yet.
-
-- Raise Pro band to $8–12/mo (current $5 likely undersold for streamers already paying for OBS plugins / Restream).
-- Hosted SaaS upsell — "self-host free, or use scoreboard.app for $X/mo zero-setup." Slots between Pro and Academy. Plausible / Cal.com model.
-- GitHub Sponsors / Open Collective from v1 launch — small but free signal.
-- Overlay sponsor-rotation widget — tournament organizers pay a small fee to run a sponsor logo rotation on the overlay.
-- Productized academy onboarding ($200–500 one-time) at v3 — paid setup is more reliable than self-serve in target markets.
-- Live data API at v3+ — broadcasters / aggregators pay for a feed.
 
 ## 8. Why open source
 
@@ -153,7 +105,7 @@ Parking lot for revenue ideas worth revisiting at phase gates. None of these are
 4. **Defensibility paradox:** the engine being open doesn't hurt monetization. Themes, hosted SaaS, Pro tier, academy plans are not in the engine — they're around it.
 5. **Vertical SaaS works on top of OSS:** see Supabase (Postgres), Cal.com (scheduling), PostHog (analytics).
 
-**License: MIT.** Permissive enough for contributors, flexible enough for our future paid layer. GPLv3 was rejected because it forces all derivatives open, which would make Pro / academy / SaaS legally awkward.
+**License: AGPL-3.0** (MIT until 2026-12-08, Decision #31). Anyone can use, change and self-host it; whoever runs a changed copy as an online service must publish their changes. As the copyright holder, the owner can still build paid layers; outside contributions would need a contributor agreement first.
 
 ## 9. Success metrics
 
@@ -170,15 +122,12 @@ Parking lot for revenue ideas worth revisiting at phase gates. None of these are
 
 - ≥ 500 GitHub stars
 - ≥ 1,000 monthly active users
-- ≥ 100 theme-pack purchases
-- ≥ 20 active Pro subscribers
 
 ### v3 (12-24 months)
 
-- ≥ 10 paying academies / clubs / leagues
+- ≥ 10 academies / clubs / leagues using it
 - ≥ 50 tournaments hosted on the platform
 - ≥ 10,000 player accounts
-- Net revenue covers domain, Supabase Pro, Apple Developer account, plus a part-time contractor
 
 ### Long-term (24-36 months)
 
@@ -195,7 +144,6 @@ Parking lot for revenue ideas worth revisiting at phase gates. None of these are
 | A vertical-SaaS competitor enters racquet sports | Medium | First-mover advantage on OSS; community + theme ecosystem are durable |
 | Academy market in India is harder than expected | Medium | v1 doesn't depend on academy traction; pivot point is v3 if v2 stalls |
 | Solo developer burnout | Medium | 7-weekend v1 is small enough to ship; phase 2+ only after validation |
-| Paid Indian streamers churn quickly | Medium | Theme-pack model (one-time payments) softens churn; subscriptions arrive only with Pro |
 
 ## 11. Constraints & assumptions
 
@@ -213,7 +161,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | # | Decision | Rationale |
 |---|---|---|
 | 1 | Build own product, do **not** contribute badminton to OpenScoreboard | Architecture mismatch is fatal; GPLv3 caps monetization; stack misaligned |
-| 2 | MIT license | Maximizes contributor goodwill + future commercial flexibility |
+| 2 | MIT license *(superseded by #31)* | Maximizes contributor goodwill + future commercial flexibility |
 | 3 | Web-only v1 (no native, no desktop) | Faster to ship, validates demand, framework-free engine keeps options open |
 | 4 | **Capacitor** over Expo for v2 mobile | One codebase; PWA UX is sufficient; OpenScoreboard's Expo path proves the cost |
 | 5 | **Plain HTML+CSS themes** (no visual editor in v1) | Designer-friendly contribution model; ships in v1 weeks not v2 months |
@@ -242,6 +190,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 28 | No closed-source / open-core split in v1 | All v1 features ship as MIT; gating happens via hosted services + accounts in v2, not via license |
 | 29 | **Two apps in the monorepo** | `apps/app` = auth-aware product. `apps/web` = marketing + free anonymous scorer + theme gallery. Lets the marketing surface deploy without auth code; Pro features get a clean home in `apps/app`. |
 | 30 | **Anonymous scoring is DB-backed** | Free scorer writes to Supabase with `owner_id = null` so cross-device sync works via Realtime. One backend for free + Pro; no separate relay. |
+| 31 | **License moves from MIT to AGPL-3.0-only** (2026-12-08; supersedes the MIT part of #2, #26, #28) | Still open source and self-hostable, but a competitor can't run a changed copy as a closed hosted service. Sole copyright holder, so paid layers stay possible. Code released before the switch stays MIT. |
 
 ## 13. Phase gates — explicit
 

@@ -56,7 +56,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 | Bracket / draw generation | | | ✅ | |
 | Match scheduling across courts | | | ✅ | |
 | Custom-branded subdomains (`academy.scoreboard.app`) | | | ✅ | |
-| Payments (entry fees) via Razorpay / Stripe | | | ✅ | |
+| Payments (entry fees) | | | ✅ | |
 | Tournament-day live dashboard | | | ✅ | |
 | White-label overlays | | | ✅ | |
 | Tauri desktop (offline-first venue mode) | | | | ✅ |
@@ -490,7 +490,7 @@ Each theme folder contains a `theme.manifest.json`:
   "name": "Broadcast Classic",
   "description": "ESPN/BWF-style lower-third for OBS overlay.",
   "author": "Scoreboard core team",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "version": "1.0.0",
   "preview": "preview.png",
   "supports": ["overlay", "scoreboard"],
@@ -588,7 +588,7 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 
 - **Account holder** — Pro user who wants cloud history, lifetime stats, custom branding
 - **Casual player** — Persona D from v1 graduates to logging matches under their identity
-- **Theme buyer** — pays $9-15 for a premium theme
+- **Theme buyer** — buys a premium theme
 
 ### 4.2 Major features
 
@@ -598,7 +598,7 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 - **Lifetime stats** — match count, win rate, avg game length, head-to-head records
 - **Custom branding** on overlays (sponsor logo upload, color overrides)
 - **Multi-scorekeeper per match** (assistant on second phone, same control surface)
-- **Theme marketplace** — paid theme packs via Gumroad/Lemon Squeezy
+- **Theme marketplace** — paid theme packs
 - **Capacitor mobile app** — iOS + Android wrap of the existing PWA
 - **Post-production video burn-in** — upload an MP4 of a recorded match, get back the same MP4 with the scoreboard overlay rendered into the pixels using FFmpeg + the event log
 
@@ -607,7 +607,6 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 - Supabase Auth (already available, just turned on)
 - Capacitor for iOS/Android wrapping
 - FFmpeg WASM or server-side worker for video burn-in
-- Gumroad / Lemon Squeezy for paid theme purchases
 - Cloudflare Workers or Supabase Edge Functions for theme delivery / payment webhooks
 
 ## 5. v3 detailed requirements (preview, ~12 months post-v1)
@@ -630,8 +629,6 @@ A **network** is a multi-tenant container with its own:
 - Events (tournaments, ladders, leagues)
 - Analytics (player counts, match counts, leaderboards)
 
-The network owner pays a monthly subscription based on player count.
-
 ### 5.3 Major features
 
 - **Network creation** — academy admin signs up, claims subdomain, configures branding
@@ -644,12 +641,12 @@ The network owner pays a monthly subscription based on player count.
 - **Tournament-day live dashboard** — current matches across courts, upcoming, completed
 - **Standings / leaderboards** — per network, per event, all-time
 - **White-label overlays** — network-branded overlay templates for streamed matches
-- **Payments** — Razorpay (India) + Stripe (rest of world), platform fee 2-5%
+- **Payments** — online entry fees
 
 ### 5.4 v3 stack additions
 
 - Multi-tenancy via Supabase RLS + subdomain routing
-- Razorpay for India, Stripe for international
+- A payment provider for entry fees
 - Bracket generation library (or hand-rolled — there are well-known algorithms for single-elim/round-robin/Swiss)
 - Email / SMS notifications via Postmark / Twilio (or Supabase Edge Functions calling them)
 - Public network pages with SSR (re-enable SSR for these routes)
@@ -680,7 +677,7 @@ The network owner pays a monthly subscription based on player count.
 |---|---|---|---|---|---|
 | Badminton | ⚠️ generic | ❌ | ❌ | ✅ BWF rules | ✅ |
 | Mobile-first control | ❌ | ❌ | ❌ | ✅ | ✅ |
-| Open source | ❌ | ❌ | ✅ GPLv3 | ✅ MIT | ✅ MIT |
+| Open source | ❌ | ❌ | ✅ GPLv3 | ✅ AGPL-3.0 | ✅ AGPL-3.0 |
 | Hosted (zero install) | ✅ | ✅ | ❌ | ✅ | ✅ |
 | Self-hostable | ❌ | ❌ | ✅ | ✅ | ✅ |
 | Watermark-free free tier | ❌ | ❌ | ✅ | ✅ | ✅ |

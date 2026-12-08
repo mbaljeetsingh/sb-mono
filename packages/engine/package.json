@@ -2,7 +2,7 @@
   "name": "@sb/engine",
   "version": "0.0.1",
   "description": "Pure TypeScript scoring engine. Sport-pluggable, event-sourced, fully tested.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

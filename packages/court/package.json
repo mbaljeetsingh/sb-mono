@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "description": "Court geometry for every racquet sport: lines, stations, seats and scale. Pure TypeScript, shared by the web app, the broadcast themes and the Expo app.",
-  "license": "MIT",
+  "license": "AGPL-3.0-only",
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",

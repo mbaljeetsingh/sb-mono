@@ -82,8 +82,8 @@ Phase gates from BRD §13 control progression. Don't start phase N+1 until phase
 | **E2.3 · Player profiles** | `/p/[handle]` public profile pages with match history. |
 | **E2.4 · Lifetime stats + head-to-head** | Win rate, streaks, head-to-head records derived from event log. |
 | **E2.5 · Custom branding (Pro)** | Sponsor logo upload (PNG/SVG to Supabase Storage), color overrides per match. Start with single per-match logo rendered in themes with footer space (filmable, scorecard); evolve into account-level sponsor pool with rotation, then tier hierarchy (title / associate / supplier) in Phase 3 alongside branded theme packs. |
-| **E2.6 · Paid theme packs** | Gumroad / Lemon Squeezy integration. 5–10 premium themes at launch. |
-| **E2.7 · Pro subscription billing** | Razorpay (India) + Stripe (rest of world). Price tier, billing portal. |
+| **E2.6 · Paid theme packs** | Premium themes, sold as content. |
+| **E2.7 · Pro subscription billing** | Billing and a billing portal. |
 | **E2.8 · Multi-scorekeeper per match** | Operator passes a write-token to a co-scorekeeper. Conflict resolution from event log. |
 | **E2.9 · Capacitor mobile app** | Wrap Nuxt PWA, ship to App Store + Play Store. Shell scaffolded 2026-10-07 in `apps/mobile-native` (runs on iOS simulator + Android emulator); left: signing, store listings, real-device QA, native Google sign-in once the web button is enabled. |
 | **E2.10 · Post-production video burn-in** | Upload MP4 → FFmpeg + event log → MP4 with overlay rendered into pixels. |
@@ -110,7 +110,7 @@ Phase gates from BRD §13 control progression. Don't start phase N+1 until phase
 | **E3.6 · Match scheduling** | Courts × time slots, conflict detection, Cal-style. |
 | **E3.7 · Tournament-day live dashboard** | Current matches per court, next up, completed, standings. |
 | **E3.8 · White-label overlays** | Academy-branded overlay templates. |
-| **E3.9 · Payments — entry fees** | Razorpay + Stripe. Platform fee 2-5%. |
+| **E3.9 · Payments — entry fees** | Online entry fees for events. |
 | **E3.10 · Notifications** | Email + SMS (Twilio) + web push for match calls. |
 
 **Phase 3 gate (G3) → unlocks Phase 4 only when:** ≥3 paying academies AND venue-WiFi complaint thread.

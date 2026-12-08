@@ -21,7 +21,7 @@ export function AppFooter({ className }: { className?: string }) {
         <div className="flex flex-col gap-1">
           <p className="font-semibold text-foreground">Scoreboard</p>
           <p>
-            Free, MIT-licensed live scoring. © {new Date().getFullYear()} · v
+            Free, open-source live scoring. © {new Date().getFullYear()} · v
             {__APP_VERSION__}
           </p>
         </div>

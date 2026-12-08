@@ -17,8 +17,8 @@ export function PrivacyScreen() {
       </p>
       <p>
         Scoreboard is operated by BeeJaySoft, based in India. The source code is
-        MIT-licensed and self-hostable; if you self-host, this policy describes
-        only the hosted instance at the URL above.
+        open source (AGPL v3) and self-hostable; if you self-host, this policy
+        describes only the hosted instance at the URL above.
       </p>
 
       <h2>2. Information we collect</h2>

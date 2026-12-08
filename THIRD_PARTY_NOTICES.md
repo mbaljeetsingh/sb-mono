@@ -1,6 +1,6 @@
 # Third-party notices
 
-Scoreboard is MIT-licensed. It redistributes the following third-party
+Scoreboard is licensed under the GNU AGPL v3. It redistributes the following third-party
 material under its own licence.
 
 ## Sport icons

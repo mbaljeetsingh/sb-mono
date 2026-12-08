@@ -18,7 +18,7 @@ const builtIn = (
   name,
   description,
   author: 'Scoreboard core team',
-  license: 'MIT',
+  license: 'AGPL-3.0-only',
   version: '1.0.0',
   supports,
   supportedSports,
