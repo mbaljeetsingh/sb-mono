@@ -54,6 +54,7 @@
     "tailwindcss": "catalog:",
     "typescript": "catalog:",
     "vite": "catalog:",
+    "vite-plus": "catalog:",
     "void": "^1.13.1",
     "workbox-build": "^7.4.0"
   }

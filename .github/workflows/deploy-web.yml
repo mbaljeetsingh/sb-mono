@@ -43,13 +43,17 @@ jobs:
     env:
       VP_GIT_HOOKS: '0'
     steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
+      # Shaped on the workflow `void init --github` writes (it won't write one
+      # for an app inside a monorepo) and on dh-mono's deploy.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: voidzero-dev/setup-vp@cab1ab9eaff52d4857875f4f2c016e36af8f2c76 # v1.22.0
         with:
           node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          cache: true
+      - run: vp install --frozen-lockfile
+      # The type check reads the .void/ types, which are generated and ignored.
+      - run: vp exec void prepare
+        working-directory: apps/web
       # CI's gates for the web app and the packages it builds on (CI as a
       # whole is red on main until the Expo patch bump, so it can't gate this).
       - run: pnpm exec vp fmt --check
@@ -65,4 +69,6 @@ jobs:
           VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
           VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
           VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
-        run: pnpm exec void deploy --platform cloudflare
+        # Void builds with `vp build` (apps/web lists vite-plus) and needs no
+        # wrangler: it carries Cloudflare's tooling itself.
+        run: vp exec void deploy --platform cloudflare
