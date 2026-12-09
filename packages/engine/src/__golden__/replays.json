@@ -1,0 +1,1384 @@
+{
+  "badminton-21 singles": {
+    "preset": "badminton-21",
+    "server": "B",
+    "doubles": false,
+    "log": "BABBBBAABABBABABBBAABAABBBBBBBAABBBAAAABABABABAABABBBBsAABABAABBBBAAABAAAAABBABABABBAABBAAAABABBBABuABAABBAABAABBBA",
+    "final": {
+      "games": [
+        {
+          "a": 12,
+          "b": 21
+        },
+        {
+          "a": 21,
+          "b": 18
+        },
+        {
+          "a": 21,
+          "b": 19
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "3406f902f1163310"
+  },
+  "badminton-21 doubles": {
+    "preset": "badminton-21",
+    "server": "B",
+    "doubles": true,
+    "log": "BBAAABAAAAAsABBAABAABBBBBBBBBBBAAABBABBABRBBABBAABABABABRBBBBAABABAAAAABABABBAAAABABBAABAAABAAAAABABABABBAAAABA",
+    "final": {
+      "games": [
+        {
+          "a": 17,
+          "b": 21
+        },
+        {
+          "a": 21,
+          "b": 19
+        },
+        {
+          "a": 21,
+          "b": 11
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 2,
+          "black": 0
+        }
+      }
+    },
+    "trace": "483d4f858877600b"
+  },
+  "badminton-15 singles": {
+    "preset": "badminton-15",
+    "server": "B",
+    "doubles": false,
+    "log": "ABABABBBBBAABBAAsBBBABBBBBBBBBBABBBBBBBAAB",
+    "final": {
+      "games": [
+        {
+          "a": 8,
+          "b": 15
+        },
+        {
+          "a": 3,
+          "b": 15
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "75c8411e5b61f822"
+  },
+  "badminton-15 doubles": {
+    "preset": "badminton-15",
+    "server": "B",
+    "doubles": true,
+    "log": "ABBBABBBBBBBAABAABBBBBABBABBAABsBBABABBAABAABBB",
+    "final": {
+      "games": [
+        {
+          "a": 6,
+          "b": 15
+        },
+        {
+          "a": 10,
+          "b": 15
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 1,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "bf171de533278e99"
+  },
+  "tennis-official singles": {
+    "preset": "tennis-official",
+    "server": "B",
+    "doubles": false,
+    "log": "BBAABAAABAAABAABABBBABBAABAAABBAABBABBBAAAAABABBABAAAAAABBAAABAABuABBBAABABBBAABsAABBAAAAAAAABAABAAAAABBA",
+    "final": {
+      "games": [
+        {
+          "a": 6,
+          "b": 2
+        },
+        {
+          "a": 6,
+          "b": 1
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 0
+      },
+      "points": {
+        "a": 3,
+        "b": 2
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "f13dd1ff4aef59df"
+  },
+  "tennis-official doubles": {
+    "preset": "tennis-official",
+    "server": "B",
+    "doubles": true,
+    "log": "AAsBBABBBBABBBAAABBBBABBByAAAABABBABABBBBAABBBABBABBAABBAABBAABABBAABABABAABAABBBBBBAAyBBAABBBBuABBBABBABABAABBAABBBBAABBB",
+    "final": {
+      "games": [
+        {
+          "a": 1,
+          "b": 6
+        },
+        {
+          "a": 1,
+          "b": 6
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 2,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 2,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "d3a7b56ade6348a0"
+  },
+  "tennis-match-tiebreak singles": {
+    "preset": "tennis-match-tiebreak",
+    "server": "A",
+    "doubles": false,
+    "log": "BAABABABBBAABBBBBAAABBBBAAABABBBBBBBBAABBBBBAsyBABBBBBBBABBBBBBBBBABAABAABABBAABABBB",
+    "final": {
+      "games": [
+        {
+          "a": 2,
+          "b": 6
+        },
+        {
+          "a": 1,
+          "b": 6
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 2,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "c0a101ad503a899e"
+  },
+  "tennis-match-tiebreak doubles": {
+    "preset": "tennis-match-tiebreak",
+    "server": "A",
+    "doubles": true,
+    "log": "BAAAAABAAABAAABBABAABAABBBAABAyBAAAAABBBABAAABBBABAAAAAABBBAAAAAABAABBABBAAABBAAAAuBBuABABAABBABABBBAABBBABBABBABAA",
+    "final": {
+      "games": [
+        {
+          "a": 6,
+          "b": 2
+        },
+        {
+          "a": 6,
+          "b": 4
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 0
+      },
+      "points": {
+        "a": 3,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "B",
+      "serverCourt": "right",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "abbaa8a0f4f7d270"
+  },
+  "tennis-fast4 singles": {
+    "preset": "tennis-fast4",
+    "server": "A",
+    "doubles": false,
+    "log": "BBBBBBBABAAABAABAAABAABBBABABAABBBBABAABBAAABBABABAAAABBBBBABAAABAAsBBBABAAAAABAAABuABAABBAABABABBBBBABABABBBBBABAAB",
+    "final": {
+      "games": [
+        {
+          "a": 3,
+          "b": 4
+        },
+        {
+          "a": 4,
+          "b": 3
+        },
+        {
+          "a": 2,
+          "b": 4
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 2
+      },
+      "points": {
+        "a": 3,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "right",
+      "serverSlot": 2,
+      "receiverSlot": 1,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "41e84bbcc1771723"
+  },
+  "tennis-fast4 doubles": {
+    "preset": "tennis-fast4",
+    "server": "B",
+    "doubles": true,
+    "log": "BAABAABBABAAAAAAAABABBABABBABAAAAABABAsABBABBAABBRBABAABBAAABBBABBBRAAABAABAABA",
+    "final": {
+      "games": [
+        {
+          "a": 4,
+          "b": 1
+        },
+        {
+          "a": 4,
+          "b": 3
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 0
+      },
+      "points": {
+        "a": 4,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 2,
+          "black": 0
+        }
+      }
+    },
+    "trace": "af62201f488f42ef"
+  },
+  "tennis-basic singles": {
+    "preset": "tennis-basic",
+    "server": "B",
+    "doubles": false,
+    "log": "BBBABBAAAABBBBABAABABABB",
+    "final": {
+      "games": [
+        {
+          "a": 5,
+          "b": 7
+        },
+        {
+          "a": 5,
+          "b": 7
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "861f74487f165e31"
+  },
+  "tennis-basic doubles": {
+    "preset": "tennis-basic",
+    "server": "A",
+    "doubles": true,
+    "log": "BABBBBBBABBAAAABBABABAAABBAAARBBA",
+    "final": {
+      "games": [
+        {
+          "a": 1,
+          "b": 6
+        },
+        {
+          "a": 9,
+          "b": 7
+        },
+        {
+          "a": 6,
+          "b": 4
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "right",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 1,
+          "black": 0
+        }
+      }
+    },
+    "trace": "ab2ab865d868f758"
+  },
+  "pickleball-official singles": {
+    "preset": "pickleball-official",
+    "server": "B",
+    "doubles": false,
+    "log": "AAABBAABBBAAAABBABuAAABAAABAAAABABBBBBAABABBABABABABABBBBABARAAABBBuBABABBABBBBABBABBBBABBBBABB",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 4
+        },
+        {
+          "a": 8,
+          "b": 11
+        },
+        {
+          "a": 0,
+          "b": 11
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 1,
+          "black": 0
+        }
+      }
+    },
+    "trace": "b1abcf9ab554e8cf"
+  },
+  "pickleball-official doubles": {
+    "preset": "pickleball-official",
+    "server": "A",
+    "doubles": true,
+    "log": "AAABAAABBBBBABAABBBAABAAABAABBBAABABBABBABABBBAABABABBAABABBsAAABAABABABBBBBBBBBBAB",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 13
+        },
+        {
+          "a": 5,
+          "b": 11
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "right",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "f0f281a16e074faf"
+  },
+  "pickleball-official-15 singles": {
+    "preset": "pickleball-official-15",
+    "server": "A",
+    "doubles": false,
+    "log": "ABAAAyAABAAyAAABBAABBAABABABABABAABBBBBBABBABAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 15,
+          "b": 8
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 0
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 2,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "0fbd094378c56090"
+  },
+  "pickleball-official-15 doubles": {
+    "preset": "pickleball-official-15",
+    "server": "B",
+    "doubles": true,
+    "log": "AABBAABAAABBBAABBBABBABAAAABBAABBBBABABBBABABABABBBB",
+    "final": {
+      "games": [
+        {
+          "a": 9,
+          "b": 15
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "270bc3331b6b8fb2"
+  },
+  "pickleball-classic singles": {
+    "preset": "pickleball-classic",
+    "server": "B",
+    "doubles": false,
+    "log": "ABBBAABBBBAAABABBAABBBAABABBBABABBBAB",
+    "final": {
+      "games": [
+        {
+          "a": 9,
+          "b": 11
+        },
+        {
+          "a": 6,
+          "b": 11
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "1e955b3937c76e4a"
+  },
+  "pickleball-classic doubles": {
+    "preset": "pickleball-classic",
+    "server": "A",
+    "doubles": true,
+    "log": "ABABAAABABBBAAAABBBABABABAAABAABABBBABBBBAABAABAAAAABAA",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 9
+        },
+        {
+          "a": 9,
+          "b": 11
+        },
+        {
+          "a": 11,
+          "b": 4
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "a02c7f1b3425d850"
+  },
+  "pickleball-rally singles": {
+    "preset": "pickleball-rally",
+    "server": "A",
+    "doubles": false,
+    "log": "BABBBAABBAAABBBABsBBABABBABBsBAAAABBAAAB",
+    "final": {
+      "games": [
+        {
+          "a": 17,
+          "b": 21
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "bc8d7255bf774215"
+  },
+  "pickleball-rally doubles": {
+    "preset": "pickleball-rally",
+    "server": "B",
+    "doubles": true,
+    "log": "AABBABAAAABBAAAAAABBBABAuABABBABBBBBAAABBA",
+    "final": {
+      "games": [
+        {
+          "a": 21,
+          "b": 19
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 0
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "ac2da1d5722bf178"
+  },
+  "padel-official": {
+    "preset": "padel-official",
+    "server": "A",
+    "doubles": true,
+    "log": "ABABAABBAAABBBAAABBBBAABBABAABBBAABBAAAAABABABBAAABBAABAABBBBAAAAAAAAABBAAABBBABBABABBBABBBABBBBBBBBABBBBAAABBABBAABAuAABAAABABABAABBBBABBBBBBAAAABBBAABAAABAABBABBAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 6,
+          "b": 3
+        },
+        {
+          "a": 1,
+          "b": 6
+        },
+        {
+          "a": 6,
+          "b": 4
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 3,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "c2df78fc211599a4"
+  },
+  "padel-star": {
+    "preset": "padel-star",
+    "server": "B",
+    "doubles": true,
+    "log": "ABBAABBBBAAsBABAAAAAABAAABBAABBAAABAABAAAAABBBBBAAAABBAsAABBAABBBBABBBBBAAAABBAAABRBBuBBAABABABBBsBBABABBAABBBABABABABAAABAABBABBBAARBABBABABAAAABAABBAAABABBBABAABABBBAABABBBABBuABAAAAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 6,
+          "b": 2
+        },
+        {
+          "a": 2,
+          "b": 6
+        },
+        {
+          "a": 7,
+          "b": 5
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 3,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 2,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 2,
+          "black": 0
+        }
+      }
+    },
+    "trace": "2192238524232c09"
+  },
+  "padel-golden": {
+    "preset": "padel-golden",
+    "server": "A",
+    "doubles": true,
+    "log": "AABAABBABAABBBBBBABBBBAABABAAuBBBABABByBAABABBBBABBBBBBABBAuBBABBBABBABBABBABBBBB",
+    "final": {
+      "games": [
+        {
+          "a": 2,
+          "b": 6
+        },
+        {
+          "a": 0,
+          "b": 6
+        }
+      ],
+      "gamesWon": {
+        "a": 0,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 3
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "b1fc52876d311f89"
+  },
+  "table-tennis singles": {
+    "preset": "table-tennis",
+    "server": "A",
+    "doubles": false,
+    "log": "AAABAAABAABABBABABAABABBABABAABABBBBAABAAAAAAAAAAABAAAAAyAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 6
+        },
+        {
+          "a": 8,
+          "b": 11
+        },
+        {
+          "a": 11,
+          "b": 1
+        },
+        {
+          "a": 11,
+          "b": 1
+        }
+      ],
+      "gamesWon": {
+        "a": 3,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "6e49f4be17a6b052"
+  },
+  "table-tennis doubles": {
+    "preset": "table-tennis",
+    "server": "B",
+    "doubles": true,
+    "log": "BAAAAAAABBBAAAAAAAABBBBBBAAABAAAABBBBAAABABAABAAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 4
+        },
+        {
+          "a": 11,
+          "b": 7
+        },
+        {
+          "a": 11,
+          "b": 7
+        }
+      ],
+      "gamesWon": {
+        "a": 3,
+        "b": 0
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "right",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "d2a2562884526a89"
+  },
+  "table-tennis-21 singles": {
+    "preset": "table-tennis-21",
+    "server": "B",
+    "doubles": false,
+    "log": "AABBABABAABABBAAABABABBABABBABByABAABBBABBAAABBAABBBAAuABABABBABAAABAAAABAAABBBBAuBBBABAAABBBAAAABBAABAABAAABBBBBBBBABABAABABAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 19,
+          "b": 21
+        },
+        {
+          "a": 23,
+          "b": 21
+        },
+        {
+          "a": 21,
+          "b": 19
+        }
+      ],
+      "gamesWon": {
+        "a": 2,
+        "b": 1
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "B",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": false,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "f125cd9bb8eedc56"
+  },
+  "table-tennis-21 doubles": {
+    "preset": "table-tennis-21",
+    "server": "A",
+    "doubles": true,
+    "log": "yBABABAsABBAAAABBBABABABBAAABAABAAABAAABAAAABBABBABBABABBsBBAABBBAABBARBBABBABAABBBABBBABBBBBBAABBBBBuAAABsAABABB",
+    "final": {
+      "games": [
+        {
+          "a": 21,
+          "b": 15
+        },
+        {
+          "a": 16,
+          "b": 21
+        },
+        {
+          "a": 13,
+          "b": 21
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 2
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "A",
+      "serverCourt": "right",
+      "serverSlot": 1,
+      "receiverSlot": 2,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 1,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 1,
+          "black": 0
+        }
+      }
+    },
+    "trace": "8d514d515721b8a6"
+  },
+  "squash-par11": {
+    "preset": "squash-par11",
+    "server": "A",
+    "doubles": false,
+    "log": "BAAABABABAAAABABBBABBAAAAABAAAAABABBABAABsBBABBAAAABBAAAA",
+    "final": {
+      "games": [
+        {
+          "a": 11,
+          "b": 8
+        },
+        {
+          "a": 11,
+          "b": 4
+        },
+        {
+          "a": 12,
+          "b": 10
+        }
+      ],
+      "gamesWon": {
+        "a": 3,
+        "b": 0
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "A",
+      "servingSide": "A",
+      "serverCourt": "left",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "6898ff06fac97d69"
+  },
+  "squash-classic": {
+    "preset": "squash-classic",
+    "server": "A",
+    "doubles": false,
+    "log": "AAAAABBABAAABAAABABABABAABABBBBBBABAABBAABABAABBBBABBBABBAAABBsBBAABABBBBAABBBBBBBAABAAABABBABBB",
+    "final": {
+      "games": [
+        {
+          "a": 9,
+          "b": 1
+        },
+        {
+          "a": 4,
+          "b": 9
+        },
+        {
+          "a": 3,
+          "b": 9
+        },
+        {
+          "a": 4,
+          "b": 9
+        }
+      ],
+      "gamesWon": {
+        "a": 1,
+        "b": 3
+      },
+      "points": {
+        "a": 0,
+        "b": 0
+      },
+      "matchOver": true,
+      "winner": "B",
+      "servingSide": "B",
+      "serverCourt": "right",
+      "serverSlot": 1,
+      "receiverSlot": 1,
+      "sidesSwapped": true,
+      "cards": {
+        "a": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        },
+        "b": {
+          "yellow": 0,
+          "red": 0,
+          "black": 0
+        }
+      }
+    },
+    "trace": "23b40c0e83e25ca4"
+  }
+}

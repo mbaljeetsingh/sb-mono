@@ -2,15 +2,16 @@ import type { Database } from '@sb/shared';
 import type { SyncSupabaseClient } from './remote/client';
 
 // The signed-in user's profile row (`public.users`) and role permissions.
+// Email isn't readable from `public.users`; it comes from the auth session.
 
 export type UserProfile = Pick<
   Database['public']['Tables']['users']['Row'],
-  'id' | 'email' | 'display_name' | 'avatar_url'
+  'id' | 'display_name' | 'avatar_url'
 >;
 
 export type AppPermission = Database['public']['Enums']['app_permission'];
 
-const PROFILE_COLUMNS = 'id, email, display_name, avatar_url';
+const PROFILE_COLUMNS = 'id, display_name, avatar_url';
 
 export async function fetchProfile(
   supabase: SyncSupabaseClient,

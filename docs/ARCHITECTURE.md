@@ -173,7 +173,7 @@ RLS supports both **anonymous** and **authenticated** scoring against the same D
 - **Roles** — `app_role` ENUM (`admin`, `free`, `pro`) with `app_permission` ENUM. JWT claim `user_role` is injected by the `custom_access_token_hook` Postgres function so RLS can read it cheaply via `auth.jwt() ->> 'user_role'`.
 
 **Profile rows** (`public.users`):
-- Public read (display_name + avatar_url shown on shared scoreboards).
+- Signed-in read of display_name + avatar_url only (column grants); email is never readable by clients (the own email comes from the auth session), and anon has no access.
 - Owner-only update (`auth.uid() = id`).
 - Auto-created by `handle_new_user()` trigger on `auth.users` insert; pulls `display_name` + `avatar_url` from `raw_user_meta_data` (so Google sign-in pre-populates).
 
@@ -202,6 +202,7 @@ Migrations (in chronological order):
 8. `20260505000006_anonymous_matches.sql` — anon-OK insert/update for `owner_id IS NULL` matches + events.
 9. `20260522000000_write_tokens.sql` — E2.8 RPCs (`regenerate_write_token`, `append_event_with_token`, `delete_events_with_token`); `matches.write_token` and `matches.ended_at` columns added on `20260504000000`.
 10. `20261208000000_match_keys.sql` — owner and scorer keys in `match_keys`; `create_match`, `update_match`, `delete_match`, `claim_matches`, `scorer_key`, `match_role`; drops `write_token`, `regenerate_write_token` and the anon write policies.
+11. `20261209000000_hide_user_emails.sql` — column grants on `users` without email; anon loses `users`, `role_permissions`, `claim_matches` and all but read on `dynamic_urls`.
 
 ### 4.5 Sync flow *(refined 2026-05-22 — E1.11 done: IDB-backed offline-first)*
 

@@ -20,7 +20,7 @@ export function NavUser() {
   const profile = useAuthStore((state) => state.profile);
   const handleSignOut = useSignOut();
 
-  const email = profile?.email || user?.email || '';
+  const email = user?.email || '';
   const displayName = profile?.display_name || email || 'Account';
 
   return (
