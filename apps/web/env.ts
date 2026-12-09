@@ -7,7 +7,9 @@
  *   VITE_SUPABASE_URL=http://127.0.0.1:54421
  *   VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
  *   VITE_POSTHOG_KEY=
- * Builds ignore .env for client values: CI passes them from the shell.
+ * A build reads apps/web/.env too (shell values win), so deploy from CI
+ * (.github/workflows/deploy-web.yml), which has no .env: a build on a dev
+ * machine would point production at local Supabase.
  * src/env.ts stays the app's only reader of import.meta.env.
  */
 import { defineEnv, string, url } from 'void/env';

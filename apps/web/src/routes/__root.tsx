@@ -21,8 +21,8 @@ import { Toaster } from '@/components/ui/toast';
 import { queryClient } from '@/data/query-client';
 import { syncClient } from '@/data/sync';
 import appCss from '@/index.css?url';
-import { startClientServices } from '@/lib/client-services';
-import { webPlatform } from '@/lib/platform';
+import { startClientServices } from '@/app/client-services';
+import { webPlatform } from '@/app/platform';
 import { themeScript } from '@/lib/theme-script';
 import { guardAccess } from './-access';
 
@@ -165,10 +165,13 @@ function RootError({ error }: ErrorComponentProps) {
   );
 }
 
+// Can also render in place of RootLayout (a beforeLoad threw notFound()).
 function RootNotFound() {
   return (
-    <FullPage>
-      <NotFoundStatus />
-    </FullPage>
+    <AppProviders>
+      <FullPage>
+        <NotFoundStatus />
+      </FullPage>
+    </AppProviders>
   );
 }

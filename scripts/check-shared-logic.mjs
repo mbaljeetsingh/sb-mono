@@ -23,7 +23,6 @@ const ALLOWED = new Map([
     'stores/auth.ts',
     'session wiring differs: cookies and tabs vs. secure storage',
   ],
-  ['lib/platform.ts', 'the AppPlatform for this app'],
   ['features/match/share-link.ts', 'binds @sb/app links to this platform'],
 ]);
 

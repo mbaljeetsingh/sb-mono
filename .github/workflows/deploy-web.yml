@@ -20,6 +20,10 @@ on:
       - 'apps/web/**'
       - 'packages/**'
       - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - 'package.json'
+      - 'vite.config.ts'
+      - '.nvmrc'
       - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
@@ -46,7 +50,11 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # The web app and the packages it builds on; CI runs everything else.
+      # CI's gates for the web app and the packages it builds on (CI as a
+      # whole is red on main until the Expo patch bump, so it can't gate this).
+      - run: pnpm exec vp fmt --check
+      - run: pnpm exec vp lint --deny-warnings
+      - run: pnpm check:shared
       - run: pnpm --filter @sb/web... typecheck
       - run: pnpm --filter @sb/web... test
       - name: Deploy

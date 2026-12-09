@@ -27,4 +27,5 @@ export const env = {
   supabaseUrl: parsed.data.VITE_SUPABASE_URL,
   supabaseKey: parsed.data.VITE_SUPABASE_PUBLISHABLE_KEY,
   posthogKey: parsed.data.VITE_POSTHOG_KEY,
+  isProd: import.meta.env.PROD,
 } as const;
