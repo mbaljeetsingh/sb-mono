@@ -1,19 +1,26 @@
-# Deploys apps/web to Cloudflare (TanStack Start through Void) after CI passes
-# on main. Off until the repo has, in its Actions settings:
-#   variable CLOUDFLARE_ACCOUNT_ID   the account the Worker lives in
-#   secret   CLOUDFLARE_API_TOKEN    Workers Scripts Edit (plus Workers Routes
-#                                    Edit on the zone, once a custom domain is set)
+# Deploys apps/web to Cloudflare (TanStack Start through Void) on every push
+# to main that touches it, after its own checks. Off until the repo has, in its
+# Actions settings:
+#   variable  CLOUDFLARE_ACCOUNT_ID  the account the Worker lives in
+#   secret    CLOUDFLARE_API_TOKEN   Workers Admin for the first deploy (it
+#                                    creates the Worker), Workers Scripts Edit
+#                                    after; plus Workers Routes Edit on the zone
+#                                    once a custom domain is set
 #   variables VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_POSTHOG_KEY
 #                                    the production client values (not secrets:
 #                                    they are compiled into the browser bundle)
-# The first deploy is made by hand (`void deploy` in apps/web) to create the Worker.
+# Make the first deploy here too (Run workflow): a build on a dev machine picks
+# up apps/web/.env, which points at local Supabase.
 name: Deploy web
 
 on:
-  workflow_run:
-    workflows: [CI]
-    types: [completed]
+  push:
     branches: [main]
+    paths:
+      - 'apps/web/**'
+      - 'packages/**'
+      - 'pnpm-lock.yaml'
+      - '.github/workflows/deploy-web.yml'
   workflow_dispatch:
 
 # The newest commit wins: an older deploy still running is cancelled.
@@ -26,24 +33,22 @@ permissions:
 
 jobs:
   deploy:
-    if: >-
-      vars.CLOUDFLARE_ACCOUNT_ID != '' &&
-      (github.event_name == 'workflow_dispatch' ||
-       github.event.workflow_run.conclusion == 'success')
+    if: vars.CLOUDFLARE_ACCOUNT_ID != ''
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
       VP_GIT_HOOKS: '0'
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # The web app and the packages it builds on; CI runs everything else.
+      - run: pnpm --filter @sb/web... typecheck
+      - run: pnpm --filter @sb/web... test
       - name: Deploy
         working-directory: apps/web
         env:
