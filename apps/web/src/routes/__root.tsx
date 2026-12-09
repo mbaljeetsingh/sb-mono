@@ -45,7 +45,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }
 );
 
-const SITE = 'https://scoreboard.beejaysoft.com';
+const SITE = 'https://usescoreboard.app';
 const TITLE = 'Scoreboard — live scorecards for racquet sports';
 const SHARE_TEXT =
   'Score from your phone courtside. Show the overlay in OBS, Streamlabs or full screen on a TV.';

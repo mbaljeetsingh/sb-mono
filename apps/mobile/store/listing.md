@@ -13,10 +13,10 @@ description 80, full description 4000.
 | Apple primary category | Sports |
 | Apple secondary | Utilities |
 | Play category | Sports |
-| Support URL | `https://scoreboard.beejaysoft.com` |
-| Marketing URL | `https://scoreboard.beejaysoft.com` |
+| Support URL | `https://usescoreboard.app` |
+| Marketing URL | `https://usescoreboard.app` |
 | Support email | `scoreboard@beejaysoft.com` |
-| Privacy policy | `https://scoreboard.beejaysoft.com/privacy` |
+| Privacy policy | `https://usescoreboard.app/privacy` |
 | Copyright | `2026 BeeJaySoft` |
 
 ## Promotional text (Apple, 170)

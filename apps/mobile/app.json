@@ -17,7 +17,7 @@
       "infoPlist": {
         "UIViewControllerBasedStatusBarAppearance": false
       },
-      "associatedDomains": ["applinks:scoreboard.beejaysoft.com"]
+      "associatedDomains": ["applinks:usescoreboard.app"]
     },
     "android": {
       "package": "com.beejaysoft.scoreboard",
@@ -40,12 +40,12 @@
           "data": [
             {
               "scheme": "https",
-              "host": "scoreboard.beejaysoft.com",
+              "host": "usescoreboard.app",
               "pathPattern": "/m/.*/control"
             },
             {
               "scheme": "https",
-              "host": "scoreboard.beejaysoft.com",
+              "host": "usescoreboard.app",
               "pathAdvancedPattern": "/m/[^/]+"
             }
           ],

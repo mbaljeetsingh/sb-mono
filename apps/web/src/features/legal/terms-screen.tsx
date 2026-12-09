@@ -11,10 +11,9 @@ export function TermsScreen() {
     >
       <h2>1. Acceptance of terms</h2>
       <p>
-        By accessing or using Scoreboard at{' '}
-        <code>scoreboard.beejaysoft.com</code> (“the Service”) you agree to be
-        bound by these Terms of Service. If you do not agree, do not use the
-        Service.
+        By accessing or using Scoreboard at <code>usescoreboard.app</code> (“the
+        Service”) you agree to be bound by these Terms of Service. If you do not
+        agree, do not use the Service.
       </p>
       <p>
         Scoreboard is operated by BeeJaySoft, based in India. The Service is
@@ -96,7 +95,7 @@ export function TermsScreen() {
           github.com/mbaljeetsingh/sb-mono
         </a>
         . You are free to self-host the software. These Terms apply only to the
-        hosted instance at <code>scoreboard.beejaysoft.com</code>; self-hosted
+        hosted instance at <code>usescoreboard.app</code>; self-hosted
         deployments are governed solely by the GNU AGPL v3.
       </p>
 

@@ -10,5 +10,7 @@ export default defineConfig({
   },
   cloudflare: {
     name: 'scoreboard',
+    // Cloudflare manages the DNS record and TLS for the custom domain.
+    routes: [{ pattern: 'usescoreboard.app', custom_domain: true }],
   },
 });

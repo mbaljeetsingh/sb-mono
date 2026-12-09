@@ -12,8 +12,8 @@ export function PrivacyScreen() {
       <p>
         Scoreboard (“the Service”) is a free, open-source live-scoring tool for
         racquet sports. This Privacy Policy explains what data we collect when
-        you use Scoreboard at <code>scoreboard.beejaysoft.com</code>, why we
-        collect it, and how it is handled.
+        you use Scoreboard at <code>usescoreboard.app</code>, why we collect it,
+        and how it is handled.
       </p>
       <p>
         Scoreboard is operated by BeeJaySoft, based in India. The source code is

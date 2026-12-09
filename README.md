@@ -2,7 +2,7 @@
 
 Open-source live scorecards for badminton, tennis, pickleball, table tennis, and any racquet sport. Score from your phone courtside, show the overlay in OBS, Streamlabs, Streamyard, or fullscreen on a TV.
 
-> **Status:** v1 in active development. Hosted at [scoreboard.beejaysoft.com](https://scoreboard.beejaysoft.com). See [docs/PRD.md](docs/PRD.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+> **Status:** v1 in active development. Hosted at [usescoreboard.app](https://usescoreboard.app). See [docs/PRD.md](docs/PRD.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
 ## Design principles
 
@@ -100,6 +100,6 @@ A full setup guide with screenshots is on the roadmap (E1.37).
 ## License
 
 **Code:** AGPL-3.0 — see [LICENSE](./LICENSE). Copyright © 2026 BeeJaySoft. Fork it, self-host it, build on it; if you run a changed version as an online service, publish your changes under the same license.
-**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at scoreboard.beejaysoft.com are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
+**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at usescoreboard.app are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
 
 **Premium theme packs** (when they ship) are sold as content, not source. The code that loads them is AGPL-3.0; the theme files themselves are commercial assets.

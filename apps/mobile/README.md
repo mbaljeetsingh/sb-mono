@@ -9,7 +9,7 @@ Capacitor shell used.
 |---|---|
 | Bundle / application id | `com.beejaysoft.scoreboard` (the existing listings) |
 | Apple team | `QWB397TGN2` |
-| App links | `https://scoreboard.beejaysoft.com/m/{id}` (watch and co-scorer links) and `/m/*/control` (`app.json`; the web app serves the AASA and assetlinks files). Other `/m/{id}/…` pages stay in the browser. |
+| App links | `https://usescoreboard.app/m/{id}` (watch and co-scorer links) and `/m/*/control` (`app.json`; the web app serves the AASA and assetlinks files). Other `/m/{id}/…` pages stay in the browser. |
 
 ## Develop
 

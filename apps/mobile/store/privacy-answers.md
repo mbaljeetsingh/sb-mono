@@ -28,7 +28,7 @@ both when the Expo build goes out.
   ID. No ads, no ATT prompt (`NSUserTrackingUsageDescription` must stay absent).
 
 Deletion: in-app (Profile → Delete account, `src/features/profile/use-delete-account.ts`)
-and `https://scoreboard.beejaysoft.com/delete-account`.
+and `https://usescoreboard.app/delete-account`.
 
 ## Apple: App Privacy
 
@@ -54,7 +54,7 @@ Data not linked to you:
   nothing is sent to a third party for its own use)
 - Encrypted in transit: **Yes**
 - Users can request deletion: **Yes** →
-  `https://scoreboard.beejaysoft.com/delete-account`
+  `https://usescoreboard.app/delete-account`
 - Account creation: optional ("Users can create an account, but it's optional"
   isn't a Play option: choose username/password, and note scoring works
   without one)
