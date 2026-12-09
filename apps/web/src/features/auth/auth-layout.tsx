@@ -18,7 +18,7 @@ export function AuthLayout({ children }: { children: ReactNode }) {
           <Button
             variant="ghost"
             className="h-10 rounded-full px-3 text-fg-muted"
-            render={<Link to="/" />}
+            render={<Link to="/new" />}
           >
             <ArrowLeft />
             Back

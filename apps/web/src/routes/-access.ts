@@ -36,7 +36,7 @@ export async function guardAccess({
     href: location.href,
     isAuthenticated: useAuthStore.getState().user !== null,
   });
-  if (decision.kind === 'home') throw redirect({ to: '/', replace: true });
+  if (decision.kind === 'home') throw redirect({ to: '/new', replace: true });
   if (decision.kind === 'signin') {
     throw redirect({
       to: '/auth/signin',

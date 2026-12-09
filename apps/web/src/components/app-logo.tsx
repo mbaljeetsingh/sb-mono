@@ -27,7 +27,7 @@ export function AppLogo({
   const classes = SIZES[size];
   return (
     <Link
-      to="/"
+      to="/new"
       className={cn(
         'inline-flex items-center font-semibold tracking-tight text-foreground',
         classes.gap,

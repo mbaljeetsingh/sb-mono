@@ -25,7 +25,7 @@ export function UpdatePasswordForm() {
   useEffect(() => {
     if (!isUpdated) return;
     const id = window.setTimeout(
-      () => void navigate({ to: '/' }),
+      () => void navigate({ to: '/new' }),
       REDIRECT_DELAY_MS
     );
     return () => window.clearTimeout(id);

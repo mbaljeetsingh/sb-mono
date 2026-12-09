@@ -52,7 +52,7 @@ export function DeleteAccountCard() {
       // Local scope: the server-side session went with the user.
       await signOut({ scope: 'local' });
       toast.success('Your account was deleted');
-      await navigate({ to: '/', replace: true });
+      await navigate({ to: '/new', replace: true });
     } catch (caught: unknown) {
       setError(
         errorMessage(caught, 'Could not delete your account. Please try again.')

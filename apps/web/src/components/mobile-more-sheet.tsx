@@ -61,7 +61,7 @@ function LinkRow({
 }: {
   icon: LucideIcon;
   to:
-    | '/'
+    | '/new'
     | '/profile'
     | '/auth/signin'
     | '/auth/signup'

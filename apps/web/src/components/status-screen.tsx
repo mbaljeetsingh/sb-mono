@@ -53,7 +53,7 @@ export const STATUS_SECONDARY = 'h-11 w-full text-[15px]';
 
 export function StartMatchButton() {
   return (
-    <Button size="lg" className={STATUS_PRIMARY} render={<Link to="/" />}>
+    <Button size="lg" className={STATUS_PRIMARY} render={<Link to="/new" />}>
       <Play />
       Start a match
     </Button>
@@ -78,7 +78,7 @@ function HomeButton() {
     <Button
       variant="ghost"
       className={STATUS_SECONDARY}
-      render={<Link to="/" />}
+      render={<Link to="/new" />}
     >
       <House />
       Go to home

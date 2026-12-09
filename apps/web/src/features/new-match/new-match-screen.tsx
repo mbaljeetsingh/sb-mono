@@ -120,7 +120,7 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
           size="icon-lg"
           aria-label="History"
           className="size-11"
-          render={<Link to="/" search={{ history: 1 }} />}
+          render={<Link to="/new" search={{ history: 1 }} />}
         >
           <History />
         </Button>

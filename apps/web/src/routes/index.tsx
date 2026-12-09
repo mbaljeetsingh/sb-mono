@@ -1,35 +1,28 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
-import { z } from 'zod';
-import { MatchHistorySheet } from '@/features/matches/match-history-sheet';
-import { NewMatchScreen } from '@/features/new-match/new-match-screen';
+import { createFileRoute, redirect } from '@tanstack/react-router';
+import { syncClient } from '@/data/sync';
+import { LandingScreen } from '@/features/landing/landing-screen';
+import { useAuthStore } from '@/stores/auth';
 
-// Home is the setup court. `?history=1` opens past matches over it (it was
-// /matches); `?rematch=` prefills the court from a finished match.
+const SETUP_PARAMS = ['rematch', 'history'];
+
+// The landing page, for first visits. Anyone who has scored on this device or
+// is signed in goes straight to setup (/new), and the old setup links
+// (/?rematch=, /?history=1) keep working.
 export const Route = createFileRoute('/')({
-  validateSearch: z.object({
-    rematch: z.string().min(1).optional().catch(undefined),
-    history: z.literal(1).optional().catch(undefined),
+  beforeLoad: async ({ location }) => {
+    if (typeof window === 'undefined') return;
+    const search = new URLSearchParams(location.searchStr);
+    const isSetupLink = SETUP_PARAMS.some((key) => search.has(key));
+    const isReturning =
+      isSetupLink ||
+      useAuthStore.getState().user !== null ||
+      (await syncClient.listScoredMatchIds().catch(() => [])).length > 0;
+    if (isReturning) {
+      throw redirect({ href: `/new${location.searchStr}`, replace: true });
+    }
+  },
+  head: () => ({
+    meta: [{ title: 'Scoreboard — live scoring for racquet sports' }],
   }),
-  head: () => ({ meta: [{ title: 'Scoreboard' }] }),
-  component: HomeRoute,
+  component: LandingScreen,
 });
-
-function HomeRoute() {
-  const { rematch, history } = Route.useSearch();
-  const navigate = useNavigate({ from: '/' });
-  return (
-    <>
-      {/* Keyed so a rematch link followed from here starts a fresh form. */}
-      <NewMatchScreen key={rematch ?? 'new'} rematchId={rematch} />
-      <MatchHistorySheet
-        isOpen={history === 1}
-        onOpenChange={(isOpen) =>
-          void navigate({
-            search: (prev) => ({ ...prev, history: isOpen ? 1 : undefined }),
-            replace: !isOpen,
-          })
-        }
-      />
-    </>
-  );
-}
