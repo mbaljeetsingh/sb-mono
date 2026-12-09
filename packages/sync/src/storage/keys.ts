@@ -16,6 +16,10 @@ const SCORED = 'sb:scored:';
 // deletes the match, and mints the scorer key for the hand-over QR; it never
 // leaves the device. Lose it (and not signed in) and the match is read-only.
 const OWNER_KEY = 'sb:owner-key:';
+// The last `matches` row this device saw. The event log keeps the points
+// offline; this keeps the names, format and theme, so a reload without a
+// connection doesn't fall back to "Team A / Team B".
+const MATCH_ROW = 'sb:match-row:';
 
 export const storageKeys = {
   events: (matchId: string) => `${EVENTS}${matchId}`,
@@ -23,6 +27,7 @@ export const storageKeys = {
   confirmed: (matchId: string) => `${CONFIRMED}${matchId}`,
   scored: (matchId: string) => `${SCORED}${matchId}`,
   ownerKey: (matchId: string) => `${OWNER_KEY}${matchId}`,
+  matchRow: (matchId: string) => `${MATCH_ROW}${matchId}`,
 } as const;
 
 /** Match ids for every key with the given prefix. */

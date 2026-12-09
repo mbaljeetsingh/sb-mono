@@ -524,8 +524,17 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     if (started || disposed) return;
     started = true;
     void (async () => {
+      const finishLoading = () => {
+        if (loaded) return;
+        loaded = true;
+        emit();
+        markLoaded();
+      };
       await hydrate();
       if (disposed) return;
+      // Offline: the log on the device is all there is. Don't make a reload
+      // wait out the fetch's retries; reconcile still runs when it's back.
+      if (connectivity && !connectivity.isOnline()) finishLoading();
       if (channelFactory) {
         crossTab = channelFactory(`sb-match-${matchId}`);
         unsubscribeCrossTab = crossTab.subscribe(onCrossTab);
@@ -534,9 +543,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       if (disposed) return;
       await reconcile();
       if (disposed) return;
-      loaded = true;
-      emit();
-      markLoaded();
+      finishLoading();
       let ticks = 0;
       retryTimer = setInterval(() => {
         ticks += 1;

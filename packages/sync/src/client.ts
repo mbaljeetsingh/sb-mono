@@ -90,7 +90,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     { lingerMs }
   );
   const matchRows = createRegistry(
-    (matchId) => createMatchRowStore({ matchId, supabase, store, deviceId }),
+    (matchId) =>
+      createMatchRowStore({ matchId, supabase, store, deviceId, connectivity }),
     {
       lingerMs,
     }
