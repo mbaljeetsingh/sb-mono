@@ -17,3 +17,10 @@ coverage
 # UI redesign exploration — palette candidates, per-page audit, and the final
 # spec (mockups/FINAL.md). Local working notes, not shipped source.
 mockups/
+
+# Claude Code: personal settings and installs stay local. shadcn and ui-sdk are
+# user-scope skills (npx skills add … -g); commit a project-only skill under
+# .claude/skills/ and shared settings in .claude/settings.json.
+.claude/*
+!.claude/settings.json
+!.claude/skills/
