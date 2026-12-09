@@ -4,7 +4,7 @@ import {
   courtPaint,
   courtSurfaceClass,
 } from './court-colors';
-import { SPORTS } from './sports';
+import { SPORTS } from '@sb/sync';
 
 describe('courtPaint', () => {
   it('falls back to the sport’s first mat for an unknown id', () => {

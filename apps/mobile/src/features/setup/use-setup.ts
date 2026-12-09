@@ -12,6 +12,9 @@ import {
   type FormatChoice,
   formatForSport,
   LAST_FORMAT_KEY,
+  type MatchDetails,
+  NO_DETAILS,
+  NO_PLAYERS,
   type SportId,
   seedFormat,
   toStoredFormat,
@@ -25,7 +28,6 @@ import type { RematchSetup } from './use-rematch';
 // the web) and who stands where. Names on court decide singles or doubles;
 // names are never remembered into the boxes, only offered by the picker.
 
-const NO_PLAYERS: Players = { a1: '', a2: '', b1: '', b2: '' };
 // oxlint-disable-next-line no-unused-vars -- a type guard names its parameter.
 const isAnything = (_: unknown): _ is unknown => true;
 
@@ -41,11 +43,14 @@ export function useSetup(rematch: RematchSetup | null = null) {
   const [editing, setEditing] = useState<Editing | null>(null);
   // Who serves first; the near end (A) unless switched.
   const [firstServer, setFirstServer] = useState<SideId>('A');
+  // The theme and details setup doesn't edit, carried over by a rematch.
+  const [details, setDetails] = useState<MatchDetails>(NO_DETAILS);
   const [applied, setApplied] = useState<RematchSetup | null>(null);
   if (rematch && rematch !== applied) {
     setApplied(rematch);
     setFormatState(rematch.format);
     setPlayers(rematch.players);
+    setDetails(rematch.details);
     setFirstServer('A');
   }
   const isDoubles = doublesFor(format.sport, players);
@@ -77,6 +82,7 @@ export function useSetup(rematch: RematchSetup | null = null) {
     format,
     players,
     isDoubles,
+    details,
     editing,
     setFormat,
     /** A new sport brings its official format; names on court stay. */

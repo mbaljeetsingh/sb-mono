@@ -1,11 +1,9 @@
-import type { GameScore } from '@sb/engine';
+import { correctionCells, correctionFrom, type GameScore } from '@sb/engine';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 import { FloorSheet } from './floor-sheet';
-
-const toCount = (raw: string) => Math.max(0, Number.parseInt(raw, 10) || 0);
 
 export function ScoreCorrectSheet({
   open,
@@ -47,9 +45,7 @@ function CorrectionForm({
   names,
   onApply,
 }: CorrectionFormProps) {
-  const [rows, setRows] = useState(() =>
-    games.map((g) => ({ a: String(g.a), b: String(g.b) }))
-  );
+  const [rows, setRows] = useState(() => correctionCells(games));
   const [won, setWon] = useState(() => ({
     a: String(gamesWon.a),
     b: String(gamesWon.b),
@@ -58,14 +54,10 @@ function CorrectionForm({
     setRows((current) =>
       current.map((row, j) => (j === i ? { ...row, [side]: value } : row))
     );
-  const cap = (raw: string) => Math.min(toCount(raw), gamesToWin);
-  const apply = () =>
-    onApply(
-      rows
-        .map((r) => ({ a: toCount(r.a), b: toCount(r.b) }))
-        .filter((g) => g.a > 0 || g.b > 0),
-      { a: cap(won.a), b: cap(won.b) }
-    );
+  const apply = () => {
+    const fixed = correctionFrom(rows, won, gamesToWin);
+    onApply(fixed.games, fixed.gamesWon);
+  };
   const input = (side: 'a' | 'b') =>
     cn(
       'h-14 flex-1 rounded-xl text-center text-2xl font-bold tabular-nums md:text-2xl [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',

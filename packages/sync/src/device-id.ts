@@ -1,10 +1,11 @@
-import type { StringKv } from './kv-store';
+import type { StringKv } from './storage/string-kv';
 
 export const DEVICE_ID_KEY = 'sb:device-id';
 
 /**
- * The stable per-install id stamped on every event and used for the
- * active-scorer lock. Read synchronously at launch; created once.
+ * The stable per-device id (`sb:device-id`), stamped on every event and used
+ * for the active-scorer lock. Read synchronously at startup and created
+ * once; an unreadable value is replaced.
  */
 export const loadDeviceId = (
   kv: Pick<StringKv, 'getString' | 'set'>,

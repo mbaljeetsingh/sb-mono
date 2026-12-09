@@ -8,7 +8,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { courtColorVariant, courtColorVariants } from '@/lib/court-colors';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 import { ROW_ACTION, SheetRow } from './sheet-row';
 
 export type CourtColorPick = {

@@ -1,10 +1,11 @@
+import { bareUrl } from '@sb/sync';
 import { Copy, Share2 } from 'lucide-react-native';
 import { View } from 'react-native';
 
 import { QrCode } from '@/components/qr-code';
 import { Sheet } from '@/components/sheet';
 import { Text } from '@/components/ui/text';
-import { bareUrl, matchLinks } from '@/lib/match-links';
+import { matchLinks } from '@/lib/match-links';
 import { RowAction } from './sheet-row';
 import { copyLink, shareLink } from './share-link';
 

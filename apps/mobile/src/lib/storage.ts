@@ -15,10 +15,9 @@
  * the cost of an async bridge hop per write. Same choice as the owner's
  * kp-mono and dh-mono apps.
  */
+import { createStringKvStore } from '@sb/sync';
 import { createMMKV } from 'react-native-mmkv';
-
-import { createKvStore } from './kv-store';
 
 export const prefs = createMMKV({ id: 'sb-prefs' });
 
-export const syncStore = createKvStore(createMMKV({ id: 'sb-sync' }));
+export const syncStore = createStringKvStore(createMMKV({ id: 'sb-sync' }));

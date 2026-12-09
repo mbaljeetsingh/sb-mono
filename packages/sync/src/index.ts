@@ -54,6 +54,11 @@ export {
 } from './match-row/derive';
 export { resolveWriteAccess, type WriteAccess } from './match-row/access';
 export {
+  type MetaDraft,
+  metaDraft,
+  metaFromDraft,
+} from './match-row/meta-draft';
+export {
   displayNames,
   presetLabel,
   seriesLabel,
@@ -84,7 +89,7 @@ export {
 
 // Conventions both apps share: the URLs a match is shared by, and the
 // device-local recent-players list behind setup's name picker.
-export { dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
+export { bareUrl, dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
 export { fetchMatchSummaries } from './match-summaries';
 export { formatRelativeTime } from './relative-time';
 export {
@@ -109,3 +114,59 @@ export {
   toStoredFormat,
 } from './last-format';
 export { handOpeningServe, takeOpeningServe } from './opening-serve';
+
+// Data both apps read and write outside a live match: sports, setup's new
+// match and rematch, the profile, account deletion, OBS link binding, and
+// which device scores a match.
+export {
+  presetDisplayName,
+  type SportMeta,
+  SPORTS,
+  sportIdFromPreset,
+  sportLabel,
+  toSportId,
+} from './sports';
+export {
+  enteredNames,
+  fetchRematchSource,
+  type MatchDetails,
+  missingSlots,
+  NO_DETAILS,
+  NO_PLAYERS,
+  type NewMatchInput,
+  readGamesToWin,
+  type RematchSetup,
+  type RematchSource,
+  rematchSetup,
+  type Slot,
+  slotsFor,
+  summaryConfig,
+  toMatchInsert,
+} from './new-match';
+export {
+  type AppPermission,
+  fetchMyPermissions,
+  fetchProfile,
+  updateProfile,
+  type UserProfile,
+} from './profile';
+export {
+  AVATARS_BUCKET,
+  deleteMyAccount,
+  listAvatarPaths,
+  removeAvatars,
+} from './account';
+export {
+  autoBindOnCreate,
+  bindDynamicUrl,
+  DYNAMIC_URL_COLUMNS,
+  type DynamicUrl,
+  fetchDynamicUrls,
+} from './dynamic-urls';
+export { claimMatchHere, isScoredHere } from './scored-here';
+export { DEVICE_ID_KEY, loadDeviceId } from './device-id';
+export {
+  createMemoryStringKv,
+  createStringKvStore,
+  type StringKv,
+} from './storage/string-kv';

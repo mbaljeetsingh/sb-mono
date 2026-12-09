@@ -1,4 +1,4 @@
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 
 // What the auth carousel says, each slide drawn on a different sport's
 // court so the panel shows the whole range while it talks.

@@ -11,3 +11,4 @@ export * from './court-spec';
 export * from './court-types';
 export * from './serve-arrow';
 export * from './setup-slots';
+export * from './svg-attrs';

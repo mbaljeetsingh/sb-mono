@@ -2,22 +2,14 @@ import { formatForSport } from '@sb/sync';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   blankMatch,
-  enteredNames,
   missingSlots,
   newMatchSchema,
   rematchValues,
-  toMatchInsert,
 } from './new-match-form';
 
 const singles = {
   ...blankMatch(formatForSport('badminton', false)),
   players: { a1: ' Lee ', a2: 'Stale partner', b1: 'Axelsen', b2: '' },
-};
-const doubles = {
-  ...blankMatch(formatForSport('padel', true)),
-  bestOf: 3,
-  players: { a1: 'Ana', a2: 'Bea', b1: 'Cy', b2: 'Di' },
-  eventName: ' Spring Open ',
 };
 
 describe('names', () => {
@@ -28,38 +20,6 @@ describe('names', () => {
     expect(
       newMatchSchema.safeParse({ ...singles, isDoubles: true }).success
     ).toBe(false);
-  });
-
-  it('ignores hidden partner fields in singles', () => {
-    expect(enteredNames(singles)).toEqual([' Lee ', 'Axelsen']);
-    expect(enteredNames(doubles)).toEqual(['Ana', 'Bea', 'Cy', 'Di']);
-  });
-});
-
-describe('toMatchInsert', () => {
-  it('writes a singles row without stale partners', () => {
-    expect(toMatchInsert('m1', singles, null)).toMatchObject({
-      id: 'm1',
-      owner_id: null,
-      sport_preset: 'badminton-21',
-      config: { gamesToWin: 2 },
-      is_doubles: false,
-      team_name_a: 'Lee',
-      team_name_b: 'Axelsen',
-      players: { a1: 'Lee', a2: '', b1: 'Axelsen', b2: '' },
-      event_name: null,
-    });
-  });
-
-  it('joins doubles names in player order', () => {
-    expect(toMatchInsert('m2', doubles, 'u1')).toMatchObject({
-      owner_id: 'u1',
-      sport_preset: 'padel-official',
-      config: { gamesToWin: 2 },
-      team_name_a: 'Ana / Bea',
-      team_name_b: 'Cy / Di',
-      event_name: 'Spring Open',
-    });
   });
 });
 

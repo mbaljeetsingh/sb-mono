@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router';
 import { buttonVariants } from '@/components/ui/button';
-import { SPORTS } from '@/lib/sports';
+import { SPORTS } from '@sb/sync';
 import type { CourtSearch } from './court-search';
 
 // The gallery's scene picker. Plain links, so every scene has a URL a

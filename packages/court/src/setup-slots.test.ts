@@ -3,6 +3,7 @@ import {
   courtNamesOf,
   doublesFor,
   namesOnCourt,
+  pickerDescription,
   pickerTitle,
   slotForZone,
   swapEnds,
@@ -78,5 +79,17 @@ describe('swapEnds', () => {
     expect(swapEnds(players('Asha', '', '', ''))).toEqual(
       players('', '', 'Asha', '')
     );
+  });
+});
+
+describe('pickerDescription', () => {
+  it('names the team and its end, never a service court', () => {
+    expect(pickerDescription('a1', 'badminton')).toBe('Team A, near end');
+    expect(pickerDescription('a2', 'badminton')).toBe('Team A, near end');
+    expect(pickerDescription('b1', 'tennis')).toBe('Team B, far end');
+  });
+
+  it('has no ends in squash', () => {
+    expect(pickerDescription('b1', 'squash')).toBe('Team B');
   });
 });

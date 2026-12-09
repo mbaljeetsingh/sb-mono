@@ -4,11 +4,12 @@ import {
   type courtStrokes,
   type End,
   type Placement,
-  type Point,
-  type Rect,
   type Segment,
   type ServeArrow,
   spotRect,
+  insetRect,
+  svgBox,
+  svgPoints,
 } from '@sb/court';
 import type { SideId } from '@sb/engine';
 import type { SVGProps } from 'react';
@@ -22,8 +23,6 @@ export type Strokes = ReturnType<typeof courtStrokes>;
 
 const teamText = (side: SideId) =>
   side === 'A' ? 'var(--team-a-text)' : 'var(--team-b-text)';
-
-const pts = (points: Point[]) => points.map((p) => `${p.x},${p.y}`).join(' ');
 
 function SegmentLine({
   seg,
@@ -39,15 +38,6 @@ function SegmentLine({
     />
   );
 }
-
-const box = (r: Rect) => ({ x: r.x, y: r.y, width: r.w, height: r.h });
-
-const inset = (r: Rect, by: number): Rect => ({
-  x: r.x + by,
-  y: r.y + by,
-  w: Math.max(0, r.w - 2 * by),
-  h: Math.max(0, r.h - 2 * by),
-});
 
 export function CourtDrawing({
   layout,
@@ -72,26 +62,26 @@ export function CourtDrawing({
   const server = placements.find((p) => p.role === 'server');
   const receiver = placements.find((p) => p.role === 'receiver');
   const lit = server && spotRect(layout, server.spot);
-  const outlined = receiver && inset(spotRect(layout, receiver.spot), u(6));
+  const outlined = receiver && insetRect(spotRect(layout, receiver.spot), u(6));
   return (
     <svg
       viewBox={`0 0 ${layout.view.w} ${layout.view.h}`}
       className="absolute inset-0 size-full overflow-visible"
       aria-hidden="true"
     >
-      <rect {...box(court)} fill={paint.mat} />
+      <rect {...svgBox(court)} fill={paint.mat} />
       {layout.tints.map((t) => (
         <rect
           key={`${t.x}-${t.y}`}
-          {...box(t)}
+          {...svgBox(t)}
           fill={paint.line}
           fillOpacity={0.07}
         />
       ))}
-      {lit && <rect {...box(lit)} fill={paint.line} fillOpacity={0.11} />}
+      {lit && <rect {...svgBox(lit)} fill={paint.line} fillOpacity={0.11} />}
       {outlined && (
         <rect
-          {...box(outlined)}
+          {...svgBox(outlined)}
           fill={paint.line}
           fillOpacity={0.05}
           stroke={paint.line}
@@ -113,7 +103,7 @@ export function CourtDrawing({
         ))}
       </g>
       <rect
-        {...box(court)}
+        {...svgBox(court)}
         fill="none"
         stroke={paint.edge}
         strokeWidth={u(strokes.line)}
@@ -122,7 +112,7 @@ export function CourtDrawing({
         (['near', 'far'] as const).map((end) => (
           <rect
             key={end}
-            {...box(bands[end])}
+            {...svgBox(bands[end])}
             rx={Math.min(bands[end].w, bands[end].h) / 2}
             fill={teamText(sideAt[end])}
           />
@@ -139,7 +129,7 @@ export function CourtDrawing({
             />
           ))}
           <polygon
-            points={pts(
+            points={svgPoints(
               arrowHead(arrow.tip, arrow.direction, u(strokes.arrow * 5.5))
             )}
             stroke="none"

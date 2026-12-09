@@ -1,4 +1,4 @@
-import { matchUrls } from '@sb/sync';
+import { bareUrl, matchUrls } from '@sb/sync';
 import { Copy, Share2 } from 'lucide-react';
 import { QRCodeSVG } from 'qrcode.react';
 import { Button } from '@/components/ui/button';
@@ -48,7 +48,7 @@ export function ShareDialog({
             />
           </div>
           <p className="w-full truncate rounded-xl bg-muted px-3 py-2.5 text-sm font-medium select-all">
-            {urls.hub.replace(/^https?:\/\//, '')}
+            {bareUrl(urls.hub)}
           </p>
           <div className="grid w-full grid-cols-2 gap-2">
             <Button

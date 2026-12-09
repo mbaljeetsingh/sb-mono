@@ -1,4 +1,11 @@
-import type { SideId } from '@sb/engine';
+import {
+  cardConfirmLabel,
+  type PenaltyCard as Card,
+  RESET_GAME_CONFIRM,
+  RESET_MATCH_CONFIRM,
+  type SideId,
+  sideName,
+} from '@sb/engine';
 import {
   BriefcaseMedical,
   Flag,
@@ -18,7 +25,6 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
-type Card = 'yellow' | 'red' | 'black';
 const SIDES = ['A', 'B'] as const;
 const CARDS = ['yellow', 'red', 'black'] as const;
 
@@ -57,8 +63,7 @@ export function MatchEventsSheet({
   on: MatchEventHandlers;
 }) {
   const [armed, setArmed] = useState<string | null>(null);
-  const name = (side: SideId) =>
-    (side === 'A' ? names.a : names.b) || `Team ${side}`;
+  const name = (side: SideId) => sideName(names, side);
   const other = (side: SideId) => name(side === 'A' ? 'B' : 'A');
   const close = () => {
     setArmed(null);
@@ -113,10 +118,8 @@ export function MatchEventsSheet({
                   key={side}
                   swatch={isArmed ? undefined : CARD_SWATCH[card]}
                   title={
-                    isArmed
-                      ? card === 'red'
-                        ? `Tap again: point to ${other(side)}`
-                        : `Tap again: ${name(side)} disqualified`
+                    isArmed && card !== 'yellow'
+                      ? cardConfirmLabel(card, side, names)
                       : `${card[0]!.toUpperCase()}${card.slice(1)} card`
                   }
                   detail={isArmed ? undefined : name(side)}
@@ -161,9 +164,7 @@ export function MatchEventsSheet({
           <Tile
             icon={RotateCcw}
             title={
-              armed === 'game'
-                ? 'Tap again: this game goes back to 0–0'
-                : 'Reset this game to 0–0'
+              armed === 'game' ? RESET_GAME_CONFIRM : 'Reset this game to 0–0'
             }
             isArmed={armed === 'game'}
             onPress={() => confirm('game', () => run(on.resetGame))}
@@ -173,7 +174,7 @@ export function MatchEventsSheet({
           icon={Trash2}
           title={
             armed === 'match'
-              ? 'Tap again: every point is cleared'
+              ? RESET_MATCH_CONFIRM
               : 'Reset the whole match to 0–0'
           }
           isArmed={armed === 'match'}

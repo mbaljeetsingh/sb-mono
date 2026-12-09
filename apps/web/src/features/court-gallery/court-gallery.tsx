@@ -7,7 +7,7 @@ import {
   type LayoutMode,
   layoutModeFor,
 } from '@/lib/layout-mode';
-import { SPORTS, type SportId } from '@/lib/sports';
+import { SPORTS, type SportId } from '@sb/sync';
 import { cn } from '@/lib/utils';
 import { courtSample } from './court-samples';
 import type { CourtSearch } from './court-search';

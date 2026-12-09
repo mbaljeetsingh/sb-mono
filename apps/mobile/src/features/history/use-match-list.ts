@@ -1,5 +1,5 @@
 import type { MatchSummary } from '@sb/engine';
-import { fetchMatchSummaries } from '@sb/sync';
+import { fetchMatchSummaries, summaryConfig } from '@sb/sync';
 import { useSyncClient } from '@sb/sync/react';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
@@ -7,7 +7,6 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   fetchMatches,
   fetchOwnMatches,
-  gamesToWinIn,
   type MatchListRow,
   mergeMatchLists,
 } from '@/data/matches';
@@ -57,7 +56,7 @@ export function useMatchList() {
         rows.map((row) => ({
           id: row.id,
           sport_preset: row.sport_preset,
-          config: { gamesToWin: gamesToWinIn(row.config) },
+          config: summaryConfig(row.config),
           is_doubles: row.is_doubles,
           ended_at: row.ended_at,
         }))

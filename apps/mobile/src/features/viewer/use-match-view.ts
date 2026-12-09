@@ -3,7 +3,7 @@ import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useMemo } from 'react';
 
 import { useCourtColors } from '@/lib/court-color';
-import { sportLabel, sportOf } from '@/lib/sports';
+import { sportLabel, toSportId } from '@sb/sync';
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 
@@ -16,7 +16,7 @@ export function useMatchView(matchId: string) {
   const { colors } = useCourtColors();
   const { state, config, preset } = match;
   const { names, meta } = row;
-  const sport = sportOf(preset.sport);
+  const sport = toSportId(preset.sport);
   const who = useMemo(() => {
     const team = (side: SideId) =>
       names.teamNames[key(side)]?.trim() || `Team ${side}`;

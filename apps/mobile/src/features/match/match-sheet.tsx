@@ -5,7 +5,7 @@ import { View } from 'react-native';
 import { Sheet } from '@/components/sheet';
 import { TeamsHeading } from '@/components/teams-heading';
 import { Text } from '@/components/ui/text';
-import { sportLabel } from '@/lib/sports';
+import { sportLabel } from '@sb/sync';
 import { MatchPanel } from './match-panel';
 
 type PanelExtras = Omit<Parameters<typeof MatchPanel>[0], 'matchId'>;

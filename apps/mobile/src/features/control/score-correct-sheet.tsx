@@ -1,4 +1,4 @@
-import type { GameScore } from '@sb/engine';
+import { correctionCells, correctionFrom, type GameScore } from '@sb/engine';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 
@@ -10,8 +10,6 @@ import { cn } from '@/lib/utils';
 // Long-press Undo: fix the score by hand. Recorded as one score.correct event,
 // so Undo takes it back. Seeded from the score when it opens; games won are
 // capped at what the format allows.
-
-const toCount = (raw: string) => Math.max(0, Number.parseInt(raw, 10) || 0);
 
 type CorrectionFormProps = {
   games: GameScore[];
@@ -48,9 +46,7 @@ function CorrectionForm({
   names,
   onApply,
 }: CorrectionFormProps) {
-  const [rows, setRows] = useState(() =>
-    games.map((g) => ({ a: String(g.a), b: String(g.b) }))
-  );
+  const [rows, setRows] = useState(() => correctionCells(games));
   const [won, setWon] = useState(() => ({
     a: String(gamesWon.a),
     b: String(gamesWon.b),
@@ -59,14 +55,10 @@ function CorrectionForm({
     setRows((current) =>
       current.map((row, j) => (j === i ? { ...row, [side]: value } : row))
     );
-  const cap = (raw: string) => Math.min(toCount(raw), gamesToWin);
-  const apply = () =>
-    onApply(
-      rows
-        .map((r) => ({ a: toCount(r.a), b: toCount(r.b) }))
-        .filter((g) => g.a > 0 || g.b > 0),
-      { a: cap(won.a), b: cap(won.b) }
-    );
+  const apply = () => {
+    const fixed = correctionFrom(rows, won, gamesToWin);
+    onApply(fixed.games, fixed.gamesWon);
+  };
   const word = unit === 'set' ? 'Set' : 'Game';
   const cell = (
     label: string,

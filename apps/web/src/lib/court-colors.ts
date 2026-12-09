@@ -5,7 +5,7 @@
 // `sb:court-color`, sport → variant id): it never syncs.
 
 import { COURT_COLORS, courtColor, courtPaintTokens } from '@sb/court';
-import type { SportId } from './sports';
+import type { SportId } from '@sb/sync';
 
 export type CourtColorVariant = {
   id: string;

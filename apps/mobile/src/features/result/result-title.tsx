@@ -1,14 +1,8 @@
-import type { RacquetState } from '@sb/engine';
+import { endReasonText, type RacquetState, winVerb } from '@sb/engine';
 import { Text as RNText, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
 import type { MatchView } from '@/features/viewer/use-match-view';
-
-const REASONS = {
-  walkover: 'walkover',
-  retirement: 'retired',
-  default: 'disqualified',
-} as const;
 
 /** "Arjun / Ravi win", the format, and how it ended if not on points. */
 export function ResultTitle({
@@ -20,13 +14,8 @@ export function ResultTitle({
 }) {
   const { who } = view;
   const winner = state.winner;
-  const loser = winner === 'A' ? 'B' : 'A';
-  const reason =
-    state.endReason && state.endReason !== 'normal'
-      ? state.endReason === 'walkover'
-        ? ' By walkover.'
-        : ` ${who.team(loser)} ${REASONS[state.endReason]}.`
-      : '';
+  const ended = endReasonText(state, who.team);
+  const reason = ended ? ` ${ended}` : '';
   return (
     <View className="gap-1">
       <Text
@@ -42,7 +31,7 @@ export function ResultTitle({
             >
               {who.team(winner)}
             </RNText>
-            {who.team(winner).includes('/') ? ' win' : ' wins'}
+            {` ${winVerb(who.team(winner))}`}
           </>
         ) : (
           'Match over'

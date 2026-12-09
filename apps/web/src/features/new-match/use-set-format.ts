@@ -7,7 +7,7 @@ import {
 import { doublesFor } from '@sb/court';
 import { useFormContext } from 'react-hook-form';
 import { writeStorage } from '@/hooks/use-local-storage';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 import type { NewMatchValues } from './new-match-form';
 
 export type SetFormat = (patch: Partial<FormatChoice>) => void;

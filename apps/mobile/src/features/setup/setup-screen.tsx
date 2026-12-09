@@ -2,8 +2,10 @@ import {
   courtLayout,
   isPartnerSlot,
   namesOnCourt,
+  pickerDescription,
   pickerTitle,
 } from '@sb/court';
+import { missingSlots } from '@sb/sync';
 import { router } from 'expo-router';
 import { History, Loader2, Play, UserRound } from 'lucide-react-native';
 import { Image, Pressable, ScrollView, View } from 'react-native';
@@ -12,7 +14,6 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { toast } from '@/components/toast';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { missingNames } from '@/data/matches';
 import { useCourtColors } from '@/lib/court-color';
 import { useLayoutMode } from '@/lib/layout-mode';
 import { useRecentPlayers } from '@/lib/recent-players';
@@ -20,7 +21,7 @@ import { cn } from '@/lib/utils';
 import { CourtTools, CourtToolsRow } from '@/features/control/context-actions';
 import { FormatRail } from './format-rail';
 import { NamePicker } from './name-picker';
-import { describeZone, SetupCourt } from './setup-court';
+import { SetupCourt } from './setup-court';
 import { SportPicker } from './sport-picker';
 import { useCreateMatch } from './use-create-match';
 import { useRematch } from './use-rematch';
@@ -71,7 +72,7 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
       colorId={colors[format.sport]}
     />
   );
-  const missing = missingNames(isDoubles, players);
+  const missing = missingSlots({ isDoubles, players });
   // As on the match: the court tools just above the main action. Shown
   // from the start, disabled until a player is on court, so the screen says
   // what comes next and the court never moves.
@@ -155,7 +156,7 @@ export function SetupScreen({ rematchId }: { rematchId?: string }) {
           key={`${editing.slot}:${setup.currentName(editing.slot)}`}
           isOpen
           title={pickerTitle(editing.slot, players, isDoubles)}
-          description={describeZone(editing.zone, format.sport === 'squash')}
+          description={pickerDescription(editing.slot, format.sport)}
           initialName={setup.currentName(editing.slot)}
           recentNames={recent.names}
           exclude={namesOnCourt(

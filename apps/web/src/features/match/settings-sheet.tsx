@@ -1,6 +1,10 @@
-import { joinNames } from '@sb/engine';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { type MatchMeta, namesInPlay } from '@sb/sync';
+import {
+  type MetaDraft,
+  metaDraft,
+  metaFromDraft,
+  namesInPlay,
+} from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
@@ -17,7 +21,7 @@ import { FormField } from '@/features/auth/form-field';
 import { useRecentPlayers } from '@/hooks/use-recent-players';
 import { SectionLabel } from './section-label';
 
-const settingsSchema = z.object({
+const settingsSchema: z.ZodType<MetaDraft> = z.object({
   teamA: z.string(),
   teamB: z.string(),
   a1: z.string(),
@@ -28,32 +32,6 @@ const settingsSchema = z.object({
   round: z.string(),
   category: z.string(),
   courtLabel: z.string(),
-});
-type SettingsValues = z.infer<typeof settingsSchema>;
-
-const fromMeta = (meta: MatchMeta): SettingsValues => ({
-  teamA: meta.teamNames.a,
-  teamB: meta.teamNames.b,
-  ...meta.players,
-  eventName: meta.eventName,
-  round: meta.round,
-  category: meta.category,
-  courtLabel: meta.courtLabel,
-});
-
-// Doubles edits the four players and rebuilds the joined team names from
-// them (one separator for every writer); singles edits the names directly.
-const toMeta = (v: SettingsValues, isDoubles: boolean): Partial<MatchMeta> => ({
-  teamNames: isDoubles
-    ? { a: joinNames(v.a1, v.a2), b: joinNames(v.b1, v.b2) }
-    : { a: v.teamA, b: v.teamB },
-  players: isDoubles
-    ? { a1: v.a1, a2: v.a2, b1: v.b1, b2: v.b2 }
-    : { a1: v.teamA, a2: '', b1: v.teamB, b2: '' },
-  eventName: v.eventName,
-  round: v.round,
-  category: v.category,
-  courtLabel: v.courtLabel,
 });
 
 /**
@@ -101,15 +79,11 @@ function SettingsForm({
   const { meta, updateMeta } = useMatchRow(matchId);
   const { remember } = useRecentPlayers();
   const { isDoubles } = meta;
-  const form = useForm<SettingsValues>({
+  const form = useForm<MetaDraft>({
     resolver: zodResolver(settingsSchema),
-    defaultValues: fromMeta(meta),
+    defaultValues: metaDraft(meta),
   });
-  const field = (
-    name: keyof SettingsValues,
-    label: string,
-    placeholder: string
-  ) => (
+  const field = (name: keyof MetaDraft, label: string, placeholder: string) => (
     <FormField
       id={`settings-${name}`}
       label={label}
@@ -128,7 +102,7 @@ function SettingsForm({
         [values.teamA, values.teamB]
       )
     );
-    updateMeta(toMeta(values, isDoubles)).catch((error: unknown) => {
+    updateMeta(metaFromDraft(values, isDoubles)).catch((error: unknown) => {
       console.warn('[settings] save', error);
       toast.error("Couldn't save the match settings");
     });

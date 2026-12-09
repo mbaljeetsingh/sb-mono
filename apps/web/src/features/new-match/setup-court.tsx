@@ -6,6 +6,7 @@ import {
   courtNamesOf,
   isPartnerSlot,
   namesOnCourt,
+  pickerDescription,
   pickerTitle,
 } from '@sb/court';
 import type { SideId } from '@sb/engine';
@@ -106,7 +107,7 @@ export function SetupCourt({
           isCompact={isCompact}
           anchor={editing.anchor}
           title={pickerTitle(editing.slot, players, isDoubles)}
-          description={describe(editing.zone, isSquash)}
+          description={pickerDescription(editing.slot, sport)}
           initialName={setup.currentName(editing.slot)}
           recentNames={recent.names}
           exclude={namesOnCourt(

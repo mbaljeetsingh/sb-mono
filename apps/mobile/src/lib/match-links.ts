@@ -6,6 +6,3 @@ import { env } from '@/env';
  *  origin would point OBS and the TV at the phone. */
 export const matchLinks = (matchId: string, scorerKey?: string | null) =>
   matchUrls(env.publicOrigin, matchId, { scorerKey });
-
-/** "floor.sb-web.localhost/m/01…": a link as a person reads it. */
-export const bareUrl = (url: string) => url.replace(/^https?:\/\//, '');

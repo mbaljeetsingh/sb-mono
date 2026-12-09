@@ -20,7 +20,7 @@ import type { SideId } from '@sb/engine';
 import { type ReactNode, useMemo } from 'react';
 import { useElementSize } from '@/hooks/use-element-size';
 import { courtPaint } from '@/lib/court-colors';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 import { cn } from '@/lib/utils';
 import { CourtDrawing } from './court-drawing';
 import { type ChipLabels, CourtNumerals, CourtPlates } from './court-marks';

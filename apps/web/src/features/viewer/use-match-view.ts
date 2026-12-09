@@ -2,7 +2,7 @@ import { matchDescription, type SideId, scoreLabel } from '@sb/engine';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useMemo } from 'react';
 import { readStorage } from '@/hooks/use-local-storage';
-import { sportIdFromPreset, sportLabel } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@sb/sync';
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 

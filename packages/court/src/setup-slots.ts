@@ -83,6 +83,17 @@ export function pickerTitle(
   return mate ? `Partner of ${mate}` : 'Add a player';
 }
 
+/**
+ * The picker's line under its heading: the team and its end. Not a service
+ * court: a side's first player is drawn in the right box whichever box was
+ * tapped, so naming a box contradicted the tap. Squash has no ends.
+ */
+export function pickerDescription(slot: Slot, sport: string): string {
+  const side = slot[0] === 'a' ? 'A' : 'B';
+  if (sport === 'squash') return `Team ${side}`;
+  return `Team ${side}, ${side === 'A' ? 'near' : 'far'} end`;
+}
+
 /** Setup's Change ends: each team's names to the other end. Team A is
  *  whoever stands at the near end when the match starts, and serves first,
  *  as after Change ends before the first point on the match. */

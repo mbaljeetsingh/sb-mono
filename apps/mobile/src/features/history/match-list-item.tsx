@@ -1,5 +1,10 @@
-import { getPreset, type MatchSummary } from '@sb/engine';
-import { formatRelativeTime, seriesLabel } from '@sb/sync';
+import { getPreset, type MatchSummary, shownSummary } from '@sb/engine';
+import {
+  formatRelativeTime,
+  seriesLabel,
+  readGamesToWin,
+  toSportId,
+} from '@sb/sync';
 import { router } from 'expo-router';
 import { Trash2, Trophy } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
@@ -7,8 +12,7 @@ import { Pressable, View } from 'react-native';
 import { SportIcon } from '@/components/sport-icon';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { gamesToWinIn, type MatchListRow } from '@/data/matches';
-import { sportOf } from '@/lib/sports';
+import type { MatchListRow } from '@/data/matches';
 import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { Palette } from '@/theme/colors';
@@ -39,12 +43,13 @@ export function MatchListItem({
 }) {
   const colors = useColors();
   const preset = getPreset(match.sport_preset);
-  const sport = sportOf(preset.sport);
+  const sport = toSportId(preset.sport);
   const accent = colors[ACCENT[sport] ?? 'courtBadmintonAccent'];
   const nameA = match.team_name_a?.trim() || 'Team A';
   const nameB = match.team_name_b?.trim() || 'Team B';
   const winner = summary?.status === 'final' ? summary.winner : null;
-  const gamesToWin = gamesToWinIn(match.config) ?? preset.config.gamesToWin;
+  const shown = shownSummary(summary);
+  const gamesToWin = readGamesToWin(match.config) ?? preset.config.gamesToWin;
   const side = (s: 'A' | 'B') =>
     winner &&
     (s === winner ? 'font-semibold' : 'font-normal text-muted-foreground');
@@ -91,9 +96,7 @@ export function MatchListItem({
           <Text numberOfLines={1} className="text-xs text-muted-foreground">
             {meta}
           </Text>
-          {summary && summary.status !== 'ready' && (
-            <StatusChip summary={summary} />
-          )}
+          {shown && <StatusChip summary={shown} />}
         </View>
       </Pressable>
       <Pressable

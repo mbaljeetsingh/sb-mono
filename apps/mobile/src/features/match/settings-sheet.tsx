@@ -1,5 +1,9 @@
-import { joinNames } from '@sb/engine';
-import { type MatchMeta, namesInPlay } from '@sb/sync';
+import {
+  type MetaDraft,
+  metaDraft,
+  metaFromDraft,
+  namesInPlay,
+} from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -10,44 +14,6 @@ import { SectionLabel } from '@/components/option-group';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
 import { useRecentPlayers } from '@/lib/recent-players';
-
-type Draft = {
-  teamA: string;
-  teamB: string;
-  a1: string;
-  a2: string;
-  b1: string;
-  b2: string;
-  eventName: string;
-  round: string;
-  category: string;
-  courtLabel: string;
-};
-
-const fromMeta = (meta: MatchMeta): Draft => ({
-  teamA: meta.teamNames.a,
-  teamB: meta.teamNames.b,
-  ...meta.players,
-  eventName: meta.eventName,
-  round: meta.round,
-  category: meta.category,
-  courtLabel: meta.courtLabel,
-});
-
-// Doubles edits the four players and rebuilds the joined team names from
-// them (one separator for every writer); singles edits the names directly.
-const toMeta = (v: Draft, isDoubles: boolean): Partial<MatchMeta> => ({
-  teamNames: isDoubles
-    ? { a: joinNames(v.a1, v.a2), b: joinNames(v.b1, v.b2) }
-    : { a: v.teamA, b: v.teamB },
-  players: isDoubles
-    ? { a1: v.a1, a2: v.a2, b1: v.b1, b2: v.b2 }
-    : { a1: v.teamA, a2: '', b1: v.teamB, b2: '' },
-  eventName: v.eventName,
-  round: v.round,
-  category: v.category,
-  courtLabel: v.courtLabel,
-});
 
 /**
  * Names and tournament details after creation, as on the web. Edits are a
@@ -84,8 +50,8 @@ function SettingsForm({
   const { meta, updateMeta } = useMatchRow(matchId);
   const { remember } = useRecentPlayers();
   const { isDoubles } = meta;
-  const [draft, setDraft] = useState(() => fromMeta(meta));
-  const field = (name: keyof Draft, label: string, placeholder: string) => (
+  const [draft, setDraft] = useState(() => metaDraft(meta));
+  const field = (name: keyof MetaDraft, label: string, placeholder: string) => (
     <FormField
       label={label}
       placeholder={placeholder}
@@ -106,7 +72,7 @@ function SettingsForm({
         [draft.teamA, draft.teamB]
       )
     );
-    updateMeta(toMeta(draft, isDoubles)).catch((error: unknown) => {
+    updateMeta(metaFromDraft(draft, isDoubles)).catch((error: unknown) => {
       console.warn('[settings] save', error);
       toast("Couldn't save the match settings");
     });

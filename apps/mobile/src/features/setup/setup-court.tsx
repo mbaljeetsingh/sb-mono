@@ -12,7 +12,7 @@ import { View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { Court } from '@/features/court/court';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 import type { Setup } from './use-setup';
 
 // The court as the players form: tap a service court (squash: a half) to

@@ -23,7 +23,7 @@ import {
 import { useMemo } from 'react';
 import { useOnline } from '@/hooks/use-online';
 import type { LayoutMode } from '@/lib/layout-mode';
-import { sportIdFromPreset, sportLabel } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@sb/sync';
 import type { ContextModel } from './context-actions';
 import type { Boundary } from './game-end-bar';
 import type { ScoringCourtModel } from './scoring-court';

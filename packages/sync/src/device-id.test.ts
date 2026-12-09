@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { DEVICE_ID_KEY, loadDeviceId } from './device-id';
-import { fakeKv } from './testing/fake-kv';
+import { createMemoryStringKv as fakeKv } from './storage/string-kv';
 
 describe('loadDeviceId', () => {
   it('creates an id once and returns it afterwards', () => {

@@ -18,7 +18,7 @@ import { View } from 'react-native';
 import { toast } from '@/components/toast';
 import { SectionLabel } from '@/components/option-group';
 import { matchLinks } from '@/lib/match-links';
-import { sportLabel } from '@/lib/sports';
+import { sportLabel } from '@sb/sync';
 import { type CourtColorPick, CourtColorRow } from './court-color-row';
 import { FormatSheet } from './format-sheet';
 import { HandOverRow } from './hand-over-row';

@@ -20,7 +20,7 @@ import {
 import { useMemo } from 'react';
 
 import { useOnline } from '@/lib/use-online';
-import { sportLabel, sportOf } from '@/lib/sports';
+import { sportLabel, toSportId } from '@sb/sync';
 import type { ContextModel } from './context-actions';
 import type { ScoringCourtModel } from './scoring-court';
 import type { RailInfo } from './team-rail';
@@ -42,7 +42,7 @@ export function useScoringParts(
   const { state, config, events, preset } = match;
   const { names, access, scorer, meta } = row;
   const isOnline = useOnline();
-  const sport = sportOf(preset.sport);
+  const sport = toSportId(preset.sport);
   const isSquash = sport === 'squash';
   const unit = unitNoun(config);
   const reduce = preset.reducer;

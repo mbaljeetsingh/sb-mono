@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { createKvStore } from './kv-store';
-import { fakeKv } from './testing/fake-kv';
+import {
+  createMemoryStringKv as fakeKv,
+  createStringKvStore as createKvStore,
+} from './string-kv';
 
-describe('createKvStore', () => {
+describe('createStringKvStore', () => {
   it('round-trips JSON values and returns undefined for a missing key', async () => {
     const store = createKvStore(fakeKv());
     expect(await store.get('sb:events:m1')).toBeUndefined();

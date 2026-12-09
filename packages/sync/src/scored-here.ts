@@ -1,9 +1,9 @@
-import { storageKeys, type SyncClient } from '@sb/sync';
+import type { SyncClient } from './client';
+import { storageKeys } from './storage/keys';
 
 // Which device gets the court on /m/[id]: the one that created or scored the
-// match (`sb:scored:{id}` in @sb/sync's store). Ids claimed this session are
-// also kept in memory, so a create whose write failed still lands on the
-// court.
+// match (`sb:scored:{id}`). Ids claimed this session are also kept in
+// memory, so a create whose storage write failed still lands on the court.
 
 const claimedThisSession = new Set<string>();
 
@@ -20,8 +20,12 @@ export async function isScoredHere(
   }
 }
 
-/** Make a match this device's, before opening its court. */
-export async function claimMatchHere(client: SyncClient, matchId: string) {
+/** Make a match this device's, before opening its court. Best effort on
+ *  storage; the in-memory claim always lands. */
+export async function claimMatchHere(
+  client: SyncClient,
+  matchId: string
+): Promise<void> {
   claimedThisSession.add(matchId);
   await client
     .markCreated(matchId)
