@@ -100,6 +100,74 @@ describe('reading', () => {
     });
   });
 
+  it('falls back to the last row seen when the fetch fails', async () => {
+    fake.seedMatch({ id: MATCH, team_name_a: 'Priya', team_name_b: 'Lin' });
+    const keys = createMemoryStore();
+    const make = () => {
+      const s = createMatchRowStore({
+        matchId: MATCH,
+        supabase: fake.client,
+        store: keys,
+        deviceId: 'dev-1',
+      });
+      stores.push(s);
+      s.start();
+      return s;
+    };
+    const online = make();
+    await online.whenLoaded();
+    await settle();
+    online.dispose();
+
+    fake.offline = true;
+    const offline = make();
+    await offline.whenLoaded();
+    await settle();
+    expect(offline.getSnapshot()).toMatchObject({
+      status: 'ready',
+      meta: { teamNames: { a: 'Priya', b: 'Lin' } },
+    });
+  });
+
+  it('shows the saved row at once when the device is offline', async () => {
+    const keys = createMemoryStore();
+    await keys.set(storageKeys.matchRow(MATCH), {
+      id: MATCH,
+      team_name_a: 'Priya',
+      team_name_b: 'Lin',
+    });
+    fake.holdResponses({ kind: 'select', table: 'matches' });
+    const s = createMatchRowStore({
+      matchId: MATCH,
+      supabase: fake.client,
+      store: keys,
+      deviceId: 'dev-1',
+      connectivity: { isOnline: () => false, subscribe: () => () => {} },
+    });
+    stores.push(s);
+    s.start();
+    await s.whenLoaded();
+    expect(s.getSnapshot().meta.teamNames).toEqual({ a: 'Priya', b: 'Lin' });
+    fake.releaseResponses();
+  });
+
+  it('forgets the saved row once the server says it is gone', async () => {
+    const keys = createMemoryStore();
+    await keys.set(storageKeys.matchRow(MATCH), { id: MATCH });
+    const s = createMatchRowStore({
+      matchId: MATCH,
+      supabase: fake.client,
+      store: keys,
+      deviceId: 'dev-1',
+    });
+    stores.push(s);
+    s.start();
+    await s.whenLoaded();
+    await settle();
+    expect(s.getSnapshot().status).toBe('missing');
+    expect(await keys.get(storageKeys.matchRow(MATCH))).toBeUndefined();
+  });
+
   it('reports a missing row and a failed fetch as loaded', async () => {
     const missing = await open();
     expect(missing.getSnapshot()).toMatchObject({

@@ -51,7 +51,7 @@ export function HomeButton() {
       size="icon-lg"
       className="size-11 shrink-0 rounded-full"
       aria-label="Home"
-      render={<Link to="/" />}
+      render={<Link to="/new" />}
     >
       <House />
     </Button>

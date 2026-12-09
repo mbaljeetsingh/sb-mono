@@ -121,6 +121,17 @@ describe('loading', () => {
     expect(log.getSnapshot()).toMatchObject({ loaded: true, pendingCount: 2 });
   });
 
+  it('reports loaded from the local log when the device is offline', async () => {
+    await store.set(storageKeys.events(MATCH), [ev('e-a')]);
+    fake.pause();
+    const log = makeLog({ connectivity: createTestConnectivity(false) });
+    log.start();
+    await log.whenLoaded();
+    expect(ids(log)).toEqual(['e-a']);
+    expect(log.getSnapshot().loaded).toBe(true);
+    fake.resume();
+  });
+
   it('keeps events appended before hydration finished', async () => {
     await store.set(storageKeys.events(MATCH), [ev('e-000000')]);
     const log = makeLog();
