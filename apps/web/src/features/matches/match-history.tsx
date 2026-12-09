@@ -19,8 +19,8 @@ const SignInLink = () => (
   </Link>
 );
 
-/** Past matches: owned ones when signed in, this device's when not. The
- *  history sheet's content. */
+/** Past matches: this device's and, when signed in, the account's, merged.
+ *  The history sheet's content. */
 export function MatchHistory({ onStartNew }: { onStartNew: () => void }) {
   const list = useMatchList();
   const now = new Date(useNow(60_000));

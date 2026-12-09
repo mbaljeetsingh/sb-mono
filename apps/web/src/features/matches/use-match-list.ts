@@ -60,9 +60,12 @@ export function useMatchList() {
     summaries,
     onAirName,
     hasSeveralStreams: urls.length > 1,
+    // Signed in, the account's rows lead: this device's join when they come,
+    // and a device store that can't be read (storage blocked) only drops
+    // them, never the account's list.
     isLoading:
-      !isAuthReady || device.isPending || (userId !== null && owned.isPending),
-    error: device.error ?? (userId ? owned.error : null),
+      !isAuthReady || (userId !== null ? owned.isPending : device.isPending),
+    error: userId !== null ? owned.error : device.error,
     hasNextPage,
     isFetchingNextPage: owned.isFetchingNextPage,
     fetchNextPage: () => {

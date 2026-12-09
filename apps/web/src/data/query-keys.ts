@@ -9,7 +9,7 @@ const render = ['render'] as const;
 export const queryKeys = {
   matches: {
     all: matches,
-    /** Most recent match: owned when signed in, scored on this device when not. */
+    /** Most recent match: this device's or, signed in, the account's. */
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
     /** The history list (`/?history=1`): the account's matches, paged. */

@@ -26,10 +26,19 @@ async function fetchRecentMatch(
     .select(COLUMNS)
     .order('updated_at', { ascending: false })
     .limit(1);
-  if (userId) {
+  // As in the history list: the account's matches and this device's
+  // unowned ones. A device store that can't be read only drops the latter.
+  const ids = await syncClient.listScoredMatchIds().catch((error: unknown) => {
+    console.warn('[recent] device matches', error);
+    return [];
+  });
+  // Match ids are ULIDs, safe inside a PostgREST filter.
+  const deviceFilter = `and(id.in.(${ids.join(',')}),owner_id.is.null)`;
+  if (userId && ids.length) {
+    query = query.or(`owner_id.eq.${userId},${deviceFilter}`);
+  } else if (userId) {
     query = query.eq('owner_id', userId);
   } else {
-    const ids = await syncClient.listScoredMatchIds();
     if (!ids.length) return null;
     query = query.in('id', ids).is('owner_id', null);
   }
@@ -45,8 +54,9 @@ async function fetchRecentMatch(
 }
 
 /**
- * The match a returning scorer most likely wants: owned when signed in,
- * scored on this device when not. A mount-time snapshot, not live.
+ * The match a returning scorer most likely wants: the latest of this
+ * device's and, when signed in, the account's. A mount-time snapshot, not
+ * live.
  */
 export const recentMatchQuery = (userId: string | null) =>
   queryOptions({

@@ -55,7 +55,8 @@ export const listScoredMatchIds = async (
 /**
  * On sign-in, give the account every anonymous match this device holds the
  * owner key of. Only rows still `owner_id IS NULL` change, so it's
- * idempotent across repeated SIGNED_IN events. Returns how many were claimed.
+ * idempotent across repeated SIGNED_IN events. Returns how many were claimed;
+ * throws when the server refuses or can't be reached, so the caller can retry.
  */
 export const claimAnonymousMatches = async (
   supabase: SyncSupabaseClient,
@@ -72,10 +73,7 @@ export const claimAnonymousMatches = async (
     p_match_ids: owned.map((m) => m.id),
     p_keys: owned.map((m) => m.key),
   });
-  if (error) {
-    console.warn('[sync] claiming anonymous matches failed', error);
-    return 0;
-  }
+  if (error) throw error;
   return data ?? 0;
 };
 

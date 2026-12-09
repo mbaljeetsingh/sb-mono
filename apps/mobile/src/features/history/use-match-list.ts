@@ -76,11 +76,13 @@ export function useMatchList() {
 
   return {
     isSignedIn: userId !== null,
+    // Signed in, the account's rows lead: this device's join when they come,
+    // and a device store that can't be read only drops them.
     isLoading:
-      !isAuthReady || device.isPending || (userId !== null && owned.isPending),
+      !isAuthReady || (userId !== null ? owned.isPending : device.isPending),
     rows,
     summaries,
-    error: device.error ?? (userId ? owned.error : null),
+    error: userId !== null ? owned.error : device.error,
     reload,
     isRefreshing,
     /** Pull to refresh: the spinner stays until rows and scorelines are in. */

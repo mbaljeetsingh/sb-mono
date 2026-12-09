@@ -120,10 +120,10 @@ function applySession(
 }
 
 // Give the account the anonymous matches created on this device (it holds
-// their owner keys): at sign-in, at launch with a saved session, and on
-// reconnecting, so a claim that failed offline is retried.
+// their owner keys): at sign-in and at launch with a saved session; a
+// failed claim is retried (backoff, reconnect, token refresh).
 const deviceClaims = watchDeviceClaims(syncClient, {
-  isSignedIn: () => useAuthStore.getState().user !== null,
+  currentUserId: () => useAuthStore.getState().user?.id ?? null,
   onClaimed: (claimed) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast.success(
@@ -140,9 +140,9 @@ const deviceClaims = watchDeviceClaims(syncClient, {
 
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   void applySession(session, { reload: event === 'USER_UPDATED' });
-  if (event === 'SIGNED_IN' && session) {
-    void deviceClaims.claimNow();
-  }
+  if (event === 'SIGNED_IN' && session) void deviceClaims.claimNow();
+  // A claim that failed on an expired token goes through once it's fresh.
+  if (event === 'TOKEN_REFRESHED') void deviceClaims.retryIfFailed();
 }
 
 async function readSession(): Promise<Session | null> {
