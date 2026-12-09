@@ -266,7 +266,7 @@ export function MatchPanel({
         onOpenChange={close}
         onDeleted={() =>
           void navigate({
-            to: '/',
+            to: '/new',
             search: userId ? { history: 1 } : {},
             replace: true,
           })

@@ -62,7 +62,7 @@ export function ResultScreen({
         <div className="grid grid-cols-2 gap-3">
           <Button
             className="h-14 gap-2 rounded-2xl text-base"
-            render={<Link to="/" search={{ rematch: matchId }} />}
+            render={<Link to="/new" search={{ rematch: matchId }} />}
           >
             <Repeat2 className="size-5" />
             Rematch
@@ -88,7 +88,7 @@ export function ResultScreen({
           <Button
             variant="ghost"
             className="h-11 gap-2"
-            render={<Link to="/" />}
+            render={<Link to="/new" />}
           >
             <Plus />
             New match
