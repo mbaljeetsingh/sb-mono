@@ -1,6 +1,7 @@
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { AppState } from 'react-native';
 import { create } from 'zustand';
+import { watchDeviceClaims } from '@sb/sync';
 
 import { toast } from '@/components/toast';
 import {
@@ -83,26 +84,24 @@ function applySession(
 }
 
 // Give the account the anonymous matches created on this phone (it holds
-// their owner keys). Idempotent (only rows still unowned are touched), so
-// firing on every SIGNED_IN is safe.
-async function claimDeviceMatches() {
-  const claimed = await syncClient.claimAnonymousMatches();
-  if (claimed > 0) {
+// their owner keys): at sign-in, at launch with a saved session, and on
+// reconnecting, so a claim that failed offline is retried.
+const deviceClaims = watchDeviceClaims(syncClient, {
+  isSignedIn: () => useAuthStore.getState().user !== null,
+  onClaimed: (claimed) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast(
       claimed === 1
         ? 'Claimed 1 match from this phone'
         : `Claimed ${claimed} matches from this phone`
     );
-  }
-}
+  },
+});
 
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) {
-    claimDeviceMatches().catch((error: unknown) =>
-      console.warn('[auth] claim', error)
-    );
+    void deviceClaims.claimNow();
   }
 }
 
@@ -139,6 +138,7 @@ export function initAuth(): Promise<void> {
       console.warn('[auth] session read', error);
       useAuthStore.setState({ status: 'ready' });
     }
+    if (useAuthStore.getState().user) void deviceClaims.claimNow();
   })();
   return initialized;
 }

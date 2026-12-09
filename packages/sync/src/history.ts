@@ -1,9 +1,10 @@
 /**
- * The `matches` rows the history list reads. Creating a match, rematches and
- * live data for one match go through @sb/sync.
+ * The history list, the same on the web and the phone: the account's
+ * matches when signed in (paged) and the still-unowned matches scored on
+ * this device, each once, most recently played first.
  */
 import type { Database } from '@sb/shared';
-import type { SyncSupabaseClient } from '@sb/sync';
+import type { SyncSupabaseClient } from './remote/client';
 
 export type MatchListRow = Pick<
   Database['public']['Tables']['matches']['Row'],
@@ -20,16 +21,16 @@ export type MatchListRow = Pick<
   | 'owner_id'
 >;
 
-/** The web's page size for the account's list. */
+/** Page size for the account's list. */
 export const MATCH_PAGE_SIZE = 20;
 
-const LIST_COLUMNS =
+export const LIST_COLUMNS =
   'id, sport_preset, config, team_name_a, team_name_b, is_doubles, event_name, court_label, updated_at, ended_at, owner_id';
 
 /** Rows for the given ids (the matches scored on this device), most recently
  *  played first. Still unowned only: a co-scorer's match, or one claimed
  *  since, belongs to its account's list. */
-export const fetchMatches = async (
+export const fetchDeviceMatches = async (
   client: SyncSupabaseClient,
   ids: readonly string[]
 ): Promise<MatchListRow[]> => {
@@ -60,9 +61,11 @@ export const fetchOwnMatchPage = async (
   return data ?? [];
 };
 
+type Dated = { id: string; updated_at: string };
+
 /** Both lists as one, most recently played first, each match once. */
-export const mergeMatchLists = (...lists: MatchListRow[][]): MatchListRow[] => {
-  const byId = new Map<string, MatchListRow>();
+export const mergeMatchLists = <R extends Dated>(...lists: R[][]): R[] => {
+  const byId = new Map<string, R>();
   for (const row of lists.flat()) byId.set(row.id, row);
   return [...byId.values()].sort((a, b) =>
     b.updated_at.localeCompare(a.updated_at)
@@ -74,11 +77,11 @@ export const mergeMatchLists = (...lists: MatchListRow[][]): MatchListRow[] => {
  * far. While more pages are to come, a device match older than the last
  * loaded one waits for them, so it doesn't sit at the bottom and then jump.
  */
-export const mergeHistory = (
-  device: MatchListRow[],
-  ownedPages: MatchListRow[][],
+export const mergeHistory = <R extends Dated>(
+  device: R[],
+  ownedPages: R[][],
   hasMoreOwned: boolean
-): MatchListRow[] => {
+): R[] => {
   const owned = ownedPages.flat();
   const oldest = owned.at(-1)?.updated_at;
   const shown =

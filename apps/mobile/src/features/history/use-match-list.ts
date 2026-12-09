@@ -1,4 +1,5 @@
 import type { MatchSummary } from '@sb/engine';
+import { mergeHistory } from '@sb/sync';
 import { useSyncClient } from '@sb/sync/react';
 import {
   useInfiniteQuery,
@@ -14,7 +15,6 @@ import {
   matchSummariesQuery,
   ownMatchesQuery,
 } from '@/data/match-queries';
-import { mergeHistory } from '@/data/matches';
 import { queryKeys } from '@/data/query-keys';
 import { useAuthStore } from '@/stores/auth';
 

@@ -170,3 +170,13 @@ export {
   createStringKvStore,
   type StringKv,
 } from './storage/string-kv';
+export {
+  fetchDeviceMatches,
+  fetchOwnMatchPage,
+  LIST_COLUMNS,
+  MATCH_PAGE_SIZE,
+  type MatchListRow,
+  mergeHistory,
+  mergeMatchLists,
+} from './history';
+export { watchDeviceClaims } from './device-claims';

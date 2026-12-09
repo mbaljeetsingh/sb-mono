@@ -4,6 +4,7 @@ import {
   seriesLabel,
   readGamesToWin,
   toSportId,
+  type MatchListRow,
 } from '@sb/sync';
 import { router } from 'expo-router';
 import { Trash2, Trophy } from 'lucide-react-native';
@@ -12,7 +13,6 @@ import { Pressable, View } from 'react-native';
 import { SportIcon } from '@/components/sport-icon';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import type { MatchListRow } from '@/data/matches';
 import { useColors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 import type { Palette } from '@/theme/colors';

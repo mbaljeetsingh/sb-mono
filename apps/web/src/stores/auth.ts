@@ -1,3 +1,4 @@
+import { watchDeviceClaims } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import {
   type AppPermission,
@@ -118,12 +119,12 @@ function applySession(
   return detailsLoaded;
 }
 
-// Give the user the anonymous matches created on this device (it holds their
-// owner keys). Idempotent (only rows still unowned are touched), so firing on
-// every SIGNED_IN is safe.
-async function claimDeviceMatches() {
-  const claimed = await syncClient.claimAnonymousMatches();
-  if (claimed > 0) {
+// Give the account the anonymous matches created on this device (it holds
+// their owner keys): at sign-in, at launch with a saved session, and on
+// reconnecting, so a claim that failed offline is retried.
+const deviceClaims = watchDeviceClaims(syncClient, {
+  isSignedIn: () => useAuthStore.getState().user !== null,
+  onClaimed: (claimed) => {
     void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
     toast.success(
       claimed === 1
@@ -134,15 +135,13 @@ async function claimDeviceMatches() {
           "They're now linked to your account and synced across devices.",
       }
     );
-  }
-}
+  },
+});
 
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) {
-    void claimDeviceMatches().catch((error: unknown) =>
-      console.warn('[auth] claim', error)
-    );
+    void deviceClaims.claimNow();
   }
 }
 
@@ -176,6 +175,7 @@ export function initAuth(): Promise<void> {
       }
     });
     await applySession(await readSession());
+    if (useAuthStore.getState().user) void deviceClaims.claimNow();
   })();
   return initialized;
 }

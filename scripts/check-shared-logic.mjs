@@ -11,7 +11,6 @@ const ALLOWED = new Map([
   // Each app binds the shared data calls to its own Supabase client.
   ['data/account.ts', 'binds @sb/sync to this app’s Supabase client'],
   ['data/profile.ts', 'binds @sb/sync to this app’s Supabase client'],
-  ['data/matches.ts', 'binds @sb/sync to this app’s Supabase client'],
   [
     'data/supabase.ts',
     'the Supabase client, with this platform’s session storage',

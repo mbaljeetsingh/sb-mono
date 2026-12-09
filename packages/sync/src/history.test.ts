@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { type MatchListRow, mergeHistory, mergeMatchLists } from './matches';
+import { type MatchListRow, mergeHistory, mergeMatchLists } from './history';
 
 const row = (id: string, updated_at: string) =>
   ({ id, updated_at }) as MatchListRow;
