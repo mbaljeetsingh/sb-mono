@@ -4,20 +4,22 @@ import type { AppPermission } from '@/data/profile';
 import { queryClient } from '@/data/query-client';
 import { routeTree } from './routeTree.gen';
 
-export const router = createRouter({
-  routeTree,
-  context: { queryClient },
-  defaultPreload: 'intent',
-  // TanStack Query owns caching; route loaders only warm it.
-  defaultPreloadStaleTime: 0,
-  scrollRestoration: true,
-  defaultErrorComponent: ({ error }) => <ErrorStatus error={error} />,
-  defaultNotFoundComponent: NotFoundStatus,
-});
+export function getRouter() {
+  return createRouter({
+    routeTree,
+    context: { queryClient },
+    defaultPreload: 'intent',
+    // TanStack Query owns caching; route loaders only warm it.
+    defaultPreloadStaleTime: 0,
+    scrollRestoration: true,
+    defaultErrorComponent: ({ error }) => <ErrorStatus error={error} />,
+    defaultNotFoundComponent: NotFoundStatus,
+  });
+}
 
 declare module '@tanstack/react-router' {
   interface Register {
-    router: typeof router;
+    router: ReturnType<typeof getRouter>;
   }
   interface StaticDataRouteOption {
     /** Signed-in users need this permission (or any of these) to open the route. */
@@ -25,7 +27,7 @@ declare module '@tanstack/react-router' {
     /**
      * The broadcast overlay renders light whatever the user's theme, so
      * dark mode never tints an OBS feed.
-     * index.html applies the same rule before React mounts.
+     * lib/theme-script.ts applies the same rule before React mounts.
      */
     forceLightTheme?: boolean;
   }

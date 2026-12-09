@@ -1,6 +1,6 @@
 import type { Database } from '@sb/shared';
 import { createClient } from '@supabase/supabase-js';
-import { env } from '@/env';
+import { env } from '@/lib/env';
 
 // The one Supabase client. PKCE (a magic link or OAuth return carries a `code`
 // the client exchanges itself on load) and a localStorage session.
@@ -13,7 +13,8 @@ export const supabase = createClient<Database>(
       persistSession: true,
       autoRefreshToken: true,
       detectSessionInUrl: true,
-      storage: window.localStorage,
+      // The server only renders the document shell and never signs in.
+      storage: typeof window === 'undefined' ? undefined : window.localStorage,
     },
   }
 );

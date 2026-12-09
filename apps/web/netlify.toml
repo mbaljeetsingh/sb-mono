@@ -1,33 +1,18 @@
-# The apps/web Netlify site: base directory = repo root, package directory =
-# apps/web; build command and publish directory (apps/web/dist) live in the
-# site settings.
+# The apps/web Netlify site, kept serving until the domain moves to Cloudflare
+# (#44): base directory = repo root, package directory = apps/web; the build
+# command lives in the site settings. The build is TanStack Start's for
+# Cloudflare; Netlify serves its static files only.
 [build]
   ignore = "bash scripts/netlify-ignore.sh web"
+  publish = "apps/web/.cloudflare/output/v1/workers/default/assets"
 
 # Keep in sync with .nvmrc.
 [build.environment]
   NODE_VERSION = "24"
 
-# SPA fallback: every unknown path serves the shell and the router resolves it.
+# Every page boots from the prerendered document shell; the router resolves
+# the path in the browser. Headers come from public/_headers.
 [[redirects]]
   from = "/*"
-  to = "/index.html"
+  to = "/_shell.html"
   status = 200
-
-[[headers]]
-  for = "/*"
-  [headers.values]
-    # `screen-wake-lock` is the spec name; Chrome rejects `wake-lock`.
-    Permissions-Policy = "screen-wake-lock=*, fullscreen=*"
-
-# Universal Links (iOS): the AASA file has no extension and must be JSON.
-[[headers]]
-  for = "/.well-known/apple-app-site-association"
-  [headers.values]
-    Content-Type = "application/json"
-
-# The service worker must never be cached, or a deploy is never picked up.
-[[headers]]
-  for = "/sw.js"
-  [headers.values]
-    Cache-Control = "no-cache"

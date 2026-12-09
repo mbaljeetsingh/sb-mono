@@ -20,7 +20,7 @@ if (!parsed.success) {
   const issues = parsed.error.issues
     .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
     .join('; ');
-  throw new Error(`Invalid environment (see apps/web/.env.example): ${issues}`);
+  throw new Error(`Invalid environment (see apps/web/env.ts): ${issues}`);
 }
 
 export const env = {

@@ -32,7 +32,9 @@ export const webPlatform: AppPlatform = {
   prefs: webPrefs,
   toast: (kind, message) => toast[kind](message),
   haptic: (kind) => vibrate(BUZZ[kind]),
-  publicOrigin: window.location.origin,
+  get publicOrigin() {
+    return window.location.origin;
+  },
   copyText,
   shareUrl,
 };

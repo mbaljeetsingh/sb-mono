@@ -33,5 +33,10 @@ jobs:
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build
+        env:
+          # The web build needs its client values (apps/web/env.ts); a check
+          # build gets local Supabase's well-known ones. Deploys pass real ones.
+          VITE_SUPABASE_URL: http://127.0.0.1:54421
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
       # Native modules must match what the Expo SDK was built against.
       - run: pnpm --filter @sb/mobile exec expo install --check

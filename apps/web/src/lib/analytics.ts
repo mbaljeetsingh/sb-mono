@@ -1,5 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
-import { env } from '@/env';
+import { env } from '@/lib/env';
 import { setPostHog } from './posthog';
 import { beforeSend, scrubPath } from './posthog-privacy';
 
