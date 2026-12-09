@@ -1,0 +1,13 @@
+# Headers for static files, read by Cloudflare (and Netlify). Pages the
+# Worker renders get Permissions-Policy from src/start.ts.
+
+/*
+  Permissions-Policy: screen-wake-lock=*, fullscreen=*
+
+# Universal Links (iOS): the AASA file has no extension and must be JSON.
+/.well-known/apple-app-site-association
+  Content-Type: application/json
+
+# The service worker must never be cached, or a deploy is never picked up.
+/sw.js
+  Cache-Control: no-cache

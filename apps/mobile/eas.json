@@ -27,7 +27,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://kviinvknshdoxlqznodl.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ZHYFq4-8OEtoHrfKgM6MkA_gGh0oh5v",
-        "EXPO_PUBLIC_APP_URL": "https://scoreboard.beejaysoft.com"
+        "EXPO_PUBLIC_APP_URL": "https://usescoreboard.app"
       }
     },
     "production": {
@@ -38,7 +38,7 @@
       "env": {
         "EXPO_PUBLIC_SUPABASE_URL": "https://kviinvknshdoxlqznodl.supabase.co",
         "EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY": "sb_publishable_ZHYFq4-8OEtoHrfKgM6MkA_gGh0oh5v",
-        "EXPO_PUBLIC_APP_URL": "https://scoreboard.beejaysoft.com"
+        "EXPO_PUBLIC_APP_URL": "https://usescoreboard.app"
       }
     }
   },

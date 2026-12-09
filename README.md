@@ -2,7 +2,7 @@
 
 Open-source live scorecards for badminton, tennis, pickleball, table tennis, and any racquet sport. Score from your phone courtside, show the overlay in OBS, Streamlabs, Streamyard, or fullscreen on a TV.
 
-> **Status:** v1 in active development. Hosted at [scoreboard.beejaysoft.com](https://scoreboard.beejaysoft.com). See [docs/PRD.md](docs/PRD.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
+> **Status:** v1 in active development. Hosted at [usescoreboard.app](https://usescoreboard.app). See [docs/PRD.md](docs/PRD.md) and [docs/ROADMAP.md](docs/ROADMAP.md) for the plan.
 
 ## Design principles
 
@@ -21,19 +21,18 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 | Overlay | `/m/[id]/overlay` | Transparent OBS Browser Source |
 | Dynamic overlay | `/d/[id]/overlay` | Stable URL that swaps between matches |
 
-Stack: React 19 · Vite · TanStack Router · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Expo for the native app · pnpm workspaces.
+Stack: React 19 · Vite · TanStack Start · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Expo for the native app · pnpm workspaces.
 
 ## Self-host
 
 Scoreboard is open source (AGPL-3.0) and self-hostable. Two pieces:
 
 1. **Supabase project** — for database, auth, and realtime sync. You can use [supabase.com](https://supabase.com) (free tier works) or [self-host Supabase](https://supabase.com/docs/guides/self-hosting).
-2. **The web app** (`apps/web`) — a static SPA; any static host with an SPA fallback works. Netlify, Vercel, Cloudflare Pages, your own VPS.
+2. **The web app** (`apps/web`) — TanStack Start; `void deploy` puts it on Cloudflare Workers. Pages render in the browser, so its static build also runs on any static host that serves `/_shell.html` for unknown paths (`apps/web/netlify.toml` does this for Netlify): the files are in `apps/web/.cloudflare/output/v1/workers/default/assets` after `pnpm --filter @sb/web build`.
 
 ### Quick deploy
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/mbaljeetsingh/sb-mono)
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https://github.com/mbaljeetsingh/sb-mono&project-name=scoreboard&repository-name=scoreboard)
 
 After deploying, set the environment variables in your host's dashboard:
 
@@ -56,8 +55,8 @@ pnpm install
 #    Copy the project URL + anon key.
 
 # 3. Configure env
-cp apps/web/.env.example apps/web/.env
-# edit VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY
+# put VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in apps/web/.env
+# (apps/web/env.ts lists every variable)
 
 # 4. Apply migrations to your Supabase project
 supabase link --project-ref YOUR-PROJECT-REF
@@ -101,6 +100,6 @@ A full setup guide with screenshots is on the roadmap (E1.37).
 ## License
 
 **Code:** AGPL-3.0 — see [LICENSE](./LICENSE). Copyright © 2026 BeeJaySoft. Fork it, self-host it, build on it; if you run a changed version as an online service, publish your changes under the same license.
-**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at scoreboard.beejaysoft.com are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
+**Brand assets:** The "Scoreboard" name, the Scoreboard logo, and the visual identity of the hosted product at usescoreboard.app are **not** covered by the code license. They are © BeeJaySoft, all rights reserved. If you self-host or fork, please use your own name and logo to avoid confusion.
 
 **Premium theme packs** (when they ship) are sold as content, not source. The code that loads them is AGPL-3.0; the theme files themselves are commercial assets.

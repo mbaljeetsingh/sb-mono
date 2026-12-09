@@ -394,7 +394,7 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 
 | Component | Where | Why |
 |---|---|---|
-| `apps/web` | Netlify | Git-driven deploys of the static SPA |
+| `apps/web` | Cloudflare Workers | TanStack Start deployed by Void from GitHub Actions; pages render in the browser and the Worker serves the shell (Netlify serves the static build until the domain moves) |
 | `apps/mobile` | App Store + Play Store (EAS) | The Expo app, under the listings the Capacitor shell used; see its README |
 | Supabase project | Supabase managed | Postgres + Realtime + Auth as one service |
 | `@sb/engine` | npm | Public consumption from third-party apps |
@@ -423,7 +423,7 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 ## 13. Monorepo + apps split
 
-`apps/web` (Vite + TanStack Router + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover; `apps/mobile` (Expo) is the native app; it replaced the Capacitor shell that wrapped the web build. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court. Behaviour both apps share (preferences, the scorer's actions, the viewer, links, layout rules, auth form rules) is `packages/app` (`@sb/app`): React hooks behind an `AppPlatform` adapter each app provides (storage, toast, haptics, share, public origin), with no DOM or React Native imports; a lint rule keeps platform imports out of the shared packages and `pnpm check:shared` fails CI when both apps hold a logic file at the same path.
+`apps/web` (Vite + TanStack Start + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover; `apps/mobile` (Expo) is the native app; it replaced the Capacitor shell that wrapped the web build. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court. Behaviour both apps share (preferences, the scorer's actions, the viewer, links, layout rules, auth form rules) is `packages/app` (`@sb/app`): React hooks behind an `AppPlatform` adapter each app provides (storage, toast, haptics, share, public origin), with no DOM or React Native imports; a lint rule keeps platform imports out of the shared packages and `pnpm check:shared` fails CI when both apps hold a logic file at the same path.
 
 ## 14. Open architectural questions
 

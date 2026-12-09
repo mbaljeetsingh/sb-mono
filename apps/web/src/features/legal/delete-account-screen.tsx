@@ -26,8 +26,8 @@ export function DeleteAccountScreen() {
       </ol>
       <p>
         Or open{' '}
-        <a href="https://scoreboard.beejaysoft.com/profile">
-          scoreboard.beejaysoft.com/profile
+        <a href="https://usescoreboard.app/profile">
+          usescoreboard.app/profile
         </a>{' '}
         in a browser.
       </p>

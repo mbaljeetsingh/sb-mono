@@ -20,6 +20,7 @@ case "$APP" in
   web)
     PATHS=(
       "apps/web/"
+      "packages/app/"
       "packages/court/"
       "packages/engine/"
       "packages/shared/"

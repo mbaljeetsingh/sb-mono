@@ -15,10 +15,6 @@ const ALLOWED = new Map([
     'data/supabase.ts',
     'the Supabase client, with this platform’s session storage',
   ],
-  [
-    'env.ts',
-    'reads this bundler’s env (import.meta.env vs. process.env.EXPO_PUBLIC_*)',
-  ],
   ['lib/utils.ts', 'cn for this app’s UI kit (shadcn vs. NativeWind tokens)'],
   ['data/sync.ts', 'creates the SyncClient with this platform’s storage'],
   ['data/query-client.ts', 'the app’s QueryClient, with its own focus source'],
@@ -27,7 +23,6 @@ const ALLOWED = new Map([
     'stores/auth.ts',
     'session wiring differs: cookies and tabs vs. secure storage',
   ],
-  ['lib/platform.ts', 'the AppPlatform for this app'],
   ['features/match/share-link.ts', 'binds @sb/app links to this platform'],
 ]);
 

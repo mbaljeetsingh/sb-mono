@@ -20,11 +20,12 @@ if (!parsed.success) {
   const issues = parsed.error.issues
     .map((issue) => `${issue.path.join('.')}: ${issue.message}`)
     .join('; ');
-  throw new Error(`Invalid environment (see apps/web/.env.example): ${issues}`);
+  throw new Error(`Invalid environment (see apps/web/env.ts): ${issues}`);
 }
 
 export const env = {
   supabaseUrl: parsed.data.VITE_SUPABASE_URL,
   supabaseKey: parsed.data.VITE_SUPABASE_PUBLISHABLE_KEY,
   posthogKey: parsed.data.VITE_POSTHOG_KEY,
+  isProd: import.meta.env.PROD,
 } as const;

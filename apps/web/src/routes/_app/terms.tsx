@@ -8,7 +8,7 @@ export const Route = createFileRoute('/_app/terms')({
       {
         name: 'description',
         content:
-          'The terms that govern your use of Scoreboard at scoreboard.beejaysoft.com.',
+          'The terms that govern your use of Scoreboard at usescoreboard.app.',
       },
     ],
   }),

@@ -18,7 +18,7 @@
 >   the connection returns, so scoring survives venue Wi-Fi drops.
 > - **Screen stays on** while scoring.
 > - **Account deletion** (5.1.1(v)): Profile → Delete account, or
->   https://scoreboard.beejaysoft.com/delete-account without the app.
+>   https://usescoreboard.app/delete-account without the app.
 > - **No purchases, no ads.** The app is free and open source (AGPL-3.0).
 
 The demo account must exist on production and be signed into once before
@@ -34,5 +34,5 @@ submitting — a dead login is an instant rejection.
   (match pages are reachable only by link), no violence or gambling
 - Data safety: from [privacy-answers.md](./privacy-answers.md)
 - News app: No · Government app: No · Financial features: None · Health: No
-- Privacy policy: `https://scoreboard.beejaysoft.com/privacy`
-- Account deletion: `https://scoreboard.beejaysoft.com/delete-account`
+- Privacy policy: `https://usescoreboard.app/privacy`
+- Account deletion: `https://usescoreboard.app/delete-account`

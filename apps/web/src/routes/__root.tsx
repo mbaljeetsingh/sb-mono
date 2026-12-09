@@ -6,8 +6,11 @@ import {
   type ErrorComponentProps,
   HeadContent,
   Outlet,
+  Scripts,
   useMatches,
+  useRouter,
 } from '@tanstack/react-router';
+import { type ReactNode, useEffect } from 'react';
 import {
   ErrorStatus,
   FullPage,
@@ -15,24 +18,127 @@ import {
 } from '@/components/status-screen';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toast';
+import { queryClient } from '@/data/query-client';
 import { syncClient } from '@/data/sync';
-import { webPlatform } from '@/lib/platform';
+import appCss from '@/index.css?url';
+import { startClientServices } from '@/app/client-services';
+import { webPlatform } from '@/app/platform';
+import { themeScript } from '@/lib/theme-script';
 import { guardAccess } from './-access';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   {
     // Destructured rather than `beforeLoad: guardAccess`: checking the guard's
     // whole signature against the root's own context type is circular.
-    beforeLoad: ({ location, matches }) => guardAccess({ location, matches }),
-    head: () => ({ meta: [{ title: 'Scoreboard' }] }),
+    // The root's beforeLoad runs on the server too, even though every page
+    // renders in the browser (src/start.ts). Access needs the signed-in user,
+    // which only the browser has, and it runs again there before anything shows.
+    beforeLoad: ({ location, matches }) =>
+      typeof window === 'undefined'
+        ? undefined
+        : guardAccess({ location, matches }),
+    head: () => ({ meta: DOCUMENT_META, links: DOCUMENT_LINKS }),
+    shellComponent: RootDocument,
     component: RootLayout,
     errorComponent: RootError,
     notFoundComponent: RootNotFound,
   }
 );
 
+const SITE = 'https://usescoreboard.app';
+const TITLE = 'Scoreboard — live scorecards for racquet sports';
+const SHARE_TEXT =
+  'Score from your phone courtside. Show the overlay in OBS, Streamlabs or full screen on a TV.';
+
+// Link previews: crawlers don't run JS, so these are in the server's HTML.
+const DOCUMENT_META = [
+  { charSet: 'utf-8' },
+  {
+    name: 'viewport',
+    content:
+      'width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover',
+  },
+  { name: 'theme-color', content: '#0d1b4a' },
+  { name: 'mobile-web-app-capable', content: 'yes' },
+  { name: 'apple-mobile-web-app-capable', content: 'yes' },
+  {
+    name: 'apple-mobile-web-app-status-bar-style',
+    content: 'black-translucent',
+  },
+  // iOS Safari's Smart App Banner; ignored by OBS and TVs.
+  { name: 'apple-itunes-app', content: 'app-id=6820560329' },
+  { title: 'Scoreboard' },
+  {
+    name: 'description',
+    content:
+      'Live scorecards for badminton, tennis, pickleball and table tennis. Score from your phone courtside and show the overlay in OBS, Streamlabs or full screen on a TV.',
+  },
+  { property: 'og:type', content: 'website' },
+  { property: 'og:site_name', content: 'Scoreboard' },
+  { property: 'og:title', content: TITLE },
+  {
+    property: 'og:description',
+    content: `${SHARE_TEXT} Free and open source, no sign-up needed.`,
+  },
+  { property: 'og:url', content: `${SITE}/` },
+  { property: 'og:image', content: `${SITE}/og-image.png` },
+  { property: 'og:image:width', content: '1200' },
+  { property: 'og:image:height', content: '630' },
+  {
+    property: 'og:image:alt',
+    content: 'Scoreboard — a live scorecard for racquet sports',
+  },
+  { name: 'twitter:card', content: 'summary_large_image' },
+  { name: 'twitter:title', content: TITLE },
+  { name: 'twitter:description', content: SHARE_TEXT },
+  { name: 'twitter:image', content: `${SITE}/og-image.png` },
+];
+
+const DOCUMENT_LINKS = [
+  { rel: 'stylesheet', href: appCss },
+  { rel: 'manifest', href: '/manifest.webmanifest' },
+  { rel: 'icon', type: 'image/png', href: '/favicon.png' },
+  { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+];
+
+/** The document the server sends; everything inside #root renders in the browser. */
+function RootDocument({ children }: { children: ReactNode }) {
+  return (
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <HeadContent />
+      </head>
+      <body>
+        <div id="root">{children}</div>
+        <Scripts />
+      </body>
+    </html>
+  );
+}
+
+/** The app-wide providers, shared by the layout and the root error screen. */
+function AppProviders({
+  children,
+  forcedTheme,
+}: {
+  children: ReactNode;
+  forcedTheme?: 'light';
+}) {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <SyncProvider client={syncClient}>
+        <PlatformProvider platform={webPlatform}>
+          <ThemeProvider forcedTheme={forcedTheme}>{children}</ThemeProvider>
+        </PlatformProvider>
+      </SyncProvider>
+    </QueryClientProvider>
+  );
+}
+
 function RootLayout() {
-  const { queryClient } = Route.useRouteContext();
+  const router = useRouter();
+  useEffect(() => startClientServices(router), [router]);
   const forcedTheme = useMatches({
     select: (matches) =>
       matches.some((match) => match.staticData.forceLightTheme)
@@ -40,36 +146,32 @@ function RootLayout() {
         : undefined,
   });
   return (
-    <QueryClientProvider client={queryClient}>
-      <SyncProvider client={syncClient}>
-        <PlatformProvider platform={webPlatform}>
-          <ThemeProvider forcedTheme={forcedTheme}>
-            <HeadContent />
-            <Outlet />
-            <Toaster />
-          </ThemeProvider>
-        </PlatformProvider>
-      </SyncProvider>
-    </QueryClientProvider>
+    <AppProviders forcedTheme={forcedTheme}>
+      <Outlet />
+      <Toaster />
+    </AppProviders>
   );
 }
 
-// Renders in place of RootLayout (a guard refused the route), so it brings its
-// own theme.
+// Renders in place of RootLayout (a guard refused the route), so it brings the
+// providers its header needs (the sync pill reads the sync client).
 function RootError({ error }: ErrorComponentProps) {
   return (
-    <ThemeProvider>
+    <AppProviders>
       <FullPage>
         <ErrorStatus error={error} />
       </FullPage>
-    </ThemeProvider>
+    </AppProviders>
   );
 }
 
+// Can also render in place of RootLayout (a beforeLoad threw notFound()).
 function RootNotFound() {
   return (
-    <FullPage>
-      <NotFoundStatus />
-    </FullPage>
+    <AppProviders>
+      <FullPage>
+        <NotFoundStatus />
+      </FullPage>
+    </AppProviders>
   );
 }

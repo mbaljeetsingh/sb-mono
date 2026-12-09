@@ -1,5 +1,5 @@
 import { copyLink as copy, shareLink as share } from '@sb/app';
-import { webPlatform } from '@/lib/platform';
+import { webPlatform } from '@/app/platform';
 
 /** The system share sheet where there is one (phones), else copy. */
 export const shareLink = (url: string, title: string) =>

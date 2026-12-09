@@ -8,6 +8,9 @@ import { ulid } from 'ulid';
  * storage is blocked (private modes, locked-down webviews).
  */
 export function getDeviceId(): string {
+  // The server only renders the document shell and never syncs. Workers also
+  // refuse random values while modules load, so no id is made there.
+  if (typeof window === 'undefined') return 'server';
   try {
     return loadDeviceId(
       {

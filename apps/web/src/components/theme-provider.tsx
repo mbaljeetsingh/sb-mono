@@ -31,7 +31,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 /**
  * Light / dark / system, stored in `sb:theme`. `forcedTheme` overrides the
  * preference without changing it: broadcast surfaces render light so the
- * operator's dark mode never tints an OBS feed or a venue TV. index.html
+ * operator's dark mode never tints an OBS feed or a venue TV. lib/theme-script.ts
  * applies the same rules before React mounts, so there is no flash.
  */
 export function ThemeProvider({
