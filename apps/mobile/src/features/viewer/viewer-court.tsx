@@ -6,7 +6,7 @@ import { SportIcon } from '@/components/sport-icon';
 import { Text } from '@/components/ui/text';
 import { Court } from '@/features/court/court';
 import { useColors } from '@/lib/theme';
-import type { MatchView } from './use-match-view';
+import type { MatchView } from '@sb/app';
 
 /** A small court with who serves to whom, and the sentence that says it.
  *  Its tap zones are for scoring, and this screen only watches, so it takes

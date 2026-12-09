@@ -86,6 +86,19 @@ const summarize = (
 const byId = (a: RacquetEvent, b: RacquetEvent) =>
   a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 
+/**
+ * What a history row shows for a match: nothing for one not started yet,
+ * except on air, where a stream is showing it and it reads LIVE 0–0.
+ */
+export const shownSummary = (
+  summary: MatchSummary | undefined,
+  isOnAir = false
+): MatchSummary | null => {
+  if (!summary) return null;
+  if (summary.status !== 'ready') return summary;
+  return isOnAir ? { status: 'live', scoreline: '0–0', winner: null } : null;
+};
+
 /** Reduce one match's event log (any order) to its summary. */
 export function summarizeMatch(
   match: SummaryInput,

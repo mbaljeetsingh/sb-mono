@@ -2,7 +2,10 @@ import {
   formatDetail,
   formatHeadline,
   getPreset,
-  presetsForSport,
+  bestOfFor,
+  clampGamesToWin,
+  formatOptions,
+  MAX_GAMES_TO_WIN,
   type ScoringMode,
   type SportPresetId,
   unitNoun,
@@ -19,8 +22,6 @@ import { toast } from '@/components/toast';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
-
-const MAX_GAMES_TO_WIN = 6;
 
 /** Change a match's scoring preset and length mid-match; the engine
  *  recomputes the score from the log. */
@@ -39,10 +40,7 @@ export function FormatSheet({
 }) {
   const { format, updateFormat } = useMatchRow(matchId);
   const active = getPreset(format.preset);
-  const all = presetsForSport(active.sport);
-  const options = scoringLockedTo
-    ? all.filter((p) => p.config.scoring === scoringLockedTo)
-    : all;
+  const { all, options } = formatOptions(format.preset, scoringLockedTo);
   const noun = unitNoun(active.config);
   const { gamesToWin } = format;
 
@@ -52,7 +50,7 @@ export function FormatSheet({
       toast("Couldn't change the format");
     });
   const setGamesToWin = (n: number) =>
-    void change({ gamesToWin: Math.min(MAX_GAMES_TO_WIN, Math.max(1, n)) });
+    void change({ gamesToWin: clampGamesToWin(n) });
 
   return (
     <Sheet
@@ -110,7 +108,7 @@ export function FormatSheet({
             { value: 'single', label: `Single ${noun}` },
             {
               value: 'best-of',
-              label: `Best of ${gamesToWin >= 2 ? gamesToWin * 2 - 1 : 3}`,
+              label: `Best of ${bestOfFor(gamesToWin)}`,
             },
           ]}
           onChange={(v) =>

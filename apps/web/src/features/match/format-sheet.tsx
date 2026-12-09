@@ -2,7 +2,10 @@ import {
   formatDetail,
   formatHeadline,
   getPreset,
-  presetsForSport,
+  bestOfFor,
+  clampGamesToWin,
+  formatOptions,
+  MAX_GAMES_TO_WIN,
   type ScoringMode,
   type SportPresetId,
   unitNoun,
@@ -22,7 +25,6 @@ import { toast } from '@/components/ui/toast';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 
-const MAX_GAMES_TO_WIN = 6;
 const LABEL =
   'mb-2 block text-[11px] font-semibold tracking-[0.06em] text-fg-subtle uppercase';
 
@@ -43,10 +45,7 @@ export function FormatSheet({
 }: FormatSheetProps) {
   const { format, updateFormat } = useMatchRow(matchId);
   const active = getPreset(format.preset);
-  const all = presetsForSport(active.sport);
-  const options = scoringLockedTo
-    ? all.filter((p) => p.config.scoring === scoringLockedTo)
-    : all;
+  const { all, options } = formatOptions(format.preset, scoringLockedTo);
   const noun = unitNoun(active.config);
   const { gamesToWin } = format;
 
@@ -56,7 +55,7 @@ export function FormatSheet({
       toast.error("Couldn't change the format");
     });
   const setGamesToWin = (n: number) =>
-    void change({ gamesToWin: Math.min(MAX_GAMES_TO_WIN, Math.max(1, n)) });
+    void change({ gamesToWin: clampGamesToWin(n) });
 
   return (
     <Sheet open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
@@ -125,7 +124,7 @@ export function FormatSheet({
               Single {noun}
             </ToggleGroupItem>
             <ToggleGroupItem value="best-of" className="h-11 flex-1">
-              Best of {gamesToWin >= 2 ? gamesToWin * 2 - 1 : 3}
+              Best of {bestOfFor(gamesToWin)}
             </ToggleGroupItem>
           </ToggleGroup>
           {gamesToWin >= 2 && (

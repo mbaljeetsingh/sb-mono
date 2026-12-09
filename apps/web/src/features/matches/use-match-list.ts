@@ -1,42 +1,46 @@
-import { useInfiniteQuery, useQueries } from '@tanstack/react-query';
+import { mergeHistory } from '@sb/sync';
+import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useDynamicUrls } from '@/data/dynamic-urls';
 import {
-  type MatchListRow,
-  matchListQuery,
+  deviceMatchesQuery,
   matchSummariesQuery,
+  ownMatchesQuery,
   useLiveMatchSummaries,
 } from '@/data/matches';
 import type { MatchSummary } from '@sb/engine';
 import { useAuthStore } from '@/stores/auth';
 
 /**
- * Everything the /matches screen shows: rows, their summaries, and which
- * permanent OBS URL (if any) has each match on air. Re-sources on sign-in
- * and sign-out through the user id in the query key.
+ * Everything the history screen shows: the matches scored on this device
+ * and, when signed in, the account's (paged), each once, most recently
+ * played first, as on the phone; their summaries; and which permanent OBS
+ * URL (if any) has each match on air. Re-sources on sign-in and sign-out
+ * through the user id in the query key.
  */
 export function useMatchList() {
   const isAuthReady = useAuthStore((state) => state.status === 'ready');
   const userId = useAuthStore((state) => state.user?.id ?? null);
-  const list = useInfiniteQuery({
-    ...matchListQuery(userId),
-    enabled: isAuthReady,
+  const device = useQuery({ ...deviceMatchesQuery(), enabled: isAuthReady });
+  const owned = useInfiniteQuery({
+    ...ownMatchesQuery(userId ?? ''),
+    enabled: isAuthReady && userId !== null,
   });
-  const pages = list.data?.pages;
+  const ownedPages = userId ? owned.data?.pages : undefined;
+  const hasNextPage = userId !== null && owned.hasNextPage;
 
-  // Offset paging over a list ordered by updated_at: a match scored while
-  // the list is open can show up on two pages.
-  const rows = useMemo(() => {
-    const seen = new Set<string>();
-    return (pages ?? []).flat().filter((row: MatchListRow) => {
-      if (seen.has(row.id)) return false;
-      seen.add(row.id);
-      return true;
-    });
-  }, [pages]);
+  // Each match once: offset paging over a list ordered by updated_at can
+  // show a match scored while the list is open on two pages.
+  const rows = useMemo(
+    () => mergeHistory(device.data ?? [], ownedPages ?? [], hasNextPage),
+    [device.data, ownedPages, hasNextPage]
+  );
 
+  const batches = [device.data ?? [], ...(ownedPages ?? [])].filter(
+    (batch) => batch.length > 0
+  );
   const summaries = useQueries({
-    queries: (pages ?? []).map((page) => matchSummariesQuery(page)),
+    queries: batches.map((batch) => matchSummariesQuery(batch)),
     combine: (results) => {
       const merged = new Map<string, MatchSummary>();
       for (const result of results)
@@ -56,10 +60,16 @@ export function useMatchList() {
     summaries,
     onAirName,
     hasSeveralStreams: urls.length > 1,
-    isLoading: !isAuthReady || list.isPending,
-    error: list.error,
-    hasNextPage: list.hasNextPage,
-    isFetchingNextPage: list.isFetchingNextPage,
-    fetchNextPage: () => void list.fetchNextPage(),
+    // Signed in, the account's rows lead: this device's join when they come,
+    // and a device store that can't be read (storage blocked) only drops
+    // them, never the account's list.
+    isLoading:
+      !isAuthReady || (userId !== null ? owned.isPending : device.isPending),
+    error: userId !== null ? owned.error : device.error,
+    hasNextPage,
+    isFetchingNextPage: owned.isFetchingNextPage,
+    fetchNextPage: () => {
+      if (hasNextPage && !owned.isFetchingNextPage) void owned.fetchNextPage();
+    },
   };
 }

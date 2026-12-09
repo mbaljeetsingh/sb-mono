@@ -1,13 +1,13 @@
 import { intervalSecondsLeft } from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
-import { useNow } from '@/hooks/use-now';
+import { useNow } from '@sb/app';
 import { cn } from '@/lib/utils';
 
 // Counts down the 60 s mid-game interval umpires run to. Display only, and its
 // own component so the per-second tick re-renders only this badge.
 export function IntervalBadge({ events }: { events: readonly MatchEvent[] }) {
   const now = useNow(1000);
-  const left = intervalSecondsLeft(events, now.getTime());
+  const left = intervalSecondsLeft(events, now);
   const isOver = left !== null && left <= 0;
   const clock =
     left !== null && left > 0

@@ -8,7 +8,7 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { SPORTS, type SportId } from '@/lib/sports';
+import { SPORTS, type SportId } from '@sb/sync';
 
 const SPORT_OPTIONS = SPORTS.filter((s) => s.enabled);
 

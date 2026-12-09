@@ -10,7 +10,3 @@ export const cx = (...parts: (string | false | null | undefined)[]): string =>
 export const gridTracks = (
   ...tracks: (string | false | null | undefined)[]
 ): string => tracks.filter(Boolean).join(' ');
-
-/** `[1, 2, …, n]` — for rendering one element per counted thing. */
-export const range = (n: number): number[] =>
-  Array.from({ length: n }, (_, i) => i + 1);

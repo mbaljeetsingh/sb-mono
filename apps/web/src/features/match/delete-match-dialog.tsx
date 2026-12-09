@@ -1,3 +1,4 @@
+import { forgetMatchPrefs } from '@sb/app';
 import { useSyncClient } from '@sb/sync/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -13,7 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { queryKeys } from '@/data/query-keys';
-import { writeStorage } from '@/hooks/use-local-storage';
+import { webPrefs } from '@/hooks/use-local-storage';
 
 type DeleteMatchDialogProps = {
   matchId: string;
@@ -42,8 +43,7 @@ export function DeleteMatchDialog({
     try {
       await syncClient.deleteMatch(matchId);
       // This device's screen prefs for the match go with it.
-      writeStorage(`sb:control-sides-swapped:${matchId}`, undefined);
-      writeStorage(`sb:render-anchors:${matchId}`, undefined);
+      forgetMatchPrefs(webPrefs, matchId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
       toast.success('Match deleted');
       onOpenChange(false);

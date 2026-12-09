@@ -3,7 +3,7 @@ import { Trophy } from 'lucide-react';
 import { useRef } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { useNow } from '@/hooks/use-now';
+import { useNow } from '@sb/app';
 import { useOnVisible } from '@/hooks/use-on-visible';
 import { errorMessage } from '@/lib/errors';
 import { MatchListItem } from './match-list-item';
@@ -19,11 +19,11 @@ const SignInLink = () => (
   </Link>
 );
 
-/** Past matches: owned ones when signed in, this device's when not. The
- *  history sheet's content. */
+/** Past matches: this device's and, when signed in, the account's, merged.
+ *  The history sheet's content. */
 export function MatchHistory({ onStartNew }: { onStartNew: () => void }) {
   const list = useMatchList();
-  const now = useNow(60_000);
+  const now = new Date(useNow(60_000));
   const sentinel = useRef<HTMLDivElement>(null);
   const canLoadMore = list.hasNextPage && !list.isFetchingNextPage;
   useOnVisible(sentinel, list.fetchNextPage, { enabled: canLoadMore });

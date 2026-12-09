@@ -1,21 +1,24 @@
-import type { SideId } from '@sb/engine';
+import type { RacquetState, SideId } from '@sb/engine';
 import { Flag } from 'lucide-react-native';
 import { useState } from 'react';
 import { type StyleProp, View, type ViewStyle } from 'react-native';
 
+import { PenaltyCards } from '@/components/penalty-cards';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
 // The rail beside a team's end of the court: its name, read bottom to top,
-// the games it has won as pips and, in tennis and padel, its games in the
-// set. Decoration over the tap zones, so touches pass through.
+// the games it has won as pips, any penalty cards and, in tennis and padel,
+// its games in the set. Decoration over the tap zones, so touches pass
+// through.
 
 export type RailInfo = {
   side: SideId;
   name: string;
   gamesWon: number;
   gamesToWin: number;
+  cards: RacquetState['cards']['a'];
   /** Games in the current set; tennis scoring only. */
   setGames: number | null;
   /** "Game point", "Match point"… while this team holds one. */
@@ -83,6 +86,7 @@ export function TeamRail({
           />
         ))}
       </View>
+      <PenaltyCards cards={rail.cards} isVertical />
     </View>
   );
 }

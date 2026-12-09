@@ -28,6 +28,9 @@ export function matchUrls(
   };
 }
 
+/** "scoreboard.example.com/m/01…": a link as a person reads it. */
+export const bareUrl = (url: string): string => url.replace(/^https?:\/\//, '');
+
 /** A dynamic URL's OBS link. */
 export function dynamicUrls(origin: string, dynamicId: string) {
   const base = `${origin}/d/${encodeURIComponent(dynamicId)}`;

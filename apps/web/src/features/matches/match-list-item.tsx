@@ -12,12 +12,8 @@ import {
 } from '@/components/ui/dropdown-menu';
 import type { MatchListRow } from '@/data/matches';
 import { DeleteMatchDialog } from '@/features/match/delete-match-dialog';
-import type { MatchSummary } from '@sb/engine';
-import {
-  type SportId,
-  presetDisplayName,
-  sportIdFromPreset,
-} from '@/lib/sports';
+import { type MatchSummary, shownSummary } from '@sb/engine';
+import { type SportId, presetDisplayName, sportIdFromPreset } from '@sb/sync';
 import { cn } from '@/lib/utils';
 import { MatchStatus } from './match-status';
 
@@ -31,19 +27,6 @@ const SPORT_CHIP: Record<SportId, string> = {
   pickleball: 'bg-court-pickleball-accent/12 text-court-pickleball-accent',
   padel: 'bg-court-padel-accent/12 text-court-padel-accent',
   squash: 'bg-court-squash-accent/12 text-court-squash-accent',
-};
-
-/**
- * What the status slot shows. 0–0 is no result, so `ready` shows nothing,
- * except on air: a stream is showing this scoreboard, so it reads LIVE 0–0.
- */
-const shownSummary = (
-  summary: MatchSummary | undefined,
-  isOnAir: boolean
-): MatchSummary | null => {
-  if (!summary) return null;
-  if (summary.status !== 'ready') return summary;
-  return isOnAir ? { status: 'live', scoreline: '0–0', winner: null } : null;
 };
 
 export function MatchListItem({

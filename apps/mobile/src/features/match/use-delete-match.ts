@@ -1,8 +1,9 @@
+import { forgetMatchPrefs } from '@sb/app';
 import { useSyncClient } from '@sb/sync/react';
 import { Alert } from 'react-native';
 
 import { toast } from '@/components/toast';
-import { prefs } from '@/lib/storage';
+import { prefStore } from '@/lib/storage';
 
 /**
  * Confirm, then delete a match: its row (events cascade), this device's copy
@@ -24,7 +25,7 @@ export function useDeleteMatch() {
             client
               .deleteMatch(matchId)
               .then(() => {
-                prefs.remove(`sb:control-sides-swapped:${matchId}`);
+                forgetMatchPrefs(prefStore, matchId);
                 toast('Match deleted');
                 onDeleted?.();
               })

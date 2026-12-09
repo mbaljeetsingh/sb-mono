@@ -12,7 +12,7 @@ import {
   type SportPresetId,
   scoreLabel,
 } from '@sb/engine';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 
 type NewEvent = RacquetEvent extends infer E
   ? E extends RacquetEvent

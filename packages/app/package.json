@@ -1,0 +1,32 @@
+{
+  "name": "@sb/app",
+  "version": "0.0.1",
+  "private": true,
+  "description": "The apps' shared behaviour: React hooks for preferences, the scorer, the viewer and links, behind a small platform adapter each app provides. No DOM or React Native imports.",
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./testing": "./src/testing.ts"
+  },
+  "scripts": {
+    "test": "vp test run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@sb/engine": "workspace:*",
+    "@sb/sync": "workspace:*",
+    "zod": "catalog:"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.0",
+    "@types/react": "catalog:",
+    "happy-dom": "^20.0.0",
+    "react": "catalog:",
+    "react-dom": "catalog:",
+    "typescript": "catalog:"
+  }
+}

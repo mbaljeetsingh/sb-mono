@@ -2,12 +2,8 @@ import { openingSeat } from '@sb/court';
 import { legalDoubles } from '@sb/engine';
 import { Court } from '@/features/court/court';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
-import {
-  courtOrientationFor,
-  type LayoutMode,
-  layoutModeFor,
-} from '@/lib/layout-mode';
-import { SPORTS, type SportId } from '@/lib/sports';
+import { courtOrientationFor, type LayoutMode, layoutModeFor } from '@sb/app';
+import { SPORTS, type SportId } from '@sb/sync';
 import { cn } from '@/lib/utils';
 import { courtSample } from './court-samples';
 import type { CourtSearch } from './court-search';

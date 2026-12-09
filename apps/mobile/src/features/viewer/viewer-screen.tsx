@@ -10,7 +10,7 @@ import { matchLinks } from '@/lib/match-links';
 import { RallySheetCard } from './rally-sheet-card';
 import { ScoreCard } from './score-card';
 import { BigButton, PillText, ScreenTop } from './screen-top';
-import { useMatchView } from './use-match-view';
+import { useMatchView } from '@sb/app';
 import { ViewerCourt } from './viewer-court';
 
 /**

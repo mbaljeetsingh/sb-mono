@@ -1,7 +1,7 @@
 import { useSyncClient } from '@sb/sync/react';
 import { useEffect, useState } from 'react';
 
-import { claimMatchHere, isScoredHere } from '@/lib/scored-here';
+import { claimMatchHere, isScoredHere } from '@sb/sync';
 
 /** Whether this device created or scored the match (`sb:scored`), read once
  *  from the sync store; null while it answers. `claim` makes it ours. */

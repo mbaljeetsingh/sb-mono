@@ -6,6 +6,7 @@ import {
   courtNamesOf,
   isPartnerSlot,
   namesOnCourt,
+  pickerDescription,
   pickerTitle,
 } from '@sb/court';
 import type { SideId } from '@sb/engine';
@@ -14,7 +15,7 @@ import { useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Court } from '@/features/court/court';
 import { readStorage } from '@/hooks/use-local-storage';
-import type { useRecentPlayers } from '@/hooks/use-recent-players';
+import type { RecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { NamePicker } from './name-picker';
 import type { NewMatchValues } from './new-match-form';
@@ -48,7 +49,7 @@ export function SetupCourt({
   className,
 }: {
   setup: SetupPlayers;
-  recent: ReturnType<typeof useRecentPlayers>;
+  recent: RecentPlayers;
   orientation: CourtOrientation;
   isCompact: boolean;
   className?: string;
@@ -106,7 +107,7 @@ export function SetupCourt({
           isCompact={isCompact}
           anchor={editing.anchor}
           title={pickerTitle(editing.slot, players, isDoubles)}
-          description={describe(editing.zone, isSquash)}
+          description={pickerDescription(editing.slot, sport)}
           initialName={setup.currentName(editing.slot)}
           recentNames={recent.names}
           exclude={namesOnCourt(

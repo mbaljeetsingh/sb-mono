@@ -7,9 +7,9 @@ import { OptionGroup, SectionLabel } from '@/components/option-group';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { env } from '@/env';
-import { useAuth } from '@/lib/auth';
+import { useAuthStore } from '@/stores/auth';
 import { useThemeChoice } from '@/lib/theme';
-import type { ThemeChoice } from '@/lib/theme-choice';
+import type { ThemeChoice } from '@sb/app';
 import { ProfileCard } from './profile-card';
 
 const THEMES: { value: ThemeChoice; label: string }[] = [
@@ -21,7 +21,7 @@ const THEMES: { value: ThemeChoice; label: string }[] = [
 /** /profile: who you are (or Sign in), this phone's appearance, and the
  *  legal pages. OBS links and password changes are on the web. */
 export function ProfileScreen() {
-  const { status, user, profile } = useAuth();
+  const { status, user, profile } = useAuthStore();
   const [theme, setTheme] = useThemeChoice();
   return (
     <ScrollView

@@ -15,6 +15,7 @@ Packages:
 - `packages/sync` — local-first match data (event log in IndexedDB, Supabase sync, the `matches` row), with React hooks in `@sb/sync/react`.
 - `packages/themes-react` — the OBS overlay themes and the watch link's TV board.
 - `packages/court` — court geometry shared by web and Expo.
+- `packages/app` — behaviour both apps share (`@sb/app`): React hooks for preferences, the scorer, the viewer and links, behind an `AppPlatform` adapter each app provides. No DOM or React Native imports; put logic here, not in both apps (`pnpm check:shared`).
 - `packages/shared` — shared types (including the generated Supabase types).
 
 Backend: Supabase (Postgres + Auth + Realtime + Storage). RLS-gated. Anonymous matches (`owner_id IS NULL`) are written only through key-checked RPCs (`create_match`, `update_match`, the event RPCs); see ARCHITECTURE §4.4.

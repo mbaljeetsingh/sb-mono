@@ -1,15 +1,13 @@
-import type { Players } from '@sb/engine';
-import type { FormatChoice } from '@sb/sync';
+import { fetchRematchSource, type RematchSetup, rematchSetup } from '@sb/sync';
 import { useEffect, useState } from 'react';
 
 import { toast } from '@/components/toast';
-import { fetchRematchSource, rematchSetup } from '@/data/matches';
 import { supabase } from '@/data/supabase';
 
-export type RematchSetup = { format: FormatChoice; players: Players };
+export type { RematchSetup };
 
-/** `/?rematch=<id>`: the finished match's format and players, once
- *  fetched; null until then (and without an id). */
+/** `/?rematch=<id>`: the finished match's format, players, theme and
+ *  details, once fetched; null until then (and without an id). */
 export function useRematch(matchId: string | undefined): RematchSetup | null {
   const [loaded, setLoaded] = useState<{
     id: string;

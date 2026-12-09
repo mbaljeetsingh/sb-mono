@@ -1,3 +1,4 @@
+import { signInSchema } from '@sb/app';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { Linking, Pressable, View } from 'react-native';
@@ -6,8 +7,8 @@ import { FormButton } from '@/components/form-button';
 import { FormField } from '@/components/form-field';
 import { Text } from '@/components/ui/text';
 import { env } from '@/env';
-import { authErrorMessage, signInWithPassword } from '@/lib/auth';
-import { AuthFooter, AuthForm, isEmail } from './auth-form';
+import { authErrorMessage, signInWithPassword } from '@/stores/auth';
+import { AuthFooter, AuthForm } from './auth-form';
 
 /** Email and password. A password reset runs on the web: the reset link
  *  opens in the phone's browser, so it starts there too. */
@@ -22,15 +23,19 @@ export function SigninScreen() {
   const [isBusy, setBusy] = useState(false);
 
   const submit = async () => {
-    const next = {
-      email: isEmail(email) ? undefined : 'Enter a valid email address',
-      password: password ? undefined : 'Enter your password',
-    };
-    setErrors(next);
-    if (next.email || next.password) return;
+    const parsed = signInSchema.safeParse({ email, password });
+    if (!parsed.success) {
+      const { fieldErrors } = parsed.error.flatten();
+      setErrors({
+        email: fieldErrors.email?.[0],
+        password: fieldErrors.password?.[0],
+      });
+      return;
+    }
+    setErrors({});
     setBusy(true);
     try {
-      await signInWithPassword(email, password);
+      await signInWithPassword(parsed.data.email, parsed.data.password);
       if (router.canGoBack()) router.back();
       else router.replace('/profile');
     } catch (error: unknown) {

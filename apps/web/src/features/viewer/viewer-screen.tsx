@@ -7,7 +7,7 @@ import { RallySheetCard } from '@/features/control/rally-sheet-card';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from './score-card';
-import { useMatchView } from './use-match-view';
+import { useMatchView } from '@sb/app';
 import { ViewerCourt } from './viewer-court';
 
 /**

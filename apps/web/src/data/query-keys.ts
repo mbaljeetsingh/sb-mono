@@ -9,12 +9,13 @@ const render = ['render'] as const;
 export const queryKeys = {
   matches: {
     all: matches,
-    /** Most recent match: owned when signed in, scored on this device when not. */
+    /** Most recent match: this device's or, signed in, the account's. */
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
-    /** The history list (`/?history=1`). */
-    list: (userId: string | null) =>
-      [...matches, 'list', userId ?? 'device'] as const,
+    /** The history list (`/?history=1`): the account's matches, paged. */
+    owned: (userId: string) => [...matches, 'owned', userId] as const,
+    /** The history list: the still-unowned matches scored on this device. */
+    device: () => [...matches, 'device'] as const,
     /** Status + scoreline for one page of the history list. */
     summaries: (matchIds: readonly string[]) =>
       [...matches, 'summaries', ...matchIds] as const,

@@ -29,6 +29,37 @@ export default defineConfig({
     // Rules that read TypeScript's types (oxlint-tsgolint). Type errors
     // themselves stay with each package's `tsc --noEmit`.
     options: { typeAware: true },
+    overrides: [
+      {
+        // The shared packages run on the web and in the Expo app: platform
+        // APIs come in through adapters (AppPlatform, KeyValueStore,
+        // Connectivity), never by import.
+        files: ['packages/{engine,sync,court,app,shared}/src/**'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: [
+                    'react-dom',
+                    'react-dom/*',
+                    'react-native',
+                    'react-native-*',
+                    'expo',
+                    'expo-*',
+                    '@expo/*',
+                    '@/*',
+                  ],
+                  message:
+                    'Shared packages stay platform-free: take it through an adapter.',
+                },
+              ],
+            },
+          ],
+        },
+      },
+    ],
     rules: {
       // An async call nobody awaits or catches loses its error: in a
       // local-first app that's a point that silently never syncs.

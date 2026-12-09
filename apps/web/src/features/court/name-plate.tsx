@@ -1,6 +1,6 @@
 import type { SideId } from '@sb/engine';
 import { SportIcon } from '@sb/themes-react';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 
 // What stands on the court for a player: a dark plate with a team-colour bar
 // (team colours painted straight on a mat measure 1.85–3.9:1; the plate

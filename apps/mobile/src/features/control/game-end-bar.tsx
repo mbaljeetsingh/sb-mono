@@ -11,7 +11,7 @@ import { Pressable, View } from 'react-native';
 
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { useNow } from '@/lib/use-now';
+import { useNow } from '@sb/app';
 import { cn } from '@/lib/utils';
 
 // The guard after a game- or match-ending rally: court taps are paused and

@@ -3,6 +3,7 @@ import { halfOrder, type SideId } from '@sb/engine';
 import { type ReactNode, useState } from 'react';
 import { View } from 'react-native';
 
+import { penaltyCardsHeight } from '@/components/penalty-cards';
 import { Court, type CourtProps } from '@/features/court/court';
 import { RAIL, type RailInfo, TeamRail } from './team-rail';
 
@@ -20,6 +21,13 @@ export type ScoringCourtModel = Omit<
 // Room kept each side of the court for its rails. A portrait court is
 // width-bound on a phone, so its rails tuck into the net-post margin.
 const PAD = { portrait: 36, landscape: 48 } as const;
+
+// The cards' stack and the rail's gap above it (gap-3.5), taken from the
+// name's length so a carded side's pips still fit.
+const cardsRoom = (rail: RailInfo) => {
+  const height = penaltyCardsHeight(rail.cards);
+  return height ? height + 14 : 0;
+};
 
 export function ScoringCourt({
   court,
@@ -99,7 +107,10 @@ export function ScoringCourt({
               rail={rails[side]}
               showPoint={showPointInRail}
               maxLength={
-                (isStacked ? h / 2 : h) - 24 - rails[side].gamesToWin * 16
+                (isStacked ? h / 2 : h) -
+                24 -
+                rails[side].gamesToWin * 16 -
+                cardsRoom(rails[side])
               }
               style={railBox(i === 0 ? 0 : 1)}
             />

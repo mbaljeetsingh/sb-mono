@@ -11,7 +11,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
-import { sportIdFromPreset, sportLabel } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@sb/sync';
 import type { CourtColorPick } from './court-color-row';
 import { MatchPanel } from './match-panel';
 

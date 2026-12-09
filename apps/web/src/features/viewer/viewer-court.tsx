@@ -1,7 +1,7 @@
 import { type RacquetState, serveSentence } from '@sb/engine';
 import { SportIcon } from '@sb/themes-react';
 import { Court } from '@/features/court/court';
-import type { MatchView } from './use-match-view';
+import type { MatchView } from '@sb/app';
 
 /** A small court with who serves to whom, and the sentence that says it.
  *  `inert`: its tap zones are for scoring, and this page only watches. */

@@ -1,4 +1,11 @@
-import type { SideId } from '@sb/engine';
+import {
+  cardConfirmLabel,
+  type PenaltyCard as Card,
+  RESET_GAME_CONFIRM,
+  RESET_MATCH_CONFIRM,
+  type SideId,
+  sideName,
+} from '@sb/engine';
 import {
   BriefcaseMedical,
   Flag,
@@ -13,7 +20,6 @@ import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { FloorSection as Section, FloorSheet } from './floor-sheet';
 
-type Card = 'yellow' | 'red' | 'black';
 const SIDES = ['A', 'B'] as const;
 // The Floor sheet's big secondary tiles.
 const TILE =
@@ -51,8 +57,7 @@ export function MatchEventsSheet({
   on: MatchEventHandlers;
 }) {
   const [armed, setArmed] = useState<string | null>(null);
-  const name = (side: SideId) =>
-    (side === 'A' ? names.a : names.b) || `Team ${side}`;
+  const name = (side: SideId) => sideName(names, side);
   const other = (side: SideId) => name(side === 'A' ? 'B' : 'A');
   const confirm = (id: string, action: () => void) => {
     if (armed !== id) return setArmed(id);
@@ -66,9 +71,7 @@ export function MatchEventsSheet({
   };
   // Red and black cards ask for a second tap, saying what it will do.
   const armedLabel = (side: SideId, card: Card) =>
-    card === 'red'
-      ? `Tap again: point to ${other(side)}`
-      : `Tap again: ${name(side)} disqualified`;
+    card === 'yellow' ? '' : cardConfirmLabel(card, side, names);
 
   return (
     <FloorSheet
@@ -182,9 +185,7 @@ export function MatchEventsSheet({
               onClick={() => confirm('game', () => run(on.resetGame))}
             >
               <RotateCcw />
-              {armed === 'game'
-                ? 'Tap again: this game goes back to 0–0'
-                : 'Reset this game to 0–0'}
+              {armed === 'game' ? RESET_GAME_CONFIRM : 'Reset this game to 0–0'}
             </Button>
           )}
           <Button
@@ -194,7 +195,7 @@ export function MatchEventsSheet({
           >
             <Trash2 />
             {armed === 'match'
-              ? 'Tap again: every point is cleared'
+              ? RESET_MATCH_CONFIRM
               : 'Reset the whole match to 0–0'}
           </Button>
         </Section>

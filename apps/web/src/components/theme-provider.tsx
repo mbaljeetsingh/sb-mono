@@ -6,10 +6,16 @@ import {
   useMemo,
   useRef,
 } from 'react';
+import {
+  DEFAULT_THEME,
+  isThemeChoice,
+  prefKeys,
+  type ThemeChoice,
+} from '@sb/app';
 import { useLocalStorage } from '@/hooks/use-local-storage';
 import { useMediaQuery } from '@/hooks/use-media-query';
 
-export type Theme = 'light' | 'dark' | 'system';
+export type Theme = ThemeChoice;
 export type ResolvedTheme = 'light' | 'dark';
 
 type ThemeContextValue = {
@@ -19,10 +25,6 @@ type ThemeContextValue = {
   resolvedTheme: ResolvedTheme;
   setTheme: (theme: Theme) => void;
 };
-
-const THEMES: readonly Theme[] = ['light', 'dark', 'system'];
-const isTheme = (value: unknown): value is Theme =>
-  THEMES.includes(value as Theme);
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
@@ -40,9 +42,9 @@ export function ThemeProvider({
   forcedTheme?: ResolvedTheme;
 }) {
   const [theme, setTheme] = useLocalStorage<Theme>(
-    'sb:theme',
-    'system',
-    isTheme
+    prefKeys.theme,
+    DEFAULT_THEME,
+    isThemeChoice
   );
   const prefersDark = useMediaQuery('(prefers-color-scheme: dark)');
   const resolvedTheme: ResolvedTheme =

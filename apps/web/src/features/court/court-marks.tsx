@@ -9,7 +9,7 @@ import {
   spotRect,
 } from '@sb/court';
 import type { CourtPaint } from '@/lib/court-colors';
-import type { SportId } from '@/lib/sports';
+import type { SportId } from '@sb/sync';
 import { NamePlate, ReceivingChip, ServingChip } from './name-plate';
 
 // What sits on the painted court as HTML: the score either side of the net

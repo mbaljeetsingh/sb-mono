@@ -1,7 +1,5 @@
-import { parseJson } from '@/lib/stored-value';
+import { loadDeviceId } from '@sb/sync';
 import { ulid } from 'ulid';
-
-const KEY = 'sb:device-id';
 
 /**
  * Stable per-browser id (`sb:device-id`), stamped on every event and used for
@@ -11,11 +9,13 @@ const KEY = 'sb:device-id';
  */
 export function getDeviceId(): string {
   try {
-    const stored = parseJson(window.localStorage.getItem(KEY) ?? '');
-    if (typeof stored === 'string' && stored) return stored;
-    const id = ulid();
-    window.localStorage.setItem(KEY, JSON.stringify(id));
-    return id;
+    return loadDeviceId(
+      {
+        getString: (key) => window.localStorage.getItem(key) ?? undefined,
+        set: (key, value) => window.localStorage.setItem(key, value),
+      },
+      ulid
+    );
   } catch {
     return ulid();
   }

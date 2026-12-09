@@ -18,7 +18,7 @@ import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
 import { cn } from '@/lib/utils';
-import { sportIdFromPreset, sportLabel } from '@/lib/sports';
+import { sportIdFromPreset, sportLabel } from '@sb/sync';
 import { useAuthStore } from '@/stores/auth';
 import { type CourtColorPick, CourtColorRow } from './court-color-row';
 import { DeleteMatchDialog } from './delete-match-dialog';

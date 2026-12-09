@@ -16,3 +16,4 @@ export {
 export { useMatchState, type UseMatchStateResult } from './use-match-state';
 export { useSyncStatus } from './use-sync-status';
 export { useDynamicBinding } from './use-dynamic-binding';
+export { useOnline } from './use-online';

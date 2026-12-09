@@ -1,6 +1,6 @@
+import { loadDeviceId } from '@sb/sync';
 import { ulid } from 'ulid';
 
-import { loadDeviceId } from './device-id';
 import { prefs } from './storage';
 
 /** This install's id (sb:device-id). */

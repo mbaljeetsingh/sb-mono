@@ -1,13 +1,17 @@
-import { handOpeningServe, namesInPlay } from '@sb/sync';
+import {
+  autoBindOnCreate,
+  claimMatchHere,
+  enteredNames,
+  handOpeningServe,
+  toMatchInsert,
+} from '@sb/sync';
 import { useSyncClient } from '@sb/sync/react';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { ulid } from 'ulid';
 
 import { toast } from '@/components/toast';
-import { buildMatchRow } from '@/data/matches';
 import { supabase } from '@/data/supabase';
-import { claimMatchHere } from '@/lib/scored-here';
 import type { Setup } from './use-setup';
 
 /** Insert the match row, then make it this device's and open its court. */
@@ -19,18 +23,24 @@ export function useCreateMatch(remember: (names: string[]) => void) {
     if (isCreating) return;
     setCreating(true);
     const id = ulid();
-    const { format, players: p, isDoubles } = setup;
+    const { format, players, isDoubles, details } = setup;
+    let ownerId: string | null = null;
     try {
       const { data } = await supabase.auth.getSession();
+      ownerId = data.session?.user.id ?? null;
       // Keeps the owner key on this phone: it alone scores an anonymous match.
       await client.createMatch(
-        buildMatchRow(id, {
-          preset: format.preset,
-          bestOf: format.bestOf,
-          isDoubles,
-          players: p,
-          ownerId: data.session?.user.id ?? null,
-        })
+        toMatchInsert(
+          id,
+          {
+            preset: format.preset,
+            bestOf: format.bestOf,
+            isDoubles,
+            players,
+            ...details,
+          },
+          ownerId
+        )
       );
     } catch (error: unknown) {
       // No row means nothing could sync: stay here and let them retry.
@@ -40,10 +50,17 @@ export function useCreateMatch(remember: (names: string[]) => void) {
       return;
     }
     // After the insert, so a failed create can't seed the suggestions.
-    remember(namesInPlay(isDoubles, [p.a1, p.a2, p.b1, p.b2], [p.a1, p.b1]));
+    remember(enteredNames({ isDoubles, players }));
     // Before navigating: /m/[id] gives the court to the device that created
     // the match.
     await claimMatchHere(client, id);
+    // Puts a never-used OBS URL on this match, as the web does. Not awaited:
+    // nothing here depends on it.
+    if (ownerId) {
+      autoBindOnCreate(supabase, ownerId, id).catch((error: unknown) =>
+        console.warn('[setup] auto-bind failed', error)
+      );
+    }
     setCreating(false);
     // The court's first event serves from the side picked on setup.
     handOpeningServe(id, setup.firstServer);

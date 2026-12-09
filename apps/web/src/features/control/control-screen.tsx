@@ -1,3 +1,5 @@
+import { useControlActions, useControlMatch, useControlPrefs } from '@sb/app';
+import { usePresentedToken } from '@/hooks/use-presented-token';
 import { halfOrder, serveSignature } from '@sb/engine';
 import { useState } from 'react';
 import { FormatSheet } from '@/features/match/format-sheet';
@@ -5,7 +7,7 @@ import { MatchNotFoundScreen } from '@/features/match/match-not-found-screen';
 import { MatchSheet } from '@/features/match/match-sheet';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { useWakeLock } from '@/hooks/use-wake-lock';
-import type { LayoutMode } from '@/lib/layout-mode';
+import type { LayoutMode } from '@sb/app';
 import {
   CompactLandscapeLayout,
   CompactPortraitLayout,
@@ -18,9 +20,6 @@ import type { ScoringView } from './scoring-chrome';
 import { ScoreCorrectSheet } from './score-correct-sheet';
 import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
 import { StatusBadges } from './strip-pills';
-import { useControlActions } from './use-control-actions';
-import { useControlMatch } from './use-control-match';
-import { useControlPrefs } from './use-control-prefs';
 import { useScoringKeys } from './use-scoring-keys';
 import { useScoringParts } from './use-scoring-parts';
 import { useServeHaptic } from './use-serve-haptic';
@@ -51,7 +50,7 @@ export function ControlScreen({
   /** This device can't score: show the read-only viewer instead. */
   onWatch: () => void;
 }) {
-  const control = useControlMatch(matchId);
+  const control = useControlMatch(matchId, usePresentedToken(matchId));
   const { row, match } = control;
   const prefs = useControlPrefs(matchId);
   const act = useControlActions(control, prefs);
@@ -96,8 +95,7 @@ export function ControlScreen({
     courtColor: {
       sport: parts.sport,
       value: prefs.courtColors[parts.sport],
-      onPick: (id) =>
-        prefs.setCourtColors((c) => ({ ...c, [parts.sport]: id })),
+      onPick: (id) => prefs.setCourtColor(parts.sport, id),
     },
     on: {
       undo: act.undo,

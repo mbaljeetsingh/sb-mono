@@ -93,3 +93,5 @@ export * from './scorer/match-description';
 export * from './scorer/match-summary';
 export * from './scorer/scoring-text';
 export * from './scorer/team-names';
+export * from './scorer/sheet-rules';
+export * from './scorer/penalty-cards';

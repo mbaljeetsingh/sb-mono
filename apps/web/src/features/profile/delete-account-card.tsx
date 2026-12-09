@@ -18,7 +18,8 @@ import { toast } from '@/components/ui/toast';
 import { deleteMyAccount } from '@/data/account';
 import { errorMessage } from '@/lib/errors';
 import { signOut, useAuthStore } from '@/stores/auth';
-import { clearDeviceData } from './clear-device-data';
+import { clearDeviceData } from '@sb/app';
+import { webPrefs } from '@/hooks/use-local-storage';
 import { ProfileSection } from './profile-section';
 
 // The public /delete-account page tells people to type this word.
@@ -47,7 +48,7 @@ export function DeleteAccountCard() {
     setError(null);
     try {
       const matchIds = await deleteMyAccount(userId);
-      await clearDeviceData(syncClient.store, matchIds);
+      await clearDeviceData(webPrefs, syncClient.store, matchIds);
       // Local scope: the server-side session went with the user.
       await signOut({ scope: 'local' });
       toast.success('Your account was deleted');

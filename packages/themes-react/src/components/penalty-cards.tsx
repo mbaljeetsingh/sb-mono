@@ -5,7 +5,8 @@
 // One rectangle per card, shaped to read as a real penalty card. Themes pick a
 // size token to match their density.
 
-import { cx, range } from '../cx';
+import { cardsShown, type PenaltyCard } from '@sb/engine';
+import { cx } from '../cx';
 import type { Cards } from '../theme-state';
 
 export type PenaltyCardsProps = {
@@ -20,24 +21,21 @@ const DIM = {
   md: 'h-[13px] w-[9px]',
 } as const;
 
-const KINDS = [
-  {
-    key: 'yellow',
+const KINDS: Record<PenaltyCard, { title: string; className: string }> = {
+  yellow: {
     title: 'Yellow card',
     className:
       'inline-block rounded-[1px] bg-yellow-400 ring-1 ring-yellow-600/60',
   },
-  {
-    key: 'red',
+  red: {
     title: 'Red card',
     className: 'inline-block rounded-[1px] bg-red-600 ring-1 ring-red-900/60',
   },
-  {
-    key: 'black',
+  black: {
     title: 'Black card',
     className: 'inline-block rounded-[1px] bg-black ring-1 ring-neutral-300/40',
   },
-] as const;
+};
 
 /** Renders nothing until a side has been carded. */
 export function PenaltyCards({
@@ -45,20 +43,20 @@ export function PenaltyCards({
   size = 'sm',
   className,
 }: PenaltyCardsProps) {
-  if (!cards.yellow && !cards.red && !cards.black) return null;
+  const shown = cardsShown(cards);
+  if (!shown.length) return null;
   return (
     <span
       className={cx('inline-flex items-center gap-0.5 align-middle', className)}
     >
-      {KINDS.flatMap((kind) =>
-        range(cards[kind.key]).map((i) => (
-          <span
-            key={`${kind.key[0]}${i}`}
-            className={cx(DIM[size], kind.className)}
-            title={kind.title}
-          />
-        ))
-      )}
+      {shown.map((card, i) => (
+        <span
+          // Index as key: the list only grows, in a fixed order
+          key={i}
+          className={cx(DIM[size], KINDS[card].className)}
+          title={KINDS[card].title}
+        />
+      ))}
     </span>
   );
 }

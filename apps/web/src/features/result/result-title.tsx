@@ -1,12 +1,6 @@
-import type { RacquetState } from '@sb/engine';
+import { endReasonText, type RacquetState, winVerb } from '@sb/engine';
 import { cn } from '@/lib/utils';
-import type { MatchView } from '@/features/viewer/use-match-view';
-
-const REASONS = {
-  walkover: 'walkover',
-  retirement: 'retired',
-  default: 'disqualified',
-} as const;
+import type { MatchView } from '@sb/app';
 
 /** "Arjun / Ravi win", the format, and how it ended if not on points. */
 export function ResultTitle({
@@ -18,13 +12,7 @@ export function ResultTitle({
 }) {
   const { who } = view;
   const winner = state.winner;
-  const loser = winner === 'A' ? 'B' : 'A';
-  const reason =
-    state.endReason && state.endReason !== 'normal'
-      ? state.endReason === 'walkover'
-        ? 'By walkover.'
-        : `${who.team(loser)} ${REASONS[state.endReason]}.`
-      : '';
+  const reason = endReasonText(state, who.team);
   return (
     <div>
       <h1 className="text-[clamp(1.75rem,8vw,2.75rem)] leading-tight font-bold tracking-tight">
@@ -37,7 +25,7 @@ export function ResultTitle({
             >
               {who.team(winner)}
             </span>{' '}
-            {who.team(winner).includes('/') ? 'win' : 'wins'}
+            {winVerb(who.team(winner))}
           </>
         ) : (
           'Match over'

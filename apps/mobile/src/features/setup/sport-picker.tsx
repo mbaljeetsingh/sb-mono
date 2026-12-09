@@ -6,7 +6,7 @@ import { Sheet } from '@/components/sheet';
 import { SportIcon } from '@/components/sport-icon';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
-import { SPORTS, type SportId, sportLabel } from '@/lib/sports';
+import { SPORTS, type SportId, sportLabel } from '@sb/sync';
 import { useColors } from '@/lib/theme';
 
 /** The sport, as a pill over the court: the first decision on setup. */
