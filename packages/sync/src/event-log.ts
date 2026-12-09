@@ -130,7 +130,10 @@ const isCrossTabMessage = (m: unknown): m is CrossTabMessage => {
   const msg = m as Partial<Record<string, unknown>>;
   if (msg.type === 'append')
     return typeof msg.event === 'object' && msg.event !== null;
-  if (msg.type === 'confirmed') return Array.isArray(msg.ids);
+  if (msg.type === 'confirmed')
+    return (
+      Array.isArray(msg.ids) && msg.ids.every((id) => typeof id === 'string')
+    );
   if (msg.type === 'pushing')
     return typeof msg.id === 'string' && typeof msg.isDone === 'boolean';
   return (
@@ -299,7 +302,8 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   const push = async (event: MatchEvent) => {
     const { id } = event;
     pushing.add(id);
-    crossTab?.postMessage({ type: 'pushing', id, isDone: false });
+    if (!disposed)
+      crossTab?.postMessage({ type: 'pushing', id, isDone: false });
     try {
       const result = await pushEvent(supabase, {
         matchId,

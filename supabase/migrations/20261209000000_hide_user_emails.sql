@@ -2,7 +2,7 @@
 --
 -- users_read_public is using (true) over the whole row, so any client holding
 -- SELECT on public.users could read every user's email. Profiles are public by
--- display name and avatar only (ARCHITECTURE §4.4): authenticated gets column
+-- display name and avatar only (ARCHITECTURE, Profile rows): authenticated gets column
 -- grants without email, anon gets nothing (as explicit_table_grants intended).
 -- The signed-in user's own email comes from the auth session, not this table.
 revoke all on public.users from anon, authenticated;
