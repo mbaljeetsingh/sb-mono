@@ -7,7 +7,7 @@ import type { MatchEvent } from '@sb/sync';
 import { ArrowLeftRight, Play, Trophy, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
-import { useNow } from '@/hooks/use-now';
+import { useNow } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { INVERSE } from './undo-button';
 
@@ -142,5 +142,5 @@ function BreakClock({
   seconds: number;
 }) {
   const now = useNow(1000);
-  return breakLabel(intervalSecondsLeft(events, now.getTime(), seconds * 1000));
+  return breakLabel(intervalSecondsLeft(events, now, seconds * 1000));
 }

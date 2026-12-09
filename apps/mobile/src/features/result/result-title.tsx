@@ -2,7 +2,7 @@ import { endReasonText, type RacquetState, winVerb } from '@sb/engine';
 import { Text as RNText, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
-import type { MatchView } from '@/features/viewer/use-match-view';
+import type { MatchView } from '@sb/app';
 
 /** "Arjun / Ravi win", the format, and how it ended if not on points. */
 export function ResultTitle({

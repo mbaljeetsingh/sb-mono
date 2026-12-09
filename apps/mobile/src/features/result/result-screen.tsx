@@ -11,7 +11,7 @@ import { shareLink } from '@/features/match/share-link';
 import { SheetCard } from '@/features/viewer/rally-sheet-card';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { BigButton, PillText, ScreenTop } from '@/features/viewer/screen-top';
-import { useMatchView } from '@/features/viewer/use-match-view';
+import { useMatchView } from '@sb/app';
 import { matchLinks } from '@/lib/match-links';
 import { ResultTitle } from './result-title';
 

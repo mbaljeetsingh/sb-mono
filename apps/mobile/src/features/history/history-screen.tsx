@@ -6,7 +6,7 @@ import { FormButton } from '@/components/form-button';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { useDeleteMatch } from '@/features/match/use-delete-match';
-import { useNow } from '@/lib/use-now';
+import { useNow } from '@sb/app';
 import { MatchListItem } from './match-list-item';
 import { useMatchList } from './use-match-list';
 
@@ -27,6 +27,15 @@ export function HistoryScreen() {
           refreshing={list.isRefreshing}
           onRefresh={list.refresh}
         />
+      }
+      onEndReached={list.fetchNextPage}
+      onEndReachedThreshold={0.5}
+      ListFooterComponent={
+        list.isFetchingNextPage ? (
+          <Text className="py-4 text-center text-xs text-muted-foreground">
+            Loading…
+          </Text>
+        ) : undefined
       }
       ListHeaderComponent={
         <View className="gap-2">
@@ -56,7 +65,7 @@ export function HistoryScreen() {
             deleteMatch(
               item.id,
               `${item.team_name_a || 'Team A'} vs ${item.team_name_b || 'Team B'}`,
-              list.refresh
+              list.reload
             )
           }
         />

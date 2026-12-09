@@ -18,7 +18,7 @@ import { rematchSourceQuery } from '@/data/match-create';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
-import { useRecentPlayers } from '@/hooks/use-recent-players';
+import { type RecentPlayers, useRecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { CourtTools, CourtToolsRow } from '@/features/control/court-tools';
@@ -84,11 +84,7 @@ export function NewMatchScreen({ rematchId }: { rematchId?: string }) {
   );
 }
 
-function SetupLayout({
-  recent,
-}: {
-  recent: ReturnType<typeof useRecentPlayers>;
-}) {
+function SetupLayout({ recent }: { recent: RecentPlayers }) {
   const { control } = useFormContext<NewMatchValues>();
   const sport = useWatch({ control, name: 'sport' });
   const { mode, screenOrientation, courtOrientation, turnCourt } =

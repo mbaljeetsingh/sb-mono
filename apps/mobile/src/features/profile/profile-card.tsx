@@ -9,10 +9,10 @@ import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import {
   authErrorMessage,
-  saveDisplayName,
   signOut,
+  updateProfile,
   type UserProfile,
-} from '@/lib/auth';
+} from '@/stores/auth';
 import { useDeleteAccount } from './use-delete-account';
 
 /** Who you are on shared scoreboards and overlays, Sign out and Delete
@@ -36,7 +36,7 @@ export function ProfileCard({
     setSaving(true);
     setError(undefined);
     try {
-      await saveDisplayName(name);
+      await updateProfile({ display_name: name.trim() || null });
       toast('Profile saved');
     } catch (e: unknown) {
       setError(authErrorMessage(e));

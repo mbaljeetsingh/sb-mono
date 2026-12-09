@@ -15,9 +15,25 @@
  * the cost of an async bridge hop per write. Same choice as the owner's
  * kp-mono and dh-mono apps.
  */
+import type { PrefStore } from '@sb/app';
 import { createStringKvStore } from '@sb/sync';
 import { createMMKV } from 'react-native-mmkv';
 
 export const prefs = createMMKV({ id: 'sb-prefs' });
+
+/** `prefs` as @sb/app's PrefStore: the shared hooks read and write it, and
+ *  MMKV's change listener re-renders every reader of a key on a write. */
+export const prefStore: PrefStore = {
+  getString: (key) => prefs.getString(key),
+  set: (key, value) => prefs.set(key, value),
+  remove: (key) => {
+    prefs.remove(key);
+  },
+  getAllKeys: () => prefs.getAllKeys(),
+  subscribe: (listener) => {
+    const sub = prefs.addOnValueChangedListener((key) => listener(key));
+    return () => sub.remove();
+  },
+};
 
 export const syncStore = createStringKvStore(createMMKV({ id: 'sb-sync' }));

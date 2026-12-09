@@ -5,7 +5,7 @@ import { NavUser } from '@/components/nav-user';
 import { SyncStatusPill } from '@/components/sync-status-pill';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { buttonVariants } from '@/components/ui/button';
-import { useOnline } from '@/hooks/use-online';
+import { useOnline } from '@sb/sync/react';
 import { HISTORY, accountTarget, isNavActive } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';

@@ -21,7 +21,8 @@ import {
 } from '@sb/sync';
 import { useState } from 'react';
 
-import { readPref, writePref } from '@/lib/prefs';
+import { readPref, writePref } from '@sb/app';
+import { prefStore } from '@/lib/storage';
 import type { RematchSetup } from './use-rematch';
 
 // Setup's state: the format (sticky per device in `sb:last-format`, as on
@@ -37,7 +38,7 @@ export type Editing = { slot: Slot; zone: CourtZone };
  *  players, ready to start. */
 export function useSetup(rematch: RematchSetup | null = null) {
   const [format, setFormatState] = useState<FormatChoice>(() =>
-    seedFormat(readPref(LAST_FORMAT_KEY, null, isAnything))
+    seedFormat(readPref(prefStore, LAST_FORMAT_KEY, null, isAnything))
   );
   const [players, setPlayers] = useState<Players>(NO_PLAYERS);
   const [editing, setEditing] = useState<Editing | null>(null);
@@ -58,6 +59,7 @@ export function useSetup(rematch: RematchSetup | null = null) {
 
   const save = (next: FormatChoice, nextPlayers: Players) =>
     writePref(
+      prefStore,
       LAST_FORMAT_KEY,
       toStoredFormat({
         ...next,

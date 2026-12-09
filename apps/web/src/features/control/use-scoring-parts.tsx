@@ -1,3 +1,5 @@
+import type { ControlActions, ControlMatch, ControlPrefs } from '@sb/app';
+import { useOnline } from '@sb/sync/react';
 import {
   type SideId,
   unitNoun,
@@ -21,19 +23,15 @@ import {
   matchDescription,
 } from '@sb/engine';
 import { useMemo } from 'react';
-import { useOnline } from '@/hooks/use-online';
-import type { LayoutMode } from '@/lib/layout-mode';
+import type { LayoutMode } from '@sb/app';
 import { sportIdFromPreset, sportLabel } from '@sb/sync';
 import type { ContextModel } from './context-actions';
 import type { Boundary } from './game-end-bar';
 import type { ScoringCourtModel } from './scoring-court';
 import type { RailInfo } from './team-rail';
-import type { useControlActions } from './use-control-actions';
-import type { useControlMatch } from './use-control-match';
-import type { ControlPrefs } from './use-control-prefs';
 
-type Control = ReturnType<typeof useControlMatch>;
-type Actions = ReturnType<typeof useControlActions>;
+type Control = ControlMatch;
+type Actions = ControlActions;
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 
 /** Everything the four scoring layouts draw, derived once from the match. */

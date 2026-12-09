@@ -42,6 +42,8 @@ export interface SyncClient {
   readonly supabase: SyncSupabaseClient;
   readonly store: KeyValueStore;
   readonly deviceId: string;
+  /** Online state, from the app's seam (always online when none was given). */
+  readonly connectivity: Connectivity;
   readonly syncStatus: SyncStatusStore;
   readonly eventLogs: Registry<EventLog>;
   readonly matchRows: Registry<MatchRowStore>;
@@ -57,6 +59,11 @@ export interface SyncClient {
   /** Dispose every instance (tests, sign-out-and-reset, HMR). */
   dispose(): void;
 }
+
+const alwaysOnline: Connectivity = {
+  isOnline: () => true,
+  subscribe: () => () => undefined,
+};
 
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const {
@@ -99,6 +106,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     supabase,
     store,
     deviceId,
+    connectivity: connectivity ?? alwaysOnline,
     syncStatus,
     eventLogs,
     matchRows,

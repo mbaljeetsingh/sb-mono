@@ -8,7 +8,7 @@ import { SheetCard } from '@/features/control/rally-sheet-card';
 import { MatchSheet } from '@/features/match/match-sheet';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
-import { useMatchView } from '@/features/viewer/use-match-view';
+import { useMatchView } from '@sb/app';
 import { ResultTitle } from './result-title';
 
 /**

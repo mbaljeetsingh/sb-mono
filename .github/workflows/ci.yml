@@ -28,6 +28,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vp fmt --check
       - run: pnpm exec vp lint --deny-warnings
+      # Logic lives in the shared packages, not copied into both apps.
+      - run: pnpm check:shared
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

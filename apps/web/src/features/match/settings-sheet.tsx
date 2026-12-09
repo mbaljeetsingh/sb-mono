@@ -18,7 +18,7 @@ import {
 } from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { FormField } from '@/features/auth/form-field';
-import { useRecentPlayers } from '@/hooks/use-recent-players';
+import { useRecentPlayers } from '@sb/app';
 import { SectionLabel } from './section-label';
 
 const settingsSchema: z.ZodType<MetaDraft> = z.object({

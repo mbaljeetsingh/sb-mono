@@ -1,93 +1,105 @@
 import type { MatchSummary } from '@sb/engine';
-import { fetchMatchSummaries, summaryConfig } from '@sb/sync';
 import { useSyncClient } from '@sb/sync/react';
+import {
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 
 import {
-  fetchMatches,
-  fetchOwnMatches,
-  type MatchListRow,
-  mergeMatchLists,
-} from '@/data/matches';
-import { supabase } from '@/data/supabase';
-import { useAuth } from '@/lib/auth';
-
-type ListState = {
-  rows: MatchListRow[];
-  summaries: Map<string, MatchSummary>;
-  error: unknown;
-};
+  deviceMatchesQuery,
+  matchSummariesQuery,
+  ownMatchesQuery,
+} from '@/data/match-queries';
+import { mergeHistory } from '@/data/matches';
+import { queryKeys } from '@/data/query-keys';
+import { useAuthStore } from '@/stores/auth';
 
 /**
  * The history list: the matches scored on this device and, when signed in,
- * the account's, each once, most recently played first, with their status
- * and scoreline. Reloads on sign-in or out, on pull, and on coming back to
- * the screen (a match deleted from its sheet drops out).
+ * the account's (paged, as on the web), each once, most recently played
+ * first, with their status and scoreline. Re-sources on sign-in or out
+ * through the user id in the query key, and reloads on pull and on coming
+ * back to the screen (a match deleted from its sheet drops out).
  */
 export function useMatchList() {
   const client = useSyncClient();
-  const { status, user } = useAuth();
-  const userId = user?.id ?? null;
-  const [list, setList] = useState<ListState | null>(null);
-  const [reload, setReload] = useState(0);
+  const queryClient = useQueryClient();
+  const isAuthReady = useAuthStore((state) => state.status === 'ready');
+  const userId = useAuthStore((state) => state.user?.id ?? null);
   const [isRefreshing, setRefreshing] = useState(false);
-  const hasFocused = useRef(false);
 
-  useFocusEffect(
-    useCallback(() => {
-      if (hasFocused.current) setReload((n) => n + 1);
-      hasFocused.current = true;
-    }, [])
+  const device = useQuery({
+    ...deviceMatchesQuery(client),
+    enabled: isAuthReady,
+  });
+  const owned = useInfiniteQuery({
+    ...ownMatchesQuery(userId ?? ''),
+    enabled: isAuthReady && userId !== null,
+  });
+  const ownedPages = userId ? owned.data?.pages : undefined;
+  const hasNextPage = userId !== null && owned.hasNextPage;
+
+  const rows = useMemo(
+    () => mergeHistory(device.data ?? [], ownedPages ?? [], hasNextPage),
+    [device.data, ownedPages, hasNextPage]
   );
 
-  // `reload` is the refetch trigger.
-  useEffect(() => {
-    if (status !== 'ready') return;
-    let isCurrent = true;
-    const load = async (): Promise<ListState> => {
-      const ids = await client.listScoredMatchIds();
-      const rows = mergeMatchLists(
-        await fetchMatches(supabase, ids),
-        userId ? await fetchOwnMatches(supabase, userId) : []
-      );
-      const summaries = await fetchMatchSummaries(
-        supabase,
-        rows.map((row) => ({
-          id: row.id,
-          sport_preset: row.sport_preset,
-          config: summaryConfig(row.config),
-          is_doubles: row.is_doubles,
-          ended_at: row.ended_at,
-        }))
-      );
-      return { rows, summaries, error: null };
-    };
-    void load()
-      .catch((error: unknown): ListState => {
-        console.warn('[history] load', error);
-        return { rows: [], summaries: new Map(), error };
-      })
-      .then((next) => {
-        if (!isCurrent) return;
-        setList(next);
-        setRefreshing(false);
-      });
-    return () => {
-      isCurrent = false;
-    };
-  }, [client, status, userId, reload]);
+  const batches = [device.data ?? [], ...(ownedPages ?? [])].filter(
+    (batch) => batch.length > 0
+  );
+  const summaries = useQueries({
+    queries: batches.map((batch) => matchSummariesQuery(batch)),
+    combine: (results) => {
+      const merged = new Map<string, MatchSummary>();
+      for (const result of results)
+        for (const [id, summary] of result.data ?? []) merged.set(id, summary);
+      return merged;
+    },
+  });
+
+  /** Refetch rows and scorelines in the background. */
+  const reload = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
+  }, [queryClient]);
+
+  const hasFocused = useRef(false);
+  useFocusEffect(
+    useCallback(() => {
+      if (hasFocused.current) reload();
+      hasFocused.current = true;
+    }, [reload])
+  );
 
   return {
     isSignedIn: userId !== null,
-    isLoading: list === null,
-    rows: list?.rows ?? [],
-    summaries: list?.summaries ?? new Map<string, MatchSummary>(),
-    error: list?.error ?? null,
+    isLoading:
+      !isAuthReady || device.isPending || (userId !== null && owned.isPending),
+    rows,
+    summaries,
+    error: device.error ?? (userId ? owned.error : null),
+    reload,
     isRefreshing,
+    /** Pull to refresh: the spinner stays until rows and scorelines are in. */
     refresh: () => {
       setRefreshing(true);
-      setReload((n) => n + 1);
+      queryClient
+        .refetchQueries({ queryKey: queryKeys.matches.all, type: 'active' })
+        .catch((error: unknown) => console.warn('[history] refresh', error))
+        .finally(() => setRefreshing(false));
+    },
+    hasNextPage,
+    isFetchingNextPage: owned.isFetchingNextPage,
+    fetchNextPage: () => {
+      if (hasNextPage && !owned.isFetchingNextPage)
+        owned
+          .fetchNextPage()
+          .catch((error: unknown) =>
+            console.warn('[history] next page', error)
+          );
     },
   };
 }

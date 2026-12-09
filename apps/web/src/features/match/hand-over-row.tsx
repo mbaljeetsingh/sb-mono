@@ -14,7 +14,7 @@ import { toast } from '@/components/ui/toast';
 import type { QrTarget } from './qr-dialog';
 import { copyLink } from './share-link';
 import { SheetRow } from './sheet-row';
-import { useScoringLink } from './use-scoring-link';
+import { useScoringLink } from '@sb/app';
 
 /** Hand scoring to a second phone: its QR carries the scorer key, the only
  *  link that lets someone else score. Owner only. */

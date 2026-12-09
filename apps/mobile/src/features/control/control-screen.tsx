@@ -2,6 +2,7 @@ import { serveSignature } from '@sb/engine';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useEffect, useRef, useState } from 'react';
 import { View } from 'react-native';
+import { useControlActions, useControlMatch, useControlPrefs } from '@sb/app';
 
 import { MatchSheet } from '@/features/match/match-sheet';
 import { haptics } from '@/lib/haptics';
@@ -15,9 +16,6 @@ import { TakeOverOverlay, ViewOnlyOverlay } from './scorer-lock-overlay';
 import type { ScoringView } from './scoring-chrome';
 import { LandscapeLayout, PortraitLayout } from './scoring-layouts';
 import { StatusBadges } from './strip-pills';
-import { useControlActions } from './use-control-actions';
-import { useControlMatch } from './use-control-match';
-import { useControlPrefs } from './use-control-prefs';
 import { useScoringParts } from './use-scoring-parts';
 
 type SheetKind = 'correct' | 'events' | 'match' | null;

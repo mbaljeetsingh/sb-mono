@@ -3,7 +3,8 @@ import { queryOptions } from '@tanstack/react-query';
 import { queryKeys } from './query-keys';
 
 // Which device gets the court on /m/$id (@sb/sync's isScoredHere), cached
-// for the session: only claimMatchHere changes it, and it updates the query.
+// for the session: only claimMatchHere changes it, and it doesn't touch this
+// cache, so a caller sets the query data itself (as match-screen does).
 
 export { claimMatchHere };
 

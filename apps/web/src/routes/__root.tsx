@@ -1,3 +1,4 @@
+import { PlatformProvider } from '@sb/app';
 import { SyncProvider } from '@sb/sync/react';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
@@ -15,6 +16,7 @@ import {
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toast';
 import { syncClient } from '@/data/sync';
+import { webPlatform } from '@/lib/platform';
 import { guardAccess } from './-access';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -40,11 +42,13 @@ function RootLayout() {
   return (
     <QueryClientProvider client={queryClient}>
       <SyncProvider client={syncClient}>
-        <ThemeProvider forcedTheme={forcedTheme}>
-          <HeadContent />
-          <Outlet />
-          <Toaster />
-        </ThemeProvider>
+        <PlatformProvider platform={webPlatform}>
+          <ThemeProvider forcedTheme={forcedTheme}>
+            <HeadContent />
+            <Outlet />
+            <Toaster />
+          </ThemeProvider>
+        </PlatformProvider>
       </SyncProvider>
     </QueryClientProvider>
   );

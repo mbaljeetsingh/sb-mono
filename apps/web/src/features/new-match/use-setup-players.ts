@@ -11,7 +11,7 @@ import { useState } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { toast } from '@/components/ui/toast';
 import { writeStorage } from '@/hooks/use-local-storage';
-import type { useRecentPlayers } from '@/hooks/use-recent-players';
+import type { RecentPlayers } from '@sb/app';
 import type { NewMatchValues, Slot } from './new-match-form';
 
 export type Editing = {
@@ -24,7 +24,7 @@ export type Editing = {
  * Who stands where on the setup court, and the name picker's target. Placing
  * or removing a player re-derives singles or doubles from the names on court.
  */
-export function useSetupPlayers(recent: ReturnType<typeof useRecentPlayers>) {
+export function useSetupPlayers(recent: RecentPlayers) {
   const { control, getValues, setValue } = useFormContext<NewMatchValues>();
   const [sport, isDoubles, players, firstServer] = useWatch({
     control,

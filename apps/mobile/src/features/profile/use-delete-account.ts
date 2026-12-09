@@ -1,11 +1,11 @@
-import { clearLocalMatch } from '@sb/sync';
+import { clearDeviceData } from '@sb/app';
 import { router } from 'expo-router';
 import { Alert } from 'react-native';
 
 import { toast } from '@/components/toast';
 import { deleteMyAccount } from '@/data/account';
-import { authErrorMessage, signOut } from '@/lib/auth';
-import { prefs, syncStore } from '@/lib/storage';
+import { authErrorMessage, signOut } from '@/stores/auth';
+import { prefStore, syncStore } from '@/lib/storage';
 
 /**
  * Confirm, then delete the account (Apple and Play both require in-app
@@ -17,14 +17,9 @@ export function useDeleteAccount() {
   const remove = async (userId: string) => {
     try {
       const matchIds = await deleteMyAccount(userId);
-      await Promise.all(
-        matchIds.map((id) =>
-          clearLocalMatch(syncStore, id).catch(() => undefined)
-        )
-      );
-      prefs.remove('sb:recent-players');
-      prefs.remove('sb:last-format');
-      await signOut();
+      await clearDeviceData(prefStore, syncStore, matchIds);
+      // The server session went with the account: only clear this device.
+      await signOut({ scope: 'local' });
       toast('Your account was deleted');
       router.replace('/');
     } catch (error: unknown) {

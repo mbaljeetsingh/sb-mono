@@ -13,7 +13,7 @@ import { FormField } from '@/components/form-field';
 import { SectionLabel } from '@/components/option-group';
 import { Sheet } from '@/components/sheet';
 import { toast } from '@/components/toast';
-import { useRecentPlayers } from '@/lib/recent-players';
+import { useRecentPlayers } from '@sb/app';
 
 /**
  * Names and tournament details after creation, as on the web. Edits are a

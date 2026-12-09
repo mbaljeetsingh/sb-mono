@@ -19,14 +19,12 @@ import {
 } from '@sb/engine';
 import { useMemo } from 'react';
 
-import { useOnline } from '@/lib/use-online';
+import { useOnline } from '@sb/sync/react';
 import { sportLabel, toSportId } from '@sb/sync';
 import type { ContextModel } from './context-actions';
 import type { ScoringCourtModel } from './scoring-court';
 import type { RailInfo } from './team-rail';
-import type { ControlActions } from './use-control-actions';
-import type { ControlMatch } from './use-control-match';
-import type { ControlPrefs } from './use-control-prefs';
+import type { ControlActions, ControlMatch, ControlPrefs } from '@sb/app';
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 
@@ -71,6 +69,7 @@ export function useScoringParts(
       name: team(side),
       gamesWon: state.gamesWon[key(side)],
       gamesToWin: config.gamesToWin,
+      cards: state.cards[key(side)],
       setGames: setGames(state, config, side),
       point: chip && !state.matchOver ? pointWords(chip) : null,
     };

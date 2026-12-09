@@ -9,7 +9,7 @@ import { Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Court } from '@/features/court/court';
 import { GamePointPill } from '@/features/court/game-point-pill';
-import type { LayoutMode } from '@/lib/layout-mode';
+import type { LayoutMode } from '@sb/app';
 import type { SportId } from '@sb/sync';
 import { cn } from '@/lib/utils';
 import { courtSample, type Moment } from './court-samples';

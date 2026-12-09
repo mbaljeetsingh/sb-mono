@@ -6,7 +6,7 @@ import { Linking, Pressable, View } from 'react-native';
 import { Icon } from '@/components/ui/icon';
 import { Text } from '@/components/ui/text';
 import { env } from '@/env';
-import { useAuth } from '@/lib/auth';
+import { useAuthStore } from '@/stores/auth';
 import { RowAction, SheetRow, TextAction } from './sheet-row';
 import { copyLink } from './share-link';
 
@@ -23,7 +23,7 @@ export function ObsRow({
   overlayUrl: string;
   children?: ReactNode;
 }) {
-  const { user } = useAuth();
+  const user = useAuthStore((state) => state.user);
   return (
     <View className="gap-3 pb-3">
       <SheetRow

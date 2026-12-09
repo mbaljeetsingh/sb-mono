@@ -7,7 +7,7 @@ import {
   type LayoutMode,
   layoutModeFor,
   seatedOrientation,
-} from '@/lib/layout-mode';
+} from '@sb/app';
 
 type Orientation = 'portrait' | 'landscape';
 
