@@ -23,7 +23,7 @@ type Values = z.infer<typeof schema>;
  * account it belongs to, and Sign out. The page's one primary action is Save.
  */
 export function ProfileCard({ profile }: { profile: UserProfile }) {
-  const email = useAuthStore((state) => state.user?.email) ?? profile.email;
+  const email = useAuthStore((state) => state.user?.email);
   const role = useAuthStore((state) => state.role);
   const signOut = useSignOut();
   const [photo, setPhoto] = useState<File | null>(null);
