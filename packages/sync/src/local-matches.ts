@@ -88,6 +88,7 @@ export const clearLocalMatch = async (
     store.del(storageKeys.tombstones(matchId)),
     store.del(storageKeys.confirmed(matchId)),
     store.del(storageKeys.ownerKey(matchId)),
+    store.del(storageKeys.matchRow(matchId)),
   ]);
 };
 

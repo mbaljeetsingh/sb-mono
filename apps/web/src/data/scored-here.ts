@@ -13,4 +13,7 @@ export const scoredHereQuery = (client: SyncClient, matchId: string) =>
     queryKey: queryKeys.device.scoredHere(matchId),
     queryFn: () => isScoredHere(client, matchId),
     staleTime: Number.POSITIVE_INFINITY,
+    // Reads IndexedDB only: answer offline too, or the match page waits on it
+    // forever when the scorer reloads without a connection.
+    networkMode: 'always',
   });

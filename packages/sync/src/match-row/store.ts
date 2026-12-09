@@ -15,13 +15,14 @@ import type { SportPresetId } from '@sb/engine';
 import type { Json } from '@sb/shared';
 import { createObservable } from '../internal/observable';
 import { readOwnerKey } from '../local-matches';
+import { storageKeys } from '../storage/keys';
 import {
   type MatchRowRecord,
   type MatchRowUpdate,
   type SyncSupabaseClient,
   channelSuffix,
 } from '../remote/client';
-import type { KeyValueStore, ReadableStore } from '../types';
+import type { Connectivity, KeyValueStore, ReadableStore } from '../types';
 import {
   type ActiveScorer,
   DEFAULT_FORMAT,
@@ -120,6 +121,9 @@ export type MatchRowStoreOptions = {
   /** Where this device's owner keys live (`sb:owner-key:{id}`). */
   store: KeyValueStore;
   deviceId: string;
+  /** Offline at start: show the saved row at once instead of after the
+   *  fetch's retries give up. */
+  connectivity?: Connectivity;
   now?: () => number;
 };
 
@@ -152,6 +156,7 @@ export const createMatchRowStore = ({
   supabase,
   store,
   deviceId,
+  connectivity,
   now = Date.now,
 }: MatchRowStoreOptions): MatchRowStore => {
   const state = createObservable(INITIAL(deviceId));
@@ -241,6 +246,22 @@ export const createMatchRowStore = ({
     emit();
   };
 
+  // The last row seen, kept on the device for a reload without a connection.
+  const rowKey = storageKeys.matchRow(matchId);
+  const saveRow = (row: MatchRowRecord) =>
+    store.set(rowKey, row).catch((error: unknown) => {
+      console.warn('[sync] saving the match row failed', error);
+    });
+  const forgetRow = () =>
+    store.del(rowKey).catch((error: unknown) => {
+      console.warn('[sync] clearing the saved match row failed', error);
+    });
+  const readSavedRow = () =>
+    store.get<MatchRowRecord>(rowKey).catch((error: unknown) => {
+      console.warn('[sync] reading the saved match row failed', error);
+      return undefined;
+    });
+
   /** Accept a server row unless it's older than the one held. */
   const applyServerRow = (row: MatchRowRecord) => {
     if (row.id !== matchId) return;
@@ -261,10 +282,24 @@ export const createMatchRowStore = ({
       return;
     serverRow = row;
     status = 'ready';
+    void saveRow(row);
+  };
+
+  /** Use the saved row while nothing better has arrived. */
+  const useSavedRow = async () => {
+    const saved = await readSavedRow();
+    if (disposed || serverRow || status !== 'loading') return false;
+    if (saved?.id !== matchId) return false;
+    serverRow = saved;
+    status = 'ready';
+    return true;
   };
 
   const refresh = async () => {
     if (disposed) return;
+    if (status === 'loading' && connectivity && !connectivity.isOnline()) {
+      if (await useSavedRow()) emit();
+    }
     const [session, result] = await Promise.all([
       supabase.auth.getSession(),
       supabase
@@ -280,11 +315,17 @@ export const createMatchRowStore = ({
         '[sync] fetching match row failed; assuming anonymous-open',
         result.error
       );
-      if (status === 'loading') status = 'error';
+      if (status === 'loading') {
+        // Offline: show the row this device saw last, if it has one.
+        const isSaved = await useSavedRow();
+        if (disposed) return;
+        if (!isSaved && status === 'loading') status = 'error';
+      }
     } else if (result.data) {
       applyServerRow(result.data);
-    } else if (!serverRow) {
-      status = 'missing';
+    } else {
+      void forgetRow();
+      if (!serverRow) status = 'missing';
     }
     emit();
   };
@@ -321,6 +362,7 @@ export const createMatchRowStore = ({
           )
             return;
           deleted = true;
+          void forgetRow();
           emit();
         }
       )
