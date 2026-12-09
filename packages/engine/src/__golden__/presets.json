@@ -1,0 +1,87 @@
+{
+  "badminton-21": {
+    "sport": "badminton",
+    "scoring": "rally",
+    "config": "f2c7b65efaefe3ce"
+  },
+  "badminton-15": {
+    "sport": "badminton",
+    "scoring": "rally",
+    "config": "3b1f612138655513"
+  },
+  "tennis-official": {
+    "sport": "tennis",
+    "scoring": "tennis",
+    "config": "575abd892cdbc788"
+  },
+  "tennis-match-tiebreak": {
+    "sport": "tennis",
+    "scoring": "tennis",
+    "config": "70dc6fa3a172cdcb"
+  },
+  "tennis-fast4": {
+    "sport": "tennis",
+    "scoring": "tennis",
+    "config": "bd4c7bfac92c48d2"
+  },
+  "tennis-basic": {
+    "sport": "tennis",
+    "scoring": "rally",
+    "config": "883b1cc6575cc7eb"
+  },
+  "pickleball-official": {
+    "sport": "pickleball",
+    "scoring": "side-out",
+    "config": "2145b8e0a8578f20"
+  },
+  "pickleball-official-15": {
+    "sport": "pickleball",
+    "scoring": "side-out",
+    "config": "c56618f7b313c771"
+  },
+  "pickleball-classic": {
+    "sport": "pickleball",
+    "scoring": "rally",
+    "config": "82163f83e0fd8f7a"
+  },
+  "pickleball-rally": {
+    "sport": "pickleball",
+    "scoring": "rally",
+    "config": "e2f8ebc77ad02ed2"
+  },
+  "padel-official": {
+    "sport": "padel",
+    "scoring": "tennis",
+    "config": "6f677397eb3d1e1d"
+  },
+  "padel-star": {
+    "sport": "padel",
+    "scoring": "tennis",
+    "config": "d33dc03c4719deb2"
+  },
+  "padel-golden": {
+    "sport": "padel",
+    "scoring": "tennis",
+    "config": "34fd652236d4125c"
+  },
+  "table-tennis": {
+    "sport": "table-tennis",
+    "scoring": "rally",
+    "config": "009532e058533f0d"
+  },
+  "table-tennis-21": {
+    "sport": "table-tennis",
+    "scoring": "rally",
+    "config": "511a9b1beb75ab24"
+  },
+  "squash-par11": {
+    "sport": "squash",
+    "scoring": "rally",
+    "config": "9819a244bca76ff6"
+  },
+  "squash-classic": {
+    "sport": "squash",
+    "scoring": "side-out",
+    "config": "3beb2c348466b8ba"
+  }
+}

@@ -22,9 +22,17 @@ const NATIVE = [
   'supabase/.temp/**',
 ];
 
+// Tests import from vite-plus/test, which pins Vitest to the version Vite+
+// ships. An override replaces no-restricted-imports' options for its files,
+// so every override that sets the rule spreads this in.
+const VITEST = {
+  group: ['vitest', 'vitest/*'],
+  message: "Import test APIs from 'vite-plus/test'.",
+};
+
 export default defineConfig({
   lint: {
-    plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y'],
+    plugins: ['typescript', 'unicorn', 'oxc', 'react', 'jsx-a11y', 'import'],
     ignorePatterns: [...GENERATED, ...NATIVE],
     // Rules that read TypeScript's types (oxlint-tsgolint). Type errors
     // themselves stay with each package's `tsc --noEmit`.
@@ -36,6 +44,27 @@ export default defineConfig({
         // Connectivity), never by import.
         files: ['packages/{engine,sync,court,app,shared}/src/**'],
         rules: {
+          // Device storage comes in through KeyValueStore / StringKV, and the
+          // event log lives in IndexedDB: a point in localStorage is a point a
+          // full quota or a cleared site silently loses.
+          'no-restricted-globals': [
+            'error',
+            {
+              globals: [
+                {
+                  name: 'localStorage',
+                  message:
+                    'Shared packages take storage through an adapter; the event log stays in IndexedDB.',
+                },
+                {
+                  name: 'sessionStorage',
+                  message:
+                    'Shared packages take storage through an adapter; the event log stays in IndexedDB.',
+                },
+              ],
+              checkGlobalObject: true,
+            },
+          ],
           'no-restricted-imports': [
             'error',
             {
@@ -54,13 +83,65 @@ export default defineConfig({
                   message:
                     'Shared packages stay platform-free: take it through an adapter.',
                 },
+                VITEST,
               ],
             },
           ],
         },
       },
+      {
+        // Only data/ talks to Supabase: screens and hooks go through its
+        // typed queries and mutations or @sb/sync, never the client itself.
+        // The auth store owns the session, so it holds the client too.
+        files: ['apps/web/src/**'],
+        excludeFiles: ['apps/web/src/data/**', 'apps/web/src/stores/auth.ts'],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            {
+              patterns: [
+                {
+                  group: ['@/data/supabase', '**/data/supabase'],
+                  message:
+                    'Go through data/ (typed queries and mutations) or @sb/sync, not the Supabase client.',
+                },
+                {
+                  group: ['@supabase/supabase-js'],
+                  allowTypeImports: true,
+                  message:
+                    'Only data/supabase.ts creates a Supabase client; import its types only.',
+                },
+                VITEST,
+              ],
+            },
+          ],
+        },
+      },
+      {
+        // Default exports where a framework asks for them: Expo Router's
+        // screens and layouts, tool configs, and Void's defineEnv.
+        files: [
+          'apps/mobile/src/app/**',
+          '**/*.config.{ts,mts,js,mjs,cjs}',
+          'apps/web/env.ts',
+        ],
+        rules: { 'import/no-default-export': 'off' },
+      },
     ],
     rules: {
+      // Files are kebab-case (`team-row.tsx`). Leading `_`, `$` and `-` in
+      // router files (`__root.tsx`, `$.tsx`, `-access.ts`, `_layout.tsx`)
+      // are allowed by the rule itself.
+      'unicorn/filename-case': ['error', { case: 'kebabCase' }],
+      // Named exports only, so a rename is one find-and-replace and imports
+      // read the same everywhere (route files export `Route`).
+      'import/no-default-export': 'error',
+      'no-restricted-imports': ['error', { patterns: [VITEST] }],
+      // No `any`: an unknown value is `unknown` and gets narrowed.
+      'typescript/no-explicit-any': 'error',
+      // `import type` for types, so a type-only import never pulls a module
+      // (and its side effects) into the bundle.
+      'typescript/consistent-type-imports': 'error',
       // An async call nobody awaits or catches loses its error: in a
       // local-first app that's a point that silently never syncs.
       'typescript/no-floating-promises': 'error',

@@ -30,6 +30,8 @@ jobs:
       - run: pnpm exec vp lint --deny-warnings
       # Logic lives in the shared packages, not copied into both apps.
       - run: pnpm check:shared
+      # Only the env modules read import.meta.env / process.env.
+      - run: pnpm check:env
       - run: pnpm typecheck
       - run: pnpm test
       - run: pnpm build

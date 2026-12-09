@@ -19,7 +19,8 @@
     "supabase:types": "supabase gen types typescript > packages/shared/src/types/supabase.ts",
     "release": "commit-and-tag-version --skip.commit --skip.changelog --skip.tag --release-as patch --packageFiles apps/web/package.json --bumpFiles apps/web/package.json",
     "prepare": "vp config --no-agent",
-    "check:shared": "node scripts/check-shared-logic.mjs"
+    "check:shared": "node scripts/check-shared-logic.mjs",
+    "check:env": "node scripts/check-env-reads.mjs"
   },
   "devDependencies": {
     "commit-and-tag-version": "^12.6.1",
