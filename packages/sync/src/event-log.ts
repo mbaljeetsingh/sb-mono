@@ -118,13 +118,21 @@ export type EventLogOptions = {
 
 type CrossTabMessage =
   | { type: 'append'; event: MatchEvent }
-  | { type: 'replace'; events: MatchEvent[]; removed: string[] };
+  | { type: 'replace'; events: MatchEvent[]; removed: string[] }
+  // Ids a sibling has seen on the server: confirmed here too, so a tab never
+  // pushes back a relayed event that was undone elsewhere.
+  | { type: 'confirmed'; ids: string[] }
+  // A sibling's push of the id is out (or done): don't push it meanwhile.
+  | { type: 'pushing'; id: string; isDone: boolean };
 
 const isCrossTabMessage = (m: unknown): m is CrossTabMessage => {
   if (typeof m !== 'object' || m === null) return false;
   const msg = m as Partial<Record<string, unknown>>;
   if (msg.type === 'append')
     return typeof msg.event === 'object' && msg.event !== null;
+  if (msg.type === 'confirmed') return Array.isArray(msg.ids);
+  if (msg.type === 'pushing')
+    return typeof msg.id === 'string' && typeof msg.isDone === 'boolean';
   return (
     msg.type === 'replace' &&
     Array.isArray(msg.events) &&
@@ -222,6 +230,15 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       );
   };
   const persistEvents = () => enqueueWrite(storageKeys.events(matchId), events);
+  // Posted now, and again once the writes queued so far have landed: a tab
+  // opening in between (listening, but its store read already done) still
+  // gets it. Applying a message twice changes nothing.
+  const post = (message: CrossTabMessage) => {
+    const channel = crossTab;
+    if (!channel || disposed) return;
+    channel.postMessage(message);
+    void writes.then(() => channel.postMessage(message));
+  };
   const persistTombstones = () =>
     enqueueWrite(storageKeys.tombstones(matchId), [...tombstones]);
 
@@ -235,6 +252,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     if (joined === savedConfirmed) return;
     savedConfirmed = joined;
     enqueueWrite(storageKeys.confirmed(matchId), confirmed);
+    post({ type: 'confirmed', ids: confirmed });
   };
 
   const setEvents = (next: MatchEvent[]) => {
@@ -273,15 +291,29 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
   // ─── Remote ─────────────────────────────────────────────────────────────
 
+  // Ids with a push awaiting its answer.
+  const pushing = new Set<string>();
+  // id -> when a sibling said its push went out. Trusted for a few retry
+  // ticks only: a tab that dies without disposing never says it's done.
+  const siblingPushing = new Map<string, number>();
   const push = async (event: MatchEvent) => {
-    const result = await pushEvent(supabase, {
-      matchId,
-      deviceId,
-      writeToken,
-      event,
-    });
-    if (result === 'ok' && !disposed) markRemote(event.id);
-    return result;
+    const { id } = event;
+    pushing.add(id);
+    crossTab?.postMessage({ type: 'pushing', id, isDone: false });
+    try {
+      const result = await pushEvent(supabase, {
+        matchId,
+        deviceId,
+        writeToken,
+        event,
+      });
+      if (result === 'ok' && !disposed) markRemote(id);
+      return result;
+    } finally {
+      pushing.delete(id);
+      if (!disposed)
+        crossTab?.postMessage({ type: 'pushing', id, isDone: true });
+    }
   };
 
   const issueDelete = (ids: string[]) => {
@@ -336,6 +368,11 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
     // Pull — never tombstoned ids, or an undo resurrects on the next pass.
     mergeIn(remote);
+    // Ids confirmed while the fetch was out (a realtime INSERT, a push's
+    // answer, a sibling tab) can be missing from an answer that predates
+    // them. Keep them: dropped, they'd read as unpushed and be pushed back
+    // even if undone meanwhile. One deleted since is caught next pass.
+    for (const id of remoteIds) if (!confirmedBefore.has(id)) remoteSet.add(id);
     remoteIds = remoteSet;
     emit();
 
@@ -344,6 +381,15 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       if (disposed) return;
       // Undone while an earlier push was in flight: pushing it would resurrect it.
       if (tombstones.has(event.id) || !events.includes(event)) continue;
+      // A push still out may have landed (its answer confirms it), and one
+      // confirmed since the fetch is there or was deleted since: either way,
+      // pushing again could bring back a point undone meanwhile.
+      const { id } = event;
+      const siblingSince = siblingPushing.get(id);
+      const isSiblingPushing =
+        siblingSince !== undefined &&
+        now() - siblingSince < 3 * retryIntervalMs;
+      if (pushing.has(id) || isSiblingPushing || remoteIds.has(id)) continue;
       const result = await push(event);
       // Network down: back off until the next trigger. A terminal rejection
       // (RLS, FK) can never land and must not block the events behind it.
@@ -427,6 +473,18 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     if (disposed || !isCrossTabMessage(message)) return;
     if (message.type === 'append') {
       if (mergeIn([message.event])) emit();
+      return;
+    }
+    if (message.type === 'pushing') {
+      if (message.isDone) siblingPushing.delete(message.id);
+      else siblingPushing.set(message.id, now());
+      return;
+    }
+    if (message.type === 'confirmed') {
+      const fresh = message.ids.filter((id) => !remoteIds.has(id));
+      if (!fresh.length) return;
+      remoteIds = new Set([...remoteIds, ...fresh]);
+      emit();
       return;
     }
     addTombstones(message.removed);
@@ -530,15 +588,23 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         emit();
         markLoaded();
       };
+      // Listen to sibling tabs before reading the store, holding messages
+      // until hydrated: one posted in between would otherwise be lost (a
+      // point or an undo this tab never sees, then overwrites in the store).
+      const early: unknown[] = [];
+      if (channelFactory) {
+        crossTab = channelFactory(`sb-match-${matchId}`);
+        unsubscribeCrossTab = crossTab.subscribe((message) => {
+          if (hydrated) onCrossTab(message);
+          else early.push(message);
+        });
+      }
       await hydrate();
       if (disposed) return;
+      for (const message of early.splice(0)) onCrossTab(message);
       // Offline: the log on the device is all there is. Don't make a reload
       // wait out the fetch's retries; reconcile still runs when it's back.
       if (connectivity && !connectivity.isOnline()) finishLoading();
-      if (channelFactory) {
-        crossTab = channelFactory(`sb-match-${matchId}`);
-        unsubscribeCrossTab = crossTab.subscribe(onCrossTab);
-      }
       await subscribeRealtime();
       if (disposed) return;
       await reconcile();
@@ -595,7 +661,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
     // don't, so passive screens never list the match.
     enqueueWrite(storageKeys.scored(matchId), now());
     emit();
-    crossTab?.postMessage({ type: 'append', event } satisfies CrossTabMessage);
+    post({ type: 'append', event });
     // Fire and forget — on failure the event stays pending for the retry tick.
     void push(event);
     return event;
@@ -617,11 +683,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       for (const id of removed) remoteIds.delete(id);
     }
     emit();
-    crossTab?.postMessage({
-      type: 'replace',
-      events: events.slice(),
-      removed,
-    } satisfies CrossTabMessage);
+    post({ type: 'replace', events: events.slice(), removed });
     // Propagate the undo so other devices (the OBS laptop) roll back too. On
     // failure the ids stay in pendingDeletes and reconcile retries.
     if (removed.length) issueDelete(removed);
@@ -631,8 +693,13 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   const dispose = () => {
     if (disposed) return;
     disposed = true;
+    // Its pushes' answers will go unheard: siblings may push those again.
+    for (const id of pushing)
+      crossTab?.postMessage({ type: 'pushing', id, isDone: true });
     unsubscribeCrossTab?.();
-    crossTab?.close();
+    // After the posts still waiting on their writes.
+    const channel = crossTab;
+    void writes.then(() => channel?.close());
     if (realtime) void supabase.removeChannel(realtime);
     if (retryTimer) clearInterval(retryTimer);
     unsubscribeConnectivity?.();
