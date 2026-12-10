@@ -2,7 +2,7 @@
   "expo": {
     "name": "Scoreboard",
     "slug": "scoreboard",
-    "version": "1.1.0",
+    "version": "1.1.1",
     "orientation": "default",
     "icon": "./assets/images/icon.png",
     "scheme": "scoreboard",
@@ -63,7 +63,8 @@
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 200
         }
-      ]
+      ],
+      "expo-status-bar"
     ],
     "experiments": {
       "typedRoutes": true,
