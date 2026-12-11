@@ -10,7 +10,7 @@ phones share one copy of the screens. Modeled on
 | | |
 |---|---|
 | Bundle / application id | `com.beejaysoft.scoreboard` (the existing listings, permanent) |
-| Version | 1.2.0 |
+| Version | 1.2.1 |
 | iOS project | `ios/App/App.xcodeproj` (Swift Package Manager, no CocoaPods) |
 | Android project | `android/` (JDK 21) |
 | App links | `https://usescoreboard.app/m/{id}` and `/m/{id}/control` |
