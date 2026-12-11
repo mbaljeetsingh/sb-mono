@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(24);
+select plan(25);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000c1', 'alice-club@pgtap.test', 'authenticated', 'authenticated'),
@@ -97,6 +97,11 @@ reset role;
 select lives_ok(
     $$update public.matches set owner_id = null where id = 'pgtap-club-m5'$$,
     'clearing the owner (account deletion) passes the club check');
+
+-- An older app build still sends the dropped scoreboard look: ignored.
+select lives_ok(
+    $$select public.create_match('{"id":"pgtap-club-old","sport_family":"racquet","sport_preset":"badminton-21","scoreboard_theme_id":"classic"}'::jsonb)$$,
+    'create_match ignores a column that no longer exists');
 
 select * from finish();
 rollback;

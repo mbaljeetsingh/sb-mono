@@ -206,8 +206,6 @@ export function periodText(period: Period, now: Date, locale?: string): string {
     : `All time, up to ${dayAndDate(now, locale)}`;
 }
 
-/** The table as WhatsApp text: the club, what it covers, one line per
- *  player, the link. */
 /** What a sport's "games" are: sets where games make up sets (tennis,
  *  padel), games elsewhere. */
 export const gameUnit = (sport: SportId): 'game' | 'set' =>
@@ -217,6 +215,8 @@ export const gameUnit = (sport: SportId): 'game' | 'set' =>
 export const countNoun = (sport: SportId, count: Count): string =>
   count === 'matches' ? 'matches' : `${gameUnit(sport)}s`;
 
+/** The table as WhatsApp text: the club, what it covers, one line per
+ *  player, the link. */
 export function tableShareText(
   sport: SportId,
   clubName: string,

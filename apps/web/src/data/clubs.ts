@@ -92,7 +92,6 @@ export const myClubsQuery = (ownerId: string) =>
     },
   });
 
-/** The club a match is in, or null: where the match's Back and Home lead. */
 /** One club by id: anyone with the link. Null when there is none. */
 export const clubQuery = (clubId: string) =>
   queryOptions({
@@ -128,7 +127,8 @@ export const clubMatchesQuery = (clubId: string) =>
     },
   });
 
-/** A match added, finished or deleted in the club refreshes its list. */
+/** A match added or finished in the club refreshes its list. A delete
+ *  can't be filtered by club, so the delete dialog refreshes it instead. */
 export function useClubMatchesLive(clubId: string) {
   const queryClient = useQueryClient();
   useEffect(() => {
@@ -146,23 +146,6 @@ export function useClubMatchesLive(clubId: string) {
           void queryClient.invalidateQueries({
             queryKey: queryKeys.clubs.matches(clubId),
           })
-      )
-      // Realtime can't filter deletes (the old row carries only its id), so
-      // take them all and refresh when one was listed here.
-      .on(
-        'postgres_changes',
-        { event: 'DELETE', schema: 'public', table: 'matches' },
-        (payload) => {
-          const id = (payload.old as { id?: unknown }).id;
-          const listed = queryClient.getQueryData<ClubMatch[]>(
-            queryKeys.clubs.matches(clubId)
-          );
-          if (listed?.some((match) => match.id === id)) {
-            void queryClient.invalidateQueries({
-              queryKey: queryKeys.clubs.matches(clubId),
-            });
-          }
-        }
       )
       .subscribe();
     return () => {

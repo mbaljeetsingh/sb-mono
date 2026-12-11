@@ -30,7 +30,8 @@ export function savedClubView(clubId: string): ClubView | null {
     const raw = window.sessionStorage.getItem(storageKey(clubId));
     const view = raw ? clubViewSearch.parse(JSON.parse(raw)) : null;
     return view && Object.values(view).some(Boolean) ? view : null;
-  } catch {
+  } catch (error: unknown) {
+    console.warn('[clubs] unreadable saved view', error);
     return null;
   }
 }
@@ -39,7 +40,8 @@ export function saveClubView(clubId: string, view: ClubView) {
   if (typeof window === 'undefined') return;
   try {
     window.sessionStorage.setItem(storageKey(clubId), JSON.stringify(view));
-  } catch {
+  } catch (error: unknown) {
     // Private mode or full: the query still holds it.
+    console.warn('[clubs] view not saved', error);
   }
 }

@@ -64,11 +64,19 @@ export const ownMatchesQuery = (userId: string) =>
         : undefined,
   });
 
-export const matchSummariesQuery = (rows: readonly MatchListRow[]) =>
-  queryOptions({
-    queryKey: queryKeys.matches.summaries(rows.map((row) => row.id)),
+export const matchSummariesQuery = (rows: readonly MatchListRow[]) => {
+  // In id order, so a list re-sorted by a new point doesn't fetch every log
+  // again; with which ended, so a result's end (a typed one's last write)
+  // isn't left on the summary read before it.
+  const sorted = [...rows].sort((a, b) => a.id.localeCompare(b.id));
+  return queryOptions({
+    queryKey: queryKeys.matches.summaries(
+      sorted.map((row) => row.id),
+      sorted.map((row) => (row.ended_at ? '1' : '0')).join('')
+    ),
     queryFn: () => fetchMatchSummaries(rows),
   });
+};
 
 /**
  * Keep listed summaries live: a new point re-summarizes just its match.

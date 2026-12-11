@@ -50,8 +50,24 @@ export function finalGameWinner(
     winner === 'A'
       ? { a: game.a - 1, b: game.b }
       : { a: game.a, b: game.b - 1 };
-  return isGameWon(before, cfg) ? null : winner;
+  // Classic squash: at 8–all the receiver may "set two" and play to 10, so
+  // 10–8 is a finished game though 9–8 would have been too.
+  const at = cfg.setChoiceAt;
+  const isSetTwo =
+    !!at &&
+    Math.max(game.a, game.b) === at + 2 &&
+    Math.min(game.a, game.b) === at;
+  return isGameWon(before, cfg) && !isSetTwo ? null : winner;
 }
+
+/** A log that is a typed-in result (Add result): its score came in as one
+ *  correction, not rallies, so it can't be played on from the court. */
+export const isTypedLog = (events: readonly { type: string }[]): boolean =>
+  events.some(
+    (event) =>
+      event.type === 'score.correct' &&
+      (event as { reason?: unknown }).reason === 'typed'
+  );
 
 /** Check a typed result game by game; no game may follow the one that
  *  decided the match. The match must be decided by the last game, unless

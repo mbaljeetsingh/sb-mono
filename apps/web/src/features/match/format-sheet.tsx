@@ -1,4 +1,9 @@
-import { clampGamesToWin, formatOptions, type ScoringMode } from '@sb/engine';
+import {
+  clampGamesToWin,
+  formatOptions,
+  MAX_GAMES_TO_WIN,
+  type ScoringMode,
+} from '@sb/engine';
 import { gamesToWinOf, type MatchFormat, sportIdFromPreset } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
 import { BottomSheet, BottomSheetHeader } from '@/components/bottom-sheet';
@@ -8,6 +13,12 @@ import {
   FormatChoices,
   type FormatPatch,
 } from '@/features/new-match/format-choices';
+
+/** Best of 1, 3, … up to the engine's longest match (best of 11). */
+const LONG_MATCHES = Array.from(
+  { length: MAX_GAMES_TO_WIN },
+  (_, i) => i * 2 + 1
+);
 
 type FormatSheetProps = {
   matchId: string;
@@ -67,6 +78,9 @@ export function FormatSheet({
           bestOf={gamesToWin * 2 - 1}
           orientation="horizontal"
           presetOptions={options}
+          // Mid-match a match can run longer than setup offers: up to the
+          // engine's longest.
+          bestOfChoices={LONG_MATCHES}
           onChange={(patch: FormatPatch) => {
             if (patch.preset) void change({ preset: patch.preset });
             if (patch.bestOf) setGamesToWin(gamesToWinOf(patch.bestOf));

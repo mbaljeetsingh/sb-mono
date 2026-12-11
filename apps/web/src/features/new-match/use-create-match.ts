@@ -39,6 +39,13 @@ export function useCreateMatch(
           row.is_doubles ?? values.isDoubles,
           values.players
         );
+        // "Raj" and "raj" are one player: the table would credit him with
+        // both sides' games.
+        const ids = Object.values(slots).filter(Boolean);
+        if (new Set(ids).size < ids.length) {
+          toast.error('Each player can only play once.');
+          return;
+        }
         Object.assign(row, clubColumns(club.id, slots));
       }
       await syncClient.createMatch(row);

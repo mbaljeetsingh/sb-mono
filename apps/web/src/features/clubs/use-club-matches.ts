@@ -75,7 +75,8 @@ export function useClubMatches(clubId: string) {
     ...derived,
     /** Every listed match, for who played most recently. */
     rows,
-    error: query.error,
+    // A failed score load would otherwise read as a club with no results.
+    error: query.error ?? summaries.error,
     isLoading: query.isPending || (rows.length > 0 && summaries.isPending),
   };
 }

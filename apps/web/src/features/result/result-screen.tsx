@@ -1,5 +1,11 @@
 import { matchUrls } from '@sb/sync';
-import { bestOfFor, gameSheets, MAX_GAMES_TO_WIN, unitNoun } from '@sb/engine';
+import {
+  bestOfFor,
+  gameSheets,
+  isTypedLog,
+  MAX_GAMES_TO_WIN,
+  unitNoun,
+} from '@sb/engine';
 import { useMatchRow } from '@sb/sync/react';
 import { Link } from '@tanstack/react-router';
 import {
@@ -56,11 +62,7 @@ export function ResultScreen({
   // one-game match carries on as game 2 of a best of 3.
   // Not a typed-in result: it has no rallies, so its last game would reopen
   // as a game still in play.
-  const isTyped = events.some(
-    (event) =>
-      event.type === 'score.correct' &&
-      (event as { reason?: string }).reason === 'typed'
-  );
+  const isTyped = isTypedLog(events);
   // A typed result has no rallies to go back to; an early end (retirement,
   // walkover) stays the end.
   const backToCourt = isTyped ? undefined : onBackToCourt;

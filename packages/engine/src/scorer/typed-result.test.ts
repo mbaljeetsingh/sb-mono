@@ -6,6 +6,7 @@ import {
   canTypeResult,
   checkTypedResult,
   finalGameWinner,
+  isTypedLog,
   typedResultConfig,
 } from './typed-result';
 
@@ -13,6 +14,27 @@ const bwf = typedResultConfig('badminton-21', 2);
 const single = typedResultConfig('badminton-21', 1);
 
 describe('finalGameWinner', () => {
+  it('takes classic squash set two (to 10 from 8–all)', () => {
+    const classic = typedResultConfig('squash-classic', 3);
+    expect(finalGameWinner({ a: 9, b: 8 }, classic)).toBe('A');
+    expect(finalGameWinner({ a: 10, b: 8 }, classic)).toBe('A');
+    expect(finalGameWinner({ a: 9, b: 10 }, classic)).toBe('B');
+    // Set two is only from 8–all: 10–7 ended at 9–7.
+    expect(finalGameWinner({ a: 10, b: 7 }, classic)).toBeNull();
+  });
+
+  it('tells a typed-in log from a played one', () => {
+    expect(
+      isTypedLog([
+        { type: 'match.start' },
+        { type: 'score.correct', reason: 'typed' } as { type: string },
+      ])
+    ).toBe(true);
+    expect(
+      isTypedLog([{ type: 'match.start' }, { type: 'score.correct' }])
+    ).toBe(false);
+  });
+
   it('accepts a game that ended on its last point', () => {
     expect(finalGameWinner({ a: 21, b: 15 }, bwf)).toBe('A');
     expect(finalGameWinner({ a: 22, b: 24 }, bwf)).toBe('B');

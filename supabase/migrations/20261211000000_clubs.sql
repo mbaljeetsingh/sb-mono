@@ -131,7 +131,7 @@ begin
         from jsonb_object_keys(v_match) as key
         where key = any (array[
             'id', 'owner_id', 'sport_family', 'sport_preset', 'config',
-            'overlay_theme_id', 'scoreboard_theme_id', 'colors', 'is_doubles',
+            'overlay_theme_id', 'colors', 'is_doubles',
             'team_name_a', 'team_name_b', 'players', 'event_name',
             'court_label', 'round', 'category', 'venue', 'club_id', 'club_players'
         ]);

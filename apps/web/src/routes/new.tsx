@@ -4,7 +4,7 @@ import { useEffect } from 'react';
 import { z } from 'zod';
 import { MatchHistorySheet } from '@/features/matches/match-history-sheet';
 import { NewMatchScreen } from '@/features/new-match/new-match-screen';
-import { readStorage, writeStorage } from '@/hooks/use-local-storage';
+import { useLocalStorage, writeStorage } from '@/hooks/use-local-storage';
 
 // Setup: the court to start a match on, home for anyone who has scored
 // before. `?history=1` opens past matches over it (it was /matches);
@@ -24,7 +24,8 @@ export const Route = createFileRoute('/new')({
 function HomeRoute() {
   const { rematch, history, club } = Route.useSearch();
   const navigate = useNavigate({ from: '/new' });
-  const lastClub = readStorage<unknown>(prefKeys.lastClub, null);
+  // Read as state: picking "No club" writes it without changing the URL.
+  const [lastClub] = useLocalStorage<unknown>(prefKeys.lastClub, null);
   // Setup opened in a club (Score live) stays in it when Home or History
   // drops the query, as picking the club on setup does.
   useEffect(() => {

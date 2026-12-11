@@ -2,6 +2,14 @@ import { SPORTS, type SportId, sportLabel } from '@sb/sync';
 import { SportMenu } from '@/features/new-match/sport-menu';
 import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import type { Club } from '@/data/clubs';
 import {
   type ClubResult,
@@ -134,41 +142,52 @@ export function ClubTableCard({
           .join(' · ')}
       </p>
       {rows.length ? (
-        <table className="w-full text-sm">
-          <thead className="text-xs text-fg-muted">
-            <tr>
-              <th className="w-8 py-1 text-left font-medium">#</th>
-              <th className="py-1 text-left font-medium">Player</th>
-              <th className="w-14 py-1 text-right font-medium">Won</th>
-              <th className="w-14 py-1 text-right font-medium">Played</th>
-              <th className="w-14 py-1 text-right font-medium">Win %</th>
-            </tr>
-          </thead>
-          <tbody className="tabular-nums">
+        <Table>
+          <TableHeader className="text-xs [&_tr]:border-0">
+            <TableRow className="hover:bg-transparent">
+              <TableHead className="h-8 w-8 px-0 text-fg-muted">#</TableHead>
+              <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
+              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+                Won
+              </TableHead>
+              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+                Played
+              </TableHead>
+              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+                Win %
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody className="tabular-nums">
             {rows.map((row, index) => (
-              <tr key={row.playerId} className="border-t border-border">
-                <td
+              <TableRow
+                key={row.playerId}
+                className="border-t border-b-0 border-border hover:bg-transparent"
+              >
+                <TableCell
                   className={cn(
-                    'py-2 font-mono text-fg-muted',
+                    'px-0 py-2 font-mono text-fg-muted',
                     index === 0 && 'font-bold text-brand'
                   )}
                 >
                   {index + 1}
-                </td>
-                <td className="truncate py-2 font-medium">{row.name}</td>
-                <td className="py-2 text-right font-mono font-semibold">
+                </TableCell>
+                <TableCell className="max-w-0 truncate px-0 py-2 font-medium">
+                  {row.name}
+                </TableCell>
+                <TableCell className="px-0 py-2 text-right font-mono font-semibold">
                   {row.won}
-                </td>
-                <td className="py-2 text-right font-mono text-fg-muted">
+                </TableCell>
+                <TableCell className="px-0 py-2 text-right font-mono text-fg-muted">
                   {row.played}
-                </td>
-                <td className="py-2 text-right font-mono text-fg-muted">
+                </TableCell>
+                <TableCell className="px-0 py-2 text-right font-mono text-fg-muted">
                   {row.winPercent}%
-                </td>
-              </tr>
+                </TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       ) : (
         <p className="py-6 text-center text-sm text-fg-muted">
           {EMPTY[period]}
@@ -177,6 +196,3 @@ export function ClubTableCard({
     </section>
   );
 }
-
-/** The table's filters in one menu: the period, and doubles or singles
- *  when the sport has results of both (`kind` null otherwise). */

@@ -27,6 +27,7 @@ export function FormatChoices({
   bestOf,
   orientation,
   presetOptions,
+  bestOfChoices,
   onDoubles,
   onChange,
 }: {
@@ -37,6 +38,8 @@ export function FormatChoices({
   orientation: 'vertical' | 'horizontal';
   /** The presets on offer; the sport's every one by default. */
   presetOptions?: readonly { id: SportPresetId }[];
+  /** The match lengths on offer; 1, 3, 5 and 7 (and the current) by default. */
+  bestOfChoices?: readonly number[];
   /** Absent once the match exists: singles or doubles is fixed then. */
   onDoubles?: (isDoubles: boolean) => void;
   onChange: (patch: FormatPatch) => void;
@@ -128,7 +131,7 @@ export function FormatChoices({
           }
           className="w-full"
         >
-          {bestOfOptions(bestOf).map((n) => (
+          {(bestOfChoices ?? bestOfOptions(bestOf)).map((n) => (
             <ToggleGroupItem key={n} value={String(n)} className={item}>
               {n}
             </ToggleGroupItem>

@@ -1,3 +1,4 @@
+import { isTypedLog } from '@sb/engine';
 import { useMatchRow, useMatchState, useSyncClient } from '@sb/sync/react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
@@ -26,15 +27,16 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const presentedToken = usePresentedToken(matchId);
   const scored = useQuery(scoredHereQuery(client, matchId));
   const row = useMatchRow(matchId, { presentedToken });
-  const { state, loaded } = useMatchState(matchId);
+  const { state, loaded, events } = useMatchState(matchId);
   const [isWatching, setWatching] = useState(false);
   const isLandscape = useMediaQuery(LANDSCAPE);
   // null until the log loads: a match already over when the page opens shows
   // its result; one that ends here waits for Finish.
   const [isResultOpen, setResultOpen] = useState<boolean | null>(null);
-  // Ended counts too: a match stopped early (a club result typed in at 1–1)
-  // is over though nobody won it.
-  const isOver = state.matchOver || row.isEnded;
+  // A typed-in result stopped early (a club's 1–1) is over though nobody
+  // won it. A played match follows its log: a failed write clearing
+  // ended_at after an undo mustn't freeze viewers on the result.
+  const isOver = state.matchOver || (row.isEnded && isTypedLog(events));
   if (loaded && row.loaded && isResultOpen === null) setResultOpen(isOver);
 
   if (row.deleted || row.status === 'missing') {
