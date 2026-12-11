@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router';
 import { PrivacyScreen } from '@/features/legal/privacy-screen';
 
 export const Route = createFileRoute('/_app/privacy')({
+  staticData: { title: 'Privacy' },
   head: () => ({
     meta: [
       { title: 'Privacy Policy · Scoreboard' },

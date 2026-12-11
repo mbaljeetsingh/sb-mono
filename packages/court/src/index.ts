@@ -1,7 +1,7 @@
 // @sb/court — every racquet sport's court to scale, and who stands where on
 // it. Pure TypeScript with no renderer: the web app draws it with React DOM
-// and SVG, the broadcast themes with their own SVG, and the Expo app with
-// react-native-svg, all from the same geometry.
+// and SVG and the broadcast themes with their own SVG, both from the same
+// geometry.
 
 export * from './court-colors';
 export * from './court-layout';

@@ -1,6 +1,5 @@
-// Per-device preferences: JSON values under `sb:` keys, in localStorage on
-// the web and MMKV in the Expo app. Each app hands its store in as a
-// PrefStore; the parsing rules live here once.
+// Per-device preferences: JSON values under `sb:` keys, in localStorage. The
+// app hands its store in as a PrefStore; the parsing rules live here once.
 
 /** A synchronous string store that says when a key changes. */
 export interface PrefStore {

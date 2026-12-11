@@ -7,6 +7,7 @@ import { useThemeProps } from '@/features/broadcast/use-broadcast';
 import { shareLink } from '@/features/match/share-link';
 import { useWakeLock } from '@/hooks/use-wake-lock';
 import { cn } from '@/lib/utils';
+import { publicOrigin } from '@/lib/native';
 
 const IDLE_MS = 3000;
 
@@ -35,10 +36,7 @@ export function WatchTv({
     return <div className="fixed inset-0 bg-black" aria-busy="true" />;
   const { a, b } = props.teamNames;
   const share = () =>
-    void shareLink(
-      matchUrls(window.location.origin, matchId).hub,
-      `${a} v ${b}`
-    );
+    void shareLink(matchUrls(publicOrigin(), matchId).hub, `${a} v ${b}`);
 
   return (
     <div className="fixed inset-0 overflow-hidden bg-black font-sans">

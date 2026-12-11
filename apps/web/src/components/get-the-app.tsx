@@ -1,4 +1,5 @@
 import { STORE_URLS } from '@/lib/stores';
+import { isNative } from '@/lib/native';
 import { cn } from '@/lib/utils';
 
 // Apple's and Google's own badge artwork (public/badges/), as both stores
@@ -19,8 +20,9 @@ const BADGES = [
   },
 ];
 
-/** The store badges. */
+/** The store badges. Hidden in the app, which is the app. */
 export function GetTheApp({ className }: { className?: string }) {
+  if (isNative) return null;
   return (
     <div className={cn('flex items-center gap-2', className)}>
       {BADGES.map((badge) => (

@@ -1,6 +1,6 @@
-// @sb/app — the apps' shared behaviour. React hooks and pure rules that
-// both the web app and the Expo app run, behind the AppPlatform each app
-// provides. No DOM or React Native imports: those stay in the apps.
+// @sb/app — the app's behaviour apart from its screens. React hooks and pure
+// rules that apps/web runs, in the browser and in the Capacitor shell, behind
+// the AppPlatform it provides. No DOM imports: those stay in the app.
 
 export {
   type AppPlatform,

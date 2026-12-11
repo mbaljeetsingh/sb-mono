@@ -49,7 +49,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 | Theme marketplace + paid theme packs | | ✅ | | |
 | Custom branding / sponsor logos | | ✅ | | |
 | Multi-scorekeeper per match | | ✅ | | |
-| Native mobile app (Expo, iOS + Android) | | ✅ | | |
+| Native mobile app (the web app in a Capacitor shell, iOS + Android) | | ✅ | | |
 | Post-production video burn-in (FFmpeg) | | ✅ | | |
 | Networks / academies / clubs (multi-tenant) | | | ✅ | |
 | Player registration for events | | | ✅ | |
@@ -262,12 +262,12 @@ type TournamentRecord = {
 | PWA | `vite-plugin-pwa` | Offline shell, install prompt |
 | Local DB | IndexedDB via `idb-keyval` (`@sb/sync`) | Event log survives tab crashes and flaky venue Wi-Fi |
 | Backend | **Supabase** (Postgres + Realtime + Auth + RLS) | Postgres > Firebase Realtime DB for event-sourced data; OSS-friendly |
-| Engine | `@sb/engine` (pure TS) | Framework-free; runs on the web, in Expo and in Node |
+| Engine | `@sb/engine` (pure TS) | Framework-free; runs in the browser, the app and Node |
 | Tests | **Vitest** | Engine coverage is the core asset |
 | Toolchain | **Vite+** (`vp`): Vite 8, Vitest, Oxlint, Oxfmt, `vp run` | One tool and one config for build, test, lint, format and tasks |
 | Monorepo | pnpm workspaces | Mirrors np-mono pattern |
 | Hosting | Netlify (web) + Supabase managed (DB) | Existing pipeline |
-| Mobile | **Expo** (`apps/mobile`) | Native screens built once from the shared design |
+| Mobile | **Capacitor 8** (`apps/mobile-native`) around the web app's native build | One UI: the Expo rebuild (2026-12-08 to 2026-12-11) drifted from the web screens |
 
 ### 3.12 Pages / routes (v1) *(refined 2026-05-05)*
 
@@ -293,14 +293,17 @@ type TournamentRecord = {
 
 Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. All scorer surfaces are anonymous-OK.
 
-**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/` and `/m/[id]`; every URL a machine loads (OBS, TVs, renders) is unchanged.
+**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/new` and `/m/[id]`; every URL a machine loads (OBS, TVs, renders) is unchanged.
 
 ```
-/                             # Setup court: sport, players on the court, format, Start. ?history=1 opens past matches as a sheet; ?rematch= prefills
+/                             # Landing page (/?history=1 and /?rematch= forward to /new)
+/new                          # Setup court: sport, players on the court, format, Start. ?history=1 opens past matches as a sheet; ?rematch= prefills
 /m/[id]                       # The match: the court on a device that created or scored it (or presents ?wt=), the read-only live score elsewhere, the result once over. Share, QR, OBS (incl. put on air), TV, look and settings sit in its match sheet (desktop: console panel)
 /m/[id]?wt=TOKEN              # Hands scoring to another phone (?score=1 on an open, anonymous match)
-/new, /matches, /m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /, /?history=1, /m/[id], /m/[id], /profile, keeping the query
+/matches, /m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /new?history=1, /m/[id], /m/[id], /profile, keeping the query
 ```
+
+**The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay, render). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]` and `/m/[id]/control` links when installed; overlay and `/auth/*` links stay in the browser.
 
 **`apps/web` — marketing site (planned, currently empty):**
 
@@ -325,7 +328,7 @@ Auth gating: only `/profile` (and future `/history`, `/admin`) require sign-in. 
 | Custom branding / sponsor logos | v2 | Pro feature |
 | Theme marketplace / paid themes | v2 | Validate v1 first |
 | Multi-scorekeeper per match | v2 | Edge case in v1 — one phone is enough |
-| Native mobile app | v2 (Expo) | PWA covers 95% of need |
+| Native mobile app | v2 (Capacitor) | PWA covers 95% of need |
 | Tennis tiebreaks, volleyball, squash | v1.x | Add as community PRs |
 | Visual / drag-and-drop theme editor | v3 (or never) | Ship 3 great themes; let demand pull editor work |
 | Tournament brackets / draws | v3 | Real product category, months of work |
@@ -597,13 +600,13 @@ The `/themes` route was deleted from `apps/app`. The theme gallery (with live pr
 - **Custom branding** on overlays (sponsor logo upload, color overrides)
 - **Multi-scorekeeper per match** (assistant on second phone, same control surface)
 - **Theme marketplace** — paid theme packs
-- **Native mobile app** — Expo (React Native), iOS + Android
+- **Native mobile app** — the web app in a Capacitor shell, iOS + Android
 - **Post-production video burn-in** — upload an MP4 of a recorded match, get back the same MP4 with the scoreboard overlay rendered into the pixels using FFmpeg + the event log
 
 ### 4.3 v2 stack additions
 
 - Supabase Auth (already available, just turned on)
-- Expo for iOS/Android
+- Capacitor for iOS/Android wrapping
 - FFmpeg WASM or server-side worker for video burn-in
 - Cloudflare Workers or Supabase Edge Functions for theme delivery / payment webhooks
 
@@ -686,4 +689,4 @@ A **network** is a multi-tenant container with its own:
 | Tournament brackets | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Network / academy | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Payments | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Expo |
+| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Capacitor |

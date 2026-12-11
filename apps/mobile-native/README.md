@@ -1,0 +1,139 @@
+# @sb/mobile-native
+
+Capacitor 8 shell that wraps `apps/web` for the App Store and Play Store
+(ROADMAP E2.9). No UI code lives here: `apps/web` is the product, and this
+package holds only the native projects and the tooling that builds them.
+Restored on 2026-12-11 to replace the Expo app (`apps/mobile`, 1.1.x), whose
+second copy of the screens drifted from the web's. Modeled on
+`~/Code/np-mono/apps/mobile-native`, single-brand.
+
+| | |
+|---|---|
+| Bundle / application id | `com.beejaysoft.scoreboard` (the existing listings, permanent) |
+| Version | 1.2.0 |
+| iOS project | `ios/App/App.xcodeproj` (Swift Package Manager, no CocoaPods) |
+| Android project | `android/` (JDK 21) |
+| App links | `https://usescoreboard.app/m/{id}` and `/m/{id}/control` |
+
+## Workflow
+
+The web bundle and the native copy must move together: `cap sync` copies
+whatever `apps/web/dist-native` currently holds. Use the paired script:
+
+```bash
+pnpm build:native                              # at the root: vp build --mode native → cap sync
+pnpm --filter @sb/mobile-native open:ios       # then ⌘R in Xcode
+pnpm --filter @sb/mobile-native open:android
+```
+
+`capacitor.config.ts` refuses to sync a web build or a bundle pointed at a
+local Supabase (checked via the `native-build.json` stamp). For an on-device
+loop against local Supabase, build with `NATIVE_DEV=1` on both steps.
+
+Icons and splash come from `assets/` (`pnpm assets` regenerates them).
+
+## Release
+
+Native versions move only on store uploads, never with the web
+`package.json`: iOS `MARKETING_VERSION` + `CURRENT_PROJECT_VERSION` (Xcode
+project), Android `versionName` + `versionCode` (`android/app/build.gradle`).
+The build number / versionCode must go up on every upload.
+
+**1.2.0 follows the Expo app's EAS builds**, whose last build was 7 on both
+stores, so 1.2.0 starts at build 8. EAS is no longer used.
+
+**Updating from the Expo app starts the phone fresh.** The Expo app kept its
+data in MMKV and SecureStore, which the WebView can't read, so after the
+update people are signed out, and what lived only on the phone stays behind:
+anonymous matches (their owner keys and `sb:scored` history), recent
+players, and any points not yet synced. Signing in brings an account's
+matches back. Accepted for 1.2.0 with few users; a one-time native migration
+reading the MMKV files is the fix if it ever matters.
+
+```bash
+pnpm release:native            # production bundle + signed .aab + iOS archive
+pnpm release:native --upload   # the same, and the iOS build goes to TestFlight
+```
+
+It builds into `~/Desktop/sb-builds-<date>/` (`scripts/release.mjs`): the
+`.aab` for Play Console (Internal testing → Create new release), the
+`.xcarchive`, and the xcodebuild logs. Without `--upload` it prints the
+command that uploads that archive later. `--skip-ios` / `--skip-android`
+build one platform. By hand, the same is `pnpm build:native`, then Xcode
+Product → Archive → Distribute, and `./gradlew bundleRelease` in `android/`
+with `JAVA_HOME=$(/usr/libexec/java_home -v 21)`.
+
+Release builds on both platforms refuse a bundle that isn't a production
+native build (`verify-native-bundle`: Gradle task and Xcode run-script
+phase), since neither path goes through `cap`. Android release builds also
+refuse to run unsigned (`android/release-signing.gradle`): the upload
+keystore lives outside the repo at
+`~/.config/beejaysoft/keys/scoreboard-keystore.properties` (setup in
+`android/keystore.properties.example`), so it survives worktrees. Play only
+accepts that same upload key, the one EAS signed the Expo builds with.
+
+Ship to TestFlight / Play internal testing first; real-device QA happens there.
+Store copy, privacy form answers and review notes live in [`store/`](./store/).
+
+## How the native build differs from web
+
+`vp build --mode native` (`apps/web/vite.config.ts` + `native-bundle.ts`)
+writes `apps/web/dist-native` from TanStack Start's client build, with the
+prerendered document shell as `index.html` (Capacitor serves it for every
+path, as the Worker does on the web):
+
+- No service worker: assets are in the binary, and WKWebView can't register
+  one on `capacitor://` anyway.
+- No analytics: PostHog never starts in the app (`app/client-services.ts`),
+  which the store privacy answers rely on.
+- Production Supabase and the public app URL from `apps/web/native.env`;
+  `NATIVE_DEV=1` builds `--mode native-dev` against `.env` instead.
+- `__NATIVE__` (`isNative` in `apps/web/src/lib/native.ts`) is a build-time
+  constant that gates every `@capacitor/*` import, so the web bundle stays
+  Capacitor-free.
+- `native-build.json` records the backend the bundle points at.
+
+## App behavior in the shell
+
+- **Every web surface** is in the app (court, watch link, TV board, overlay,
+  render, profile). It opens on setup (`/new`), not the landing page.
+- **Shareable URLs** (watch, overlay, scorer QR codes, auth emails) use
+  `publicOrigin()` → `https://usescoreboard.app`. The WebView's own
+  origin is the phone itself, useless to OBS on another machine.
+- **Screen stays on** on the scoring court and the TV board via
+  `@capacitor-community/keep-awake` (OS idle-timer flag), through
+  `useWakeLock()`. On web the same hook uses the Wake Lock API.
+- **Haptics** on points and undo via `@capacitor/haptics` (the
+  `AppPlatform` adapter, `apps/web/src/app/platform.ts`); the web vibrates.
+- **Deep links**: `/m/{id}` (watch and co-scorer `?wt=` links) and the old
+  `/m/{id}/control` link on `usescoreboard.app` open the app when it's
+  installed (iOS Universal Links, Android App Links), and the website
+  otherwise. Claimed in `apps/web/public/.well-known/` (served by the
+  Cloudflare Worker), `App.entitlements` and `AndroidManifest.xml`; matched by
+  `apps/web/src/lib/deep-link.ts`. Change all of them together. Overlay and
+  `/auth/*` links are deliberately left to the browser. iOS ignores Universal
+  Links typed into Safari's address bar: test from Messages, Notes or a camera
+  QR scan.
+- **Splash** is held until the app has rendered (`NativeShellEffects`),
+  which also matches status-bar icons to the color mode.
+- **Social sign-in** (Google, Apple) and store badges are hidden; email and
+  password only. Enabling social sign-in needs np-mono's `native-auth.ts`
+  deep-link flow (`@capacitor/browser` +
+  `com.beejaysoft.scoreboard://auth/callback`, allow-listed in Supabase).
+- **Password reset** opens the web `/auth/forgot-password` in the system
+  browser: the PKCE verifier lives in the WebView, so a reset link (which
+  opens in the browser) can only be completed if it started there.
+
+## Open items
+
+- **Versions**: set 1.2.0 and build numbers above the last EAS upload (see
+  Release) in the Xcode project and `android/app/build.gradle`.
+- **Signing**: Apple team / provisioning; the Android upload key above.
+  Signing material is gitignored; never commit it. Associated Domains is
+  already on the App ID.
+- **Screenshots**: `store-screenshots/` holds the pre-redesign set; retake
+  from 1.2.0.
+- **Real-device QA**: keep-awake, haptics, keyboard resize on setup, landscape
+  court, offline scoring through a venue WiFi drop, deep links, profile photo
+  upload, and saving a rendered video from `/m/{id}/render` (an anchor
+  download inside the WebView).

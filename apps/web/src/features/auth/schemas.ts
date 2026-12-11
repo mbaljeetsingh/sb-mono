@@ -1,4 +1,4 @@
-// The rules live in @sb/app, shared with the Expo app's forms.
+// The rules live in @sb/app.
 export {
   type ForgotPasswordValues,
   forgotPasswordSchema,

@@ -87,7 +87,7 @@ export {
   type SyncSupabaseClient,
 } from './remote/client';
 
-// Conventions both apps share: the URLs a match is shared by, and the
+// Conventions: the URLs a match is shared by, and the
 // device-local recent-players list behind setup's name picker.
 export { bareUrl, dynamicUrls, matchUrls, type MatchUrls } from './match-urls';
 export { fetchMatchSummaries } from './match-summaries';
@@ -115,7 +115,7 @@ export {
 } from './last-format';
 export { handOpeningServe, takeOpeningServe } from './opening-serve';
 
-// Data both apps read and write outside a live match: sports, setup's new
+// Data read and written outside a live match: sports, setup's new
 // match and rematch, the profile, account deletion, OBS link binding, and
 // which device scores a match.
 export {

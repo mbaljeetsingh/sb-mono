@@ -1,11 +1,17 @@
 import type { AnyRouter } from '@tanstack/react-router';
 import { initAnalytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
+import { isNative } from '@/lib/native';
+import { initNativeShell } from './native-shell';
 
 /**
  * Analytics and the service worker (offline scoring; built by
  * apps/web/service-worker.ts), started by the root layout's effect. Returns
  * the cleanup: the router listeners and the worker's update listener.
+ *
+ * The Capacitor shell runs neither: its files are in the app binary (and
+ * WKWebView can't register a worker on capacitor://), and the store privacy
+ * answers say the app collects no analytics. It listens for deep links instead.
  */
 export function startClientServices(router: AnyRouter): () => void {
   const stops: Array<() => void> = [];
@@ -15,6 +21,16 @@ export function startClientServices(router: AnyRouter): () => void {
     if (isStopped) stop();
     else stops.push(stop);
   };
+
+  if (isNative) {
+    initNativeShell(router)
+      .then(keep)
+      .catch((error: unknown) => console.warn('deep links:', error));
+    return () => {
+      isStopped = true;
+      for (const stop of stops.splice(0)) stop();
+    };
+  }
 
   initAnalytics(router)
     .then(keep)

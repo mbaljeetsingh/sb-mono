@@ -5,7 +5,7 @@ import { cn } from '@/lib/utils';
 
 /** The headers' appearance button (the app header from md, the match
  *  page's on tablets and desktops): its icon is the current choice, and
- *  each click moves to the next, System → Light → Dark. Phones keep the
+ *  each click moves to the next, Light → Dark → System. Phones keep the
  *  labelled toggle in the More sheet. */
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, setTheme } = useTheme();

@@ -1,9 +1,9 @@
 import { createContext, type ReactNode, useContext } from 'react';
 import type { PrefStore } from './prefs';
 
-// What the shared hooks need from the app they run in. The web passes
-// localStorage, its toaster and navigator.vibrate; the Expo app passes MMKV,
-// its toast and expo-haptics. Hooks never touch a platform API directly.
+// What the shared hooks need from the app they run in: apps/web passes
+// localStorage, its toaster and navigator.vibrate (the Capacitor shell's
+// haptics in the app). Hooks never touch a platform API directly.
 
 export type ToastKind = 'info' | 'success' | 'error';
 

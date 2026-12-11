@@ -2,10 +2,9 @@
 // Fails when code reads the environment outside the one module that owns it.
 // apps/web/src/lib/env.ts is the only reader of import.meta.env (it validates
 // the VITE_* values with Zod, so a misconfigured build fails at boot with the
-// variable named); apps/mobile/src/env.ts is the only reader of process.env
-// (Expo inlines EXPO_PUBLIC_* only for a literal `process.env.EXPO_PUBLIC_X`).
-// The shared packages read neither: config comes in as arguments. A file that
-// genuinely needs its own read goes in ALLOWED, with the reason.
+// variable named), and app code never reads process.env. The shared packages
+// read neither: config comes in as arguments. A file that genuinely needs its
+// own read goes in ALLOWED, with the reason.
 //
 // Oxlint has no rule for a meta-property (`import.meta.env`), so this parses
 // each file with TypeScript and looks at the code, not the comments.
@@ -15,7 +14,6 @@ import ts from 'typescript';
 
 const ALLOWED = new Map([
   ['apps/web/src/lib/env.ts', 'the app’s config, validated with Zod'],
-  ['apps/mobile/src/env.ts', 'the app’s config, inlined by Expo'],
   // Dev tooling only: Vite's own DEV flag, not app config.
   ['apps/web/src/routes/dev.themes.tsx', 'gates a dev-only page on Vite’s DEV'],
   ['apps/web/src/routes/dev.court.tsx', 'gates a dev-only page on Vite’s DEV'],
@@ -23,7 +21,6 @@ const ALLOWED = new Map([
 
 const ROOTS = [
   'apps/web/src',
-  'apps/mobile/src',
   ...readdirSync('packages').map((name) => join('packages', name, 'src')),
 ].filter((dir) => existsSync(dir));
 
@@ -89,7 +86,7 @@ if (stale.length > 0) {
 }
 if (found.length > 0) {
   console.error(
-    'Environment reads outside the env modules (use env from @/lib/env or @/env, or allow the file with a reason in scripts/check-env-reads.mjs):'
+    'Environment reads outside the env modules (use env from @/lib/env, or allow the file with a reason in scripts/check-env-reads.mjs):'
   );
   for (const line of found) console.error('  ' + line);
   process.exit(1);

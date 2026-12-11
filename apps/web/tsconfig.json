@@ -22,5 +22,11 @@
       "@/*": ["./src/*"]
     }
   },
-  "include": ["src", "vite.config.ts", "service-worker.ts", "env.ts"]
+  "include": [
+    "src",
+    "vite.config.ts",
+    "service-worker.ts",
+    "native-bundle.ts",
+    "env.ts"
+  ]
 }

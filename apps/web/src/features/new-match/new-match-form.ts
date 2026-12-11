@@ -14,7 +14,7 @@ import { z } from 'zod';
 
 // The web's setup form: the zod schema react-hook-form validates against.
 // The row it creates, which names it needs and how a rematch seeds it are
-// @sb/sync's, shared with the Expo app.
+// @sb/sync's.
 
 export {
   enteredNames,

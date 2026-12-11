@@ -6,6 +6,7 @@ import type { DynamicUrl } from '@/data/dynamic-urls';
 import { useClipboard } from '@/hooks/use-clipboard';
 import { NowShowing } from './now-showing';
 import { RenameField } from './rename-field';
+import { publicOrigin } from '@/lib/native';
 
 /**
  * One permanent OBS link: its name (rename in place), the URL to paste with
@@ -23,7 +24,7 @@ export function ObsUrlRow({
   onDelete: () => void;
 }) {
   const { copy, copied } = useClipboard();
-  const overlayUrl = dynamicUrls(window.location.origin, url.id).overlay;
+  const overlayUrl = dynamicUrls(publicOrigin(), url.id).overlay;
 
   const copyUrl = async () => {
     if (await copy(overlayUrl)) toast.success('OBS link copied');

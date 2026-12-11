@@ -1,7 +1,7 @@
 // The sport marks as path data on a 24×24 grid: the one copy of each shape
 // (see sport-icon.tsx for sources and licences). Kept apart from the React
-// DOM component so the Expo app can draw the same paths with
-// react-native-svg (`@sb/themes-react/sport-icon-paths`).
+// DOM component so another renderer can draw the same paths
+// (`@sb/themes-react/sport-icon-paths`).
 
 export const SPORT_ICON_PATHS: Record<string, string> = {
   badminton:

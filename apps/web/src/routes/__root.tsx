@@ -16,6 +16,7 @@ import {
   FullPage,
   NotFoundStatus,
 } from '@/components/status-screen';
+import { NativeShellEffects } from '@/components/native-shell-effects';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toast';
 import { queryClient } from '@/data/query-client';
@@ -23,6 +24,7 @@ import { syncClient } from '@/data/sync';
 import appCss from '@/index.css?url';
 import { startClientServices } from '@/app/client-services';
 import { webPlatform } from '@/app/platform';
+import { isNative } from '@/lib/native';
 import { themeScript } from '@/lib/theme-script';
 import { guardAccess } from './-access';
 
@@ -148,7 +150,9 @@ function RootLayout() {
   return (
     <AppProviders forcedTheme={forcedTheme}>
       <Outlet />
-      <Toaster />
+      {/* In the app, clear the home indicator and the court's bottom bar. */}
+      <Toaster className={isNative ? 'bottom-safe-offset-24' : undefined} />
+      {isNative && <NativeShellEffects />}
     </AppProviders>
   );
 }

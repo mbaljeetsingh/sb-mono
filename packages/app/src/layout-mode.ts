@@ -1,4 +1,4 @@
-// Which layout a screen gets, on the web and in the Expo app, from the viewport and the pointer, never from
+// Which layout a screen gets, from the viewport and the pointer, never from
 // a device name. The rules overlap, so order matters: desktop first, then
 // compact landscape, compact portrait, and regular (tablet) last. A short
 // desktop window (1200×450 with a mouse) is compact landscape; an iPad in
@@ -65,15 +65,15 @@ export function courtOrientationFor(
   return 'landscape';
 }
 
-/** The Expo app's layouts: no desktop, and no wide tablet layout yet. */
+/** A held device's layouts: no desktop, and no wide tablet layout. */
 export type NativeLayoutMode = Exclude<LayoutMode, 'desktop'>;
 
 /**
- * The app's layout from its window, by the web's thresholds but always by
- * the window's shape: a phone or tablet is held, so wider than tall is
- * landscape and taller than wide is portrait, whatever the size. A short
- * portrait window (split screen) stays portrait, where the web would call
- * it compact landscape. Regular is the app's roomier portrait (an iPad held
+ * A held device's layout from its window, by layoutModeFor's thresholds but
+ * always by the window's shape: a phone or tablet is held, so wider than tall
+ * is landscape and taller than wide is portrait, whatever the size. A short
+ * portrait window (split screen) stays portrait, where layoutModeFor would
+ * call it compact landscape. Regular is the roomier portrait (an iPad held
  * upright); an iPad on its side gets the landscape court.
  */
 export function nativeLayoutFor(

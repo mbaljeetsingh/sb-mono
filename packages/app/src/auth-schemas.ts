@@ -1,5 +1,4 @@
-// The sign-in and sign-up rules both apps' forms validate against, so a
-// password the phone accepts is one the web accepts too.
+// The sign-in and sign-up rules the auth forms validate against.
 import { z } from 'zod';
 
 const email = z.string().trim().email('Enter a valid email address');

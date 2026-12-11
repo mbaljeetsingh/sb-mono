@@ -30,6 +30,7 @@ import { SettingsSheet } from './settings-sheet';
 import { ShareDialog } from './share-dialog';
 import { SectionLabel } from './section-label';
 import { ROW_ACTION, SheetRow } from './sheet-row';
+import { publicOrigin } from '@/lib/native';
 
 type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
 
@@ -74,7 +75,7 @@ export function MatchPanel({
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [qr, setQr] = useState<QrTarget | null>(null);
-  const urls = matchUrls(window.location.origin, matchId);
+  const urls = matchUrls(publicOrigin(), matchId);
   const { access, meta, theme } = row;
   const close = (open: boolean) => !open && setDialog(null);
   const showQr = (target: QrTarget) => {

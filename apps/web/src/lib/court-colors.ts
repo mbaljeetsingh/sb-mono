@@ -1,5 +1,5 @@
 // Court-color variants for the playing surface. The catalogue (ids, labels,
-// mats) lives in @sb/court so the Expo app paints the same mats; this file
+// mats) lives in @sb/court, beside the court geometry; this file
 // adds the web's Tailwind surface classes and resolves tokens as CSS
 // variables. A per-DEVICE operator preference (localStorage
 // `sb:court-color`, sport → variant id): it never syncs.

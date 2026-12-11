@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
+import { nativeSaveFile } from '@/app/native-shell';
 import { toast } from '@/components/ui/toast';
 import { errorMessage } from '@/lib/errors';
+import { isNative } from '@/lib/native';
 import { formatClockMs } from '@/lib/highlight-clips';
 import { planForWindow } from '@/lib/render-sync';
 import type { SnapshotPlanEntry } from '@/lib/snapshot-plan';
@@ -19,13 +21,22 @@ type Capture = (
 // Overlay capture is the short first phase; encoding dominates.
 const CAPTURE_SHARE = 0.2;
 
-const download = (blob: Blob, filename: string) => {
+// In the app a WebView ignores <a download>: the share sheet saves instead,
+// and resolves once it closes, so clips save one at a time (a second sheet
+// can't open over the first).
+const download = (blob: Blob, filename: string): Promise<void> => {
+  if (isNative) {
+    return nativeSaveFile(blob, filename).catch(
+      fail('Saving the video failed')
+    );
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
+  return Promise.resolve();
 };
 
 const fail = (what: string) => (error: unknown) => {
@@ -103,8 +114,8 @@ export function useRenderExport(
     withScore: boolean
   ) => {
     // Saves after the first land outside the click gesture, which Chromium
-    // gates behind a "multiple downloads" prompt.
-    if (cards.length > 1) {
+    // gates behind a "multiple downloads" prompt. The app asks per clip.
+    if (cards.length > 1 && !isNative) {
       toast.info('If your browser asks to allow multiple downloads, allow it.');
     }
     for (const card of cards) await renderClip(card, withScore);
@@ -114,8 +125,9 @@ export function useRenderExport(
     isSupported: isWebCodecsSupported(),
     job,
     outputUrl: output?.url ?? null,
-    downloadOutput: () =>
-      output && download(output.blob, `${baseName}-overlay.mp4`),
+    downloadOutput: () => {
+      if (output) void download(output.blob, `${baseName}-overlay.mp4`);
+    },
     renderFull,
     renderClip,
     renderClips,

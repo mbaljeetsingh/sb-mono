@@ -1,23 +1,20 @@
 import { defineConfig } from 'vite-plus';
 
-// Repo-wide lint, format and pre-commit rules. Each app's own build and test
-// config stays in its package (apps/web/vite.config.ts).
+// Repo-wide lint, format and pre-commit rules. Each package keeps its own
+// build and test config (apps/web/vite.config.ts).
 
-// Generated code: the shadcn CLI, the TanStack Router plugin, React Native
-// Reusables, the token script and `pnpm supabase:types` own these files.
+// Generated code: the shadcn CLI, the TanStack Router plugin and
+// `pnpm supabase:types` own these files.
 const GENERATED = [
   'apps/web/src/components/ui/**',
   'apps/web/src/routeTree.gen.ts',
-  'apps/mobile/src/components/ui/**',
-  'apps/mobile/src/theme/**',
   'packages/shared/src/types/supabase.ts',
 ];
 
 // Native projects and tool output.
 const NATIVE = [
-  'apps/mobile/ios/**',
-  'apps/mobile/android/**',
-  'apps/mobile/.expo/**',
+  'apps/mobile-native/ios/**',
+  'apps/mobile-native/android/**',
   '.claude/**',
   'supabase/.temp/**',
 ];
@@ -39,9 +36,8 @@ export default defineConfig({
     options: { typeAware: true },
     overrides: [
       {
-        // The shared packages run on the web and in the Expo app: platform
-        // APIs come in through adapters (AppPlatform, KeyValueStore,
-        // Connectivity), never by import.
+        // The shared packages stay platform-free: platform APIs come through
+        // adapters (AppPlatform, KeyValueStore, Connectivity), never by import.
         files: ['packages/{engine,sync,court,app,shared}/src/**'],
         rules: {
           // Device storage comes in through KeyValueStore / StringKV, and the
@@ -73,11 +69,8 @@ export default defineConfig({
                   group: [
                     'react-dom',
                     'react-dom/*',
-                    'react-native',
-                    'react-native-*',
-                    'expo',
-                    'expo-*',
-                    '@expo/*',
+                    '@capacitor/*',
+                    '@capacitor-community/*',
                     '@/*',
                   ],
                   message:
@@ -118,13 +111,9 @@ export default defineConfig({
         },
       },
       {
-        // Default exports where a framework asks for them: Expo Router's
-        // screens and layouts, tool configs, and Void's defineEnv.
-        files: [
-          'apps/mobile/src/app/**',
-          '**/*.config.{ts,mts,js,mjs,cjs}',
-          'apps/web/env.ts',
-        ],
+        // Default exports where a tool asks for them: tool configs and Void's
+        // defineEnv.
+        files: ['**/*.config.{ts,mts,js,mjs,cjs}', 'apps/web/env.ts'],
         rules: { 'import/no-default-export': 'off' },
       },
     ],

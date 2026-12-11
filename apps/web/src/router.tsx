@@ -30,5 +30,7 @@ declare module '@tanstack/react-router' {
      * lib/theme-script.ts applies the same rule before React mounts.
      */
     forceLightTheme?: boolean;
+    /** The app's (isNative) header title for this page; NativeHeader reads it. */
+    title?: string;
   }
 }

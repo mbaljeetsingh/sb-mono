@@ -84,7 +84,7 @@ export {
 export { PRESET_SHORT, presetCopy } from './preset-labels';
 
 // The scorer's read-outs: pure derivations of the reduced match and its log
-// that every scoring surface (the web app and the Expo app) shows the same.
+// that every scoring surface shows the same.
 export * from './scorer/control-derive';
 export * from './scorer/partner-swaps';
 export * from './scorer/rally-sheet';
