@@ -1,7 +1,7 @@
 import type { KeyValueStore } from '../types';
 
-/** A synchronous string store: an MMKV instance, localStorage behind a thin
- *  wrapper, or a Map in tests. */
+/** A synchronous string store: localStorage behind a thin wrapper, or a Map
+ *  in tests. */
 export interface StringKv {
   getString(key: string): string | undefined;
   set(key: string, value: string): void;

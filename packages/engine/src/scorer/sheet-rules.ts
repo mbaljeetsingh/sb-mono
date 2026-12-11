@@ -7,8 +7,8 @@ import type {
 } from '../sports/racquet-shared';
 
 // The rules and words behind the scorer's sheets (format, score correction,
-// match events) and the result title. Pure, so the web app and the Expo app
-// apply the same limits and say the same thing.
+// match events) and the result title. Pure, so they're tested apart from the
+// screens.
 
 // ── Format sheet ────────────────────────────────────────────────────────────
 

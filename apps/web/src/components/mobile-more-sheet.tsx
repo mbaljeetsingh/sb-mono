@@ -24,6 +24,7 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth/use-sign-out';
+import { isNative } from '@/lib/native';
 import { HISTORY } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
@@ -44,7 +45,7 @@ function RowBody({ icon, children }: { icon: ReactNode; children: ReactNode }) {
 }
 
 /** A grouped list, like a settings screen: rows share one rounded card. */
-function Group({ children }: { children: ReactNode }) {
+export function RowGroup({ children }: { children: ReactNode }) {
   return (
     <div className="flex flex-col divide-y divide-border overflow-hidden rounded-2xl bg-card">
       {children}
@@ -52,7 +53,7 @@ function Group({ children }: { children: ReactNode }) {
   );
 }
 
-function LinkRow({
+export function LinkRow({
   icon: Icon,
   to,
   search,
@@ -68,7 +69,7 @@ function LinkRow({
     | '/privacy'
     | '/terms';
   search?: { history: 1 };
-  onClick: () => void;
+  onClick?: () => void;
   children: ReactNode;
 }) {
   return (
@@ -86,7 +87,7 @@ function LinkRow({
  * The phone overflow: account, history, legal pages, the store badges and
  * GitHub. Opened from the tab bar, and from the Menu button on screens that
  * hide the tab bar (setup, scoring), so it carries History and the account
- * row too.
+ * row too. The app has no tab bar: setup's Menu is its way in.
  */
 export function MobileMoreSheet({
   isOpen,
@@ -118,8 +119,9 @@ export function MobileMoreSheet({
           </SheetDescription>
         </SheetHeader>
         <nav className="flex flex-col gap-4 px-3">
-          <Group>
-            {isAuthenticated ? (
+          <RowGroup>
+            {/* The app's signed-out Profile carries Sign in, as Expo's did. */}
+            {isAuthenticated || isNative ? (
               <LinkRow icon={User} to="/profile" onClick={close}>
                 Profile
               </LinkRow>
@@ -141,9 +143,9 @@ export function MobileMoreSheet({
             >
               Match history
             </LinkRow>
-          </Group>
+          </RowGroup>
 
-          <Group>
+          <RowGroup>
             <LinkRow icon={Shield} to="/privacy" onClick={close}>
               Privacy
             </LinkRow>
@@ -167,7 +169,7 @@ export function MobileMoreSheet({
                 Source on GitHub
               </RowBody>
             </Button>
-          </Group>
+          </RowGroup>
 
           <AppearanceSetting className="rounded-2xl bg-card px-4 py-3" />
 
@@ -199,8 +201,9 @@ export function MobileMoreSheet({
   );
 }
 
-/** The store badges. */
+/** The store badges; the app shows neither. */
 function GetTheAppCard() {
+  if (isNative) return null;
   return (
     <section className="rounded-2xl bg-card px-4 pt-4 pb-5 text-center">
       <h2 className="text-[15px] font-semibold">Get the app</h2>

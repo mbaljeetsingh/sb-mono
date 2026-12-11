@@ -9,6 +9,7 @@ import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from './score-card';
 import { useMatchView } from '@sb/app';
 import { ViewerCourt } from './viewer-court';
+import { isNative, publicOrigin } from '@/lib/native';
 
 /**
  * /m/$id for everyone but the scorer: the live score, who serves to whom on
@@ -28,7 +29,7 @@ export function ViewerScreen({
   if (!loaded) {
     return <div className="fixed inset-0 bg-background" aria-busy="true" />;
   }
-  const urls = matchUrls(window.location.origin, matchId);
+  const urls = matchUrls(publicOrigin(), matchId);
   const unit = unitNoun(config);
   const hasStarted = events.some((e) => e.type === 'point');
   const title = `${who.team('A')} v ${who.team('B')}`;
@@ -97,10 +98,12 @@ export function ViewerScreen({
         )}
         <footer className="flex flex-col items-center gap-3 text-center text-sm text-muted-foreground">
           <p>View only. The scorer's phone updates this live.</p>
-          <div className="flex flex-col items-center gap-2">
-            <span>Get the app</span>
-            <GetTheApp />
-          </div>
+          {!isNative && (
+            <div className="flex flex-col items-center gap-2">
+              <span>Get the app</span>
+              <GetTheApp />
+            </div>
+          )}
         </footer>
       </main>
     </div>

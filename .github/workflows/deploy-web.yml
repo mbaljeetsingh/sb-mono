@@ -54,11 +54,9 @@ jobs:
       # The type check reads the .void/ types, which are generated and ignored.
       - run: vp exec void prepare
         working-directory: apps/web
-      # CI's gates for the web app and the packages it builds on (CI as a
-      # whole is red on main until the Expo patch bump, so it can't gate this).
+      # CI's gates for the web app and the packages it builds on.
       - run: pnpm exec vp fmt --check
       - run: pnpm exec vp lint --deny-warnings
-      - run: pnpm check:shared
       - run: pnpm --filter @sb/web... typecheck
       - run: pnpm --filter @sb/web... test
       - name: Deploy

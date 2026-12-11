@@ -28,8 +28,8 @@ export const PRESET_SHORT: Record<SportPresetId, string> = {
  * toggle, and one plain sentence of how it plays.
  *
  * Setup copy, apart from `formatHeadline`/`formatDetail`, which stay for
- * compact contexts. Shared so the web and Expo setup screens say the same. Typed by preset id so a new preset can't ship
- * without an entry. Sentences describe the GAME's rules only, never match
+ * compact contexts. Typed by preset id so a new preset can't ship without an
+ * entry. Sentences describe the GAME's rules only, never match
  * length: the Best-of control overrides a preset's length, so "one game to 21"
  * would be wrong the moment someone picks best of 3.
  */

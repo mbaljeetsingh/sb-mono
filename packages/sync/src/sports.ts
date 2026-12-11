@@ -1,9 +1,9 @@
 import { getPreset } from '@sb/engine';
 import type { SportId } from './last-format';
 
-// Sport identity for both apps: the display metadata and the preset → sport
+// Sport identity: the display metadata and the preset → sport
 // mapping. The engine registry types `sport` as a plain string; SportId is
-// the closed union of the sports the apps score.
+// the closed union of the sports the app scores.
 
 export type SportMeta = {
   id: SportId;

@@ -24,6 +24,10 @@ const PUBLIC_PREFIXES = [
   // load-bearing: OBS's embedded browser is never signed in.
 ];
 
+// Public in the app only: Profile shows Appearance, the legal pages and Sign
+// in when signed out, as the app's settings screen. The web redirects.
+const APP_PUBLIC_EXACT = new Set(['/profile']);
+
 // Broadcast surfaces OBS opens: /m/x/overlay, /d/x/overlay.
 const PUBLIC_SUFFIXES = ['/overlay'];
 
@@ -72,16 +76,22 @@ export function decideAccess({
   path,
   href,
   isAuthenticated,
+  isNative = false,
 }: {
   path: string;
   /** Path + search + hash, kept as the post-sign-in redirect. */
   href: string;
   isAuthenticated: boolean;
+  /** In the Capacitor app, where a few more pages open signed out. */
+  isNative?: boolean;
 }): AccessDecision {
   if (isAuthenticated) {
     return isGuestOnlyPath(path) ? { kind: 'home' } : { kind: 'allow' };
   }
   if (isPublicPath(path)) return { kind: 'allow' };
+  if (isNative && APP_PUBLIC_EXACT.has(normalizePath(path))) {
+    return { kind: 'allow' };
+  }
   return { kind: 'signin', redirect: href };
 }
 

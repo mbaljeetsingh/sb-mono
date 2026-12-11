@@ -1,18 +1,10 @@
-import { X } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetClose,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
+import { BottomSheet, BottomSheetHeader } from '@/components/bottom-sheet';
 
 /**
  * A bottom sheet in the Floor look, as the match sheet draws it: a large
- * title, a plain description, a close tile, and a scrolling body.
+ * title, a plain description, a close tile, and a scrolling body. Swipe
+ * down to close.
  */
 export function FloorSheet({
   open,
@@ -31,36 +23,14 @@ export function FloorSheet({
   children: ReactNode;
 }) {
   return (
-    <Sheet open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
-      <SheetContent
-        side="bottom"
-        showCloseButton={false}
-        className="mx-auto max-h-[92dvh] max-w-2xl gap-0 overflow-y-auto rounded-t-3xl px-5 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
-      >
-        <SheetHeader className="flex-row items-start gap-3 px-0 pt-5 pb-4">
-          <div className="min-w-0 flex-1">
-            <SheetTitle className="text-2xl">{title}</SheetTitle>
-            <SheetDescription className="mt-1 text-[15px]">
-              {description}
-            </SheetDescription>
-          </div>
-          {aside}
-          <SheetClose
-            render={
-              <Button
-                variant="secondary"
-                size="icon-lg"
-                className="size-11 shrink-0 rounded-xl"
-                aria-label="Close"
-              />
-            }
-          >
-            <X />
-          </SheetClose>
-        </SheetHeader>
-        {children}
-      </SheetContent>
-    </Sheet>
+    <BottomSheet open={open} onOpenChange={onOpenChange}>
+      <BottomSheetHeader
+        title={title}
+        description={description}
+        aside={aside}
+      />
+      {children}
+    </BottomSheet>
   );
 }
 

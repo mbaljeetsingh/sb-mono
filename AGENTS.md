@@ -7,15 +7,15 @@ This file is loaded automatically into every Claude session in this repo. Treat 
 Scoreboard is a free, open-source live scoring tool for racquet sports (badminton first; tennis / padel / pickleball / table tennis / squash share the engine). Anonymous scoring is allowed; sign-in is optional and unlocks ownership and history.
 
 - **`apps/web`** — the web app (Vite + React + TanStack Start + shadcn/ui on the `ui-sdk` base), deployed to Cloudflare through Void. The landing page at `/`, setup at `/new`, the match page `/m/[id]` (court, watch link, TV board, result), `/m/[id]/overlay` and `/d/[id]/overlay` for OBS, `/m/[id]/render`, `/profile`, `/auth/*`.
-- **`apps/mobile`** — the iOS and Android app (Expo, expo-router + NativeWind), on the same `@sb/sync` core. It ships as an update to the store listings the Capacitor shell used (same bundle id); see its README. URLs that leave the phone use `env.publicOrigin`, never the device.
+- **`apps/mobile-native`** — the iOS and Android app: a Capacitor 8 shell around `apps/web`'s native build (`pnpm build:native`; see its README). No UI code lives there. URLs that leave the phone use `publicOrigin()` (`apps/web/src/lib/native.ts`), never the page origin, which in the shell is the phone itself.
 
 Packages:
 
 - `packages/engine` — pure TS scoring engine: rally, side-out and tennis-tier scoring for every racquet preset. Sport-pluggable, fully tested.
 - `packages/sync` — local-first match data (event log in IndexedDB, Supabase sync, the `matches` row), with React hooks in `@sb/sync/react`.
 - `packages/themes-react` — the OBS overlay themes and the watch link's TV board.
-- `packages/court` — court geometry shared by web and Expo.
-- `packages/app` — behaviour both apps share (`@sb/app`): React hooks for preferences, the scorer, the viewer and links, behind an `AppPlatform` adapter each app provides. No DOM or React Native imports; put logic here, not in both apps (`pnpm check:shared`).
+- `packages/court` — court geometry shared by the web court and the broadcast themes.
+- `packages/app` — the app's behaviour (`@sb/app`): React hooks for preferences, the scorer, the viewer and links, behind an `AppPlatform` adapter `apps/web` provides. No DOM imports.
 - `packages/shared` — shared types (including the generated Supabase types).
 
 Backend: Supabase (Postgres + Auth + Realtime + Storage). RLS-gated. Anonymous matches (`owner_id IS NULL`) are written only through key-checked RPCs (`create_match`, `update_match`, the event RPCs); see ARCHITECTURE §4.4.
@@ -26,7 +26,7 @@ Backend: Supabase (Postgres + Auth + Realtime + Storage). RLS-gated. Anonymous m
 
 ## Tooling
 
-[Vite+](https://viteplus.dev) (`vp`, docs in `node_modules/vite-plus/docs`) on pnpm 10. The root `vite.config.ts` holds the repo-wide Oxlint, Oxfmt and pre-commit rules; each app keeps its own build and test config. `pnpm typecheck` / `test` / `build` run every package through `vp run -r`, cached: a package whose inputs haven't changed replays its last result (`--no-cache` forces a run). Type checks stay `tsc --noEmit` per package. CI (`.github/workflows/ci.yml`) runs format check, lint with warnings as errors, typecheck, test and build. Tests import from `vite-plus/test`. `pnpm format` formats (Oxfmt, Prettier-compatible). The pre-commit hook is `.vite-hooks/pre-commit`: it regenerates the Supabase types when a migration is staged and formats staged files; `vp config` installs it on `pnpm install`. `apps/web`'s version moves only with `pnpm release`. Lint is type-aware (`no-floating-promises` is an error). A dependency used by more than one package takes its version from the `catalog:` in `pnpm-workspace.yaml`, and pnpm won't install a release younger than a day (`minimumReleaseAge`).
+[Vite+](https://viteplus.dev) (`vp`, docs in `node_modules/vite-plus/docs`) on pnpm 10. The root `vite.config.ts` holds the repo-wide Oxlint, Oxfmt and pre-commit rules; each app keeps its own build and test config. `pnpm typecheck` / `test` / `build` run every package through `vp run -r`, cached: a package whose inputs haven't changed replays its last result (`--no-cache` forces a run). `pnpm build:native` builds the app's bundle (`vp build --mode native`) and runs `cap sync`. Type checks stay `tsc --noEmit` per package. CI (`.github/workflows/ci.yml`) runs format check, lint with warnings as errors, typecheck, test and build. Tests import from `vite-plus/test`. `pnpm format` formats (Oxfmt, Prettier-compatible). The pre-commit hook is `.vite-hooks/pre-commit`: it regenerates the Supabase types when a migration is staged and formats staged files; `vp config` installs it on `pnpm install`. `apps/web`'s version moves only with `pnpm release`. Lint is type-aware (`no-floating-promises` is an error). A dependency used by more than one package takes its version from the `catalog:` in `pnpm-workspace.yaml`, and pnpm won't install a release younger than a day (`minimumReleaseAge`).
 
 ## Authoritative docs
 
@@ -73,7 +73,7 @@ Routes: `/` is the landing page (`/?rematch=` and `/?history=1` forward to setup
 - `features/<area>/` — a surface's screen, components and hooks: `broadcast`, `control`, `match`, `matches`, `auth`, `profile`, `render`, `dynamic`, `landing`, `legal`.
 - `components/ui/` — generated by the shadcn CLI (`pnpm dlx shadcn@latest add <name>` from `apps/web`). Never hand-edit.
 - `components/` — app-wide components (header, footer, tab bar, sport glyph, avatars, sync pill…).
-- `hooks/` — generic hooks (`use-local-storage`, `use-wake-lock`, `use-vibrate`, `use-clipboard`, `use-online`, `use-media-query`…). No hooks library: write new generic hooks here.
+- `hooks/` — generic hooks (`use-local-storage`, `use-wake-lock`, `use-clipboard`, `use-online`, `use-media-query`…). No hooks library: write new generic hooks here.
 - `app/` — the app's wiring to the browser: the `AppPlatform` adapter for `@sb/app` and the services the root layout starts (analytics, the service worker).
 - `lib/` — framework-free helpers; logic gets a colocated `*.test.ts`.
 - `stores/` — Zustand stores (auth, …). `data/` — Supabase client, query client, query keys, typed queries and mutations. `lib/env.ts` — the only reader of `import.meta.env` (Zod-validated `VITE_*`; `apps/web/env.ts` declares them for Void).
@@ -86,6 +86,7 @@ Routes: `/` is the landing page (`/?rematch=` and `/?history=1` forward to setup
 - No `useEffect` for derived state (compute in render or `useMemo`); effects only sync with external systems and always clean up.
 - Pages render in the browser (`defaultSsr: false` in `src/start.ts`); the server only sends the document shell (`routes/__root.tsx`), but it imports every route's modules to do so. So no module may touch `window`, `localStorage`, `document` or make random values or timers when it is imported (Workers refuse the last two): do it inside a function or guard with `typeof window`.
 - Components never call `supabase.from()` directly — go through `data/` or `@sb/sync`. Only setup (`/new`) creates `matches` rows (`createMatch`, the `create_match` RPC); everything else changes the columns it owns through `update_match`.
+- URLs that leave the device use `publicOrigin()` (`lib/native.ts`). Native-only code (`@capacitor/*`) sits behind the `isNative` build constant via dynamic import.
 - Errors: `catch (error: unknown)`; user-facing failures → toast; background sync → `console.warn`.
 
 **Device storage (all localStorage values JSON):** `sb:device-id`, `sb:theme` (`'light' | 'dark' | 'system'`), `sb:control-sides-swapped:{matchId}` (a view-only device's own turn of the court; the match's ends are the logged `sides.swap` events), `sb:last-format`, `sb:recent-players`, `sb:render-anchors:{matchId}`, `sb:court-color`, `sb:console-panel` (boolean, desktop: the match panel shown or hidden, P), `sb:court-view` (`'side' | 'end'`, desktop only: the scorer's seat, beside the net or behind a baseline; phones and tablets follow how they're held). sessionStorage: `sb:wt:{matchId}` (the scorer key from `?wt=`, see `usePresentedToken`). IndexedDB (`@sb/sync`): `sb:events:{matchId}`, `sb:tombstones:{matchId}`, `sb:confirmed:{matchId}` (ids of local events seen on the server; a reopened device drops a confirmed event the server no longer has instead of pushing back a point undone elsewhere), `sb:owner-key:{matchId}` (the owner key `create_match` returned: this device owns the match), `sb:match-row:{matchId}` (the last `matches` row seen, so names, format and theme survive a reload offline), `sb:scored:{matchId}` (created or scored on this device; gives it the court on `/m/$id`, and feeds history and claim-on-sign-in).

@@ -4,8 +4,7 @@ import { supabase } from './supabase';
 
 export { summaryConfig as readMatchConfig } from '@sb/sync';
 
-/** Summaries for a batch of matches; the fetch is @sb/sync's, shared with
- *  the native app. */
+/** Summaries for a batch of matches; the fetch is @sb/sync's. */
 export const fetchMatchSummaries = (
   matches: readonly SummaryInput[]
 ): Promise<Map<string, MatchSummary>> => fetchSummaries(supabase, matches);

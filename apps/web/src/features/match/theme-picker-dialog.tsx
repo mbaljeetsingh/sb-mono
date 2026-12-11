@@ -1,13 +1,7 @@
 import { getTheme, type ThemeEntry, themesFor } from '@sb/themes-react';
 import { Check, ChevronRight, Palette } from 'lucide-react';
+import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { sampleById } from '@/features/theme-gallery/samples';
 import { ThemeFrame } from '@/features/theme-gallery/theme-frame';
@@ -23,7 +17,8 @@ type ThemePickerDialogProps = {
   onPick: (id: string) => void;
 };
 
-/** Pick the OBS overlay's theme from live previews. */
+/** Pick the OBS overlay's theme from live previews. A bottom sheet on
+ *  phones. */
 export function ThemePickerDialog({
   open,
   onOpenChange,
@@ -31,36 +26,34 @@ export function ThemePickerDialog({
   onPick,
 }: ThemePickerDialogProps) {
   return (
-    <Dialog open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
-      {/* The grid scrolls, not the dialog, so the title stays in reach. */}
-      <DialogContent className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-3xl">
-        <DialogHeader className="shrink-0 px-6 pt-6 pb-3">
-          <DialogTitle>Overlay theme</DialogTitle>
-          <DialogDescription>
-            How the score looks over your stream in OBS. Applies to this match
-            only.
-          </DialogDescription>
-        </DialogHeader>
-        <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6">
-          <ToggleGroup
-            aria-label="Overlay theme"
-            variant="outline"
-            deselectable={false}
-            value={[value]}
-            onValueChange={(v: string[]) => v[0] && onPick(v[0])}
-            className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
-          >
-            {themesFor('overlay').map((entry) => (
-              <ThemeOption
-                key={entry.manifest.id}
-                entry={entry}
-                isSelected={value === entry.manifest.id}
-              />
-            ))}
-          </ToggleGroup>
-        </div>
-      </DialogContent>
-    </Dialog>
+    // In the dialog the grid scrolls, not the dialog, so the title stays in
+    // reach.
+    <ResponsiveDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title="Overlay theme"
+      description="How the score looks over your stream in OBS. Applies to this match only."
+      className="flex max-h-[88vh] flex-col gap-0 p-0 sm:max-w-3xl"
+      headerClassName="shrink-0 px-6 pt-6 pb-3"
+      bodyClassName="min-h-0 flex-1 overflow-y-auto overscroll-contain px-6 pb-6"
+    >
+      <ToggleGroup
+        aria-label="Overlay theme"
+        variant="outline"
+        deselectable={false}
+        value={[value]}
+        onValueChange={(v: string[]) => v[0] && onPick(v[0])}
+        className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2"
+      >
+        {themesFor('overlay').map((entry) => (
+          <ThemeOption
+            key={entry.manifest.id}
+            entry={entry}
+            isSelected={value === entry.manifest.id}
+          />
+        ))}
+      </ToggleGroup>
+    </ResponsiveDialog>
   );
 }
 

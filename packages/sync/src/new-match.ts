@@ -11,8 +11,8 @@ import type { MatchRowInsert, SyncSupabaseClient } from './remote/client';
 import { sportIdFromPreset } from './sports';
 
 // Setup's half of a match: which names it needs, the `matches` row it
-// creates, and how a finished match seeds a rematch. The same on the web
-// and in the Expo app; only setup creates rows.
+// creates, and how a finished match seeds a rematch. Only setup creates
+// rows.
 
 export type Slot = keyof PlayerNames;
 

@@ -3,3 +3,5 @@
 .void/
 .cloudflare/
 .tanstack/
+# The Capacitor shell's bundle (vp build --mode native).
+dist-native/

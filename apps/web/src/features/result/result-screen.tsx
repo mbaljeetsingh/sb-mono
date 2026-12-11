@@ -10,6 +10,7 @@ import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@sb/app';
 import { ResultTitle } from './result-title';
+import { publicOrigin } from '@/lib/native';
 
 /**
  * /m/$id once the match is over (it was /saved): who won, the games, the
@@ -31,7 +32,7 @@ export function ResultScreen({
     () => gameSheets(events, preset.reducer, config, who),
     [events, preset.reducer, config, who]
   );
-  const hub = matchUrls(window.location.origin, matchId).hub;
+  const hub = matchUrls(publicOrigin(), matchId).hub;
   const title = `${who.team('A')} v ${who.team('B')}`;
 
   return (

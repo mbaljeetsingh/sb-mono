@@ -1,7 +1,7 @@
 import type { Point, Rect } from './court-types';
 
-// Geometry → SVG attribute values, for any SVG renderer (React DOM,
-// react-native-svg, a theme's own markup).
+// Geometry → SVG attribute values, for any SVG renderer (React DOM, a
+// theme's own markup).
 
 /** A polygon or polyline's `points` attribute. */
 export const svgPoints = (points: readonly Point[]): string =>

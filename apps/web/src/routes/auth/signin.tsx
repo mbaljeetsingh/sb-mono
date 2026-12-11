@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { SigninForm } from '@/features/auth/signin-form';
 
 export const Route = createFileRoute('/auth/signin')({
+  staticData: { title: 'Sign in' },
   validateSearch: z.object({
     redirect: z.string().optional().catch(undefined),
   }),

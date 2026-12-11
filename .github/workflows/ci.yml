@@ -28,8 +28,6 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec vp fmt --check
       - run: pnpm exec vp lint --deny-warnings
-      # Logic lives in the shared packages, not copied into both apps.
-      - run: pnpm check:shared
       # Only the env modules read import.meta.env / process.env.
       - run: pnpm check:env
       - run: pnpm typecheck
@@ -40,10 +38,3 @@ jobs:
           # build gets local Supabase's well-known ones. Deploys pass real ones.
           VITE_SUPABASE_URL: http://127.0.0.1:54421
           VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH
-      # Native modules must match what the Expo SDK was built against. A
-      # warning, not a failure: Expo publishes patches that pnpm won't install
-      # for a day (minimumReleaseAge), so this would go red on every PR in
-      # between. Bump them (`expo install --fix`) with the next native build.
-      - name: Expo native module versions
-        continue-on-error: true
-        run: pnpm --filter @sb/mobile exec expo install --check || { echo "::warning title=Expo versions::Expo patches are out; run expo install --fix before the next native build"; exit 1; }

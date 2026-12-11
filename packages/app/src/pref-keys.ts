@@ -1,6 +1,6 @@
 import { LAST_FORMAT_KEY } from '@sb/sync';
 
-// Every preference key the apps write, in one place (AGENTS.md lists them).
+// Every preference key the app writes, in one place (AGENTS.md lists them).
 // The event log and the other match data live in @sb/sync's storage keys.
 
 export const prefKeys = {

@@ -87,6 +87,25 @@ describe('decideAccess', () => {
     ).toEqual({ kind: 'allow' });
   });
 
+  it('opens a signed-out Profile in the app only', () => {
+    const profile = { path: '/profile/', href: '/profile/' };
+    expect(
+      decideAccess({ ...profile, isAuthenticated: false, isNative: true })
+    ).toEqual({ kind: 'allow' });
+    expect(decideAccess({ ...profile, isAuthenticated: false })).toEqual({
+      kind: 'signin',
+      redirect: '/profile/',
+    });
+    expect(
+      decideAccess({
+        path: '/admin',
+        href: '/admin',
+        isAuthenticated: false,
+        isNative: true,
+      })
+    ).toEqual({ kind: 'signin', redirect: '/admin' });
+  });
+
   it('lets signed-in users through private paths', () => {
     expect(
       decideAccess({

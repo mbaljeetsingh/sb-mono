@@ -2,18 +2,13 @@ packages:
   - 'apps/*'
   - 'packages/*'
 
-# Shared versions. React is pinned to the exact version the planned Expo app
-# will need, so web and native never resolve two copies.
+# Shared versions. React is pinned to an exact version, so the workspace never
+# resolves two copies.
 catalog:
   react: 19.3.0
   react-dom: 19.3.0
   '@types/react': ~19.3.0
   '@types/react-dom': ~19.2.2
-  # apps/mobile: Expo SDK 58, the SDK built against React 19.3.0. React Native
-  # requires the exact React it was built with, so these move together.
-  expo: ~58.1.2
-  expo-router: ~58.0.35
-  react-native: 0.88.2
   vite: npm:@voidzero-dev/vite-plus-core@8.4.0
   vite-plus: 1.9.0
   # Used by more than one package: one version for the whole repo.
@@ -30,6 +25,16 @@ catalog:
   tailwindcss: ^4.3.5
   '@tailwindcss/vite': ^4.3.5
   '@tailwindcss/postcss': ^4.3.5
+  # Capacitor 8: apps/web imports the plugins' JS, apps/mobile-native builds
+  # their native code; both must resolve the same version.
+  '@capacitor/core': ^8.6.3
+  '@capacitor/app': ^8.1.2
+  '@capacitor/filesystem': ^8.1.6
+  '@capacitor/haptics': ^8.0.2
+  '@capacitor/network': ^8.0.1
+  '@capacitor/share': ^8.0.3
+  '@capacitor/splash-screen': ^8.0.2
+  '@capacitor-community/keep-awake': ^8.0.1
 
 # Don't install a version published less than a day ago (minutes): most
 # hijacked releases are caught and pulled within hours.

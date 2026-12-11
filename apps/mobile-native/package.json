@@ -1,0 +1,37 @@
+{
+  "name": "@sb/mobile-native",
+  "private": true,
+  "version": "0.0.1",
+  "type": "module",
+  "description": "The Scoreboard iOS and Android app: the Capacitor shell that wraps apps/web. No UI code — only the native projects and their tooling.",
+  "scripts": {
+    "build:web": "pnpm --filter @sb/web build:native",
+    "sync": "LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cap sync",
+    "sync:app": "pnpm build:web && pnpm sync",
+    "open:ios": "cap open ios",
+    "open:android": "cap open android",
+    "run:ios": "LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 cap run ios",
+    "run:android": "JAVA_HOME=$(/usr/libexec/java_home -v 21) cap run android",
+    "assets": "capacitor-assets generate --ios --android --iconBackgroundColor '#001b4c' --iconBackgroundColorDark '#001b4c' --splashBackgroundColor '#001b4c' --splashBackgroundColorDark '#001b4c'",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capacitor-community/keep-awake": "catalog:",
+    "@capacitor/android": "^8.6.3",
+    "@capacitor/app": "catalog:",
+    "@capacitor/core": "catalog:",
+    "@capacitor/filesystem": "catalog:",
+    "@capacitor/haptics": "catalog:",
+    "@capacitor/ios": "^8.6.3",
+    "@capacitor/keyboard": "^8.0.6",
+    "@capacitor/network": "catalog:",
+    "@capacitor/share": "catalog:",
+    "@capacitor/splash-screen": "catalog:"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.6.3",
+    "@types/node": "^22.9.0",
+    "typescript": "catalog:"
+  }
+}

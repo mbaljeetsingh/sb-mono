@@ -1,5 +1,10 @@
 import { mergeHistory } from '@sb/sync';
-import { useInfiniteQuery, useQueries, useQuery } from '@tanstack/react-query';
+import {
+  useInfiniteQuery,
+  useQueries,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { useDynamicUrls } from '@/data/dynamic-urls';
 import {
@@ -8,6 +13,7 @@ import {
   ownMatchesQuery,
   useLiveMatchSummaries,
 } from '@/data/matches';
+import { queryKeys } from '@/data/query-keys';
 import type { MatchSummary } from '@sb/engine';
 import { useAuthStore } from '@/stores/auth';
 
@@ -19,6 +25,7 @@ import { useAuthStore } from '@/stores/auth';
  * through the user id in the query key.
  */
 export function useMatchList() {
+  const queryClient = useQueryClient();
   const isAuthReady = useAuthStore((state) => state.status === 'ready');
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const device = useQuery({ ...deviceMatchesQuery(), enabled: isAuthReady });
@@ -71,5 +78,9 @@ export function useMatchList() {
     fetchNextPage: () => {
       if (hasNextPage && !owned.isFetchingNextPage) void owned.fetchNextPage();
     },
+    /** Pull to refresh: re-reads this device's list, the account's pages
+     *  and the summaries; settles when they're in. */
+    refresh: () =>
+      queryClient.invalidateQueries({ queryKey: queryKeys.matches.all }),
   };
 }

@@ -5,9 +5,9 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { cn } from '@/lib/utils';
 
 export const THEME_OPTIONS = [
-  { value: 'system', label: 'System', icon: Monitor },
   { value: 'light', label: 'Light', icon: Sun },
   { value: 'dark', label: 'Dark', icon: Moon },
+  { value: 'system', label: 'System', icon: Monitor },
 ] as const satisfies readonly {
   value: Theme;
   label: string;
@@ -18,9 +18,9 @@ const isTheme = (value: unknown): value is Theme =>
   THEME_OPTIONS.some((option) => option.value === value);
 
 /**
- * Light / Dark / System, a set-once preference. This toggle sits in the More
- * sheet (phones) and on Profile; the headers (md and up) cycle through them
- * (ThemeToggle).
+ * Light / Dark / System, a set-once preference. Phones (web and app) have it
+ * in the More sheet only; the headers (md and up) cycle through the same
+ * three (ThemeToggle).
  * Broadcast surfaces force light whatever is picked.
  */
 export function AppearanceSetting({ className }: { className?: string }) {

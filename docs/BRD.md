@@ -163,7 +163,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 1 | Build own product, do **not** contribute badminton to OpenScoreboard | Architecture mismatch is fatal; GPLv3 caps monetization; stack misaligned |
 | 2 | **AGPL-3.0-only license** | Open source and self-hostable, but a competitor can't run a changed copy as a closed hosted service. Sole copyright holder, so paid layers stay possible. |
 | 3 | Web-only v1 (no native, no desktop) | Faster to ship, validates demand, framework-free engine keeps options open |
-| 4 | ~~**Capacitor** over Expo for v2 mobile~~ Superseded 2026-12-08: the Expo app (`apps/mobile`) replaces the Capacitor shell under the same store listings | Native screens built once from the redesign; the shell was a WebView around the web app |
+| 4 | ~~Expo app replaces the Capacitor shell (2026-12-08)~~ Superseded 2026-12-11: **Capacitor** again, the native app is `apps/web` in a Capacitor shell (`apps/mobile-native`); the Expo app is dropped | One UI: the Expo app rebuilt the web screens, and the two copies drifted into bugs |
 | 5 | **Plain HTML+CSS themes** (no visual editor in v1) | Designer-friendly contribution model; ships in v1 weeks not v2 months |
 | 6 | **Event-sourced** data model | Free undo, free replay, free video burn-in, no hardcoded game limits — sidesteps OpenScoreboard's traps |
 | 7 | **Sports as first-class siblings** under `packages/engine/src/sports/` | New racquet sports drop in as siblings of badminton, not a config hack — explicit fix to OpenScoreboard's switch-statement trap |
@@ -175,7 +175,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 13 | **Player registration / brackets / payments are v3+** | Real product category that needs months of work; would derail the wedge |
 | 14 | **Network/academy platform is v3** | The real business, but earned only after v1 + v2 prove the product |
 | 15 | **Repo name is `scoreboard`, brand TBD** | Decoupled; package names are internal, brand is marketing |
-| 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase, Expo for iOS and Android. Moved from Nuxt 4 on 2026-12-07; Expo replaced the Capacitor shell on 2026-12-08 | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
+| 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase, the same web app in a Capacitor shell for iOS and Android. Moved from Nuxt 4 on 2026-12-07; the Expo app (2026-12-08) was dropped on 2026-12-11 (#4) | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
 | 17 | Doubles support is **v1**, not deferred | BWF doubles is half of real badminton matches; retrofit cost is high |
 | 18 | Match metadata (court, round, category, venue) is **v1** | Cheap to add; tournament grouping page is unusable without these |
 | 19 | Match-state events (walkover, retirement, time-out, suspension, score correction) are **v1** | Real matches have these; faking them produces misleading records |
@@ -186,7 +186,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 24 | Anonymous match retention: 30 days from last activity | Cost containment; "session" semantics for tools that don't require an account |
 | 25 | Theme moderation: PR review for malicious code; CSP forbids external font/image loads in v1 | Security; reputation; reduces attack surface |
 | 26 | **Open source decision re-locked: AGPL-3.0-only, full app + engine.** Not BSL, not closed, not partial. | Distribution > forking risk for a product this size; OSS purity protects v3 academy trust; monetization paths (SaaS, themes, Pro, academy) all work without closed code |
-| 27 | `@sb/engine` published to npm at v1 ship | Concretizes the OSS claim; enables Expo / Tauri / third-party builds against the same engine |
+| 27 | `@sb/engine` published to npm at v1 ship | Concretizes the OSS claim; enables Capacitor / Tauri / third-party builds against the same engine |
 | 28 | No closed-source / open-core split in v1 | All v1 features ship open source; gating happens via hosted services + accounts in v2, not via license |
 | 29 | ~~**Two apps in the monorepo**~~ | Superseded by #16: `apps/web` is the one web app since the 2026-12 cutover; the Nuxt `apps/app` is gone. |
 | 30 | **Anonymous scoring is DB-backed** | Free scorer writes to Supabase with `owner_id = null` so cross-device sync works via Realtime. One backend for free + Pro; no separate relay. |

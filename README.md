@@ -16,12 +16,12 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 
 | Surface | Path | Use |
 | --- | --- | --- |
-| Setup | `/` | Put the players on a court, pick the format, Start |
+| Setup | `/new` | Put the players on a court, pick the format, Start |
 | Match | `/m/[id]` | The court on the scoring phone, the live score for everyone else (full-screen on a TV or laptop), the result once it's over (`/m/[id]/control` redirects here) |
 | Overlay | `/m/[id]/overlay` | Transparent OBS Browser Source |
 | Dynamic overlay | `/d/[id]/overlay` | Stable URL that swaps between matches |
 
-Stack: React 19 · Vite · TanStack Start · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Expo for the native app · pnpm workspaces.
+Stack: React 19 · Vite · TanStack Start · TypeScript · Tailwind v4 · shadcn/ui · Supabase (Postgres + Auth + Realtime + Storage) · Capacitor for the iOS and Android app · pnpm workspaces.
 
 ## Self-host
 

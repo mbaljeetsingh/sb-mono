@@ -13,6 +13,7 @@ import { copyLink } from './share-link';
 import { ROW_ACTION } from './sheet-row';
 import { SurfaceCard } from './surface-card';
 import { usePutOnAir } from './use-put-on-air';
+import { publicOrigin } from '@/lib/native';
 
 /** OBS: the per-match overlay URL, its preview and look, then the
  *  permanent OBS URL that follows whichever match is on air (it was the
@@ -72,7 +73,7 @@ function OnAirSlot({
     matchId,
     (created) =>
       onShowQr({
-        url: dynamicUrls(window.location.origin, created.id).overlay,
+        url: dynamicUrls(publicOrigin(), created.id).overlay,
         title: 'Permanent OBS URL',
         description:
           'Paste this into an OBS browser source once. After that, put any match on air from its page and OBS follows.',

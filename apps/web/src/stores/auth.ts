@@ -15,6 +15,7 @@ import { isGranted } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
+import { publicOrigin } from '@/lib/native';
 
 // Signed-in state for the whole app. Signing in is optional (anonymous
 // scoring is the product), so `user === null` is a normal, complete state.
@@ -212,7 +213,7 @@ export async function signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${window.location.origin}/auth/callback`,
+      emailRedirectTo: `${publicOrigin()}/auth/callback`,
       data: displayName ? { display_name: displayName } : undefined,
     },
   });
@@ -226,14 +227,14 @@ export async function signUp({
 export async function signInWithGoogle() {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
-    options: { redirectTo: `${window.location.origin}/auth/callback` },
+    options: { redirectTo: `${publicOrigin()}/auth/callback` },
   });
   if (error) throw error;
 }
 
 export async function resetPassword(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}/auth/reset-password`,
+    redirectTo: `${publicOrigin()}/auth/reset-password`,
   });
   if (error) throw error;
 }

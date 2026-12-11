@@ -7,8 +7,8 @@ import type { CourtSport } from './court-types';
 // contrast.
 //
 // Colours are design-token names, not values: the web resolves them as CSS
-// variables (`var(--mat-badminton-green)`), the Expo app from its generated
-// palette. Both read apps/web/src/styles/theme.css.
+// variables (`var(--mat-badminton-green)`), defined in
+// apps/web/src/styles/theme.css.
 //
 // Variant ids are stored on devices: add ids, never rename or drop one.
 

@@ -8,14 +8,8 @@ import {
 import { useMatchRow } from '@sb/sync/react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
+import { BottomSheet, BottomSheetHeader } from '@/components/bottom-sheet';
 import { Button } from '@/components/ui/button';
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from '@/components/ui/sheet';
 import { toast } from '@/components/ui/toast';
 import { FormField } from '@/features/auth/form-field';
 import { useRecentPlayers } from '@sb/app';
@@ -50,22 +44,23 @@ export function SettingsSheet({
   onOpenChange: (open: boolean) => void;
 }) {
   return (
-    <Sheet open={open} onOpenChange={(next: boolean) => onOpenChange(next)}>
-      <SheetContent
-        side="bottom"
-        className="mx-auto max-h-[90svh] max-w-2xl overflow-y-auto rounded-t-2xl px-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
-      >
-        <SheetHeader className="px-0 pt-4 pb-4">
-          <SheetTitle className="text-lg">Players and event</SheetTitle>
-          <SheetDescription className="text-xs">
-            Changes apply when you tap Save · synced live to every device.
-          </SheetDescription>
-        </SheetHeader>
-        {open && (
-          <SettingsForm matchId={matchId} onDone={() => onOpenChange(false)} />
-        )}
-      </SheetContent>
-    </Sheet>
+    <BottomSheet
+      hasCornerClose
+      open={open}
+      onOpenChange={onOpenChange}
+      className="rounded-t-2xl data-[swipe-axis=y]:max-h-[90svh]"
+      bodyClassName="px-4 pb-[max(2rem,env(safe-area-inset-bottom))]"
+    >
+      <BottomSheetHeader
+        size="sm"
+        hasClose={false}
+        title="Players and event"
+        description="Changes apply when you tap Save · synced live to every device."
+      />
+      {open && (
+        <SettingsForm matchId={matchId} onDone={() => onOpenChange(false)} />
+      )}
+    </BottomSheet>
   );
 }
 

@@ -6,8 +6,8 @@ import type {
 } from '../sports/racquet-shared';
 
 // Compact per-match summaries (status + scoreline) for list and card contexts:
-// the match history rows and the web landing page's recent-match card, on
-// web and native. Pure: each app fetches the rows and events itself.
+// the match history rows and the web landing page's recent-match card.
+// Pure: the caller fetches the rows and events itself.
 
 export type MatchStatus = 'ready' | 'live' | 'final';
 

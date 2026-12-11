@@ -78,3 +78,9 @@ export function useLayoutMode(): {
         : undefined,
   };
 }
+
+/** A phone-sized layout, either way up: dialogs become bottom sheets. */
+export function useIsCompact(): boolean {
+  const { mode } = useLayoutMode();
+  return mode === 'compact-portrait' || mode === 'compact-landscape';
+}

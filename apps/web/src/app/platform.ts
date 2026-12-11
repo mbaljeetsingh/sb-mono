@@ -2,8 +2,10 @@ import type { AppPlatform, HapticKind } from '@sb/app';
 import { toast } from '@/components/ui/toast';
 import { copyText } from '@/hooks/use-clipboard';
 import { webPrefs } from '@/hooks/use-local-storage';
+import { isNative, publicOrigin } from '@/lib/native';
+import { nativeHaptic, nativeShareUrl } from './native-shell';
 
-// What @sb/app's shared hooks need from the browser.
+// What @sb/app's shared hooks need from the browser (and the Capacitor shell).
 
 const BUZZ: Record<HapticKind, number> = { point: 10, undo: 20, select: 10 };
 
@@ -31,10 +33,10 @@ async function shareUrl(url: string, title: string) {
 export const webPlatform: AppPlatform = {
   prefs: webPrefs,
   toast: (kind, message) => toast[kind](message),
-  haptic: (kind) => vibrate(BUZZ[kind]),
+  haptic: (kind) => (isNative ? nativeHaptic(kind) : vibrate(BUZZ[kind])),
   get publicOrigin() {
-    return window.location.origin;
+    return publicOrigin();
   },
   copyText,
-  shareUrl,
+  shareUrl: isNative ? nativeShareUrl : shareUrl,
 };

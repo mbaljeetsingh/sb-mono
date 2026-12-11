@@ -17,7 +17,7 @@ These are not negotiable in v1. Every other decision follows from them.
 3. **Sport-pluggable.** Each sport *family* is a self-contained module under `packages/engine/src/sports/<family>/` with its own event vocabulary and reducer. Within the racquet family, sports share one reducer and differ by `RacquetConfig.scoring` — `rally` (badminton, table tennis), `side-out` (official pickleball: only the serving side scores), and `tennis` (tennis and padel: rallies win points, points win games, games win sets). A new family adds a sibling reducer; a new racquet sport adds a registry entry.
 4. **Rendering surfaces from one match state.** The court, the watch link (with its big-screen TV board) and the overlay are different views over the same data; the data layer doesn't know about presentation.
 5. **Themes are user-replaceable.** Plain HTML + CSS files with `data-bind` attributes hydrated at runtime. No build step required to author a theme.
-6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in the browser, Expo, Node, Cloudflare Workers — anywhere.
+6. **Framework-free engine.** `@sb/engine` is pure TypeScript with zero runtime dependencies. It runs in the browser, Capacitor, Node, Cloudflare Workers — anywhere.
 
 If a proposed change violates one of these, it's wrong. Update the principles deliberately, not the implementation incidentally.
 
@@ -260,7 +260,7 @@ Initial mount
 
 **Global pending pill.** `useSyncStatus` is a module-scoped reactive store fed by `useEvents.reportPending()`. `AppHeader` renders a `SyncStatusPill` showing "Syncing N…" (online with pending) or "Offline — N queued" (offline with pending). The pill hides when `total === 0`.
 
-**Native storage.** The Expo app runs the same `@sb/sync` core on MMKV (`apps/mobile/src/lib/storage.ts`) behind its `KeyValueStore` interface; the diff-based reconciliation logic is unchanged.
+**Native storage.** The Capacitor app runs the web build, so the event log stays in the WebView's IndexedDB as in a browser; the diff-based reconciliation logic is unchanged.
 
 ## 5. The three rendering surfaces
 
@@ -396,7 +396,7 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 | Component | Where | Why |
 |---|---|---|
 | `apps/web` | Cloudflare Workers | TanStack Start deployed by Void from GitHub Actions; pages render in the browser and the Worker serves the shell (Netlify serves the static build until the domain moves) |
-| `apps/mobile` | App Store + Play Store (EAS) | The Expo app, under the listings the Capacitor shell used; see its README |
+| `apps/mobile-native` | App Store + Play Store (built in Xcode / Android Studio) | Capacitor 8 shell around `apps/web`'s `vp build --mode native` bundle; see its README |
 | Supabase project | Supabase managed | Postgres + Realtime + Auth as one service |
 | `@sb/engine` | npm | Public consumption from third-party apps |
 | og:image rendering | Netlify Edge Functions or Supabase Edge Functions | Satori-based PNG generation |
@@ -424,7 +424,7 @@ Auth is **optional**. Anonymous scoring is the default; sign-in unlocks ownershi
 
 ## 13. Monorepo + apps split
 
-`apps/web` (Vite + TanStack Start + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover; `apps/mobile` (Expo) is the native app; it replaced the Capacitor shell that wrapped the web build. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court, the broadcast themes and the Expo app draw the same court. Behaviour both apps share (preferences, the scorer's actions, the viewer, links, layout rules, auth form rules) is `packages/app` (`@sb/app`): React hooks behind an `AppPlatform` adapter each app provides (storage, toast, haptics, share, public origin), with no DOM or React Native imports; a lint rule keeps platform imports out of the shared packages and `pnpm check:shared` fails CI when both apps hold a logic file at the same path.
+`apps/web` (Vite + TanStack Start + shadcn/ui with the `ui-sdk` base) replaced the Nuxt app `apps/app` at the 2026-12 cutover. `apps/mobile-native` (Capacitor 8) is the native app: it wraps `apps/web`'s `--mode native` build (assets in the binary, no service worker, production backend from `apps/web/native.env`), behind the `isNative` build-time constant that gates every `@capacitor/*` import. URLs that leave the phone use `publicOrigin()`, `https://usescoreboard.app`, since the WebView's own origin is the phone. It replaced the Expo app (`apps/mobile`, 2026-12-08 to 2026-12-11), whose second copy of the screens drifted from the web's. Framework-free code (`packages/engine`, `packages/shared`) is shared by all of them. `apps/web`'s match data layer is `packages/sync` (`@sb/sync`): a framework-free core with injected storage, channel and connectivity seams (so a native app can reuse it) plus React bindings; it merges the per-match row composables into one store with one realtime channel. Court geometry (each sport's lines to scale, service stations, who stands where, serve arrow) is `packages/court` (`@sb/court`), plain TypeScript so the web court and the broadcast themes draw the same court. The app's behaviour (preferences, the scorer's actions, the viewer, links, layout rules, auth form rules) is `packages/app` (`@sb/app`): React hooks behind an `AppPlatform` adapter `apps/web` provides (storage, toast, haptics, share, public origin), with no DOM imports; a lint rule keeps platform imports out of the shared packages.
 
 ## 14. Open architectural questions
 

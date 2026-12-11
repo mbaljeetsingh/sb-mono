@@ -5,6 +5,7 @@ import { useForm } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
 import { FieldError, FieldGroup } from '@/components/ui/field';
 import { errorMessage } from '@/lib/errors';
+import { isNative } from '@/lib/native';
 import { signUp } from '@/stores/auth';
 import { AuthFooter, AuthHeading } from './auth-card';
 import { FormField } from './form-field';
@@ -22,6 +23,8 @@ function CheckYourEmail({ email }: { email: string }) {
         We sent a confirmation link to{' '}
         <span className="font-medium text-foreground">{email}</span>. Click it
         to finish creating your account, then come back here to sign in.
+        {isNative &&
+          ' The link opens in your browser; the app signs in here, with your email and password.'}
       </p>
       <Link
         to="/auth/signin"

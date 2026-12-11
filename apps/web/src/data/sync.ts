@@ -2,6 +2,8 @@ import { getDeviceId } from '@/lib/device-id';
 import { createSyncClient } from '@sb/sync';
 import { createIdbStore } from '@sb/sync/idb';
 import { broadcastChannelFactory, browserConnectivity } from '@sb/sync/web';
+import { createNativeConnectivity } from '@/app/native-shell';
+import { isNative } from '@/lib/native';
 import { supabase } from './supabase';
 
 /**
@@ -14,5 +16,6 @@ export const syncClient = createSyncClient({
   store: createIdbStore(),
   deviceId: getDeviceId(),
   channelFactory: broadcastChannelFactory,
-  connectivity: browserConnectivity,
+  // The Android WebView's navigator.onLine is wrong in aeroplane mode.
+  connectivity: isNative ? createNativeConnectivity() : browserConnectivity,
 });

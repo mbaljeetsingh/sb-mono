@@ -3,15 +3,8 @@ import { useNavigate } from '@tanstack/react-router';
 import { Loader2, TriangleAlert } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from '@/components/ui/dialog';
 import { Field, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
@@ -80,44 +73,19 @@ export function DeleteAccountCard() {
         Delete account
       </Button>
 
-      <Dialog
+      <ResponsiveDialog
         open={isOpen}
         onOpenChange={(next) => !isDeleting && setIsOpen(next)}
-      >
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <TriangleAlert className="size-5 text-destructive" />
-              Delete your account?
-            </DialogTitle>
-            <DialogDescription>This cannot be undone.</DialogDescription>
-          </DialogHeader>
-          <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-destructive">
-            <li>Your profile, photo and sign-in are removed</li>
-            <li>Matches you own are deleted, with their scores</li>
-            <li>Your OBS URLs stop working</li>
-            <li>Player names saved on this device are cleared</li>
-          </ul>
-          {error && (
-            <Alert variant="destructive">
-              <AlertDescription>{error}</AlertDescription>
-            </Alert>
-          )}
-          <Field>
-            <FieldLabel htmlFor="confirm-delete">
-              Type <span className="font-semibold">{CONFIRM_WORD}</span> to
-              confirm
-            </FieldLabel>
-            <Input
-              id="confirm-delete"
-              value={confirmText}
-              placeholder={CONFIRM_WORD}
-              autoComplete="off"
-              disabled={isDeleting}
-              onChange={(event) => setConfirmText(event.target.value)}
-            />
-          </Field>
-          <DialogFooter>
+        dismissible={!isDeleting}
+        title={
+          <span className="flex items-center gap-2">
+            <TriangleAlert className="size-5 text-destructive" />
+            Delete your account?
+          </span>
+        }
+        description="This cannot be undone."
+        footer={
+          <>
             <Button
               variant="outline"
               disabled={isDeleting}
@@ -133,9 +101,35 @@ export function DeleteAccountCard() {
               {isDeleting && <Loader2 className="animate-spin" />}
               {isDeleting ? 'Deleting…' : 'Delete my account'}
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </>
+        }
+      >
+        <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-destructive">
+          <li>Your profile, photo and sign-in are removed</li>
+          <li>Matches you own are deleted, with their scores</li>
+          <li>Your OBS URLs stop working</li>
+          <li>Player names saved on this device are cleared</li>
+        </ul>
+        {error && (
+          <Alert variant="destructive">
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
+        <Field>
+          <FieldLabel htmlFor="confirm-delete">
+            Type <span className="font-semibold">{CONFIRM_WORD}</span> to
+            confirm
+          </FieldLabel>
+          <Input
+            id="confirm-delete"
+            value={confirmText}
+            placeholder={CONFIRM_WORD}
+            autoComplete="off"
+            disabled={isDeleting}
+            onChange={(event) => setConfirmText(event.target.value)}
+          />
+        </Field>
+      </ResponsiveDialog>
     </ProfileSection>
   );
 }

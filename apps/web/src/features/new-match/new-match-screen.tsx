@@ -18,6 +18,7 @@ import { rematchSourceQuery } from '@/data/match-create';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage } from '@/hooks/use-local-storage';
+import { isNative } from '@/lib/native';
 import { type RecentPlayers, useRecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
@@ -96,6 +97,9 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
   const screen = isCompact ? SCREEN.compact : SCREEN.wide;
   const isShort = mode === 'compact-landscape';
+  // The app has no footer or tab bar on any screen size, so the More sheet
+  // (Profile, legal pages, appearance) is always one tap away here.
+  const hasMenu = isCompact || isNative;
   // E changes ends here too, as on the match; not while naming a player.
   const canChangeEnds = setup.hasNames && setup.hasEnds;
   useScoringKeys(mode === 'desktop' && canChangeEnds && !setup.editing, {
@@ -125,7 +129,7 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
           <History />
         </Button>
       )}
-      {isCompact && (
+      {hasMenu && (
         <Button
           variant="secondary"
           size="icon-lg"
@@ -229,7 +233,7 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
         </div>
       )}
       <ThemeDialog isOpen={isThemeOpen} onOpenChange={setThemeOpen} />
-      {isCompact && (
+      {hasMenu && (
         <MobileMoreSheet isOpen={isMenuOpen} onOpenChange={setMenuOpen} />
       )}
     </>

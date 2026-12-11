@@ -1,4 +1,4 @@
-// How the match lists date a match, the same on the web and in the Expo app.
+// How the match lists date a match.
 
 const MINUTE = 60_000;
 

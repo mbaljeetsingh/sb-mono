@@ -2,7 +2,7 @@
   "name": "@sb/app",
   "version": "0.0.1",
   "private": true,
-  "description": "The apps' shared behaviour: React hooks for preferences, the scorer, the viewer and links, behind a small platform adapter each app provides. No DOM or React Native imports.",
+  "description": "The app's behaviour apart from its screens: React hooks for preferences, the scorer, the viewer and links, behind a small platform adapter apps/web provides (in the browser and in the Capacitor shell). No DOM imports.",
   "license": "AGPL-3.0-only",
   "type": "module",
   "exports": {
