@@ -1,10 +1,16 @@
 import type { MatchSummary } from '@sb/engine';
-import { sportLabel } from '@sb/sync';
+import { formatRelativeTime, sportLabel } from '@sb/sync';
 import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
-import { ResultRow, SideName, teamName } from './result-row';
+import {
+  GameLine,
+  playedAt,
+  ResultRow,
+  SideName,
+  teamName,
+} from './result-row';
 
 export type ResultEntry = ResultItem & {
   match: ClubMatch;
@@ -12,8 +18,8 @@ export type ResultEntry = ResultItem & {
 };
 
 /**
- * The same pairing's games on one day, as one row: games won across them
- * and every game's score. Tapping it lists the games, each to open or
+ * The same pairing's games on one day, as one row: every game's score as a
+ * pill. Tapping it lists the matches, with their winners, each to open or
  * delete on its own.
  */
 export function PairingRow({
@@ -31,9 +37,6 @@ export function PairingRow({
 }) {
   const [isOpen, setOpen] = useState(false);
   const newest = group.items[0]!;
-  const { a, b } = group.gamesWon;
-  const leader = a > b ? 'A' : b > a ? 'B' : null;
-  const scores = group.games.map((g) => `${g.a}–${g.b}`).join(' · ');
   return (
     <li className="flex flex-col py-1">
       {/* The whole row is the tap target. */}
@@ -47,32 +50,28 @@ export function PairingRow({
           <span className="block text-sm">
             <SideName
               name={teamName(newest.match, 'A')}
-              winner={leader}
+              winner={null}
               side="A"
             />
             <span className="text-fg-subtle"> v </span>
             <SideName
               name={teamName(newest.match, 'B')}
-              winner={leader}
+              winner={null}
               side="B"
             />
           </span>
-          <span className="block truncate text-xs text-fg-muted">
-            {hasSport && `${sportLabel(newest.sport)} · `}
-            {/* What opens the row: the games it holds. */}
-            <span className="font-medium text-foreground">
-              {group.games.length} games
-              <ChevronDown className="ml-0.5 inline size-3.5 -translate-y-px transition-transform group-aria-expanded:rotate-180" />
-            </span>
-            {' · '}
-            {scores}
-          </span>
+          {/* Who's ahead shows once it's opened: the row is the games, not
+              a match result. */}
+          <GameLine
+            sport={hasSport ? sportLabel(newest.sport) : undefined}
+            games={group.games}
+            when={formatRelativeTime(playedAt(newest.match), now)}
+          />
         </span>
-        <span className="shrink-0 font-mono text-sm font-semibold">
-          {a}–{b}
+        {/* In the column single rows keep for delete. */}
+        <span className="flex size-7 shrink-0 items-center justify-center text-fg-muted">
+          <ChevronDown className="size-4 transition-transform group-aria-expanded:rotate-180" />
         </span>
-        {/* Where single rows have their delete button. */}
-        {isOwner && <span aria-hidden className="w-8 shrink-0" />}
       </button>
       {isOpen && (
         <ul className="ml-2 flex flex-col divide-y divide-border border-l border-border pl-3">

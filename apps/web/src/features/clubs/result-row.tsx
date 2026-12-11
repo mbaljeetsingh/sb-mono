@@ -4,6 +4,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
@@ -16,6 +17,41 @@ export const teamName = (match: ClubMatch, side: 'A' | 'B') =>
 
 export const playedAt = (match: ClubMatch) =>
   match.ended_at ?? match.updated_at;
+
+/**
+ * The second line of a result: the sport (in a club playing more than one),
+ * each game's score as a pill (side A first), and when. Games, never totals:
+ * a list mixing points (21–15) with games won (2–1) reads both as scores.
+ */
+export function GameLine({
+  sport,
+  games,
+  fallback,
+  when,
+}: {
+  sport?: string;
+  games: readonly { a: number; b: number }[];
+  /** Shown when no game finished (a walkover). */
+  fallback?: string | null;
+  when: string;
+}) {
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-1 text-xs text-fg-muted">
+      {sport && <span className="mr-1">{sport}</span>}
+      {games.map((g, index) => (
+        <Badge key={index} variant="secondary" className="font-mono">
+          {g.a}–{g.b}
+        </Badge>
+      ))}
+      {!games.length && fallback && (
+        <Badge variant="secondary" className="font-mono">
+          {fallback}
+        </Badge>
+      )}
+      <span className="ml-1">{when}</span>
+    </span>
+  );
+}
 
 /** A side's names: bold with a trophy when it won, muted when it lost. */
 export function SideName({
@@ -76,14 +112,16 @@ export function ResultRow({
             <span className="text-fg-subtle"> v </span>
             {side('B')}
           </span>
-          <span className="block text-xs text-fg-muted">
-            {hasSport &&
-              `${sportLabel(sportIdFromPreset(match.sport_preset))} · `}
-            {formatRelativeTime(playedAt(match), now)}
-          </span>
-        </span>
-        <span className="shrink-0 font-mono text-sm font-semibold">
-          {summary?.scoreline}
+          <GameLine
+            sport={
+              hasSport
+                ? sportLabel(sportIdFromPreset(match.sport_preset))
+                : undefined
+            }
+            games={summary?.games ?? []}
+            fallback={summary?.scoreline}
+            when={formatRelativeTime(playedAt(match), now)}
+          />
         </span>
       </Link>
       {isOwner && (
