@@ -1,6 +1,7 @@
 import type { SideId } from '@sb/engine';
 import { Link } from '@tanstack/react-router';
-import { House, Settings2, Share2 } from 'lucide-react';
+import { House, Settings2, Share2, Users } from 'lucide-react';
+import { useMatchClub } from '@/features/match/use-match-club';
 import { type ReactNode, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { GamePointPill } from '@/features/court/game-point-pill';
@@ -43,8 +44,23 @@ export type ScoringView = {
   };
 };
 
-/** To setup (/), where the next match starts. Desktop has the logo. */
-export function HomeButton() {
+/** To setup (/), where the next match starts; a club match goes to its
+ *  club instead. Desktop has the logo. */
+export function HomeButton({ matchId }: { matchId: string }) {
+  const clubId = useMatchClub(matchId);
+  if (clubId) {
+    return (
+      <Button
+        variant="ghost"
+        size="icon-lg"
+        className="size-11 shrink-0 rounded-full"
+        aria-label="Club"
+        render={<Link to="/c/$id" params={{ id: clubId }} />}
+      >
+        <Users />
+      </Button>
+    );
+  }
   return (
     <Button
       variant="ghost"

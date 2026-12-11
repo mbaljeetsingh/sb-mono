@@ -86,7 +86,8 @@ select is_empty(
       cross join (values ('anon'), ('authenticated')) as r(rolname)
       where p.pronamespace = 'public'::regnamespace
         and p.proname in ('assert_can_score', 'assert_owner', 'new_match_key',
-                          'cleanup_anonymous_matches', 'custom_access_token_hook')
+                          'cleanup_anonymous_matches', 'custom_access_token_hook',
+                          'matches_check_club')
         and has_function_privilege(r.rolname, p.oid, 'execute')$$,
     'internal helpers are not executable by anon or authenticated'
 );
@@ -102,7 +103,7 @@ select set_eq(
       where p.pronamespace = 'public'::regnamespace and p.prosecdef
         and has_function_privilege('anon', p.oid, 'execute')$$,
     array['append_event_with_token', 'authorize', 'claim_scoring',
-          'create_match', 'delete_events_with_token', 'delete_match', 'get_my_permissions',
+          'create_match', 'delete_events_with_token', 'delete_match', 'get_club', 'get_my_permissions',
           'handle_new_user', 'match_role', 'scorer_key', 'update_match'],
     'the SECURITY DEFINER functions anon can execute are exactly the expected set'
 );
@@ -112,7 +113,7 @@ select set_eq(
         and has_function_privilege('authenticated', p.oid, 'execute')$$,
     array['append_event_with_token', 'authorize', 'claim_matches', 'claim_scoring',
           'create_match', 'delete_events_with_token', 'delete_match', 'delete_my_account',
-          'get_my_permissions', 'handle_new_user', 'match_role', 'scorer_key', 'update_match'],
+          'get_club', 'get_my_permissions', 'handle_new_user', 'match_role', 'scorer_key', 'update_match'],
     'the SECURITY DEFINER functions authenticated can execute are exactly the expected set'
 );
 

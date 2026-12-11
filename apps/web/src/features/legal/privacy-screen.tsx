@@ -54,6 +54,13 @@ export function PrivacyScreen() {
           The match rows you own, so we can show your history and let you delete
           it.
         </li>
+        <li>
+          If you keep a club: its name and the names of its players, which you
+          enter and which may belong to people without an account. They are
+          public: anyone with the club’s link can see them, and the link is not
+          a secret. Deleting the club deletes them; a removed player’s name
+          stays on the results they played.
+        </li>
       </ul>
 
       <h3>Product analytics &amp; error tracking</h3>

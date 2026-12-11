@@ -24,9 +24,14 @@ export type NamePickerListProps = {
   /** Names already on court; hidden from the list. */
   exclude: string[];
   onPick: (name: string) => void;
-  onForget: (name: string) => void;
+  /** Absent for a club's names, which the owner edits on the club page. */
+  onForget?: (name: string) => void;
+  /** The list's heading; "Recent players" by default. */
+  heading?: string;
   /** Present when the box holds a player. */
   onRemove?: () => void;
+  /** The typed name's row; "Use …" by default, "Add … to the club" in one. */
+  newLabel?: (name: string) => string;
 };
 
 export function NamePickerList({
@@ -35,7 +40,9 @@ export function NamePickerList({
   exclude,
   onPick,
   onForget,
+  heading = 'Recent players',
   onRemove,
+  newLabel = (name) => `Use “${name}”`,
 }: NamePickerListProps) {
   const [query, setQuery] = useState(initialName);
   const [highlight, setHighlight] = useState<string | null>(null);
@@ -47,6 +54,7 @@ export function NamePickerList({
   const isTypedListed = suggestions.some((n) => fold(n) === fold(typed));
 
   const forget = (name: string) => {
+    if (!onForget) return;
     setHighlight(null);
     onForget(name);
   };
@@ -92,13 +100,17 @@ export function NamePickerList({
         {typed && !isTypedListed && typed !== initialName && (
           <CommandItem value={TYPED} label={typed} className="min-h-11">
             <UserPlus />
-            <span className="truncate">Use “{typed}”</span>
+            <span className="truncate">{newLabel(typed)}</span>
           </CommandItem>
         )}
         {suggestions.length > 0 && (
-          <CommandGroup heading="Recent players">
+          <CommandGroup heading={heading}>
             {suggestions.map((name) => (
-              <RecentName key={name} name={name} onForget={forget} />
+              <RecentName
+                key={name}
+                name={name}
+                onForget={onForget ? forget : undefined}
+              />
             ))}
           </CommandGroup>
         )}
@@ -125,7 +137,7 @@ function RecentName({
   onForget,
 }: {
   name: string;
-  onForget: (name: string) => void;
+  onForget?: (name: string) => void;
 }) {
   return (
     <CommandItem
@@ -135,22 +147,26 @@ function RecentName({
       className="min-h-11 py-0 pr-0 [&>svg:last-child]:hidden"
     >
       <span className="flex-1 truncate">{name}</span>
-      {/* Stops its press reaching the row, which would place the name. */}
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        aria-label={`Remove ${name} from recent players`}
-        title="Remove from recent players"
-        className="size-10 text-fg-muted"
-        onPointerDown={(event) => event.stopPropagation()}
-        onClick={(event) => {
-          event.stopPropagation();
-          onForget(name);
-        }}
-      >
-        <X />
-      </Button>
+      {onForget && (
+        <>
+          {/* Stops its press reaching the row, which would place the name. */}
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            aria-label={`Remove ${name} from recent players`}
+            title="Remove from recent players"
+            className="size-10 text-fg-muted"
+            onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => {
+              event.stopPropagation();
+              onForget(name);
+            }}
+          >
+            <X />
+          </Button>
+        </>
+      )}
     </CommandItem>
   );
 }

@@ -9,6 +9,8 @@ describe('scrubPath', () => {
   it('drops match ids, query and hash', () => {
     expect(scrubPath('/m/01JABC/control?theme=x#a')).toBe('/m/:id/control');
     expect(scrubPath('/d/xyz/overlay')).toBe('/d/:id/overlay');
+    expect(scrubPath('/c/01JABC')).toBe('/c/:id');
+    expect(scrubPath('/clubs')).toBe('/clubs');
     expect(scrubPath('/new')).toBe('/new');
   });
 

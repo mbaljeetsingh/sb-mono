@@ -1,9 +1,21 @@
 import { Link, useRouterState } from '@tanstack/react-router';
-import { History, House, type LucideIcon, Menu, User } from 'lucide-react';
+import {
+  History,
+  House,
+  type LucideIcon,
+  Menu,
+  User,
+  Users,
+} from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { useHideOnScroll } from '@/hooks/use-hide-on-scroll';
-import { type NavTarget, isNavActive, navTargets } from '@/lib/nav';
+import {
+  type NavTarget,
+  isNavActive,
+  navTargets,
+  signInSearch,
+} from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
 import { useTabBarStore } from '@/stores/tab-bar';
@@ -11,11 +23,13 @@ import { useTabBarStore } from '@/stores/tab-bar';
 const ICONS: Record<NavTarget['id'], LucideIcon> = {
   home: House,
   history: History,
+  clubs: Users,
   account: User,
 };
 
-// Home, History, Profile (or Sign in), More.
-const SLOT_COUNT = 4;
+// Home, History, Clubs, Profile (or Sign in), More. The pill's width below
+// is one slot.
+const SLOT_COUNT = 5;
 const MORE_INDEX = SLOT_COUNT - 1;
 
 const SLOT =
@@ -66,7 +80,7 @@ export function MobileTabBar() {
           <div
             aria-hidden="true"
             className={cn(
-              'absolute inset-y-1.5 left-0 w-1/4 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none',
+              'absolute inset-y-1.5 left-0 w-1/5 transition-[transform,opacity] duration-300 ease-[cubic-bezier(0.34,1.3,0.64,1)] motion-reduce:transition-none',
               activeSlot < 0 ? 'opacity-0' : 'opacity-100'
             )}
             style={{ transform: `translateX(${pillSlot * 100}%)` }}
@@ -80,7 +94,11 @@ export function MobileTabBar() {
               <Link
                 key={tab.id}
                 to={tab.to}
-                search={tab.search}
+                search={
+                  tab.to === '/auth/signin'
+                    ? signInSearch(location)
+                    : tab.search
+                }
                 aria-current={index === activeTab ? 'page' : undefined}
                 className={cn(
                   SLOT,

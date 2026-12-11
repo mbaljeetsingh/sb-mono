@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "dynamic_urls": {
+            "clubs": {
+                  Row: {
+                    "created_at": string,"id": string,"name": string,"owner_id": string,"players": NonNullable<Json>,"sports": (string)[],"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id": string,"name": string,"owner_id": string,"players"?: NonNullable<Json>,"sports"?: (string)[],"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"name"?: string,"owner_id"?: string,"players"?: NonNullable<Json>,"sports"?: (string)[],"updated_at"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"dynamic_urls": {
                   Row: {
                     "created_at": string,"current_match_id": string | null,"first_bound_at": string | null,"id": string,"name": string,"owner_id": string,"updated_at": string
                   }
@@ -85,17 +99,23 @@ isOneToOne: true
                   ]
                 },"matches": {
                   Row: {
-                    "active_scorer_at": string | null,"active_scorer_device_id": string | null,"category": string | null,"colors": NonNullable<Json>,"config": NonNullable<Json>,"court_label": string | null,"created_at": string,"ended_at": string | null,"event_name": string | null,"id": string,"is_doubles": boolean,"keys_reset_at": string | null,"overlay_theme_id": string,"owner_id": string | null,"players": NonNullable<Json>,"round": string | null,"sport_family": string,"sport_preset": string,"started_at": string | null,"team_name_a": string | null,"team_name_b": string | null,"updated_at": string,"venue": string | null
+                    "active_scorer_at": string | null,"active_scorer_device_id": string | null,"category": string | null,"club_id": string | null,"club_players": Json | null,"colors": NonNullable<Json>,"config": NonNullable<Json>,"court_label": string | null,"created_at": string,"ended_at": string | null,"event_name": string | null,"id": string,"is_doubles": boolean,"keys_reset_at": string | null,"overlay_theme_id": string,"owner_id": string | null,"players": NonNullable<Json>,"round": string | null,"sport_family": string,"sport_preset": string,"started_at": string | null,"team_name_a": string | null,"team_name_b": string | null,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id": string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family": string,"sport_preset": string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
+                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id": string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family": string,"sport_preset": string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id"?: string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family"?: string,"sport_preset"?: string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
+                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id"?: string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family"?: string,"sport_preset"?: string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
-                    
+                    {
+      foreignKeyName: "matches_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"role_permissions": {
                   Row: {
@@ -181,6 +201,22 @@ isOneToOne: true
 "delete_my_account":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
+"get_club":
+{ Args: { "p_club_id": string }; Returns: {
+              "created_at": string,
+"id": string,
+"name": string,
+"owner_id": string,
+"players": NonNullable<Json>,
+"sports": (string)[],
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "clubs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "get_my_permissions":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
                            },
@@ -198,6 +234,8 @@ isOneToOne: true
               "active_scorer_at": string | null,
 "active_scorer_device_id": string | null,
 "category": string | null,
+"club_id": string | null,
+"club_players": Json | null,
 "colors": NonNullable<Json>,
 "config": NonNullable<Json>,
 "court_label": string | null,

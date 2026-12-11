@@ -5,6 +5,7 @@ const matches = ['matches'] as const;
 const dynamicUrls = ['dynamic-urls'] as const;
 const profile = ['profile'] as const;
 const render = ['render'] as const;
+const clubs = ['clubs'] as const;
 
 export const queryKeys = {
   matches: {
@@ -27,6 +28,17 @@ export const queryKeys = {
   },
   profile: {
     all: profile,
+  },
+  clubs: {
+    all: clubs,
+    /** The signed-in owner's clubs. */
+    mine: (userId: string) => [...clubs, 'mine', userId] as const,
+    /** One club, as anyone with its link reads it. */
+    detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
+    /** The club's matches, newest first. */
+    matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
+    /** The club a match is in (its id, or null). */
+    ofMatch: (matchId: string) => [...clubs, 'of-match', matchId] as const,
   },
   render: {
     all: render,

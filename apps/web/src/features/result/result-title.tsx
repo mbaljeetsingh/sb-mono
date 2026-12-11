@@ -2,6 +2,13 @@ import { endReasonText, type RacquetState, winVerb } from '@sb/engine';
 import { cn } from '@/lib/utils';
 import type { MatchView } from '@sb/app';
 
+/** A match ended before anyone won it: the games it got to. */
+const stoppedTitle = (state: RacquetState) => {
+  const { a, b } = state.gamesWon;
+  if (state.matchOver) return 'Match over';
+  return a + b > 0 ? `Stopped at ${a}–${b}` : 'Match stopped';
+};
+
 /** "Arjun / Ravi win", the format, and how it ended if not on points. */
 export function ResultTitle({
   view,
@@ -28,7 +35,7 @@ export function ResultTitle({
             {winVerb(who.team(winner))}
           </>
         ) : (
-          'Match over'
+          stoppedTitle(state)
         )}
       </h1>
       <p className="mt-1 text-[17px] text-muted-foreground">

@@ -4,7 +4,7 @@ import {
   LAST_FORMAT_KEY,
   toStoredFormat,
 } from '@sb/sync';
-import { doublesFor } from '@sb/court';
+import { legalDoubles } from '@sb/engine';
 import { useFormContext } from 'react-hook-form';
 import { writeStorage } from '@/hooks/use-local-storage';
 import type { SportId } from '@sb/sync';
@@ -26,14 +26,15 @@ export function useSetFormat() {
     writeStorage(LAST_FORMAT_KEY, toStoredFormat(getValues()));
   };
 
-  /** A new sport brings its official format; the names on court still
-   *  decide singles or doubles, within the sport's rules. */
+  /** A new sport brings its official format; singles or doubles stays as
+   *  chosen, within the sport's rules (squash: singles, padel: doubles). */
   const setSport = (sport: SportId) => {
-    const players = getValues('players');
-    setFormat({
-      ...formatForSport(sport, false),
-      isDoubles: doublesFor(sport, players),
-    });
+    const isDoubles = legalDoubles(sport, getValues('isDoubles'));
+    if (!isDoubles) {
+      setValue('players.a2', '');
+      setValue('players.b2', '');
+    }
+    setFormat({ ...formatForSport(sport, false), isDoubles });
   };
 
   return { setFormat, setSport };

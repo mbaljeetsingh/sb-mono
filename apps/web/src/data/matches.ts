@@ -31,7 +31,7 @@ export type MatchListRow = Omit<SharedRow, 'config'> & {
 // most recently updated, so they sit at the top of the list anyway.
 const REALTIME_IN_LIMIT = 100;
 
-const toListRow = ({ config: raw, ...row }: SharedRow): MatchListRow => {
+export const toListRow = ({ config: raw, ...row }: SharedRow): MatchListRow => {
   const config = readMatchConfig(raw);
   const gamesToWin =
     config?.gamesToWin ?? getPreset(row.sport_preset).config.gamesToWin;

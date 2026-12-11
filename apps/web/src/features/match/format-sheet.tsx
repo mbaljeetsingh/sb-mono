@@ -1,26 +1,13 @@
-import {
-  formatDetail,
-  formatHeadline,
-  getPreset,
-  bestOfFor,
-  clampGamesToWin,
-  formatOptions,
-  MAX_GAMES_TO_WIN,
-  type ScoringMode,
-  type SportPresetId,
-  unitNoun,
-} from '@sb/engine';
-import type { MatchFormat } from '@sb/sync';
+import { clampGamesToWin, formatOptions, type ScoringMode } from '@sb/engine';
+import { gamesToWinOf, type MatchFormat, sportIdFromPreset } from '@sb/sync';
 import { useMatchRow } from '@sb/sync/react';
-import { Minus, Plus } from 'lucide-react';
 import { BottomSheet, BottomSheetHeader } from '@/components/bottom-sheet';
 import { Button } from '@/components/ui/button';
 import { toast } from '@/components/ui/toast';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { cn } from '@/lib/utils';
-
-const LABEL =
-  'mb-2 block text-[11px] font-semibold tracking-[0.06em] text-fg-subtle uppercase';
+import {
+  FormatChoices,
+  type FormatPatch,
+} from '@/features/new-match/format-choices';
 
 type FormatSheetProps = {
   matchId: string;
@@ -30,17 +17,16 @@ type FormatSheetProps = {
   scoringLockedTo?: ScoringMode;
 };
 
-/** Change a match's scoring preset and length mid-match; the engine recomputes from the log. */
+/** Change a match's scoring preset and length mid-match, with setup's
+ *  toggles; the engine recomputes from the log. */
 export function FormatSheet({
   matchId,
   open,
   onOpenChange,
   scoringLockedTo,
 }: FormatSheetProps) {
-  const { format, updateFormat } = useMatchRow(matchId);
-  const active = getPreset(format.preset);
+  const { format, meta, updateFormat } = useMatchRow(matchId);
   const { all, options } = formatOptions(format.preset, scoringLockedTo);
-  const noun = unitNoun(active.config);
   const { gamesToWin } = format;
 
   const change = (patch: Partial<MatchFormat>) =>
@@ -73,92 +59,20 @@ export function FormatSheet({
         }
       />
 
-      {options.length > 1 && (
-        <section className="mb-4">
-          <span id="format-scoring" className={LABEL}>
-            Scoring
-          </span>
-          <ToggleGroup
-            aria-labelledby="format-scoring"
-            variant="outline"
-            deselectable={false}
-            value={[format.preset]}
-            onValueChange={(v: string[]) =>
-              v[0] && void change({ preset: v[0] as SportPresetId })
-            }
-            className={cn('w-full', options.length > 2 && 'grid grid-cols-2')}
-          >
-            {options.map((p) => (
-              <ToggleGroupItem
-                key={p.id}
-                value={p.id}
-                className="h-auto min-h-11 flex-1 flex-col gap-0 py-1.5 whitespace-normal"
-              >
-                <span className="text-sm font-semibold">
-                  {formatHeadline(p.config)}
-                </span>
-                <span className="text-[10px] font-medium opacity-60">
-                  {formatDetail(p.config)}
-                </span>
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-        </section>
-      )}
-
-      <section>
-        <span id="format-length" className={LABEL}>
-          Match length
-        </span>
-        <ToggleGroup
-          aria-labelledby="format-length"
-          variant="outline"
-          deselectable={false}
-          value={[gamesToWin === 1 ? 'single' : 'best-of']}
-          onValueChange={(v: string[]) =>
-            v[0] &&
-            setGamesToWin(v[0] === 'single' ? 1 : Math.max(2, gamesToWin))
-          }
-          className="mb-3 w-full"
-        >
-          <ToggleGroupItem value="single" className="h-11 flex-1">
-            Single {noun}
-          </ToggleGroupItem>
-          <ToggleGroupItem value="best-of" className="h-11 flex-1">
-            Best of {bestOfFor(gamesToWin)}
-          </ToggleGroupItem>
-        </ToggleGroup>
-        {gamesToWin >= 2 && (
-          <div className="flex items-center gap-3 px-1">
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Decrease best-of"
-              disabled={gamesToWin <= 2}
-              onClick={() => setGamesToWin(gamesToWin - 1)}
-            >
-              <Minus />
-            </Button>
-            <div className="flex-1 text-center">
-              <span className="text-base font-semibold">
-                Best of {gamesToWin * 2 - 1}
-              </span>
-              <span className="mt-0.5 block text-[11px] text-fg-subtle">
-                first to {gamesToWin} {noun}s
-              </span>
-            </div>
-            <Button
-              variant="outline"
-              size="icon"
-              aria-label="Increase best-of"
-              disabled={gamesToWin >= MAX_GAMES_TO_WIN}
-              onClick={() => setGamesToWin(gamesToWin + 1)}
-            >
-              <Plus />
-            </Button>
-          </div>
-        )}
-      </section>
+      <div className="flex flex-col gap-4">
+        <FormatChoices
+          sport={sportIdFromPreset(format.preset)}
+          isDoubles={meta.isDoubles}
+          preset={format.preset}
+          bestOf={gamesToWin * 2 - 1}
+          orientation="horizontal"
+          presetOptions={options}
+          onChange={(patch: FormatPatch) => {
+            if (patch.preset) void change({ preset: patch.preset });
+            if (patch.bestOf) setGamesToWin(gamesToWinOf(patch.bestOf));
+          }}
+        />
+      </div>
 
       <Button
         variant="ghost"

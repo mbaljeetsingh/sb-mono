@@ -48,7 +48,8 @@ export function SigninForm({ redirect }: { redirect?: string }) {
   const onSubmit = form.handleSubmit(async ({ email, password }) => {
     try {
       await signInWithPassword(email, password);
-      await navigate({ href: safeRedirect(redirect) });
+      // Back where Sign in was tapped; else Home, not the landing page.
+      await navigate({ href: safeRedirect(redirect, '/new') });
     } catch (error: unknown) {
       form.setError('root', { message: errorMessage(error) });
     }

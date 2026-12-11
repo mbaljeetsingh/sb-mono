@@ -47,6 +47,7 @@ describe('summarizeMatch', () => {
       status: 'ready',
       scoreline: null,
       winner: null,
+      gamesWon: { a: 0, b: 0 },
     });
   });
 
@@ -63,6 +64,7 @@ describe('summarizeMatch', () => {
       status: 'live',
       scoreline: '0–0 · 3–1',
       winner: null,
+      gamesWon: { a: 0, b: 0 },
     });
   });
 
@@ -74,5 +76,20 @@ describe('summarizeMatch', () => {
   it('sorts the log by id before reducing', () => {
     const events = [start(), ...rallies('A', 2)].reverse();
     expect(summarizeMatch(badminton(1), events).scoreline).toBe('2–0');
+  });
+
+  it('counts the games each side has won, finished or stopped early', () => {
+    const won = summarizeMatch(badminton(2), [start(), ...rallies('A', 21)]);
+    expect(won.gamesWon).toEqual({ a: 1, b: 0 });
+    expect(won.status).toBe('live');
+    const stopped = summarizeMatch(
+      { ...badminton(2), ended_at: '2026-01-01' },
+      [start(), ...rallies('A', 21), ...rallies('B', 5)]
+    );
+    expect(stopped).toMatchObject({
+      status: 'final',
+      winner: null,
+      gamesWon: { a: 1, b: 0 },
+    });
   });
 });

@@ -58,7 +58,7 @@ export function RegularLayout({ view }: { view: ScoringView }) {
             className="h-11"
             hasShare={false}
           />
-          <HomeButton />
+          <HomeButton matchId={view.matchId} />
         </span>
       </header>
       <ScoringCourt

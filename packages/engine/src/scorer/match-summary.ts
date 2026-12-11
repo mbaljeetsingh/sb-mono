@@ -18,7 +18,12 @@ export type MatchSummary = {
    *  nothing worth printing. */
   scoreline: string | null;
   winner: 'A' | 'B' | null;
+  /** Finished games each side has won: what a club's table counts, ended
+   *  or not. */
+  gamesWon: { a: number; b: number };
 };
+
+const NO_GAMES = { a: 0, b: 0 } as const;
 
 export type SummaryInput = {
   id: string;
@@ -69,17 +74,21 @@ const summarize = (
           : `${current.a}–${current.b}`
         : null,
       winner: state.winner,
+      gamesWon: { ...state.gamesWon },
     };
   }
   // 0–0 is not a result; every consumer treats a null scoreline as "nothing
   // to show".
-  if (status === 'ready') return { status, scoreline: null, winner: null };
+  if (status === 'ready') {
+    return { status, scoreline: null, winner: null, gamesWon: { ...NO_GAMES } };
+  }
   return {
     status,
     scoreline: multiGame
       ? `${state.gamesWon.a}–${state.gamesWon.b} · ${current.a}–${current.b}`
       : `${current.a}–${current.b}`,
     winner: null,
+    gamesWon: { ...state.gamesWon },
   };
 };
 
@@ -96,7 +105,14 @@ export const shownSummary = (
 ): MatchSummary | null => {
   if (!summary) return null;
   if (summary.status !== 'ready') return summary;
-  return isOnAir ? { status: 'live', scoreline: '0–0', winner: null } : null;
+  return isOnAir
+    ? {
+        status: 'live',
+        scoreline: '0–0',
+        winner: null,
+        gamesWon: { ...NO_GAMES },
+      }
+    : null;
 };
 
 /** Reduce one match's event log (any order) to its summary. */
@@ -109,6 +125,7 @@ export function summarizeMatch(
       status: match.ended_at ? 'final' : 'ready',
       scoreline: null,
       winner: null,
+      gamesWon: { ...NO_GAMES },
     };
   }
   const preset = getPreset(match.sport_preset);

@@ -7,6 +7,8 @@ const PUBLIC_EXACT = new Set([
   '/',
   '/new',
   '/matches',
+  // Signed out it explains clubs and lists the ones this device opened.
+  '/clubs',
   // Linked from the store listings, so they must load signed out.
   '/privacy',
   '/terms',
@@ -17,6 +19,8 @@ const PUBLIC_PREFIXES = [
   '/auth/',
   // Match page, control and overlay: the free scorer.
   '/m/',
+  // A club's page: its link is shared to the whole group, who don't sign in.
+  '/c/',
   // Dev tooling (the theme gallery); its routes 404 outside `vite dev`.
   '/dev/',
   // "/d/" is deliberately absent: binding a dynamic URL needs an account. Its

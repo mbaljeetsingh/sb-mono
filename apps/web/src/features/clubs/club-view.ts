@@ -1,0 +1,45 @@
+import { z } from 'zod';
+
+// What the club page shows, kept in its URL so coming back (or sharing the
+// link) keeps it: the leaderboard's period, sport and doubles or singles, and
+// whether it counts games or matches, and the results' period. Defaults
+// (today, the first sport, doubles, games) are left out.
+
+const period = z.enum(['today', 'week', 'month', 'all']);
+
+export const clubViewSearch = z.object({
+  period: period.optional().catch(undefined),
+  sport: z.string().min(1).optional().catch(undefined),
+  players: z.enum(['doubles', 'singles']).optional().catch(undefined),
+  count: z.enum(['games', 'matches']).optional().catch(undefined),
+  results: period.optional().catch(undefined),
+});
+
+export type ClubView = z.infer<typeof clubViewSearch>;
+
+/** A change to the view; a default value clears its key. */
+export type SetClubView = (patch: Partial<ClubView>) => void;
+
+// The view last shown in this tab, so coming back to the club without its
+// query (the back button, the Clubs tab) shows it again.
+const storageKey = (clubId: string) => `sb:club-view:${clubId}`;
+
+export function savedClubView(clubId: string): ClubView | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(storageKey(clubId));
+    const view = raw ? clubViewSearch.parse(JSON.parse(raw)) : null;
+    return view && Object.values(view).some(Boolean) ? view : null;
+  } catch {
+    return null;
+  }
+}
+
+export function saveClubView(clubId: string, view: ClubView) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(storageKey(clubId), JSON.stringify(view));
+  } catch {
+    // Private mode or full: the query still holds it.
+  }
+}

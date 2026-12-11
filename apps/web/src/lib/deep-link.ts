@@ -5,9 +5,14 @@
  * match page (`/m/{id}`, where `?wt=` hands over scoring) and the old
  * control link, which the router redirects there with its token. Overlay
  * links (OBS) and `/auth/*` (PKCE must finish in the browser that started
- * it) are deliberately not claimed.
+ * it) are deliberately not claimed. A club's page (`/c/{id}`), shared to
+ * its WhatsApp group, opens in the app too.
  */
-const DEEP_LINK_PATHS = [/^\/m\/[^/]+\/?$/, /^\/m\/[^/]+\/control\/?$/];
+const DEEP_LINK_PATHS = [
+  /^\/m\/[^/]+\/?$/,
+  /^\/m\/[^/]+\/control\/?$/,
+  /^\/c\/[^/]+\/?$/,
+];
 
 /**
  * In-app route for an incoming deep link, or null if it isn't one we handle.

@@ -45,7 +45,8 @@ export const fetchDeviceMatches = async (
   return data ?? [];
 };
 
-/** One page of the signed-in account's matches, most recently played first. */
+/** One page of the signed-in account's matches, most recently played first.
+ *  Club matches stay on their club's page, not in personal history. */
 export const fetchOwnMatchPage = async (
   client: SyncSupabaseClient,
   ownerId: string,
@@ -55,6 +56,7 @@ export const fetchOwnMatchPage = async (
     .from('matches')
     .select(LIST_COLUMNS)
     .eq('owner_id', ownerId)
+    .is('club_id', null)
     .order('updated_at', { ascending: false })
     .range(offset, offset + MATCH_PAGE_SIZE - 1);
   if (error) throw error;

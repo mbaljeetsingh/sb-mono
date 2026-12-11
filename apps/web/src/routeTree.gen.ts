@@ -14,6 +14,7 @@ import { Route as AppRouteImport } from './routes/_app'
 import { Route as AuthRouteRouteImport } from './routes/auth/route'
 import { Route as MatchesRouteImport } from './routes/matches'
 import { Route as NewRouteImport } from './routes/new'
+import { Route as AppClubsRouteImport } from './routes/_app/clubs'
 import { Route as AppDeleteAccountRouteImport } from './routes/_app/delete-account'
 import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
@@ -31,6 +32,7 @@ import { Route as MIdIndexRouteImport } from './routes/m/$id/index'
 import { Route as MIdControlRouteImport } from './routes/m/$id/control'
 import { Route as MIdOverlayRouteImport } from './routes/m/$id/overlay'
 import { Route as MIdSavedRouteImport } from './routes/m/$id/saved'
+import { Route as AppCIdIndexRouteImport } from './routes/_app/c/$id/index'
 import { Route as AppDIdIndexRouteImport } from './routes/_app/d/$id/index'
 import { Route as AppMIdRenderRouteImport } from './routes/_app/m/$id/render'
 
@@ -57,6 +59,11 @@ const NewRoute = NewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppClubsRoute = AppClubsRouteImport.update({
+  id: '/clubs',
+  path: '/clubs',
+  getParentRoute: () => AppRoute,
 } as any)
 const AppDeleteAccountRoute = AppDeleteAccountRouteImport.update({
   id: '/delete-account',
@@ -143,6 +150,11 @@ const MIdSavedRoute = MIdSavedRouteImport.update({
   path: '/m/$id/saved',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppCIdIndexRoute = AppCIdIndexRouteImport.update({
+  id: '/c/$id/',
+  path: '/c/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDIdIndexRoute = AppDIdIndexRouteImport.update({
   id: '/d/$id/',
   path: '/d/$id/',
@@ -159,6 +171,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteRouteWithChildren
   '/matches': typeof MatchesRoute
   '/new': typeof NewRoute
+  '/clubs': typeof AppClubsRoute
   '/delete-account': typeof AppDeleteAccountRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
@@ -177,6 +190,7 @@ export interface FileRoutesByFullPath {
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/': typeof MIdIndexRoute
   '/m/$id/render': typeof AppMIdRenderRoute
+  '/c/$id/': typeof AppCIdIndexRoute
   '/d/$id/': typeof AppDIdIndexRoute
 }
 export interface FileRoutesByTo {
@@ -184,6 +198,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteRouteWithChildren
   '/matches': typeof MatchesRoute
   '/new': typeof NewRoute
+  '/clubs': typeof AppClubsRoute
   '/delete-account': typeof AppDeleteAccountRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
@@ -202,6 +217,7 @@ export interface FileRoutesByTo {
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id': typeof MIdIndexRoute
   '/m/$id/render': typeof AppMIdRenderRoute
+  '/c/$id': typeof AppCIdIndexRoute
   '/d/$id': typeof AppDIdIndexRoute
 }
 export interface FileRoutesById {
@@ -211,6 +227,7 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/matches': typeof MatchesRoute
   '/new': typeof NewRoute
+  '/_app/clubs': typeof AppClubsRoute
   '/_app/delete-account': typeof AppDeleteAccountRoute
   '/_app/privacy': typeof AppPrivacyRoute
   '/_app/profile': typeof AppProfileRoute
@@ -229,6 +246,7 @@ export interface FileRoutesById {
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/': typeof MIdIndexRoute
   '/_app/m/$id/render': typeof AppMIdRenderRoute
+  '/_app/c/$id/': typeof AppCIdIndexRoute
   '/_app/d/$id/': typeof AppDIdIndexRoute
 }
 export interface FileRouteTypes {
@@ -238,6 +256,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/matches'
     | '/new'
+    | '/clubs'
     | '/delete-account'
     | '/privacy'
     | '/profile'
@@ -256,6 +275,7 @@ export interface FileRouteTypes {
     | '/m/$id/saved'
     | '/m/$id/'
     | '/m/$id/render'
+    | '/c/$id/'
     | '/d/$id/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -263,6 +283,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/matches'
     | '/new'
+    | '/clubs'
     | '/delete-account'
     | '/privacy'
     | '/profile'
@@ -281,6 +302,7 @@ export interface FileRouteTypes {
     | '/m/$id/saved'
     | '/m/$id'
     | '/m/$id/render'
+    | '/c/$id'
     | '/d/$id'
   id:
     | '__root__'
@@ -289,6 +311,7 @@ export interface FileRouteTypes {
     | '/_app'
     | '/matches'
     | '/new'
+    | '/_app/clubs'
     | '/_app/delete-account'
     | '/_app/privacy'
     | '/_app/profile'
@@ -307,6 +330,7 @@ export interface FileRouteTypes {
     | '/m/$id/saved'
     | '/m/$id/'
     | '/_app/m/$id/render'
+    | '/_app/c/$id/'
     | '/_app/d/$id/'
   fileRoutesById: FileRoutesById
 }
@@ -362,6 +386,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/new'
       preLoaderRoute: typeof NewRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/clubs': {
+      id: '/_app/clubs'
+      path: '/clubs'
+      fullPath: '/clubs'
+      preLoaderRoute: typeof AppClubsRouteImport
+      parentRoute: typeof AppRoute
     }
     '/_app/delete-account': {
       id: '/_app/delete-account'
@@ -482,6 +513,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MIdSavedRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/c/$id/': {
+      id: '/_app/c/$id/'
+      path: '/c/$id'
+      fullPath: '/c/$id/'
+      preLoaderRoute: typeof AppCIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/d/$id/': {
       id: '/_app/d/$id/'
       path: '/d/$id'
@@ -520,20 +558,24 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
 )
 
 interface AppRouteChildren {
+  AppClubsRoute: typeof AppClubsRoute
   AppDeleteAccountRoute: typeof AppDeleteAccountRoute
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
   AppMIdRenderRoute: typeof AppMIdRenderRoute
+  AppCIdIndexRoute: typeof AppCIdIndexRoute
   AppDIdIndexRoute: typeof AppDIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
+  AppClubsRoute: AppClubsRoute,
   AppDeleteAccountRoute: AppDeleteAccountRoute,
   AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
   AppMIdRenderRoute: AppMIdRenderRoute,
+  AppCIdIndexRoute: AppCIdIndexRoute,
   AppDIdIndexRoute: AppDIdIndexRoute,
 }
 

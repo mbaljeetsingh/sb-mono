@@ -22,6 +22,8 @@ describe('isPublicPath', () => {
     '/m/01ABC/control',
     '/d/xyz/overlay',
     '/d/xyz/overlay/',
+    '/clubs',
+    '/c/01ABC',
   ])('%s is public', (path) => {
     expect(isPublicPath(path)).toBe(true);
   });
@@ -34,6 +36,8 @@ describe('isPublicPath', () => {
     '/matchesx',
     '/auth',
     '/m',
+    '/c',
+    '/clubsx',
   ])('%s needs a session', (path) => {
     expect(isPublicPath(path)).toBe(false);
   });

@@ -337,13 +337,11 @@ Resolution: `/d/[id]/overlay` reads `dynamic_urls.current_match_id` and subscrib
 
 ## 7. Multi-tenancy strategy (v3 forward-compat)
 
-v3 introduces networks/academies. The schema accommodates this without breaking changes:
-- Add `networks` table
-- Add `network_id text references networks` to `matches`, `tournaments`, `users`
-- RLS policies key off `network_id` membership
-- Subdomain routing (`xperience.scoreboard.app`) maps to `network_id` via a single lookup at request time
-
-Nothing in v1 needs to know about networks; the column is added in v3 with a default of NULL, which means "global / public match."
+The container is the **club** (2026-12-11, #41), which replaces the planned `networks` table:
+- `clubs`: owner, name, the sports it plays and the player list as jsonb (`[{ id, name, isRemoved? }]`). Only the owner reads or writes the rows; anyone with the id reads one club through `get_club()` (security definer). Club ids are on their matches, which anyone can read, so a club link is as public as a match link.
+- `matches.club_id` (cascade) and `matches.club_players` (the club player id per slot). A club match is an ordinary match owned by the club's owner, so the anonymous sweep never touches it; a trigger refuses a `club_id` whose club the match's owner doesn't own.
+- A typed-in result is `create_match` plus two events (`match.start`, `score.correct`) and `ended_at`; replay summarizes it like any match.
+- Later: a `club_members` table (user, role, the player they claimed) moves RLS to membership; subdomain routing would map to a club.
 
 ## 8. Performance targets (from PRD §3.10)
 

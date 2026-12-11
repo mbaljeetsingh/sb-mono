@@ -32,7 +32,10 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   // null until the log loads: a match already over when the page opens shows
   // its result; one that ends here waits for Finish.
   const [isResultOpen, setResultOpen] = useState<boolean | null>(null);
-  if (loaded && isResultOpen === null) setResultOpen(state.matchOver);
+  // Ended counts too: a match stopped early (a club result typed in at 1–1)
+  // is over though nobody won it.
+  const isOver = state.matchOver || row.isEnded;
+  if (loaded && row.loaded && isResultOpen === null) setResultOpen(isOver);
 
   if (row.deleted || row.status === 'missing') {
     return <MatchNotFoundScreen reason={row.deleted ? 'deleted' : 'bad'} />;
@@ -58,7 +61,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   if (!isScorer && isLandscape) {
     return <WatchTv matchId={matchId} onScoreHere={onScoreHere} />;
   }
-  if (loaded && state.matchOver && (!isScorer || isResultOpen)) {
+  if (loaded && isOver && (!isScorer || isResultOpen)) {
     return (
       <ResultScreen
         matchId={matchId}
