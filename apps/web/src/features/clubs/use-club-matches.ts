@@ -1,7 +1,7 @@
 import type { MatchSummary } from '@sb/engine';
 import { sportIdFromPreset } from '@sb/sync';
 import { useNow } from '@sb/app';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import {
   type ClubMatch,
@@ -13,6 +13,21 @@ import { type ClubResult, isLeftOnCourt } from '@/lib/club-table';
 
 const NO_MATCHES: ClubMatch[] = [];
 
+/** Matches per summaries query. */
+const BATCH = 40;
+
+/** The rows in fixed batches by id. Ids grow with time, so a new match
+ *  lands in the last batch: only that batch is fetched again, not every
+ *  match's log. */
+const batchesOf = (rows: readonly ClubMatch[]): ClubMatch[][] => {
+  const sorted = [...rows].sort((a, b) => a.id.localeCompare(b.id));
+  const batches: ClubMatch[][] = [];
+  for (let i = 0; i < sorted.length; i += BATCH) {
+    batches.push(sorted.slice(i, i + BATCH));
+  }
+  return batches;
+};
+
 const finishedAt = (match: ClubMatch) => match.ended_at ?? match.updated_at;
 
 /**
@@ -21,22 +36,43 @@ const finishedAt = (match: ClubMatch) => match.ended_at ?? match.updated_at;
  * table reads them, a match on court or stopped early included. A match
  * left on court past the day it started counts as stopped at its score.
  */
+// Outside the hook, so the merged map only changes when a batch does.
+function mergeBatches(
+  results: readonly {
+    data?: Map<string, MatchSummary>;
+    error: Error | null;
+    isPending: boolean;
+  }[]
+) {
+  const data = new Map<string, MatchSummary>();
+  for (const result of results)
+    for (const [id, summary] of result.data ?? []) data.set(id, summary);
+  return {
+    data,
+    error: results.find((result) => result.error)?.error ?? null,
+    isPending: results.some((result) => result.isPending),
+  };
+}
+
 export function useClubMatches(clubId: string) {
   const query = useQuery(clubMatchesQuery(clubId));
   useClubMatchesLive(clubId);
   const rows = query.data ?? NO_MATCHES;
-  // Keyed by the listed ids, so a match starting or ending makes a new
-  // query: keep the last summaries showing while it loads.
-  const summaries = useQuery({
-    ...matchSummariesQuery(rows),
-    enabled: rows.length > 0,
-    placeholderData: keepPreviousData,
+  const batches = useMemo(() => batchesOf(rows), [rows]);
+  // A batch whose match starts or ends makes a new query: keep its last
+  // summaries showing while it loads.
+  const summaries = useQueries({
+    queries: batches.map((batch) => ({
+      ...matchSummariesQuery(batch),
+      placeholderData: keepPreviousData,
+    })),
+    combine: mergeBatches,
   });
   useLiveMatchSummaries(rows);
   const now = useNow(60_000);
 
   const derived = useMemo(() => {
-    const byId = summaries.data ?? new Map<string, MatchSummary>();
+    const byId = summaries.data;
     const today = new Date(now);
     const isDone = (row: ClubMatch) => {
       const status = byId.get(row.id)?.status;

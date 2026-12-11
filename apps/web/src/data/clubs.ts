@@ -46,8 +46,8 @@ export type ClubMatch = MatchListRow & {
 
 const CLUB_COLUMNS =
   'id, owner_id, name, sports, players, created_at, updated_at';
-/** The newest this many matches make the club page and its tables. */
-const CLUB_MATCH_LIMIT = 500;
+/** The API returns at most this many rows per request (max_rows). */
+const ROWS_PER_PAGE = 1000;
 
 const toClub = (row: Tables<'clubs'>): Club => ({
   ...row,
@@ -111,14 +111,21 @@ export const clubMatchesQuery = (clubId: string) =>
   queryOptions({
     queryKey: queryKeys.clubs.matches(clubId),
     queryFn: async (): Promise<ClubMatch[]> => {
-      const { data, error } = await supabase
-        .from('matches')
-        .select(`${LIST_COLUMNS}, created_at, players, club_players`)
-        .eq('club_id', clubId)
-        .order('updated_at', { ascending: false })
-        .limit(CLUB_MATCH_LIMIT);
-      if (error) throw error;
-      return data.map(({ players, club_players, created_at, ...row }) => ({
+      // Every match, a page at a time: All time counts them all.
+      const rows = [];
+      for (let from = 0; ; from += ROWS_PER_PAGE) {
+        const { data, error } = await supabase
+          .from('matches')
+          .select(`${LIST_COLUMNS}, created_at, players, club_players`)
+          .eq('club_id', clubId)
+          .order('updated_at', { ascending: false })
+          .order('id')
+          .range(from, from + ROWS_PER_PAGE - 1);
+        if (error) throw error;
+        rows.push(...data);
+        if (data.length < ROWS_PER_PAGE) break;
+      }
+      return rows.map(({ players, club_players, created_at, ...row }) => ({
         ...toListRow(row),
         created_at,
         players: readNames(players),
