@@ -3,9 +3,8 @@ import { Button } from '@/components/ui/button';
 import { LegalLinks } from './legal-links';
 
 /**
- * The app's Profile when signed out, as the Expo app had it: why an account
- * helps and the way in, then the legal pages (appearance is in the More
- * sheet).
+ * The app's Profile when signed out: why an account helps and the way in,
+ * then the legal pages (appearance is in the More sheet).
  * The web sends signed-out visitors to sign-in instead (lib/access.ts).
  */
 export function SignedOutProfile() {

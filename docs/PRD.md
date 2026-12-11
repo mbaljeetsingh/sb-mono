@@ -267,7 +267,7 @@ type TournamentRecord = {
 | Toolchain | **Vite+** (`vp`): Vite 8, Vitest, Oxlint, Oxfmt, `vp run` | One tool and one config for build, test, lint, format and tasks |
 | Monorepo | pnpm workspaces | Mirrors np-mono pattern |
 | Hosting | Netlify (web) + Supabase managed (DB) | Existing pipeline |
-| Mobile | **Capacitor 8** (`apps/mobile-native`) around the web app's native build | One UI: the Expo rebuild (2026-12-08 to 2026-12-11) drifted from the web screens |
+| Mobile | **Capacitor 8** (`apps/mobile-native`) around the web app's native build | One UI: the web and the phones share the same screens |
 
 ### 3.12 Pages / routes (v1) *(refined 2026-05-05)*
 
@@ -702,4 +702,4 @@ A **network** is a multi-tenant container with its own:
 | Tournament brackets | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Network / academy | ❌ | ❌ | ❌ | ❌ | ✅ |
 | Payments | ❌ | ❌ | ❌ | ❌ | ✅ |
-| Mobile native app | ❌ | ❌ | ⚠️ Expo Web only | ❌ (PWA only) | ✅ Capacitor |
+| Mobile native app | ❌ | ❌ | ⚠️ Web build only | ❌ (PWA only) | ✅ Capacitor |

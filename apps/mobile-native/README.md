@@ -3,8 +3,8 @@
 Capacitor 8 shell that wraps `apps/web` for the App Store and Play Store
 (ROADMAP E2.9). No UI code lives here: `apps/web` is the product, and this
 package holds only the native projects and the tooling that builds them.
-Restored on 2026-12-11 to replace the Expo app (`apps/mobile`, 1.1.x), whose
-second copy of the screens drifted from the web's. Modeled on
+It replaced the previous app (1.1.x) on 2026-12-11, so the web and the
+phones share one copy of the screens. Modeled on
 `~/Code/np-mono/apps/mobile-native`, single-brand.
 
 | | |
@@ -39,11 +39,11 @@ Native versions move only on store uploads, never with the web
 project), Android `versionName` + `versionCode` (`android/app/build.gradle`).
 The build number / versionCode must go up on every upload.
 
-**1.2.0 follows the Expo app's EAS builds**, whose last build was 7 on both
-stores, so 1.2.0 starts at build 8. EAS is no longer used.
+**1.2.0 follows the previous app's builds**, whose last build was 7 on both
+stores, so 1.2.0 starts at build 8.
 
-**Updating from the Expo app starts the phone fresh.** The Expo app kept its
-data in MMKV and SecureStore, which the WebView can't read, so after the
+**Updating from 1.1.x starts the phone fresh.** The previous app kept its
+data in native storage (MMKV and the keychain), which the WebView can't read, so after the
 update people are signed out, and what lived only on the phone stays behind:
 anonymous matches (their owner keys and `sb:scored` history), recent
 players, and any points not yet synced. Signing in brings an account's
@@ -70,7 +70,7 @@ refuse to run unsigned (`android/release-signing.gradle`): the upload
 keystore lives outside the repo at
 `~/.config/beejaysoft/keys/scoreboard-keystore.properties` (setup in
 `android/keystore.properties.example`), so it survives worktrees. Play only
-accepts that same upload key, the one EAS signed the Expo builds with.
+accepts that same upload key, the one the 1.1.x builds were signed with.
 
 Ship to TestFlight / Play internal testing first; real-device QA happens there.
 Store copy, privacy form answers and review notes live in [`store/`](./store/).
@@ -126,7 +126,7 @@ path, as the Worker does on the web):
 
 ## Open items
 
-- **Versions**: set 1.2.0 and build numbers above the last EAS upload (see
+- **Versions**: set 1.2.0 and build numbers above the last 1.1.x upload (see
   Release) in the Xcode project and `android/app/build.gradle`.
 - **Signing**: Apple team / provisioning; the Android upload key above.
   Signing material is gitignored; never commit it. Associated Domains is

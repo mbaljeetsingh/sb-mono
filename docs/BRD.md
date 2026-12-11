@@ -163,7 +163,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 1 | Build own product, do **not** contribute badminton to OpenScoreboard | Architecture mismatch is fatal; GPLv3 caps monetization; stack misaligned |
 | 2 | **AGPL-3.0-only license** | Open source and self-hostable, but a competitor can't run a changed copy as a closed hosted service. Sole copyright holder, so paid layers stay possible. |
 | 3 | Web-only v1 (no native, no desktop) | Faster to ship, validates demand, framework-free engine keeps options open |
-| 4 | ~~Expo app replaces the Capacitor shell (2026-12-08)~~ Superseded 2026-12-11: **Capacitor** again, the native app is `apps/web` in a Capacitor shell (`apps/mobile-native`); the Expo app is dropped | One UI: the Expo app rebuilt the web screens, and the two copies drifted into bugs |
+| 4 | **Capacitor**: the native app is `apps/web` in a Capacitor shell (`apps/mobile-native`) | One UI: a second copy of the screens drifts into bugs |
 | 5 | **Plain HTML+CSS themes** (no visual editor in v1) | Designer-friendly contribution model; ships in v1 weeks not v2 months |
 | 6 | **Event-sourced** data model | Free undo, free replay, free video burn-in, no hardcoded game limits — sidesteps OpenScoreboard's traps |
 | 7 | **Sports as first-class siblings** under `packages/engine/src/sports/` | New racquet sports drop in as siblings of badminton, not a config hack — explicit fix to OpenScoreboard's switch-statement trap |
@@ -175,7 +175,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 13 | **Player registration / brackets / payments are v3+** | Real product category that needs months of work; would derail the wedge |
 | 14 | ~~**Network/academy platform is v3**~~ Revised 2026-12-11: a **club** (one owner's player list, every result and a table, #41) ships ahead of the gates as the one container for a group of friends now and an academy later; members, tournaments and academy features on top of it stay v3 | A weekly group needs only a list and a table, and one container avoids a second `networks` concept later |
 | 15 | **Repo name is `scoreboard`, brand TBD** | Decoupled; package names are internal, brand is marketing |
-| 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase, the same web app in a Capacitor shell for iOS and Android. Moved from Nuxt 4 on 2026-12-07; the Expo app (2026-12-08) was dropped on 2026-12-11 (#4) | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
+| 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase, the same web app in a Capacitor shell for iOS and Android. Moved from Nuxt 4 on 2026-12-07 | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
 | 17 | Doubles support is **v1**, not deferred | BWF doubles is half of real badminton matches; retrofit cost is high |
 | 18 | Match metadata (court, round, category, venue) is **v1** | Cheap to add; tournament grouping page is unusable without these |
 | 19 | Match-state events (walkover, retirement, time-out, suspension, score correction) are **v1** | Real matches have these; faking them produces misleading records |
