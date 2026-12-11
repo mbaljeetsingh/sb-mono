@@ -71,12 +71,11 @@ and the live listing shows the previous app (1.1.x). Retake from the 1.2.0 build
 6.9", iPad 13", Android phone; sizes in that folder's README) before the
 update goes out.
 
-## What's new (1.2.0)
+## What's new (1.2.1)
 
 Used for the App Store "What's New" and the Play release notes (500 chars).
 
-> The app now runs on the same code as usescoreboard.app, so new features
-> reach both at once. After updating, sign in again to see your matches.
-> Matches scored without an account in an earlier version stay on the
-> server for anyone with the link, but no longer appear in this phone's
-> history.
+> Clubs: keep your group's players, every result and a leaderboard in one
+> place. Add a result after a game or score it live, see today's, this
+> week's or all-time standings, and share the leaderboard to WhatsApp.
+> Plus fixes across scoring and history.
