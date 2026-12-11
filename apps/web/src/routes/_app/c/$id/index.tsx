@@ -1,11 +1,7 @@
-import { createFileRoute, redirect, useNavigate } from '@tanstack/react-router';
+import { createFileRoute, redirect } from '@tanstack/react-router';
 import { ClubScreen } from '@/features/clubs/club-screen';
-import {
-  type ClubView,
-  clubViewSearch,
-  saveClubView,
-  savedClubView,
-} from '@/features/clubs/club-view';
+import { clubViewSearch, savedClubView } from '@/features/clubs/club-view';
+import { useSetClubView } from '@/features/clubs/use-club-view';
 
 // A club's page. An index route, so pages added under /c/$id later don't
 // make this their layout. Public: the link is shared with the whole group.
@@ -35,28 +31,9 @@ export const Route = createFileRoute('/_app/c/$id/')({
   component: ClubRoute,
 });
 
-const DEFAULTS: ClubView = {
-  period: 'today',
-  players: 'doubles',
-  count: 'games',
-  results: 'today',
-};
-
 function ClubRoute() {
   const { id } = Route.useParams();
   const view = Route.useSearch();
-  const navigate = useNavigate({ from: Route.fullPath });
-  const setView = (patch: Partial<ClubView>) =>
-    void navigate({
-      replace: true,
-      search: (prev) => {
-        const next: ClubView = { ...prev, ...patch };
-        for (const key of Object.keys(DEFAULTS) as (keyof ClubView)[]) {
-          if (next[key] === DEFAULTS[key]) delete next[key];
-        }
-        saveClubView(id, next);
-        return next;
-      },
-    });
+  const setView = useSetClubView(id);
   return <ClubScreen key={id} clubId={id} view={view} onView={setView} />;
 }

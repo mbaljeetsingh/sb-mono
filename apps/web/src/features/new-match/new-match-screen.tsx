@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, onlineManager } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { History, Loader2, Menu } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
   FormProvider,
   useForm,
@@ -86,10 +86,23 @@ export function NewMatchScreen({
   // Only the owner adds matches to a club; anyone else gets plain setup.
   const club =
     clubRow.data && clubRow.data.owner_id === userId ? clubRow.data : null;
+  // Setup opened in your club (Score live) stays in it when Home or History
+  // drops the query; a club deleted since is forgotten, not fetched on every
+  // visit. Only once it has loaded: a club you don't own isn't remembered.
+  const hasClubLoaded = clubRow.isSuccess;
+  useEffect(() => {
+    if (!clubId || !hasClubLoaded) return;
+    if (club?.id === clubId) writeStorage(prefKeys.lastClub, clubId);
+    else if (clubRow.data === null) {
+      if (readStorage<unknown>(prefKeys.lastClub, null) === clubId) {
+        writeStorage(prefKeys.lastClub, null);
+      }
+    }
+  }, [clubId, hasClubLoaded, club?.id, clubRow.data]);
   const prefill = useMemo(
     () =>
       rematch.data
-        ? rematchValues(rematch.data)
+        ? rematchValues(rematch.data, club)
         : club
           ? clubValues(club)
           : undefined,

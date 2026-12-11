@@ -85,7 +85,7 @@ Routes: `/` is the landing page (`/?rematch=` and `/?history=1` forward to setup
 - State: server data → TanStack Query (keys in `data/query-keys.ts`); live match data → `@sb/sync/react` hooks; local UI → `useState`/`useReducer`; app-wide client state → Zustand; per-device prefs → `useLocalStorage` (JSON values, keys listed below).
 - No `useEffect` for derived state (compute in render or `useMemo`); effects only sync with external systems and always clean up.
 - Pages render in the browser (`defaultSsr: false` in `src/start.ts`); the server only sends the document shell (`routes/__root.tsx`), but it imports every route's modules to do so. So no module may touch `window`, `localStorage`, `document` or make random values or timers when it is imported (Workers refuse the last two): do it inside a function or guard with `typeof window`.
-- Components never call `supabase.from()` directly — go through `data/` or `@sb/sync`. Only setup (`/new`) and a club's Add result (`saveTypedResult` in `data/clubs.ts`) create `matches` rows (`createMatch`, the `create_match` RPC); everything else changes the columns it owns through `update_match`.
+- Components never call `supabase.from()` directly — go through `data/` or `@sb/sync`. Only setup (`/new`) and a club's Add result (`saveTypedResult` in `data/clubs.ts`, online only: its two events go straight to Supabase) create `matches` rows (`createMatch`, the `create_match` RPC); everything else changes the columns it owns through `update_match`.
 - URLs that leave the device use `publicOrigin()` (`lib/native.ts`). Native-only code (`@capacitor/*`) sits behind the `isNative` build constant via dynamic import.
 - Errors: `catch (error: unknown)`; user-facing failures → toast; background sync → `console.warn`.
 

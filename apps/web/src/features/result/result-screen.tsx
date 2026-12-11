@@ -66,7 +66,7 @@ export function ResultScreen({
   // A typed result has no rallies to go back to; an early end (retirement,
   // walkover) stays the end.
   const backToCourt = isTyped ? undefined : onBackToCourt;
-  const canPlayOn =
+  const isPlayOnAllowed =
     !!backToCourt &&
     state.endReason === 'normal' &&
     format.gamesToWin < MAX_GAMES_TO_WIN;
@@ -154,7 +154,7 @@ export function ResultScreen({
             <Plus />
             New match
           </Button>
-          {canPlayOn && (
+          {isPlayOnAllowed && (
             <Button
               variant="ghost"
               className="h-11 gap-2"

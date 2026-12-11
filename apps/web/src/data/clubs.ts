@@ -38,7 +38,8 @@ export type Club = Omit<Tables<'clubs'>, 'players' | 'sports'> & {
 };
 
 export type ClubMatch = MatchListRow & {
-  /** When it was set up: a live match from before today was left on court. */
+  /** When it was set up: a live match set up over 12 hours ago was left on
+   *  court. */
   created_at: string;
   players: PlayerNames;
   slots: Partial<Record<ClubSlot, string>>;
@@ -62,7 +63,9 @@ const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-const readSlots = (value: Json | null): Partial<Record<ClubSlot, string>> => {
+export const readSlots = (
+  value: Json | null
+): Partial<Record<ClubSlot, string>> => {
   if (!isRecord(value)) return {};
   const slots: Partial<Record<ClubSlot, string>> = {};
   for (const slot of ['a1', 'a2', 'b1', 'b2'] as const) {
@@ -311,7 +314,9 @@ export const clubColumns = (
 /**
  * Save a result typed in after the game: a finished match in the club, its
  * log the opening serve and the final score. The score was checked with
- * `checkTypedResult`. Returns the new match id.
+ * `checkTypedResult`. Returns the new match id. Online only: the events go
+ * straight to Supabase, not through the device's event log, so the dialog
+ * shows the error and keeps the form when there's no connection.
  */
 export async function saveTypedResult(input: {
   club: Club;

@@ -36,7 +36,30 @@ describe('rematchValues', () => {
     round: null,
     court_label: 'Centre',
     club_id: null,
+    club_players: null,
   };
+
+  it('in a club, names each player as the club does now', () => {
+    const v = rematchValues(
+      {
+        ...row,
+        sport_preset: 'badminton-21',
+        is_doubles: false,
+        players: { a1: 'Rja', a2: '', b1: 'Amit', b2: '' },
+        team_name_a: 'Rja',
+        team_name_b: 'Amit',
+        club_id: 'c1',
+        club_players: { a1: 'p_raj', b1: 'p_amit' },
+      },
+      {
+        players: [
+          { id: 'p_raj', name: 'Raj' },
+          { id: 'p_amit', name: 'Amit' },
+        ],
+      }
+    );
+    expect(v.players).toMatchObject({ a1: 'Raj', b1: 'Amit' });
+  });
 
   it('copies format, names, themes and details', () => {
     expect(rematchValues(row)).toEqual({

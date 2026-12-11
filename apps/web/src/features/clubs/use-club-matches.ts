@@ -1,8 +1,8 @@
 import type { MatchSummary } from '@sb/engine';
 import { sportIdFromPreset } from '@sb/sync';
 import { useNow } from '@sb/app';
-import { keepPreviousData, useQueries, useQuery } from '@tanstack/react-query';
-import { useMemo } from 'react';
+import { useQueries, useQuery } from '@tanstack/react-query';
+import { useMemo, useState } from 'react';
 import {
   type ClubMatch,
   clubMatchesQuery,
@@ -34,12 +34,13 @@ const finishedAt = (match: ClubMatch) => match.ended_at ?? match.updated_at;
  * A club's matches, kept live: what's on court now (a point updates its
  * score), the finished results newest first, and every finished game as the
  * table reads them, a match on court or stopped early included. A match
- * left on court past the day it started counts as stopped at its score.
+ * left on court (set up over 12 hours ago) counts as stopped at its score.
  */
 // Outside the hook, so the merged map only changes when a batch does.
 function mergeBatches(
   results: readonly {
     data?: Map<string, MatchSummary>;
+    dataUpdatedAt: number;
     error: Error | null;
     isPending: boolean;
   }[]
@@ -49,6 +50,7 @@ function mergeBatches(
     for (const [id, summary] of result.data ?? []) data.set(id, summary);
   return {
     data,
+    updatedAt: Math.max(0, ...results.map((result) => result.dataUpdatedAt)),
     error: results.find((result) => result.error)?.error ?? null,
     isPending: results.some((result) => result.isPending),
   };
@@ -59,20 +61,33 @@ export function useClubMatches(clubId: string) {
   useClubMatchesLive(clubId);
   const rows = query.data ?? NO_MATCHES;
   const batches = useMemo(() => batchesOf(rows), [rows]);
-  // A batch whose match starts or ends makes a new query: keep its last
-  // summaries showing while it loads.
   const summaries = useQueries({
-    queries: batches.map((batch) => ({
-      ...matchSummariesQuery(batch),
-      placeholderData: keepPreviousData,
-    })),
+    queries: batches.map(matchSummariesQuery),
     combine: mergeBatches,
   });
+  // A batch whose match starts or ends is a new query with no data yet
+  // (useQueries keeps no previous data): show the last full set meanwhile,
+  // not a spinner.
+  const [kept, setKept] = useState({
+    at: 0,
+    byId: new Map<string, MatchSummary>(),
+  });
+  if (!summaries.isPending && summaries.updatedAt !== kept.at) {
+    setKept({ at: summaries.updatedAt, byId: summaries.data });
+  }
+  const isBatchLoading = summaries.isPending;
+  const shown = useMemo(
+    () =>
+      isBatchLoading
+        ? new Map([...kept.byId, ...summaries.data])
+        : summaries.data,
+    [isBatchLoading, kept.byId, summaries.data]
+  );
   useLiveMatchSummaries(rows);
   const now = useNow(60_000);
 
   const derived = useMemo(() => {
-    const byId = summaries.data;
+    const byId = shown;
     const today = new Date(now);
     const isDone = (row: ClubMatch) => {
       const status = byId.get(row.id)?.status;
@@ -105,7 +120,7 @@ export function useClubMatches(clubId: string) {
       ];
     });
     return { byId, live, finished, results };
-  }, [rows, summaries.data, now]);
+  }, [rows, shown, now]);
 
   return {
     ...derived,
@@ -113,6 +128,8 @@ export function useClubMatches(clubId: string) {
     rows,
     // A failed score load would otherwise read as a club with no results.
     error: query.error ?? summaries.error,
-    isLoading: query.isPending || (rows.length > 0 && summaries.isPending),
+    isLoading:
+      query.isPending ||
+      (rows.length > 0 && summaries.isPending && kept.at === 0),
   };
 }
