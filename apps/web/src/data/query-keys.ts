@@ -38,7 +38,6 @@ export const queryKeys = {
     /** The club's matches, newest first. */
     matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
     /** The club a match is in (its id, or null). */
-    ofMatch: (matchId: string) => [...clubs, 'of-match', matchId] as const,
   },
   render: {
     all: render,

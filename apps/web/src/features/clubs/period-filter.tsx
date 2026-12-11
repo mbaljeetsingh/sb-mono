@@ -21,8 +21,8 @@ const PERIODS = [
   { value: 'all', label: 'All time' },
 ] as const;
 const COUNTS = [
-  { value: 'games', label: 'Games' },
-  { value: 'matches', label: 'Matches' },
+  { value: 'games', label: 'Games', setLabel: 'Sets' },
+  { value: 'matches', label: 'Matches', setLabel: 'Matches' },
 ] as const;
 export const KINDS = [
   { value: 'doubles', label: 'Doubles' },
@@ -49,6 +49,7 @@ export function PeriodFilter({
   onKind,
   count,
   onCount,
+  unit = 'game',
 }: {
   period: Period;
   onPeriod: (period: Period) => void;
@@ -58,12 +59,16 @@ export function PeriodFilter({
   /** Absent hides games or matches (Results lists matches). */
   count?: Count;
   onCount?: (count: Count) => void;
+  /** What the sport's games are: sets in tennis and padel. */
+  unit?: 'game' | 'set';
 }) {
+  const countLabel = (c: (typeof COUNTS)[number]) =>
+    unit === 'set' ? c.setLabel : c.label;
   const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? '';
   const label = [
     periodLabel,
     kind && KINDS.find((k) => k.value === kind)?.label,
-    count && COUNTS.find((c) => c.value === count)?.label,
+    count && countLabel(COUNTS.find((c) => c.value === count) ?? COUNTS[0]),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -143,7 +148,7 @@ export function PeriodFilter({
                     closeOnSelect
                     className="min-h-10"
                   >
-                    {c.label}
+                    {countLabel(c)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

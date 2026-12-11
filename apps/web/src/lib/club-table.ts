@@ -1,4 +1,9 @@
-import type { SideId } from '@sb/engine';
+import {
+  defaultPresetBySport,
+  getPreset,
+  type SideId,
+  unitNoun,
+} from '@sb/engine';
 import type { SportId } from '@sb/sync';
 import type { ClubPlayer } from './club-players';
 
@@ -203,6 +208,15 @@ export function periodText(period: Period, now: Date, locale?: string): string {
 
 /** The table as WhatsApp text: the club, what it covers, one line per
  *  player, the link. */
+/** What a sport's "games" are: sets where games make up sets (tennis,
+ *  padel), games elsewhere. */
+export const gameUnit = (sport: SportId): 'game' | 'set' =>
+  unitNoun(getPreset(defaultPresetBySport[sport]).config);
+
+/** The word for what a table counts: "games" (or "sets"), or "matches". */
+export const countNoun = (sport: SportId, count: Count): string =>
+  count === 'matches' ? 'matches' : `${gameUnit(sport)}s`;
+
 export function tableShareText(
   sport: SportId,
   clubName: string,
@@ -213,7 +227,7 @@ export function tableShareText(
 ): string {
   const lines = rows.map(
     (row, index) =>
-      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${count} won (${row.winPercent}%)`
+      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${countNoun(sport, count)} won (${row.winPercent}%)`
   );
   const emoji = SPORT_EMOJI[sport] ?? '🏆';
   return [`${emoji} ${clubName}`, heading, '', ...lines, '', url].join('\n');

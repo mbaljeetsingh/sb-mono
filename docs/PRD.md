@@ -589,8 +589,8 @@ A club is the people a group plays with, every result and a table: one concept f
 
 - **v1 is owner-only.** The owner signs in, creates the club (name, the sports it plays, names pasted from WhatsApp) and is the only one who adds names, results and matches. Everyone else opens `/c/[id]` without an account and sees the table, results and games on court.
 - **Results:** typed in after the game (who played, each game's score, checked against the club's format) or scored live from `/new?club=`, where the name picker offers the club's players. Someone else scores a live match through the match's own `?wt=` link.
-- **Leaderboard:** per player, games won then win % (or matches, by choice), so a one-game match, a best of 3 and one stopped at 1–1 all count what was played; today, this week, this month or all time; doubles and singles separately. Shared as text to WhatsApp with the link.
-- **Owner:** opens a result to correct it or deletes it, renames or removes players (a removed player keeps their name on past results), deletes the club (with its matches).
+- **Leaderboard:** per player, games won (sets in tennis and padel) then win % (or matches, by choice), so a one-game match, a best of 3 and one stopped at 1–1 all count what was played; today, this week, this month or all time; doubles and singles separately. Shared as text to WhatsApp with the link.
+- **Owner:** corrects a live-scored result from its court or deletes any result (a typed one is fixed by adding it again), renames or removes players (a removed player keeps their name on past results), deletes the club (with its matches).
 - Club matches stay out of the owner's personal history. Set-scored sports (tennis, padel) are scored live only.
 - **Later:** members by invite link who claim their name, co-admins, events and the court queue (#55).
 

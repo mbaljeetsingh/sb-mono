@@ -8,6 +8,7 @@ import {
   tableShareText,
   weekStart,
   isLeftOnCourt,
+  countNoun,
 } from './club-table';
 
 const players: ClubPlayer[] = [
@@ -285,5 +286,14 @@ describe('tableShareText', () => {
       tableShareText(sport, 'Club', 'All time', [], 'u').split('\n')[0];
     expect(title('tennis')).toBe('🎾 Club');
     expect(title('squash')).toBe('🏆 Club');
+  });
+});
+
+describe('countNoun', () => {
+  it('says sets where games make up sets', () => {
+    expect(countNoun('badminton', 'games')).toBe('games');
+    expect(countNoun('tennis', 'games')).toBe('sets');
+    expect(countNoun('padel', 'games')).toBe('sets');
+    expect(countNoun('tennis', 'matches')).toBe('matches');
   });
 });

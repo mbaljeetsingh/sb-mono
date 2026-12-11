@@ -11,6 +11,8 @@ import {
   periodDates,
   periodStart,
   periodText,
+  countNoun,
+  gameUnit,
   tableShareText,
 } from '@/lib/club-table';
 import { cn } from '@/lib/utils';
@@ -122,11 +124,12 @@ export function ClubTableCard({
             onKind={(next) => onView({ players: next })}
             count={count}
             onCount={(next) => onView({ count: next })}
+            unit={gameUnit(sport)}
           />
         </span>
       </div>
       <p className="-mt-1 text-xs text-fg-muted">
-        {[periodDates(period, now), `Counted by ${count}`]
+        {[periodDates(period, now), `Counted by ${countNoun(sport, count)}`]
           .filter(Boolean)
           .join(' · ')}
       </p>

@@ -93,22 +93,6 @@ export const myClubsQuery = (ownerId: string) =>
   });
 
 /** The club a match is in, or null: where the match's Back and Home lead. */
-export const matchClubQuery = (matchId: string) =>
-  queryOptions({
-    queryKey: queryKeys.clubs.ofMatch(matchId),
-    queryFn: async (): Promise<string | null> => {
-      const { data, error } = await supabase
-        .from('matches')
-        .select('club_id')
-        .eq('id', matchId)
-        .maybeSingle();
-      if (error) throw error;
-      return data?.club_id ?? null;
-    },
-    // A match never changes club.
-    staleTime: Number.POSITIVE_INFINITY,
-  });
-
 /** One club by id: anyone with the link. Null when there is none. */
 export const clubQuery = (clubId: string) =>
   queryOptions({

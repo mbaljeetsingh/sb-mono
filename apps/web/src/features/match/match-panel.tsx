@@ -187,8 +187,8 @@ export function MatchPanel({
             {access.canEditMatch && (
               <>
                 {/* A club match takes its names from the club's list, so
-                    they aren't retyped here. */}
-                {!clubId && (
+                    they aren't retyped here; hidden until that's known. */}
+                {clubId === null && (
                   <SheetRow
                     icon={<Pencil />}
                     title="Players and event"

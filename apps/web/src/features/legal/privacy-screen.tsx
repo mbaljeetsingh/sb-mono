@@ -1,6 +1,6 @@
 import { ContactLink, LegalPage } from './legal-page';
 
-const LAST_UPDATED = '2026-05-22';
+const LAST_UPDATED = '2026-12-11';
 
 export function PrivacyScreen() {
   return (
