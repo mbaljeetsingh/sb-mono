@@ -18,7 +18,7 @@ const EMAIL =
   /[\p{L}\p{M}\p{N}._+-]{1,64}(?:@|%40)[\p{L}\p{N}-]{1,63}(?:\.[\p{L}\p{N}-]{1,63})*\.\p{L}{2,}/giu;
 const TOKEN = /\beyJ[\w-]+\.[\w-]+\.[\w-]+/g;
 const URL_OR_PATH = /^(?:[a-z][\w+.-]*:)?\//i;
-const MATCH_PATH = /(\/[mdt]\/)[^/?#]+/g;
+const MATCH_PATH = /(\/[mdtc]\/)[^/?#]+/g;
 const ELEMENT_HREF = /(?:attr__)?href="(?:\\.|[^"\\])*"/g;
 
 // An error message can quote what the user typed (a player name in a

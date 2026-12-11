@@ -5,6 +5,7 @@ import {
   NO_DETAILS,
   NO_PLAYERS,
   type FormatChoice,
+  formatForSport,
   type RematchSource,
   rematchSetup,
   type Slot,
@@ -70,6 +71,19 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   firstServer: 'A',
   ...NO_DETAILS,
 });
+
+/** The club's first sport on an empty court (setup's `?club=`), in
+ *  doubles where the sport has it: what groups mostly play. */
+export function clubValues(club: {
+  sports: readonly SportId[];
+}): NewMatchValues {
+  // One game, as Add result: a group plays one and changes teams. The
+  // result page makes it a best of 3 if they play on.
+  return blankMatch({
+    ...formatForSport(club.sports[0] ?? 'badminton', true),
+    bestOf: 1,
+  });
+}
 
 /** A previous match's settings and names as a fresh form; a rematch starts
  *  from the near end serving, like a new match. */

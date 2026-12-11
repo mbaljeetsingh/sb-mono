@@ -44,12 +44,18 @@ const courtColorOf = (sport: string): string | undefined => {
 export function SetupCourt({
   setup,
   recent,
+  clubNames,
+  onNewClubName,
   orientation,
   isCompact,
   className,
 }: {
   setup: SetupPlayers;
   recent: RecentPlayers;
+  /** A club match picks from the club's list instead of recent names. */
+  clubNames: string[] | null;
+  /** A name typed in a club match, which joins the club. */
+  onNewClubName?: (name: string) => void;
   orientation: CourtOrientation;
   isCompact: boolean;
   className?: string;
@@ -91,7 +97,11 @@ export function SetupCourt({
             data-zone={zoneKey(zone)}
             className="pointer-events-none absolute inset-0 flex items-center justify-center"
           >
-            {isEmpty(zone) && <AddPrompt />}
+            {isEmpty(zone) &&
+              // Singles: one box a side, the court its player stands in.
+              (isDoubles || zone.kind !== 'box' || zone.court === 'right') && (
+                <AddPrompt />
+              )}
           </span>
         )}
       />
@@ -109,14 +119,19 @@ export function SetupCourt({
           title={pickerTitle(editing.slot, players, isDoubles)}
           description={pickerDescription(editing.slot, sport)}
           initialName={setup.currentName(editing.slot)}
-          recentNames={recent.names}
+          recentNames={clubNames ?? recent.names}
+          heading={clubNames ? 'Club players' : undefined}
+          newLabel={clubNames ? addToClubLabel : undefined}
           exclude={namesOnCourt(
             players,
             isDoubles || isPartnerSlot(editing.slot),
             editing.slot
           )}
-          onPick={(name) => setup.place(editing.slot, name)}
-          onForget={setup.forget}
+          onPick={(name) => {
+            setup.place(editing.slot, name);
+            onNewClubName?.(name);
+          }}
+          onForget={clubNames ? undefined : setup.forget}
           onRemove={
             setup.currentName(editing.slot)
               ? () => setup.clear(editing.slot)
@@ -128,6 +143,8 @@ export function SetupCourt({
     </div>
   );
 }
+
+const addToClubLabel = (name: string) => `Add “${name}” to the club`;
 
 const describe = (zone: CourtZone, isSquash: boolean) => {
   const team = `Team ${zone.side}`;

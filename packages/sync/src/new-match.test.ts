@@ -140,6 +140,7 @@ describe('rematchSetup', () => {
     event_name: 'Final',
     round: null,
     court_label: 'Centre',
+    club_id: null,
   };
 
   it('copies format, names, theme and details', () => {

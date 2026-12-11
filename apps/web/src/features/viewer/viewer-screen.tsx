@@ -5,15 +5,19 @@ import { GetTheApp } from '@/components/get-the-app';
 import { Button } from '@/components/ui/button';
 import { RallySheetCard } from '@/features/control/rally-sheet-card';
 import { TeamsHeading } from '@/features/control/scoring-chrome';
+import { MatchBackButton } from '@/features/match/match-back-button';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from './score-card';
 import { useMatchView } from '@sb/app';
 import { ViewerCourt } from './viewer-court';
+import { useWakeLock } from '@/hooks/use-wake-lock';
 import { isNative, publicOrigin } from '@/lib/native';
 
 /**
  * /m/$id for everyone but the scorer: the live score, who serves to whom on
  * a small court and the rally sheet, with Share in the header. Read only.
+ * The screen stays on, like the TV board: a phone or an iPad held upright
+ * beside the court is watched, not tapped.
  */
 export function ViewerScreen({
   matchId,
@@ -23,6 +27,7 @@ export function ViewerScreen({
   /** Present when this device may score: switches it to the court. */
   onScoreHere?: () => void;
 }) {
+  useWakeLock();
   const view = useMatchView(matchId);
   const { match, who, sport } = view;
   const { state, config, events, loaded, preset } = match;
@@ -38,16 +43,19 @@ export function ViewerScreen({
     <div className="min-h-dvh bg-background font-sans text-foreground">
       <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-safe-or-4 pt-safe-or-4 pb-safe-or-6">
         <header className="flex items-center justify-between gap-3">
-          <span className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-[15px] font-semibold">
-            {hasStarted && (
-              <span
-                className="size-2 rounded-full bg-live"
-                aria-hidden="true"
-              />
-            )}
-            {hasStarted
-              ? `Live, ${unit} ${state.games.length}`
-              : 'Not started yet'}
+          <span className="flex items-center gap-1">
+            <MatchBackButton matchId={matchId} />
+            <span className="inline-flex h-10 items-center gap-2 rounded-full bg-muted px-4 text-[15px] font-semibold">
+              {hasStarted && (
+                <span
+                  className="size-2 rounded-full bg-live"
+                  aria-hidden="true"
+                />
+              )}
+              {hasStarted
+                ? `Live, ${unit} ${state.games.length}`
+                : 'Not started yet'}
+            </span>
           </span>
           <Button
             variant="ghost"

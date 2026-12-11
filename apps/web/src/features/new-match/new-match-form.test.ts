@@ -35,6 +35,7 @@ describe('rematchValues', () => {
     event_name: 'Final',
     round: null,
     court_label: 'Centre',
+    club_id: null,
   };
 
   it('copies format, names, themes and details', () => {

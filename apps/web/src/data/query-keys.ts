@@ -5,6 +5,7 @@ const matches = ['matches'] as const;
 const dynamicUrls = ['dynamic-urls'] as const;
 const profile = ['profile'] as const;
 const render = ['render'] as const;
+const clubs = ['clubs'] as const;
 
 export const queryKeys = {
   matches: {
@@ -16,9 +17,10 @@ export const queryKeys = {
     owned: (userId: string) => [...matches, 'owned', userId] as const,
     /** The history list: the still-unowned matches scored on this device. */
     device: () => [...matches, 'device'] as const,
-    /** Status + scoreline for one page of the history list. */
-    summaries: (matchIds: readonly string[]) =>
-      [...matches, 'summaries', ...matchIds] as const,
+    /** Status + scoreline for one page of the history list, or a club's
+     *  matches. `ended` marks which have ended, so ending one re-reads. */
+    summaries: (matchIds: readonly string[], ended = '') =>
+      [...matches, 'summaries', ...matchIds, ended] as const,
   },
   /** The signed-in user's dynamic overlay URLs. */
   dynamicUrls: {
@@ -27,6 +29,15 @@ export const queryKeys = {
   },
   profile: {
     all: profile,
+  },
+  clubs: {
+    all: clubs,
+    /** The signed-in owner's clubs. */
+    mine: (userId: string) => [...clubs, 'mine', userId] as const,
+    /** One club, as anyone with its link reads it. */
+    detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
+    /** The club's matches, newest first. */
+    matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
   },
   render: {
     all: render,

@@ -19,8 +19,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- App Links: the match page (/m/{id}, watch and co-scorer links)
-                 and the old /m/{id}/control link open here when installed.
+            <!-- App Links: the match page (/m/{id}, watch and co-scorer links),
+                 the old /m/{id}/control link and a club's page (/c/{id}) open
+                 here when installed.
                  Verified against https://usescoreboard.app/.well-known/assetlinks.json;
                  keep the paths in sync with apple-app-site-association and
                  apps/web/src/lib/deep-link.ts. Overlay and /auth links stay in the browser.
@@ -33,6 +34,7 @@
                 <data android:scheme="https" android:host="usescoreboard.app" />
                 <data android:pathAdvancedPattern="/m/[^/]+/control" />
                 <data android:pathAdvancedPattern="/m/[^/]+" />
+                <data android:pathAdvancedPattern="/c/[^/]+" />
             </intent-filter>
         </activity>
 

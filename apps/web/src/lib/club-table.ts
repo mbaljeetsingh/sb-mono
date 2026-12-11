@@ -1,0 +1,234 @@
+import {
+  defaultPresetBySport,
+  getPreset,
+  type SideId,
+  unitNoun,
+} from '@sb/engine';
+import type { SportId } from '@sb/sync';
+import type { ClubPlayer } from './club-players';
+
+// A club's table: per player, the games played and won across the club's
+// matches, however many each match had (one game, a best of 3, or one
+// stopped at 1–1), or the matches. Ranked by wins, then win %, then name;
+// each sport, and doubles and singles, are separate tables. Pure, so the
+// ranking rule is tested here.
+
+export type ClubSlot = 'a1' | 'a2' | 'b1' | 'b2';
+
+/** A club match with at least one finished game, as the table reads it. */
+export type ClubResult = {
+  sport: SportId;
+  isDoubles: boolean;
+  /** The club player id in each slot (`matches.club_players`). */
+  slots: Partial<Record<ClubSlot, string>>;
+  /** Finished games each side won. */
+  gamesWon: { a: number; b: number };
+  /** Over or ended: it counts as a match. */
+  isFinished: boolean;
+  /** The match's winner; null when it stopped level or is still on. */
+  winner: SideId | null;
+  /** When it was played (ISO); "this week" counts from Monday. */
+  endedAt: string;
+};
+
+export type TableRow = {
+  playerId: string;
+  name: string;
+  /** Games played and won. */
+  played: number;
+  won: number;
+  /** 0–100, rounded. */
+  winPercent: number;
+};
+
+const SIDE_OF: Record<ClubSlot, SideId> = {
+  a1: 'A',
+  a2: 'A',
+  b1: 'B',
+  b2: 'B',
+};
+
+/** Monday 00:00 of the week `now` is in, local time. */
+export function weekStart(now: Date): Date {
+  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysSinceMonday = (start.getDay() + 6) % 7;
+  start.setDate(start.getDate() - daysSinceMonday);
+  return start;
+}
+
+/**
+ * A match still on court from before today: nobody ended it, so it counts as
+ * stopped at its score (off "On court now", a match for the table).
+ */
+export function isLeftOnCourt(startedAt: string, now: Date): boolean {
+  const today = new Date(now);
+  today.setHours(0, 0, 0, 0);
+  return Date.parse(startedAt) < today.getTime();
+}
+
+/** What the table counts: every game played (the default), or matches. */
+export type Count = 'games' | 'matches';
+
+/** Who a match counts as won by: its winner, or for one stopped early, the
+ *  side ahead on games; level is nobody's. */
+const matchWinner = (result: ClubResult): SideId | null => {
+  if (result.winner) return result.winner;
+  const { a, b } = result.gamesWon;
+  return a > b ? 'A' : b > a ? 'B' : null;
+};
+
+export function clubTable(
+  results: readonly ClubResult[],
+  players: readonly ClubPlayer[],
+  options: { sport: SportId; isDoubles: boolean; since?: Date; count?: Count }
+): TableRow[] {
+  const byMatch = options.count === 'matches';
+  const listed = new Map(
+    players.filter((p) => !p.isRemoved).map((p) => [p.id, p.name])
+  );
+  const tally = new Map<string, { played: number; won: number }>();
+  const since = options.since?.getTime();
+  for (const result of results) {
+    if (result.sport !== options.sport) continue;
+    if (result.isDoubles !== options.isDoubles) continue;
+    if (since !== undefined && Date.parse(result.endedAt) < since) continue;
+    for (const [slot, playerId] of Object.entries(result.slots) as [
+      ClubSlot,
+      string | undefined,
+    ][]) {
+      if (!playerId || !listed.has(playerId)) continue;
+      const { a, b } = result.gamesWon;
+      if (a + b === 0) continue;
+      if (byMatch && !result.isFinished) continue;
+      const row = tally.get(playerId) ?? { played: 0, won: 0 };
+      if (byMatch) {
+        row.played += 1;
+        if (SIDE_OF[slot] === matchWinner(result)) row.won += 1;
+      } else {
+        row.played += a + b;
+        row.won += SIDE_OF[slot] === 'A' ? a : b;
+      }
+      tally.set(playerId, row);
+    }
+  }
+  return [...tally]
+    .map(([playerId, { played, won }]) => ({
+      playerId,
+      name: listed.get(playerId) ?? '',
+      played,
+      won,
+      winPercent: Math.round((won / played) * 100),
+    }))
+    .sort(
+      (a, b) =>
+        b.won - a.won ||
+        b.won / b.played - a.won / a.played ||
+        a.name.localeCompare(b.name)
+    );
+}
+
+const SPORT_EMOJI: Partial<Record<SportId, string>> = {
+  badminton: '🏸',
+  'table-tennis': '🏓',
+  tennis: '🎾',
+  padel: '🎾',
+};
+
+/** "Mon 7 Dec", in the device's language unless `locale` is given. */
+const dayAndDate = (date: Date, locale?: string) =>
+  new Intl.DateTimeFormat(locale, {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short',
+  }).format(date);
+
+/** The week `now` is in, Monday to Sunday: "Mon 7 Dec – Sun 13 Dec". */
+function weekRange(now: Date, locale?: string): string {
+  const start = weekStart(now);
+  const end = new Date(start);
+  end.setDate(start.getDate() + 6);
+  return `${dayAndDate(start, locale)} – ${dayAndDate(end, locale)}`;
+}
+
+/** What a table covers: today, this week (from Monday), this month or
+ *  every result. */
+export type Period = 'today' | 'week' | 'month' | 'all';
+
+export const PERIOD_NAMES: Record<Period, string> = {
+  today: 'Today',
+  week: 'This week',
+  month: 'This month',
+  all: 'All time',
+};
+
+/** Where the period starts, local time; undefined for all time. */
+export function periodStart(period: Period, now: Date): Date | undefined {
+  switch (period) {
+    case 'today':
+      return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    case 'week':
+      return weekStart(now);
+    case 'month':
+      return new Date(now.getFullYear(), now.getMonth(), 1);
+    case 'all':
+      return undefined;
+  }
+}
+
+/** The period's dates: "Fri 11 Dec", "Mon 7 Dec – Sun 13 Dec" or
+ *  "December 2026"; null for all time. */
+export function periodDates(
+  period: Period,
+  now: Date,
+  locale?: string
+): string | null {
+  switch (period) {
+    case 'today':
+      return dayAndDate(now, locale);
+    case 'week':
+      return weekRange(now, locale);
+    case 'month':
+      return new Intl.DateTimeFormat(locale, {
+        month: 'long',
+        year: 'numeric',
+      }).format(now);
+    case 'all':
+      return null;
+  }
+}
+
+/** What the table covers, with its dates, for sharing: "This week (Mon 7
+ *  Dec – Sun 13 Dec)" or "All time, up to Fri 11 Dec". */
+export function periodText(period: Period, now: Date, locale?: string): string {
+  const dates = periodDates(period, now, locale);
+  return dates
+    ? `${PERIOD_NAMES[period]} (${dates})`
+    : `All time, up to ${dayAndDate(now, locale)}`;
+}
+
+/** What a sport's "games" are: sets where games make up sets (tennis,
+ *  padel), games elsewhere. */
+export const gameUnit = (sport: SportId): 'game' | 'set' =>
+  unitNoun(getPreset(defaultPresetBySport[sport]).config);
+
+/** The word for what a table counts: "games" (or "sets"), or "matches". */
+export const countNoun = (sport: SportId, count: Count): string =>
+  count === 'matches' ? 'matches' : `${gameUnit(sport)}s`;
+
+/** The table as WhatsApp text: the club, what it covers, one line per
+ *  player, the link. */
+export function tableShareText(
+  sport: SportId,
+  clubName: string,
+  heading: string,
+  rows: readonly TableRow[],
+  url: string,
+  count: Count = 'games'
+): string {
+  const lines = rows.map(
+    (row, index) =>
+      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${countNoun(sport, count)} won (${row.winPercent}%)`
+  );
+  const emoji = SPORT_EMOJI[sport] ?? '🏆';
+  return [`${emoji} ${clubName}`, heading, '', ...lines, '', url].join('\n');
+}

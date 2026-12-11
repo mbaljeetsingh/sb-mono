@@ -6,7 +6,13 @@ import { SyncStatusPill } from '@/components/sync-status-pill';
 import { ThemeToggle } from '@/components/theme-toggle';
 import { buttonVariants } from '@/components/ui/button';
 import { useOnline } from '@sb/sync/react';
-import { HISTORY, accountTarget, isNavActive } from '@/lib/nav';
+import {
+  CLUBS,
+  HISTORY,
+  accountTarget,
+  isNavActive,
+  signInSearch,
+} from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
 
@@ -41,9 +47,17 @@ export function AppHeader() {
           >
             {HISTORY.label}
           </Link>
+          <Link
+            to={CLUBS.to}
+            aria-current={isNavActive(location, CLUBS) ? 'page' : undefined}
+            className={NAV_LINK}
+          >
+            {CLUBS.label}
+          </Link>
           {!isAuthenticated && (
             <Link
-              to={signIn.to}
+              to="/auth/signin"
+              search={signInSearch(location)}
               aria-current={isNavActive(location, signIn) ? 'page' : undefined}
               className={NAV_LINK}
             >

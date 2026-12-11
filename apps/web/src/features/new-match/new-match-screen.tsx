@@ -1,9 +1,9 @@
 import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
-import { courtLayout, doublesFor } from '@sb/court';
+import { courtLayout } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useQuery } from '@tanstack/react-query';
-import { Link } from '@tanstack/react-router';
-import { History, Menu } from 'lucide-react';
+import { useQuery, onlineManager } from '@tanstack/react-query';
+import { Link, useNavigate } from '@tanstack/react-router';
+import { History, Loader2, Menu } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import {
   FormProvider,
@@ -14,20 +14,26 @@ import {
 import { AppHeader } from '@/components/app-header';
 import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { Button } from '@/components/ui/button';
+import { type Club, clubMatchesQuery, clubQuery } from '@/data/clubs';
 import { rematchSourceQuery } from '@/data/match-create';
+import { useAuthStore } from '@/stores/auth';
+import { pickerPlayers } from '@/lib/club-players';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
-import { readStorage } from '@/hooks/use-local-storage';
+import { readStorage, writeStorage } from '@/hooks/use-local-storage';
 import { isNative } from '@/lib/native';
-import { type RecentPlayers, useRecentPlayers } from '@sb/app';
+import { prefKeys, type RecentPlayers, useRecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { CourtTools, CourtToolsRow } from '@/features/control/court-tools';
+import { useAddClubPlayer } from '@/features/clubs/use-add-club-player';
+import { ClubMenu } from './club-menu';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
 import {
   blankMatch,
+  clubValues,
   type NewMatchValues,
   newMatchSchema,
   rematchValues,
@@ -52,21 +58,42 @@ const SCREEN = {
  * / (home) as the Floor setup: the sport, the court to put players on, the
  * format beside it, then Start. The format comes back from the last match on
  * this browser; names never do (the picker offers them). `rematchId`
- * prefills everything from a previous match.
+ * prefills everything from a previous match; `clubId` (one of your clubs)
+ * starts from the club's format and offers its names.
  */
-export function NewMatchScreen({ rematchId }: { rematchId?: string }) {
-  const [seed] = useState(() => {
-    const blank = blankMatch(seedFormat(readStorage(LAST_FORMAT_KEY, null)));
-    // Names on court decide singles or doubles; a fresh court has none.
-    return { ...blank, isDoubles: doublesFor(blank.sport, blank.players) };
-  });
+export function NewMatchScreen({
+  rematchId,
+  clubId,
+}: {
+  rematchId?: string;
+  clubId?: string;
+}) {
+  const [seed] = useState(() =>
+    blankMatch(seedFormat(readStorage(LAST_FORMAT_KEY, null)))
+  );
   const rematch = useQuery({
     ...rematchSourceQuery(rematchId ?? ''),
     enabled: !!rematchId,
   });
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const authStatus = useAuthStore((state) => state.status);
+  // A rematch of a club match stays in the club.
+  const sourceClubId = clubId ?? rematch.data?.club_id ?? undefined;
+  const clubRow = useQuery({
+    ...clubQuery(sourceClubId ?? ''),
+    enabled: !!sourceClubId,
+  });
+  // Only the owner adds matches to a club; anyone else gets plain setup.
+  const club =
+    clubRow.data && clubRow.data.owner_id === userId ? clubRow.data : null;
   const prefill = useMemo(
-    () => (rematch.data ? rematchValues(rematch.data) : undefined),
-    [rematch.data]
+    () =>
+      rematch.data
+        ? rematchValues(rematch.data)
+        : club
+          ? clubValues(club)
+          : undefined,
+    [rematch.data, club]
   );
   const form = useForm<NewMatchValues>({
     resolver: zodResolver(newMatchSchema),
@@ -74,24 +101,62 @@ export function NewMatchScreen({ rematchId }: { rematchId?: string }) {
     values: prefill,
   });
   const recent = useRecentPlayers();
-  const createMatch = useCreateMatch(recent.remember);
+  const createMatch = useCreateMatch(recent.remember, club);
+
+  // Wait for the club (a rematch's too) before showing the court: its format
+  // arriving later would reset names already placed. Offline, or when it
+  // can't load, setup goes on without it.
+  const isClubLoading =
+    !!sourceClubId &&
+    ((clubRow.isPending && clubRow.fetchStatus === 'fetching') ||
+      (onlineManager.isOnline() && authStatus === 'loading'));
+  if (isClubLoading) {
+    return (
+      <div className="flex h-dvh items-center justify-center">
+        <Loader2 className="size-6 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
 
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={form.handleSubmit(createMatch)}>
-        <SetupLayout recent={recent} />
+        <SetupLayout recent={recent} club={club} />
       </form>
     </FormProvider>
   );
 }
 
-function SetupLayout({ recent }: { recent: RecentPlayers }) {
+function SetupLayout({
+  recent,
+  club,
+}: {
+  recent: RecentPlayers;
+  club: Club | null;
+}) {
   const { control } = useFormContext<NewMatchValues>();
   const sport = useWatch({ control, name: 'sport' });
   const { mode, screenOrientation, courtOrientation, turnCourt } =
     useLayoutMode();
   const { setFormat, setSport } = useSetFormat();
+  const navigate = useNavigate();
+  // Remembered here, so the next setup starts in the same club (or none).
+  const pickClub = (clubId: string | null) => {
+    writeStorage(prefKeys.lastClub, clubId);
+    void navigate({
+      to: '/new',
+      search: clubId ? { club: clubId } : {},
+      replace: true,
+    });
+  };
   const setup = useSetupPlayers(recent);
+  const addClubPlayer = useAddClubPlayer(club);
+  // The club's matches order its names: whoever played last first. Cached
+  // from the club page; until they load (or offline), A to Z.
+  const clubMatches = useQuery({
+    ...clubMatchesQuery(club?.id ?? ''),
+    enabled: !!club,
+  });
   const [isThemeOpen, setThemeOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
@@ -124,7 +189,9 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
           size="icon-lg"
           aria-label="History"
           className="size-11"
-          render={<Link to="/new" search={{ history: 1 }} />}
+          render={
+            <Link to="/new" search={(prev) => ({ ...prev, history: 1 })} />
+          }
         >
           <History />
         </Button>
@@ -169,6 +236,14 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
     <SetupCourt
       setup={setup}
       recent={recent}
+      clubNames={
+        club
+          ? pickerPlayers(club.players, clubMatches.data ?? []).map(
+              (player) => player.name
+            )
+          : null
+      }
+      onNewClubName={addClubPlayer}
       orientation={courtOrientation}
       isCompact={isCompact}
       className="size-full"
@@ -181,6 +256,7 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
       {isPortrait ? (
         <div className={cn(screen, 'flex flex-col gap-3 pt-3')}>
           {bar}
+          <ClubMenu club={club} onPick={pickClub} />
           <ContinueLink />
           <div className="flex min-h-0 flex-1 gap-3">
             {/* Top, level with the rail: a tall screen leaves its spare
@@ -194,7 +270,11 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
               </div>
             </div>
             <aside className="w-24 shrink-0 overflow-y-auto md:w-40">
-              <FormatRail orientation="vertical" setFormat={setFormat} />
+              <FormatRail
+                orientation="vertical"
+                setFormat={setFormat}
+                setDoubles={setup.setDoubles}
+              />
             </aside>
           </div>
           {tools}
@@ -224,9 +304,14 @@ function SetupLayout({ recent }: { recent: RecentPlayers }) {
             )}
           >
             {bar}
+            <ClubMenu club={club} onPick={pickClub} />
             <ContinueLink />
             <div className={cn(isShort && 'min-h-0 flex-1 overflow-y-auto')}>
-              <FormatRail orientation="horizontal" setFormat={setFormat} />
+              <FormatRail
+                orientation="horizontal"
+                setFormat={setFormat}
+                setDoubles={setup.setDoubles}
+              />
             </div>
             <StartButton />
           </div>

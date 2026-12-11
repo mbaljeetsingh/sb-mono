@@ -26,7 +26,7 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
         <StripTitle title={parts.title} badges={slots.badges} />
         <span className="flex items-center justify-self-end">
           <LivePill {...parts.live} />
-          <HomeButton />
+          <HomeButton matchId={view.matchId} />
         </span>
       </header>
       <ScoringCourt
@@ -79,7 +79,7 @@ export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
         <span className="flex min-w-0 items-center gap-2">
           <PointPill pill={parts.pointPill} className="min-w-0" />
           <LivePill {...parts.live} />
-          <HomeButton />
+          <HomeButton matchId={view.matchId} />
         </span>
       </header>
       <ScoringCourt

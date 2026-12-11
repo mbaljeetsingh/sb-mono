@@ -28,6 +28,7 @@ import { ObsCard } from './obs-card';
 import { QrDialog, type QrTarget } from './qr-dialog';
 import { SettingsSheet } from './settings-sheet';
 import { ShareDialog } from './share-dialog';
+import { useMatchClub } from './use-match-club';
 import { SectionLabel } from './section-label';
 import { ROW_ACTION, SheetRow } from './sheet-row';
 import { publicOrigin } from '@/lib/native';
@@ -70,6 +71,7 @@ export function MatchPanel({
 }) {
   const navigate = useNavigate();
   const row = useMatchRow(matchId);
+  const clubId = useMatchClub(matchId);
   const { state, config, events } = useMatchState(matchId);
   const userId = useAuthStore((s) => s.user?.id ?? null);
   const isAdmin = useAuthStore((s) => s.role === 'admin');
@@ -184,12 +186,16 @@ export function MatchPanel({
           <ul className={card}>
             {access.canEditMatch && (
               <>
-                <SheetRow
-                  icon={<Pencil />}
-                  title="Players and event"
-                  hint="Names, event, round and court"
-                  onClick={() => setDialog('settings')}
-                />
+                {/* A club match takes its names from the club's list, so
+                    they aren't retyped here; hidden until that's known. */}
+                {clubId === null && (
+                  <SheetRow
+                    icon={<Pencil />}
+                    title="Players and event"
+                    hint="Names, event, round and court"
+                    onClick={() => setDialog('settings')}
+                  />
+                )}
                 <SheetRow
                   icon={<Settings2 />}
                   title="Format"

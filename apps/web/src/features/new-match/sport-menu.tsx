@@ -12,13 +12,17 @@ import { SPORTS, type SportId } from '@sb/sync';
 
 const SPORT_OPTIONS = SPORTS.filter((s) => s.enabled);
 
-/** The sport, as a pill over the court: the first decision on setup. */
+/** The sport, as a pill over the court: the first decision on setup. Also
+ *  a club's sport picker, given the club's sports as `options`. */
 export function SportMenu({
   value,
   onChange,
+  options,
 }: {
   value: SportId;
   onChange: (sport: SportId) => void;
+  /** The sports to offer; every sport by default. */
+  options?: readonly SportId[];
 }) {
   const label = SPORTS.find((s) => s.id === value)?.label ?? value;
   return (
@@ -43,17 +47,19 @@ export function SportMenu({
           value={value}
           onValueChange={(next: unknown) => onChange(next as SportId)}
         >
-          {SPORT_OPTIONS.map((s) => (
-            <DropdownMenuRadioItem
-              key={s.id}
-              value={s.id}
-              closeOnSelect
-              className="min-h-10"
-            >
-              <SportIcon sport={s.id} className="size-5" />
-              {s.label}
-            </DropdownMenuRadioItem>
-          ))}
+          {SPORT_OPTIONS.filter((s) => !options || options.includes(s.id)).map(
+            (s) => (
+              <DropdownMenuRadioItem
+                key={s.id}
+                value={s.id}
+                closeOnSelect
+                className="min-h-10"
+              >
+                <SportIcon sport={s.id} className="size-5" />
+                {s.label}
+              </DropdownMenuRadioItem>
+            )
+          )}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

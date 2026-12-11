@@ -21,7 +21,7 @@ export const Route = createFileRoute('/auth/callback')({
       });
     }
     throw redirect({
-      href: safeRedirect(search.redirect ?? search.next),
+      href: safeRedirect(search.redirect ?? search.next, '/new'),
       replace: true,
     });
   },

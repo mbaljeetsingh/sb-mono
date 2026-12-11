@@ -1,4 +1,4 @@
-import { Link } from '@tanstack/react-router';
+import { Link, useRouterState } from '@tanstack/react-router';
 import {
   ChevronRight,
   FileText,
@@ -8,6 +8,7 @@ import {
   type LucideIcon,
   Shield,
   User,
+  Users,
   UserPlus,
 } from 'lucide-react';
 import type { ReactNode } from 'react';
@@ -25,7 +26,7 @@ import {
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { isNative } from '@/lib/native';
-import { HISTORY } from '@/lib/nav';
+import { HISTORY, signInSearch } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
 
@@ -63,12 +64,13 @@ export function LinkRow({
   icon: LucideIcon;
   to:
     | '/new'
+    | '/clubs'
     | '/profile'
     | '/auth/signin'
     | '/auth/signup'
     | '/privacy'
     | '/terms';
-  search?: { history: 1 };
+  search?: { history: 1 } | { redirect: string };
   onClick?: () => void;
   children: ReactNode;
 }) {
@@ -97,6 +99,7 @@ export function MobileMoreSheet({
   onOpenChange: (isOpen: boolean) => void;
 }) {
   const isAuthenticated = useIsAuthenticated();
+  const location = useRouterState({ select: (state) => state.location });
   const handleSignOut = useSignOut();
   const close = () => onOpenChange(false);
 
@@ -115,7 +118,7 @@ export function MobileMoreSheet({
             More
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Account, match history, app downloads and legal pages
+            Account, match history, clubs, app downloads and legal pages
           </SheetDescription>
         </SheetHeader>
         <nav className="flex flex-col gap-4 px-3">
@@ -127,7 +130,12 @@ export function MobileMoreSheet({
               </LinkRow>
             ) : (
               <>
-                <LinkRow icon={LogIn} to="/auth/signin" onClick={close}>
+                <LinkRow
+                  icon={LogIn}
+                  to="/auth/signin"
+                  search={signInSearch(location)}
+                  onClick={close}
+                >
                   Sign in
                 </LinkRow>
                 <LinkRow icon={UserPlus} to="/auth/signup" onClick={close}>
@@ -142,6 +150,9 @@ export function MobileMoreSheet({
               onClick={close}
             >
               Match history
+            </LinkRow>
+            <LinkRow icon={Users} to="/clubs" onClick={close}>
+              Clubs
             </LinkRow>
           </RowGroup>
 

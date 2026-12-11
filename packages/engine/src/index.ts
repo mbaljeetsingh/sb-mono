@@ -95,3 +95,4 @@ export * from './scorer/scoring-text';
 export * from './scorer/team-names';
 export * from './scorer/sheet-rules';
 export * from './scorer/penalty-cards';
+export * from './scorer/typed-result';

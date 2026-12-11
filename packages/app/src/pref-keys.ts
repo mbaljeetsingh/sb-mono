@@ -8,6 +8,11 @@ export const prefKeys = {
   theme: 'sb:theme',
   lastFormat: LAST_FORMAT_KEY,
   recentPlayers: 'sb:recent-players',
+  /** Clubs this device opened (`{ id, name }`), for /clubs. */
+  recentClubs: 'sb:recent-clubs',
+  /** The club the last match here was started in (an id, or null): setup
+   *  starts in it. */
+  lastClub: 'sb:last-club',
   courtColor: 'sb:court-color',
   consolePanel: 'sb:console-panel',
   courtView: 'sb:court-view',
@@ -28,6 +33,8 @@ export const matchPrefKeys = (matchId: string): string[] => [
  *  and stay. */
 export const OPERATOR_PREFIXES = [
   prefKeys.recentPlayers,
+  prefKeys.recentClubs,
+  prefKeys.lastClub,
   prefKeys.lastFormat,
   'sb:control-sides-swapped:',
   'sb:render-anchors:',

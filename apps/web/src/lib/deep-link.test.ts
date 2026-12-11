@@ -12,6 +12,12 @@ describe('deepLinkRoute', () => {
     );
   });
 
+  it('routes a club page', () => {
+    expect(deepLinkRoute(`${APP}/c/01ABC`, APP)).toBe('/c/01ABC');
+    expect(deepLinkRoute(`${APP}/c/01ABC/extra`, APP)).toBeNull();
+    expect(deepLinkRoute(`${APP}/clubs`, APP)).toBeNull();
+  });
+
   it('keeps the query string and hash', () => {
     expect(deepLinkRoute(`${APP}/m/x/control?token=t#top`, APP)).toBe(
       '/m/x/control?token=t#top'

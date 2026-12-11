@@ -58,7 +58,7 @@ export function DeleteAccountCard() {
     <ProfileSection
       id="delete-account"
       title="Delete account"
-      description="Permanently deletes your account and every match you own, with their scores."
+      description="Permanently deletes your account, your clubs and every match you own, with their scores."
       className="flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:justify-between"
     >
       <p className="text-sm text-fg-muted">
@@ -107,6 +107,7 @@ export function DeleteAccountCard() {
         <ul className="list-disc space-y-1 pl-5 text-sm text-muted-foreground marker:text-destructive">
           <li>Your profile, photo and sign-in are removed</li>
           <li>Matches you own are deleted, with their scores</li>
+          <li>Your clubs are deleted, with their players and results</li>
           <li>Your OBS URLs stop working</li>
           <li>Player names saved on this device are cleared</li>
         </ul>

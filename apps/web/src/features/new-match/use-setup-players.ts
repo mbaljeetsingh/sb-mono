@@ -1,7 +1,7 @@
+import { legalDoubles } from '@sb/engine';
 import { LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import {
   type CourtZone,
-  doublesFor,
   isInPlay,
   slotForZone,
   swapEnds,
@@ -21,8 +21,8 @@ export type Editing = {
 };
 
 /**
- * Who stands where on the setup court, and the name picker's target. Placing
- * or removing a player re-derives singles or doubles from the names on court.
+ * Who stands where on the setup court, and the name picker's target. Singles
+ * or doubles is chosen in the rail: singles offers one box a side.
  */
 export function useSetupPlayers(recent: RecentPlayers) {
   const { control, getValues, setValue } = useFormContext<NewMatchValues>();
@@ -32,32 +32,43 @@ export function useSetupPlayers(recent: RecentPlayers) {
   });
   const [editing, setEditing] = useState<Editing | null>(null);
 
-  const syncDoubles = () => {
-    const next = doublesFor(getValues('sport'), getValues('players'));
-    if (next === getValues('isDoubles')) return;
-    setValue('isDoubles', next, { shouldValidate: true });
-    writeStorage(LAST_FORMAT_KEY, toStoredFormat(getValues()));
-  };
-
   const setName = (slot: Slot, name: string) => {
     setValue(`players.${slot}`, name.trim(), { shouldValidate: true });
-    syncDoubles();
     setEditing(null);
   };
 
+  // In singles every box of a side is that side's one player.
+  const slotAt = (zone: CourtZone): Slot =>
+    isDoubles
+      ? slotForZone(zone, players, true)
+      : zone.side === 'A'
+        ? 'a1'
+        : 'b1';
+
   return {
     isDoubles,
+    /** The rail's Singles or Doubles; singles takes the partners off. */
+    setDoubles: (next: boolean) => {
+      const value = legalDoubles(getValues('sport'), next);
+      if (!value) {
+        setValue('players.a2', '', { shouldValidate: true });
+        setValue('players.b2', '', { shouldValidate: true });
+      }
+      setValue('isDoubles', value, { shouldValidate: true });
+      setEditing(null);
+      writeStorage(LAST_FORMAT_KEY, toStoredFormat(getValues()));
+    },
     players,
     editing,
     /** The slot a tap fills, given who is on court now. */
-    slotAt: (zone: CourtZone) => slotForZone(zone, players, isDoubles),
+    slotAt,
     /** A box of an empty side edits that side's first player, drawn in its
      *  singles opening court, so the picker points there. */
     open: (
       zone: CourtZone,
       anchorFor: (zone: CourtZone) => HTMLElement | null
     ) => {
-      const slot = slotForZone(zone, players, isDoubles);
+      const slot = slotAt(zone);
       const at = zone.kind === 'box' ? zoneForSlot(slot) : zone;
       setEditing({ slot, zone: at, anchor: anchorFor(at) });
     },
@@ -78,7 +89,6 @@ export function useSetupPlayers(recent: RecentPlayers) {
       setValue('players', swapEnds(getValues('players')), {
         shouldValidate: true,
       });
-      syncDoubles();
     },
     // Undo rather than a confirm: an × is easy to hit by mistake.
     forget: (name: string) => {

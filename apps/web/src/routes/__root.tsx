@@ -10,7 +10,7 @@ import {
   useMatches,
   useRouter,
 } from '@tanstack/react-router';
-import { type ReactNode, useEffect } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import {
   ErrorStatus,
   FullPage,
@@ -24,8 +24,10 @@ import { syncClient } from '@/data/sync';
 import appCss from '@/index.css?url';
 import { startClientServices } from '@/app/client-services';
 import { webPlatform } from '@/app/platform';
+import { isGuestOnlyPath, isPublicPath } from '@/lib/access';
 import { isNative } from '@/lib/native';
 import { themeScript } from '@/lib/theme-script';
+import { initAuth } from '@/stores/auth';
 import { guardAccess } from './-access';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -34,7 +36,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     // whole signature against the root's own context type is circular.
     // The root's beforeLoad runs on the server too, even though every page
     // renders in the browser (src/start.ts). Access needs the signed-in user,
-    // which only the browser has, and it runs again there before anything shows.
+    // which only the browser has: useGuardOnLoad runs it there before anything shows.
     beforeLoad: ({ location, matches }) =>
       typeof window === 'undefined'
         ? undefined
@@ -83,7 +85,7 @@ const DOCUMENT_META = [
     content: `${SHARE_TEXT} Free and open source, no sign-up needed.`,
   },
   { property: 'og:url', content: `${SITE}/` },
-  { property: 'og:image', content: `${SITE}/og-image.png` },
+  { property: 'og:image', content: `${SITE}/og-image.png?v=2` },
   { property: 'og:image:width', content: '1200' },
   { property: 'og:image:height', content: '630' },
   {
@@ -93,7 +95,7 @@ const DOCUMENT_META = [
   { name: 'twitter:card', content: 'summary_large_image' },
   { name: 'twitter:title', content: TITLE },
   { name: 'twitter:description', content: SHARE_TEXT },
-  { name: 'twitter:image', content: `${SITE}/og-image.png` },
+  { name: 'twitter:image', content: `${SITE}/og-image.png?v=2` },
 ];
 
 const DOCUMENT_LINKS = [
@@ -140,6 +142,7 @@ function AppProviders({
 
 function RootLayout() {
   const router = useRouter();
+  const isGuarded = useGuardOnLoad();
   useEffect(() => startClientServices(router), [router]);
   const forcedTheme = useMatches({
     select: (matches) =>
@@ -149,12 +152,43 @@ function RootLayout() {
   });
   return (
     <AppProviders forcedTheme={forcedTheme}>
-      <Outlet />
+      {isGuarded && <Outlet />}
       {/* In the app, clear the home indicator and the court's bottom bar. */}
       <Toaster className={isNative ? 'bottom-safe-offset-24' : undefined} />
       {isNative && <NativeShellEffects />}
     </AppProviders>
   );
+}
+
+/**
+ * A full page load hydrates the routes without running their beforeLoad in
+ * the browser, where the signed-in user is known, so the access guard
+ * (./-access) never ran: a signed-out visitor saw /profile, a signed-in one
+ * the sign-in form. Once mounted, read the session and load the routes
+ * again, which runs every beforeLoad and redirects if the guard says so.
+ * A guarded page shows after that; a public one (the court, overlays, setup)
+ * at once, since reading the session offline can take half a minute.
+ */
+function useGuardOnLoad(): boolean {
+  const router = useRouter();
+  const [isGuarded, setGuarded] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const path = window.location.pathname;
+    return isPublicPath(path) && !isGuestOnlyPath(path);
+  });
+  useEffect(() => {
+    let isActive = true;
+    initAuth()
+      .then(() => router.invalidate())
+      .catch((error: unknown) => console.warn('[access] guard on load', error))
+      .finally(() => {
+        if (isActive) setGuarded(true);
+      });
+    return () => {
+      isActive = false;
+    };
+  }, [router]);
+  return isGuarded;
 }
 
 // Renders in place of RootLayout (a guard refused the route), so it brings the
