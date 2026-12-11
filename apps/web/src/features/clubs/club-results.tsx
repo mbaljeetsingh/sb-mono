@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
 import { groupByPairing, type PairingGroup } from '@/lib/club-results';
-import { type Period, periodStart } from '@/lib/club-table';
+import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
 import { playedAt, ResultRow, teamName } from './result-row';
@@ -81,7 +81,7 @@ export function ClubResults({
   summaries,
   isOwner,
   now,
-  period,
+  period: picked,
   onPeriod,
 }: {
   clubId: string;
@@ -89,11 +89,13 @@ export function ClubResults({
   summaries: ReadonlyMap<string, MatchSummary>;
   isOwner: boolean;
   now: Date;
-  /** Today by default: the session in front of you, and its rematches. */
-  period: Period;
+  /** The one picked; none: the shortest period with results, today first
+   *  (the session in front of you, and its rematches). */
+  period: Period | undefined;
   onPeriod: (period: Period) => void;
 }) {
   const [shown, setShown] = useState(PAGE);
+  const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
   const since = periodStart(period, now)?.getTime();
   const inPeriod = matches.filter(
     (match) => since === undefined || Date.parse(playedAt(match)) >= since

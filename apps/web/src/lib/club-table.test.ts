@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { ClubPlayer } from './club-players';
 import {
+  firstPeriodWith,
+  localDay,
+  parseLocalDay,
+  periodEnd,
   type ClubResult,
   clubTable,
   periodStart,
@@ -300,5 +304,41 @@ describe('countNoun', () => {
     expect(countNoun('tennis', 'games')).toBe('sets');
     expect(countNoun('padel', 'games')).toBe('sets');
     expect(countNoun('tennis', 'matches')).toBe('matches');
+  });
+});
+
+describe('firstPeriodWith', () => {
+  // Friday 11 December 2026, 20:00 local.
+  const now = new Date(2026, 11, 11, 20, 0);
+  const at = (d: Date) => d.toISOString();
+
+  it('is today when something was played today', () => {
+    expect(firstPeriodWith([at(new Date(2026, 11, 11, 9))], now)).toBe('today');
+  });
+
+  it('falls back to this week, this month, then all time', () => {
+    expect(firstPeriodWith([at(new Date(2026, 11, 7, 19))], now)).toBe('week');
+    expect(firstPeriodWith([at(new Date(2026, 11, 2, 19))], now)).toBe('month');
+    expect(firstPeriodWith([at(new Date(2026, 10, 28, 19))], now)).toBe('all');
+  });
+
+  it('stays on today for a club with no results', () => {
+    expect(firstPeriodWith([], now)).toBe('today');
+  });
+});
+
+describe('a shared day', () => {
+  it('round-trips a local day', () => {
+    const day = parseLocalDay('2026-12-11');
+    expect(day && localDay(day)).toBe('2026-12-11');
+    expect(parseLocalDay('2026-02-31')).toBeNull();
+  });
+
+  it('ends a period where the next begins', () => {
+    const at = new Date(2026, 11, 11, 12);
+    expect(periodEnd('today', at)).toEqual(new Date(2026, 11, 12));
+    expect(periodEnd('week', at)).toEqual(new Date(2026, 11, 14));
+    expect(periodEnd('month', at)).toEqual(new Date(2027, 0, 1));
+    expect(periodEnd('all', at)).toBeUndefined();
   });
 });

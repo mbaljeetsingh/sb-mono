@@ -129,13 +129,13 @@ function ClubPage({
           />
           <ClubResults
             // A new period starts from its first page.
-            key={view.results ?? 'today'}
+            key={view.results ?? 'auto'}
             clubId={club.id}
             matches={matches.finished}
             summaries={matches.byId}
             isOwner={!!ownerId}
             now={now}
-            period={view.results ?? 'today'}
+            period={view.results}
             onPeriod={(results) => onView({ results })}
           />
         </div>

@@ -17,7 +17,12 @@ import {
   type Count,
   type Period,
   periodDates,
+  firstPeriodWith,
+  periodEnd,
   periodStart,
+  parseLocalDay,
+  localDay,
+  PERIOD_NAMES,
   periodText,
   countNoun,
   gameUnit,
@@ -44,7 +49,6 @@ export function ClubTableCard({
   view: ClubView;
   onView: SetClubView;
 }) {
-  const period: Period = view.period ?? 'today';
   // The sports with results, so one the club stopped playing keeps its table.
   const played = SPORTS.filter((s) => results.some((r) => r.sport === s.id));
   const pickedSport = view.sport;
@@ -67,14 +71,33 @@ export function ClubTableCard({
       : hasDoubles || !hasSingles
         ? 'doubles'
         : 'singles';
+  // Opened without a choice: the shortest period this table has results in.
+  const period: Period =
+    view.period ??
+    firstPeriodWith(
+      ofSport
+        .filter((r) => r.isDoubles === (kind === 'doubles'))
+        .map((r) => r.endedAt),
+      now
+    );
+  // A shared link pins the period to the day it was shared: past, it shows
+  // that period's table, with a way back to the current one.
+  const sharedOn = view.on ? parseLocalDay(view.on) : null;
+  const isPast =
+    !!sharedOn &&
+    period !== 'all' &&
+    periodStart(period, sharedOn)?.getTime() !==
+      periodStart(period, now)?.getTime();
+  const asOf = isPast && sharedOn ? sharedOn : now;
   const rows = clubTable(ofSport, club.players, {
     sport,
     isDoubles: kind === 'doubles',
-    since: periodStart(period, now),
+    since: periodStart(period, asOf),
+    until: isPast ? periodEnd(period, asOf) : undefined,
     count,
   });
   const heading = [
-    periodText(period, now),
+    periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
     KINDS.find((k) => k.value === kind)?.label,
   ]
@@ -104,7 +127,14 @@ export function ClubTableCard({
                 club.name,
                 heading,
                 rows,
-                clubUrl(club.id),
+                // Opens on this table: its period, sport, kind and count.
+                clubUrl(club.id, {
+                  period,
+                  on: period === 'all' ? undefined : localDay(asOf),
+                  sport: played.length > 1 ? sport : undefined,
+                  players: kind === 'singles' ? kind : undefined,
+                  count: count === 'matches' ? count : undefined,
+                }),
                 count
               ),
               'Leaderboard'
@@ -127,7 +157,7 @@ export function ClubTableCard({
         <span className="ml-auto">
           <PeriodFilter
             period={period}
-            onPeriod={(next) => onView({ period: next })}
+            onPeriod={(next) => onView({ period: next, on: undefined })}
             kind={hasDoubles && hasSingles ? kind : null}
             onKind={(next) => onView({ players: next })}
             count={count}
@@ -136,10 +166,20 @@ export function ClubTableCard({
           />
         </span>
       </div>
-      <p className="-mt-1 text-xs text-fg-muted">
-        {[periodDates(period, now), `Counted by ${countNoun(sport, count)}`]
+      <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+        {[periodDates(period, asOf), `Counted by ${countNoun(sport, count)}`]
           .filter(Boolean)
           .join(' · ')}
+        {isPast && (
+          <Button
+            variant="link"
+            size="sm"
+            className="h-auto p-0 text-xs"
+            onClick={() => onView({ on: undefined })}
+          >
+            Show {PERIOD_NAMES[period].toLowerCase()}
+          </Button>
+        )}
       </p>
       {rows.length ? (
         <Table>
