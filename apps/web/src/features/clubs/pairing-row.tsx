@@ -68,8 +68,9 @@ export function PairingRow({
             when={formatRelativeTime(playedAt(newest.match), now)}
           />
         </span>
-        {/* In the column single rows keep for delete. */}
-        <span className="flex size-7 shrink-0 items-center justify-center text-fg-muted">
+        {/* In the column single rows keep for delete; -mr-1 undoes the
+            row's padding, so it centres on their delete buttons. */}
+        <span className="-mr-1 flex size-7 shrink-0 items-center justify-center text-fg-muted">
           <ChevronDown className="size-4 transition-transform group-aria-expanded:rotate-180" />
         </span>
       </button>
