@@ -1,11 +1,11 @@
 import { useNavigate } from '@tanstack/react-router';
 import { type ClubView, type SetClubView, saveClubView } from './club-view';
 
+// Periods aren't here: a page opened without one picks the shortest period
+// with results, so a choice of Today has to stay in the URL.
 const DEFAULTS: ClubView = {
-  period: 'today',
   players: 'doubles',
   count: 'games',
-  results: 'today',
 };
 
 /** Change what the club page shows: into its URL (defaults left out) and

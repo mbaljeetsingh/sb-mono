@@ -82,7 +82,14 @@ const matchWinner = (result: ClubResult): SideId | null => {
 export function clubTable(
   results: readonly ClubResult[],
   players: readonly ClubPlayer[],
-  options: { sport: SportId; isDoubles: boolean; since?: Date; count?: Count }
+  options: {
+    sport: SportId;
+    isDoubles: boolean;
+    since?: Date;
+    /** Exclusive: a past period's end. */
+    until?: Date;
+    count?: Count;
+  }
 ): TableRow[] {
   const byMatch = options.count === 'matches';
   const listed = new Map(
@@ -90,10 +97,13 @@ export function clubTable(
   );
   const tally = new Map<string, { played: number; won: number }>();
   const since = options.since?.getTime();
+  const until = options.until?.getTime();
   for (const result of results) {
     if (result.sport !== options.sport) continue;
     if (result.isDoubles !== options.isDoubles) continue;
-    if (since !== undefined && Date.parse(result.endedAt) < since) continue;
+    const at = Date.parse(result.endedAt);
+    if (since !== undefined && at < since) continue;
+    if (until !== undefined && at >= until) continue;
     for (const [slot, playerId] of Object.entries(result.slots) as [
       ClubSlot,
       string | undefined,
@@ -175,6 +185,48 @@ export function periodStart(period: Period, now: Date): Date | undefined {
     case 'all':
       return undefined;
   }
+}
+
+/** Where the period ends (exclusive), local time; undefined for all time. */
+export function periodEnd(period: Period, at: Date): Date | undefined {
+  const start = periodStart(period, at);
+  if (!start) return undefined;
+  const end = new Date(start);
+  if (period === 'today') end.setDate(end.getDate() + 1);
+  if (period === 'week') end.setDate(end.getDate() + 7);
+  if (period === 'month') end.setMonth(end.getMonth() + 1);
+  return end;
+}
+
+/** A local day as `2026-12-11`, for links. */
+export const localDay = (at: Date): string =>
+  [at.getFullYear(), at.getMonth() + 1, at.getDate()]
+    .map((n) => String(n).padStart(2, '0'))
+    .join('-');
+
+/** `2026-12-11` as midday that day, local time; null when it isn't one. */
+export function parseLocalDay(day: string): Date | null {
+  const [y, m, d] = day.split('-').map(Number);
+  if (!y || !m || !d) return null;
+  const at = new Date(y, m - 1, d, 12);
+  return at.getMonth() === m - 1 ? at : null;
+}
+
+/** The shortest period with something in it, for a page opened without a
+ *  choice: today, else this week, this month, all time. Today when nothing
+ *  was played at all. */
+export function firstPeriodWith(
+  playedAt: readonly string[],
+  now: Date
+): Period {
+  const times = playedAt.map((at) => Date.parse(at));
+  const periods: Period[] = ['today', 'week', 'month', 'all'];
+  return (
+    periods.find((period) => {
+      const since = periodStart(period, now)?.getTime();
+      return times.some((t) => since === undefined || t >= since);
+    }) ?? 'today'
+  );
 }
 
 /** The period's dates: "Fri 11 Dec", "Mon 7 Dec – Sun 13 Dec" or
