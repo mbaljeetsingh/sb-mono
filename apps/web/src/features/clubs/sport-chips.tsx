@@ -14,7 +14,7 @@ const CHIP =
   'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full bg-muted px-2.5 text-sm font-medium';
 
 /** A club's sports as small pills, each with its icon, like setup's. The
- *  first two show; "+N" opens the full list. */
+ *  first two show; "+N" opens the other N. */
 export function SportChips({
   sports,
   className,
@@ -35,14 +35,14 @@ export function SportChips({
         <li>
           <Popover>
             <PopoverTrigger
-              aria-label={`All ${sports.length} sports`}
+              aria-label={`${rest} more sports`}
               className={cn(CHIP, 'transition hover:bg-accent')}
             >
               +{rest}
             </PopoverTrigger>
             <PopoverContent align="start" className="w-48 gap-1 p-2">
-              <ul aria-label="Sports" className="flex flex-col">
-                {sports.map((sport) => (
+              <ul aria-label="More sports" className="flex flex-col">
+                {sports.slice(SHOWN).map((sport) => (
                   <li
                     key={sport}
                     className="flex min-h-9 items-center gap-2 px-2 text-sm"
