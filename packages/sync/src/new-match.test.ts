@@ -141,6 +141,7 @@ describe('rematchSetup', () => {
     round: null,
     court_label: 'Centre',
     club_id: null,
+    club_players: null,
   };
 
   it('copies format, names, theme and details', () => {

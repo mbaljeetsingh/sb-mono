@@ -32,7 +32,7 @@
 The demo account must exist on production and be signed into once before
 submitting: a dead login is an instant rejection.
 
-1.2.0 moves the listing from a native Expo app back to a WebView app, so
+1.2.0 moves the listing from a fully native app to a WebView app, so
 Guideline 4.2 ("just a website") is the realistic rejection. The bullets
 above are the answer: offline scoring from bundled files, keep-awake,
 haptics and app links. Keep them in the notes.

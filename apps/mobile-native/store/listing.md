@@ -67,7 +67,7 @@ description 80, full description 4000.
 ## Screenshots
 
 [`../store-screenshots/`](../store-screenshots/) holds the pre-redesign set,
-and the live listing shows the Expo app. Retake from the 1.2.0 build (iPhone
+and the live listing shows the previous app (1.1.x). Retake from the 1.2.0 build (iPhone
 6.9", iPad 13", Android phone; sizes in that folder's README) before the
 update goes out.
 

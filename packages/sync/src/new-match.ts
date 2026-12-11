@@ -129,7 +129,7 @@ export const summaryConfig = (
 };
 
 const REMATCH_COLUMNS =
-  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, event_name, round, court_label, club_id';
+  'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, event_name, round, court_label, club_id, club_players';
 
 export type RematchSource = Pick<
   Database['public']['Tables']['matches']['Row'],
@@ -144,6 +144,7 @@ export type RematchSource = Pick<
   | 'round'
   | 'court_label'
   | 'club_id'
+  | 'club_players'
 >;
 
 /** The match a rematch starts from (`?rematch=`). */

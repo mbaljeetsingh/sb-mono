@@ -2,10 +2,16 @@ import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportIdFromPreset, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Trash2, Trophy } from 'lucide-react';
+import { MoreVertical, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import type { ClubMatch } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
 import { DeleteMatchDialog } from '@/features/match/delete-match-dialog';
@@ -127,15 +133,30 @@ export function ResultRow({
       </Link>
       {isOwner && (
         <>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete result"
-            className="text-fg-muted"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 />
-          </Button>
+          {/* As History's rows: a menu, so a mis-tap never starts a delete. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label="Result actions"
+                  className="text-fg-muted"
+                />
+              }
+            >
+              <MoreVertical />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-44">
+              <DropdownMenuItem
+                variant="destructive"
+                onSelect={() => setDeleteOpen(true)}
+              >
+                <Trash2 />
+                Delete
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <DeleteMatchDialog
             matchId={match.id}
             matchLabel={`${teamName(match, 'A')} vs ${teamName(match, 'B')}`}

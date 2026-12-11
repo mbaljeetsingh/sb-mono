@@ -123,7 +123,7 @@ export function MobileMoreSheet({
         </SheetHeader>
         <nav className="flex flex-col gap-4 px-3">
           <RowGroup>
-            {/* The app's signed-out Profile carries Sign in, as Expo's did. */}
+            {/* In the app, the signed-out Profile carries Sign in. */}
             {isAuthenticated || isNative ? (
               <LinkRow icon={User} to="/profile" onClick={close}>
                 Profile

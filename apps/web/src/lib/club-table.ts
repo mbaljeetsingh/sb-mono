@@ -56,14 +56,16 @@ export function weekStart(now: Date): Date {
   return start;
 }
 
+/** No match lasts this long: one set up longer ago was left on court. */
+const LEFT_ON_COURT_MS = 12 * 60 * 60 * 1000;
+
 /**
- * A match still on court from before today: nobody ended it, so it counts as
- * stopped at its score (off "On court now", a match for the table).
+ * A match set up over 12 hours ago and never ended: nobody ended it, so it
+ * counts as stopped at its score (off "On court now", a match for the
+ * table). Not midnight: a late night's last match is still on.
  */
 export function isLeftOnCourt(startedAt: string, now: Date): boolean {
-  const today = new Date(now);
-  today.setHours(0, 0, 0, 0);
-  return Date.parse(startedAt) < today.getTime();
+  return now.getTime() - Date.parse(startedAt) > LEFT_ON_COURT_MS;
 }
 
 /** What the table counts: every game played (the default), or matches. */

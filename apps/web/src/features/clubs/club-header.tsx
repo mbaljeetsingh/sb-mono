@@ -12,14 +12,14 @@ import { SportChips } from './sport-chips';
 export function ClubHeader({
   club,
   isOwner,
-  canTypeResults,
+  hasTypeableSports,
   onAddResult,
   onEdit,
 }: {
   club: Club;
   isOwner: boolean;
   /** Set-scored sports (tennis, padel) are scored live only. */
-  canTypeResults: boolean;
+  hasTypeableSports: boolean;
   onAddResult: () => void;
   onEdit: () => void;
 }) {
@@ -60,7 +60,7 @@ export function ClubHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {isOwner && canTypeResults && (
+        {isOwner && hasTypeableSports && (
           <Button className="h-10" onClick={onAddResult}>
             <Plus />
             Add result
@@ -68,7 +68,7 @@ export function ClubHeader({
         )}
         {isOwner && (
           <Button
-            variant={canTypeResults ? 'secondary' : 'default'}
+            variant={hasTypeableSports ? 'secondary' : 'default'}
             className="h-10"
             render={<Link to="/new" search={{ club: club.id }} />}
           >

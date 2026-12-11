@@ -66,16 +66,21 @@ describe('clubTable', () => {
     ]);
   });
 
-  it('takes a match on court since before today as left there', () => {
+  it('takes a match set up over 12 hours ago as left on court', () => {
     const now = new Date(2026, 11, 11, 19, 0);
     expect(
       isLeftOnCourt(new Date(2026, 11, 10, 21, 30).toISOString(), now)
     ).toBe(true);
-    expect(isLeftOnCourt(new Date(2026, 11, 11, 0, 5).toISOString(), now)).toBe(
-      false
-    );
     expect(
-      isLeftOnCourt(new Date(2026, 11, 11, 18, 0).toISOString(), now)
+      isLeftOnCourt(new Date(2026, 11, 11, 6, 30).toISOString(), now)
+    ).toBe(true);
+    expect(
+      isLeftOnCourt(new Date(2026, 11, 11, 7, 30).toISOString(), now)
+    ).toBe(false);
+    // Past midnight, the evening's last match is still on.
+    const lateNight = new Date(2026, 11, 12, 0, 10);
+    expect(
+      isLeftOnCourt(new Date(2026, 11, 11, 23, 50).toISOString(), lateNight)
     ).toBe(false);
   });
 

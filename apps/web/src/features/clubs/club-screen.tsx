@@ -96,7 +96,7 @@ function ClubPage({
       <ClubHeader
         club={club}
         isOwner={!!ownerId}
-        canTypeResults={typeableSports(club.sports).length > 0}
+        hasTypeableSports={typeableSports(club.sports).length > 0}
         onAddResult={() => setAddOpen(true)}
         onEdit={() => setEditOpen(true)}
       />
@@ -128,6 +128,8 @@ function ClubPage({
             onView={onView}
           />
           <ClubResults
+            // A new period starts from its first page.
+            key={view.results ?? 'today'}
             clubId={club.id}
             matches={matches.finished}
             summaries={matches.byId}

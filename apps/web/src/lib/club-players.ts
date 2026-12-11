@@ -23,6 +23,19 @@ export const newPlayerId = (): string => `p_${ulid().slice(-10).toLowerCase()}`;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A match's `club_players`: the club player id in each court box. */
+export const readSlots = (
+  value: unknown
+): Partial<Record<'a1' | 'a2' | 'b1' | 'b2', string>> => {
+  if (!isRecord(value)) return {};
+  const slots: Partial<Record<'a1' | 'a2' | 'b1' | 'b2', string>> = {};
+  for (const slot of ['a1', 'a2', 'b1', 'b2'] as const) {
+    const id = value[slot];
+    if (typeof id === 'string' && id) slots[slot] = id;
+  }
+  return slots;
+};
+
 /** `clubs.players` as a list; anything malformed is dropped. */
 export function readClubPlayers(value: unknown): ClubPlayer[] {
   if (!Array.isArray(value)) return [];

@@ -1,6 +1,7 @@
 import { handOpeningServe, LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { type Club, clubColumns, clubSlotsFor } from '@/data/clubs';
+import { cleanPlayerName } from '@/lib/club-players';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { queryKeys } from '@/data/query-keys';
 import { claimMatchHere } from '@/data/scored-here';
@@ -17,6 +18,11 @@ import {
   toMatchInsert,
 } from './new-match-form';
 
+const IN_PLAY = {
+  doubles: ['a1', 'a2', 'b1', 'b2'],
+  singles: ['a1', 'b1'],
+} as const;
+
 /** Insert the match row, then make it this device's and open its court. In
  *  a club, the names are the club's players (a new one joins the list). */
 export function useCreateMatch(
@@ -32,21 +38,31 @@ export function useCreateMatch(
     const id = ulid();
     try {
       // Keeps the owner key on this device: it alone scores an anonymous match.
-      const row = toMatchInsert(id, values, ownerId);
+      let row = toMatchInsert(id, values, ownerId);
       if (club) {
-        const { slots } = await clubSlotsFor(
-          club,
-          row.is_doubles ?? values.isDoubles,
-          values.players
-        );
-        // "Raj" and "raj" are one player: the table would credit him with
-        // both sides' games.
-        const ids = Object.values(slots).filter(Boolean);
-        if (new Set(ids).size < ids.length) {
+        const isDoubles = row.is_doubles ?? values.isDoubles;
+        // "Raj" and "raj " are one player: the table would credit him with
+        // both sides' games. Checked before any new name joins the club.
+        const names = (isDoubles ? IN_PLAY.doubles : IN_PLAY.singles)
+          .map((slot) =>
+            cleanPlayerName(values.players[slot]).toLocaleLowerCase()
+          )
+          .filter(Boolean);
+        if (new Set(names).size < names.length) {
           toast.error('Each player can only play once.');
           return;
         }
-        Object.assign(row, clubColumns(club.id, slots));
+        const saved = await clubSlotsFor(club, isDoubles, values.players);
+        // The club's spelling on the match, as Add result writes it.
+        const players = { ...values.players };
+        for (const [slot, playerId] of Object.entries(saved.slots)) {
+          const name = saved.club.players.find((p) => p.id === playerId)?.name;
+          if (name) players[slot as keyof typeof players] = name;
+        }
+        row = {
+          ...toMatchInsert(id, { ...values, players }, ownerId),
+          ...clubColumns(club.id, saved.slots),
+        };
       }
       await syncClient.createMatch(row);
     } catch (error: unknown) {

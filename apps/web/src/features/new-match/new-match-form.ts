@@ -12,6 +12,8 @@ import {
   type SportId,
 } from '@sb/sync';
 import { z } from 'zod';
+import type { Club } from '@/data/clubs';
+import { readSlots } from '@/lib/club-players';
 
 // The web's setup form: the zod schema react-hook-form validates against.
 // The row it creates, which names it needs and how a rematch seeds it are
@@ -86,8 +88,19 @@ export function clubValues(club: {
 }
 
 /** A previous match's settings and names as a fresh form; a rematch starts
- *  from the near end serving, like a new match. */
-export function rematchValues(row: RematchSource): NewMatchValues {
+ *  from the near end serving, like a new match. In a club, each player keeps
+ *  the club's current name: a player renamed since stays the same player. */
+export function rematchValues(
+  row: RematchSource,
+  club: Pick<Club, 'players'> | null = null
+): NewMatchValues {
   const { format, players: names, details } = rematchSetup(row);
-  return { ...format, players: names, firstServer: 'A', ...details };
+  const players = { ...names };
+  if (club) {
+    for (const [slot, id] of Object.entries(readSlots(row.club_players))) {
+      const name = club.players.find((player) => player.id === id)?.name;
+      if (name) players[slot as keyof typeof players] = name;
+    }
+  }
+  return { ...format, players, firstServer: 'A', ...details };
 }

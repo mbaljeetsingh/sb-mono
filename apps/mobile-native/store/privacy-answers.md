@@ -7,7 +7,7 @@ and must agree.
 
 These answers cover the 1.2.0 app: `apps/web` in the Capacitor shell. Paths
 below are under `apps/web/src` unless they say otherwise. The live listing
-was filled for the Expo app (1.1.x), which had no profile photo upload and no
+was filled for the previous app (1.1.x), which had no profile photo upload and no
 camera or microphone access: update both stores' forms before 1.2.0 goes out
 (the Photos row is new).
 
