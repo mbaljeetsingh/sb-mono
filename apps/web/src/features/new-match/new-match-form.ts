@@ -77,7 +77,12 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
 export function clubValues(club: {
   sports: readonly SportId[];
 }): NewMatchValues {
-  return blankMatch(formatForSport(club.sports[0] ?? 'badminton', true));
+  // One game, as Add result: a group plays one and changes teams. The
+  // result page makes it a best of 3 if they play on.
+  return blankMatch({
+    ...formatForSport(club.sports[0] ?? 'badminton', true),
+    bestOf: 1,
+  });
 }
 
 /** A previous match's settings and names as a fresh form; a rematch starts
