@@ -12,7 +12,8 @@ import {
   type SportId,
 } from '@sb/sync';
 import { z } from 'zod';
-import { type Club, readSlots } from '@/data/clubs';
+import type { Club } from '@/data/clubs';
+import { readSlots } from '@/lib/club-players';
 
 // The web's setup form: the zod schema react-hook-form validates against.
 // The row it creates, which names it needs and how a rematch seeds it are

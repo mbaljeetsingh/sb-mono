@@ -18,6 +18,7 @@ import {
   type ClubPlayer,
   findPlayer,
   readClubPlayers,
+  readSlots,
 } from '@/lib/club-players';
 import { readClubSports } from '@/lib/club-sports';
 import type { ClubSlot } from '@/lib/club-table';
@@ -62,18 +63,6 @@ const playersJson = (players: ClubPlayer[]): { [key: string]: Json }[] =>
 const text = (value: unknown) => (typeof value === 'string' ? value : '');
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
-
-export const readSlots = (
-  value: Json | null
-): Partial<Record<ClubSlot, string>> => {
-  if (!isRecord(value)) return {};
-  const slots: Partial<Record<ClubSlot, string>> = {};
-  for (const slot of ['a1', 'a2', 'b1', 'b2'] as const) {
-    const id = value[slot];
-    if (typeof id === 'string' && id) slots[slot] = id;
-  }
-  return slots;
-};
 
 const readNames = (value: Json): PlayerNames => {
   const p = isRecord(value) ? value : {};
