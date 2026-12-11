@@ -1,6 +1,6 @@
 import type { MatchSummary } from '@sb/engine';
 import { sportLabel } from '@sb/sync';
-import { ChevronRight } from 'lucide-react';
+import { ChevronDown } from 'lucide-react';
 import { useState } from 'react';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
@@ -41,10 +41,8 @@ export function PairingRow({
         type="button"
         aria-expanded={isOpen}
         onClick={() => setOpen((open) => !open)}
-        className="group flex min-w-0 items-center gap-2 rounded-xl py-2 pr-1 text-left"
+        className="group flex min-w-0 items-center gap-3 rounded-xl px-1 py-2 text-left"
       >
-        {/* Left, apart from the delete buttons on the right. */}
-        <ChevronRight className="size-4 shrink-0 text-fg-muted transition-transform group-aria-expanded:rotate-90" />
         <span className="min-w-0 flex-1">
           <span className="block text-sm">
             <SideName
@@ -61,7 +59,13 @@ export function PairingRow({
           </span>
           <span className="block truncate text-xs text-fg-muted">
             {hasSport && `${sportLabel(newest.sport)} · `}
-            {group.games.length} games · {scores}
+            {/* What opens the row: the games it holds. */}
+            <span className="font-medium text-foreground">
+              {group.games.length} games
+              <ChevronDown className="ml-0.5 inline size-3.5 -translate-y-px transition-transform group-aria-expanded:rotate-180" />
+            </span>
+            {' · '}
+            {scores}
           </span>
         </span>
         <span className="shrink-0 font-mono text-sm font-semibold">
