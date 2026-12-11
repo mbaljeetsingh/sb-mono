@@ -15,9 +15,11 @@ const PAGE = 20;
 
 /** Games on court now, a point at a time. */
 export function LiveNow({
+  clubId,
   matches,
   summaries,
 }: {
+  clubId: string;
   matches: readonly ClubMatch[];
   summaries: ReadonlyMap<string, MatchSummary>;
 }) {
@@ -36,6 +38,7 @@ export function LiveNow({
             <Link
               to="/m/$id"
               params={{ id: match.id }}
+              state={{ fromClub: clubId }}
               className="flex items-center gap-3 rounded-2xl border border-border bg-card px-4 py-3 transition hover:border-border-strong"
             >
               <span className="min-w-0 flex-1 truncate text-sm font-medium">

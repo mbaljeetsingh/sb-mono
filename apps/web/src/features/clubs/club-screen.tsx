@@ -108,7 +108,11 @@ function ClubPage({
         </Alert>
       )}
       {matches.live.length > 0 && (
-        <LiveNow matches={matches.live} summaries={matches.byId} />
+        <LiveNow
+          clubId={club.id}
+          matches={matches.live}
+          summaries={matches.byId}
+        />
       )}
       {matches.isLoading ? (
         <div className="flex justify-center py-16">

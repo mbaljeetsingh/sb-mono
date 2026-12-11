@@ -21,6 +21,10 @@ declare module '@tanstack/react-router' {
   interface Register {
     router: ReturnType<typeof getRouter>;
   }
+  interface HistoryState {
+    /** The club page a match was opened from: its Back returns there. */
+    fromClub?: string;
+  }
   interface StaticDataRouteOption {
     /** Signed-in users need this permission (or any of these) to open the route. */
     requiredPermission?: AppPermission | readonly AppPermission[];

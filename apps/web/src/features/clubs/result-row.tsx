@@ -104,6 +104,7 @@ export function ResultRow({
       <Link
         to="/m/$id"
         params={{ id: match.id }}
+        state={{ fromClub: clubId }}
         className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-2"
       >
         <span className="min-w-0 flex-1">
