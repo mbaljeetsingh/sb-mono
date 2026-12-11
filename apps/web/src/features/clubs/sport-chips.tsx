@@ -35,7 +35,7 @@ export function SportChips({
         <li>
           <Popover>
             <PopoverTrigger
-              aria-label={`${rest} more sports`}
+              aria-label={`${rest} more ${rest === 1 ? 'sport' : 'sports'}`}
               className={cn(CHIP, 'transition hover:bg-accent')}
             >
               +{rest}
