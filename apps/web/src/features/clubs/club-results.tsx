@@ -1,22 +1,17 @@
 import type { MatchSummary } from '@sb/engine';
-import { formatRelativeTime, sportIdFromPreset, sportLabel } from '@sb/sync';
-import { useQueryClient } from '@tanstack/react-query';
+import { sportIdFromPreset } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
-import { Radio, Trash2, Trophy } from 'lucide-react';
+import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
-import { queryKeys } from '@/data/query-keys';
-import { DeleteMatchDialog } from '@/features/match/delete-match-dialog';
+import { groupByPairing, type PairingGroup } from '@/lib/club-results';
 import { type Period, periodStart } from '@/lib/club-table';
-import { cn } from '@/lib/utils';
+import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
+import { playedAt, ResultRow, teamName } from './result-row';
 
 const PAGE = 20;
-
-const teamName = (match: ClubMatch, side: 'A' | 'B') =>
-  (side === 'A' ? match.team_name_a : match.team_name_b)?.trim() ||
-  `Team ${side}`;
 
 /** Games on court now, a point at a time. */
 export function LiveNow({
@@ -59,8 +54,6 @@ export function LiveNow({
   );
 }
 
-const playedAt = (match: ClubMatch) => match.ended_at ?? match.updated_at;
-
 /** "Today", "Yesterday" or "Mon 7 Dec": a day's heading in Results. */
 function dayLabel(iso: string, now: Date): string {
   const day = new Date(iso);
@@ -76,8 +69,9 @@ function dayLabel(iso: string, now: Date): string {
   }).format(day);
 }
 
-/** Finished games, newest first under a heading per day; the owner can open
- *  one to fix it, or delete it. */
+/** Finished games, newest first under a heading per day; the same pairing's
+ *  games on a day share a row. The owner can open one to fix it, or delete
+ *  it. */
 export function ClubResults({
   clubId,
   matches,
@@ -104,6 +98,22 @@ export function ClubResults({
   // A club playing more than one sport says which each result was.
   const hasSports =
     new Set(matches.map((m) => sportIdFromPreset(m.sport_preset))).size > 1;
+  const groups = groupByPairing(
+    inPeriod.map((match): ResultEntry => {
+      const summary = summaries.get(match.id);
+      return {
+        id: match.id,
+        sport: sportIdFromPreset(match.sport_preset),
+        isDoubles: match.is_doubles,
+        slots: match.slots,
+        gamesWon: summary?.gamesWon ?? { a: 0, b: 0 },
+        games: summary?.games ?? [],
+        day: dayLabel(playedAt(match), now),
+        match,
+        summary,
+      };
+    })
+  );
   return (
     <section
       aria-labelledby="club-results"
@@ -115,35 +125,46 @@ export function ClubResults({
         </h2>
         <PeriodFilter period={period} onPeriod={onPeriod} />
       </div>
-      {inPeriod.length === 0 ? (
+      {groups.length === 0 ? (
         <p className="py-6 text-center text-sm text-fg-muted">
           {EMPTY[period]}
         </p>
       ) : (
         <div className="flex flex-col gap-4">
-          {byDay(inPeriod.slice(0, shown), now).map(([day, dayMatches]) => (
+          {byDay(groups.slice(0, shown)).map(([day, dayGroups]) => (
             <div key={day} className="flex flex-col gap-1">
               <h3 className="px-1 text-xs font-semibold text-fg-muted">
                 {day}
               </h3>
               <ul className="flex flex-col divide-y divide-border">
-                {dayMatches.map((match) => (
-                  <ResultRow
-                    key={match.id}
-                    clubId={clubId}
-                    match={match}
-                    summary={summaries.get(match.id)}
-                    isOwner={isOwner}
-                    hasSport={hasSports}
-                    now={now}
-                  />
-                ))}
+                {dayGroups.map((group) =>
+                  group.items.length > 1 ? (
+                    <PairingRow
+                      key={group.key}
+                      clubId={clubId}
+                      group={group}
+                      isOwner={isOwner}
+                      hasSport={hasSports}
+                      now={now}
+                    />
+                  ) : (
+                    <ResultRow
+                      key={group.key}
+                      clubId={clubId}
+                      match={group.items[0]!.match}
+                      summary={group.items[0]!.summary}
+                      isOwner={isOwner}
+                      hasSport={hasSports}
+                      now={now}
+                    />
+                  )
+                )}
               </ul>
             </div>
           ))}
         </div>
       )}
-      {inPeriod.length > shown && (
+      {groups.length > shown && (
         <Button variant="ghost" onClick={() => setShown((n) => n + PAGE)}>
           Show more
         </Button>
@@ -152,99 +173,15 @@ export function ClubResults({
   );
 }
 
-/** Results in runs of one day each, newest first as given. */
+/** Rows in runs of one day each, newest first as given. */
 function byDay(
-  matches: readonly ClubMatch[],
-  now: Date
-): [string, ClubMatch[]][] {
-  const days: [string, ClubMatch[]][] = [];
-  for (const match of matches) {
-    const label = dayLabel(playedAt(match), now);
+  groups: readonly PairingGroup<ResultEntry>[]
+): [string, PairingGroup<ResultEntry>[]][] {
+  const days: [string, PairingGroup<ResultEntry>[]][] = [];
+  for (const group of groups) {
     const last = days.at(-1);
-    if (last?.[0] === label) last[1].push(match);
-    else days.push([label, [match]]);
+    if (last?.[0] === group.day) last[1].push(group);
+    else days.push([group.day, [group]]);
   }
   return days;
-}
-
-function ResultRow({
-  clubId,
-  match,
-  summary,
-  isOwner,
-  hasSport,
-  now,
-}: {
-  clubId: string;
-  match: ClubMatch;
-  summary: MatchSummary | undefined;
-  isOwner: boolean;
-  /** Name the sport on the row. */
-  hasSport: boolean;
-  now: Date;
-}) {
-  const queryClient = useQueryClient();
-  const [isDeleteOpen, setDeleteOpen] = useState(false);
-  const winner = summary?.status === 'final' ? summary.winner : null;
-  const side = (s: 'A' | 'B') => (
-    <span
-      className={cn(
-        winner && (winner === s ? 'font-semibold' : 'text-fg-muted')
-      )}
-    >
-      {winner === s && (
-        <Trophy className="mr-1 inline size-3.5 -translate-y-px text-success" />
-      )}
-      {teamName(match, s)}
-    </span>
-  );
-  return (
-    <li className="flex items-center gap-2 py-1">
-      <Link
-        to="/m/$id"
-        params={{ id: match.id }}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl px-1 py-2"
-      >
-        <span className="min-w-0 flex-1">
-          <span className="block text-sm">
-            {side('A')}
-            <span className="text-fg-subtle"> v </span>
-            {side('B')}
-          </span>
-          <span className="block text-xs text-fg-muted">
-            {hasSport &&
-              `${sportLabel(sportIdFromPreset(match.sport_preset))} · `}
-            {formatRelativeTime(playedAt(match), now)}
-          </span>
-        </span>
-        <span className="shrink-0 font-mono text-sm font-semibold">
-          {summary?.scoreline}
-        </span>
-      </Link>
-      {isOwner && (
-        <>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label="Delete result"
-            className="text-fg-muted"
-            onClick={() => setDeleteOpen(true)}
-          >
-            <Trash2 />
-          </Button>
-          <DeleteMatchDialog
-            matchId={match.id}
-            matchLabel={`${teamName(match, 'A')} vs ${teamName(match, 'B')}`}
-            open={isDeleteOpen}
-            onOpenChange={setDeleteOpen}
-            onDeleted={() =>
-              void queryClient.invalidateQueries({
-                queryKey: queryKeys.clubs.matches(clubId),
-              })
-            }
-          />
-        </>
-      )}
-    </li>
-  );
 }

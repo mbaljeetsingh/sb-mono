@@ -21,7 +21,18 @@ export type MatchSummary = {
   /** Finished games each side has won: what a club's table counts, ended
    *  or not. */
   gamesWon: { a: number; b: number };
+  /** The finished games' scores, in order (sets' games in tennis). */
+  games: { a: number; b: number }[];
 };
+
+/** The scores of the games already won: the first ones, as many as were
+ *  won (the last game of a match still on, or stopped, is unfinished). */
+const finishedGames = (
+  state: Pick<RacquetState, 'games' | 'gamesWon'>
+): { a: number; b: number }[] =>
+  state.games
+    .slice(0, state.gamesWon.a + state.gamesWon.b)
+    .map((g) => ({ a: g.a, b: g.b }));
 
 const NO_GAMES = { a: 0, b: 0 } as const;
 
@@ -75,12 +86,19 @@ const summarize = (
         : null,
       winner: state.winner,
       gamesWon: { ...state.gamesWon },
+      games: finishedGames(state),
     };
   }
   // 0–0 is not a result; every consumer treats a null scoreline as "nothing
   // to show".
   if (status === 'ready') {
-    return { status, scoreline: null, winner: null, gamesWon: { ...NO_GAMES } };
+    return {
+      status,
+      scoreline: null,
+      winner: null,
+      gamesWon: { ...NO_GAMES },
+      games: [],
+    };
   }
   return {
     status,
@@ -89,6 +107,7 @@ const summarize = (
       : `${current.a}–${current.b}`,
     winner: null,
     gamesWon: { ...state.gamesWon },
+    games: finishedGames(state),
   };
 };
 
@@ -111,6 +130,7 @@ export const shownSummary = (
         scoreline: '0–0',
         winner: null,
         gamesWon: { ...NO_GAMES },
+        games: [],
       }
     : null;
 };
@@ -126,6 +146,7 @@ export function summarizeMatch(
       scoreline: null,
       winner: null,
       gamesWon: { ...NO_GAMES },
+      games: [],
     };
   }
   const preset = getPreset(match.sport_preset);

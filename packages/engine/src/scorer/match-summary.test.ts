@@ -48,6 +48,7 @@ describe('summarizeMatch', () => {
       scoreline: null,
       winner: null,
       gamesWon: { a: 0, b: 0 },
+      games: [],
     });
   });
 
@@ -65,6 +66,8 @@ describe('summarizeMatch', () => {
       scoreline: '0–0 · 3–1',
       winner: null,
       gamesWon: { a: 0, b: 0 },
+      // The game in play isn't finished.
+      games: [],
     });
   });
 

@@ -168,6 +168,11 @@ describe('checkTypedResult', () => {
       scoreline: '2–1',
       winner: 'A',
       gamesWon: { a: 2, b: 1 },
+      games: [
+        { a: 21, b: 17 },
+        { a: 19, b: 21 },
+        { a: 21, b: 15 },
+      ],
     });
     expect(getPreset('badminton-21').config.pointsPerGame).toBe(21);
   });
