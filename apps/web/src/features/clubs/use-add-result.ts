@@ -13,9 +13,9 @@ import {
   type SportId,
 } from '@sb/sync';
 import { useState } from 'react';
-import type { Club } from '@/data/clubs';
+import type { Club, ClubMatch } from '@/data/clubs';
 import type { FormatPatch } from '@/features/new-match/format-choices';
-import { activePlayers, cleanPlayerName } from '@/lib/club-players';
+import { cleanPlayerName, pickerPlayers } from '@/lib/club-players';
 import { typeableSports } from '@/lib/club-sports';
 import type { ClubSlot } from '@/lib/club-table';
 
@@ -47,7 +47,7 @@ function draftProblem(rows: readonly ScoreDraft[]): string | null {
 const blankGames = (bestOf: number): ScoreDraft[] =>
   Array.from({ length: bestOf }, () => ({ a: '', b: '' }));
 
-export function useAddResult(club: Club) {
+export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
   const sports = typeableSports(club.sports);
   const [chosen, setChosen] = useState<SportId>(sports[0] ?? 'badminton');
   // The club's sports changed since this form was opened.
@@ -77,7 +77,8 @@ export function useAddResult(club: Club) {
     );
 
   const slots = isDoubles ? ALL : FIRSTS;
-  const clubNames = activePlayers(club.players).map((p) => p.name);
+  // Whoever played last first: usually the people still at the court.
+  const clubNames = pickerPlayers(club.players, matches).map((p) => p.name);
   const picked = slots.map((slot) => fold(picks[slot])).filter(Boolean);
   const hasAllPlayers = picked.length === slots.length;
   const hasRepeat = new Set(picked).size < picked.length;

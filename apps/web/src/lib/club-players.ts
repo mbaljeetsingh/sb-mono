@@ -36,11 +36,43 @@ export function readClubPlayers(value: unknown): ClubPlayer[] {
   });
 }
 
-/** The players the picker offers, A to Z. */
+/** The players still in the club, A to Z. */
 export const activePlayers = (players: readonly ClubPlayer[]): ClubPlayer[] =>
   players
     .filter((player) => !player.isRemoved)
     .sort((a, b) => a.name.localeCompare(b.name));
+
+/** A club match as the picker reads it: when it was set up, and who played
+ *  (player ids by court box). */
+type PlayedMatch = {
+  created_at: string;
+  slots: Partial<Record<string, string>>;
+};
+
+/**
+ * The picker's order: whoever played most recently first (the newest match's
+ * players, then the one before's, and so on), then everyone who hasn't
+ * played yet, A to Z.
+ */
+export function pickerPlayers(
+  players: readonly ClubPlayer[],
+  matches: readonly PlayedMatch[]
+): ClubPlayer[] {
+  const rank = new Map<string, number>();
+  const newestFirst = [...matches].sort((a, b) =>
+    b.created_at.localeCompare(a.created_at)
+  );
+  for (const match of newestFirst) {
+    for (const id of Object.values(match.slots)) {
+      if (id && !rank.has(id)) rank.set(id, rank.size);
+    }
+  }
+  const last = Number.POSITIVE_INFINITY;
+  // A stable sort: players who haven't played stay A to Z.
+  return activePlayers(players).sort(
+    (a, b) => (rank.get(a.id) ?? last) - (rank.get(b.id) ?? last)
+  );
+}
 
 /** The active player with this name, ignoring case and spaces around it. */
 export const findPlayer = (

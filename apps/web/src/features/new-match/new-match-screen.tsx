@@ -14,10 +14,10 @@ import {
 import { AppHeader } from '@/components/app-header';
 import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { Button } from '@/components/ui/button';
-import { type Club, clubQuery } from '@/data/clubs';
+import { type Club, clubMatchesQuery, clubQuery } from '@/data/clubs';
 import { rematchSourceQuery } from '@/data/match-create';
 import { useAuthStore } from '@/stores/auth';
-import { activePlayers } from '@/lib/club-players';
+import { pickerPlayers } from '@/lib/club-players';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage, writeStorage } from '@/hooks/use-local-storage';
@@ -151,6 +151,12 @@ function SetupLayout({
   };
   const setup = useSetupPlayers(recent);
   const addClubPlayer = useAddClubPlayer(club);
+  // The club's matches order its names: whoever played last first. Cached
+  // from the club page; until they load (or offline), A to Z.
+  const clubMatches = useQuery({
+    ...clubMatchesQuery(club?.id ?? ''),
+    enabled: !!club,
+  });
   const [isThemeOpen, setThemeOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
@@ -231,7 +237,11 @@ function SetupLayout({
       setup={setup}
       recent={recent}
       clubNames={
-        club ? activePlayers(club.players).map((player) => player.name) : null
+        club
+          ? pickerPlayers(club.players, clubMatches.data ?? []).map(
+              (player) => player.name
+            )
+          : null
       }
       onNewClubName={addClubPlayer}
       orientation={courtOrientation}

@@ -6,6 +6,7 @@ import {
   type ClubPlayer,
   findPlayer,
   parseNameList,
+  pickerPlayers,
   readClubPlayers,
   removePlayer,
   renamePlayer,
@@ -89,5 +90,43 @@ describe('cleanPlayerName', () => {
     const players = addPlayers([], [long], ids());
     expect(findPlayer(players, cleanPlayerName(long))?.name).toBe(kept);
     expect(cleanPlayerName('  Raj   Kumar ')).toBe('Raj Kumar');
+  });
+});
+
+describe('pickerPlayers', () => {
+  const players: ClubPlayer[] = [
+    { id: 'p1', name: 'Amit' },
+    { id: 'p2', name: 'Karan' },
+    { id: 'p3', name: 'Raj' },
+    { id: 'p4', name: 'Simran' },
+    { id: 'p5', name: 'Neha', isRemoved: true },
+    { id: 'p6', name: 'Zoya' },
+  ];
+  const names = (list: ClubPlayer[]) => list.map((p) => p.name);
+
+  it('puts the latest match’s players first, then A to Z', () => {
+    const matches = [
+      { created_at: '2026-12-10T18:00:00Z', slots: { a1: 'p2', b1: 'p1' } },
+      { created_at: '2026-12-11T18:00:00Z', slots: { a1: 'p4', b1: 'p3' } },
+      // A removed player's old match doesn't bring them back.
+      { created_at: '2026-12-11T19:00:00Z', slots: { a1: 'p5', b1: 'p3' } },
+    ];
+    expect(names(pickerPlayers(players, matches))).toEqual([
+      'Raj',
+      'Simran',
+      'Karan',
+      'Amit',
+      'Zoya',
+    ]);
+  });
+
+  it('is A to Z before anyone has played', () => {
+    expect(names(pickerPlayers(players, []))).toEqual([
+      'Amit',
+      'Karan',
+      'Raj',
+      'Simran',
+      'Zoya',
+    ]);
   });
 });

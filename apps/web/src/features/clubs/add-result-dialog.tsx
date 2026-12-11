@@ -5,7 +5,12 @@ import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
-import { type Club, clubSlotsFor, saveTypedResult } from '@/data/clubs';
+import {
+  type Club,
+  type ClubMatch,
+  clubSlotsFor,
+  saveTypedResult,
+} from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
 import { FormatChoices } from '@/features/new-match/format-choices';
 import { SportMenu } from '@/features/new-match/sport-menu';
@@ -18,17 +23,20 @@ import { type AddResult, useAddResult } from './use-add-result';
  *  each game. Saved as a finished match in the club. */
 export function AddResultDialog({
   club,
+  matches,
   ownerId,
   open,
   onOpenChange,
 }: {
   club: Club;
+  /** The club's matches: who played most recently comes first. */
+  matches: readonly ClubMatch[];
   ownerId: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const form = useAddResult(club);
+  const form = useAddResult(club, matches);
   const addClubPlayer = useAddClubPlayer(club);
   const [isSaving, setIsSaving] = useState(false);
   // Closing drops the names and scores: the next result starts clean.

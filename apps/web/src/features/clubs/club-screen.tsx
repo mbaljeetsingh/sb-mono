@@ -138,6 +138,7 @@ function ClubPage({
         <AddResultDialog
           key={club.id}
           club={club}
+          matches={matches.rows}
           ownerId={ownerId}
           open={isAddOpen}
           onOpenChange={setAddOpen}

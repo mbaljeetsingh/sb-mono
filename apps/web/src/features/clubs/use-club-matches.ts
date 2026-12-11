@@ -73,6 +73,8 @@ export function useClubMatches(clubId: string) {
 
   return {
     ...derived,
+    /** Every listed match, for who played most recently. */
+    rows,
     error: query.error,
     isLoading: query.isPending || (rows.length > 0 && summaries.isPending),
   };
