@@ -36,8 +36,8 @@ select set_eq(
 select table_privs_are('public', 'user_roles', 'anon', array[]::text[], 'anon has no privileges on user_roles');
 select table_privs_are('public', 'user_roles', 'authenticated', array[]::text[], 'authenticated has no privileges on user_roles');
 
--- Profiles: anon reads nothing; authenticated reads every column but email
--- and edits only display_name and avatar_url.
+-- Profiles (no email column): anon reads nothing; authenticated reads every
+-- column and edits only display_name and avatar_url.
 select table_privs_are('public', 'users', 'anon', array[]::text[], 'anon has no privileges on users');
 select table_privs_are('public', 'users', 'authenticated', array[]::text[], 'authenticated has no table-wide privileges on users');
 select set_eq(
@@ -45,7 +45,7 @@ select set_eq(
       where attrelid = 'public.users'::regclass and attnum > 0 and not attisdropped
         and has_column_privilege('authenticated', attrelid, attnum, 'select')$$,
     array['id', 'display_name', 'avatar_url', 'created_at', 'updated_at'],
-    'authenticated can select every users column except email');
+    'authenticated can select every users column');
 select set_eq(
     $$select attname::text from pg_attribute
       where attrelid = 'public.users'::regclass and attnum > 0 and not attisdropped

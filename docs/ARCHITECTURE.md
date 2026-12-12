@@ -173,7 +173,7 @@ RLS supports both **anonymous** and **authenticated** scoring against the same D
 - **Roles** — `app_role` ENUM (`admin`, `free`, `pro`) with `app_permission` ENUM. JWT claim `user_role` is injected by the `custom_access_token_hook` Postgres function so RLS can read it cheaply via `auth.jwt() ->> 'user_role'`.
 
 **Profile rows** (`public.users`):
-- Signed-in read of display_name + avatar_url only (column grants); email is never readable by clients (the own email comes from the auth session), and anon has no access.
+- Signed-in read of display_name + avatar_url only (column grants); anon has no access. No email column (dropped 2026-12-12): the address lives only in `auth.users`, so a changed email leaves no old copy; the own email comes from the auth session.
 - Owner-only update (`auth.uid() = id`).
 - Auto-created by `handle_new_user()` trigger on `auth.users` insert; pulls `display_name` + `avatar_url` from `raw_user_meta_data` (so Google sign-in pre-populates).
 
