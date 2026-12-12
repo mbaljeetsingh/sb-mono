@@ -76,14 +76,16 @@ export function ClubTableCard({
       : hasDoubles || !hasSingles
         ? 'doubles'
         : 'singles';
-  // Opened without a choice: the shortest period this table has results in.
+  // Opened without a choice: this week (one night is too few games to rank
+  // by), or the shortest period after it with results.
   const period: Period =
     view.period ??
     firstPeriodWith(
       ofSport
         .filter((r) => r.isDoubles === (kind === 'doubles'))
         .map((r) => r.endedAt),
-      now
+      now,
+      'week'
     );
   // A shared link pins the period to the day it was shared: past, it shows
   // that period's table, with a way back to the current one.

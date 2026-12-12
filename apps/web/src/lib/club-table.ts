@@ -289,20 +289,22 @@ export function parseLocalDay(day: string): Date | null {
   return at.getMonth() === m - 1 ? at : null;
 }
 
-/** The shortest period with something in it, for a page opened without a
- *  choice: today, else this week, this month, all time. Today when nothing
- *  was played at all. */
+const PERIOD_ORDER: Period[] = ['today', 'week', 'month', 'all'];
+
+/** The shortest period from `from` on with something in it, for a page
+ *  opened without a choice: today (or `from`), else this week, this month,
+ *  all time. `from` when nothing was played at all. */
 export function firstPeriodWith(
   playedAt: readonly string[],
-  now: Date
+  now: Date,
+  from: Period = 'today'
 ): Period {
   const times = playedAt.map((at) => Date.parse(at));
-  const periods: Period[] = ['today', 'week', 'month', 'all'];
   return (
-    periods.find((period) => {
+    PERIOD_ORDER.slice(PERIOD_ORDER.indexOf(from)).find((period) => {
       const since = periodStart(period, now)?.getTime();
       return times.some((t) => since === undefined || t >= since);
-    }) ?? 'today'
+    }) ?? from
   );
 }
 

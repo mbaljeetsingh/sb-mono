@@ -380,6 +380,16 @@ describe('firstPeriodWith', () => {
   it('stays on today for a club with no results', () => {
     expect(firstPeriodWith([], now)).toBe('today');
   });
+
+  it('can start from this week', () => {
+    expect(firstPeriodWith([at(new Date(2026, 11, 11, 9))], now, 'week')).toBe(
+      'week'
+    );
+    expect(firstPeriodWith([at(new Date(2026, 11, 2, 19))], now, 'week')).toBe(
+      'month'
+    );
+    expect(firstPeriodWith([], now, 'week')).toBe('week');
+  });
 });
 
 describe('a shared day', () => {
