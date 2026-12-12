@@ -28,6 +28,7 @@ export function FormatChoices({
   orientation,
   presetOptions,
   bestOfChoices,
+  hasBestOf = true,
   onDoubles,
   onChange,
 }: {
@@ -40,6 +41,8 @@ export function FormatChoices({
   presetOptions?: readonly { id: SportPresetId }[];
   /** The match lengths on offer; 1, 3, 5 and 7 (and the current) by default. */
   bestOfChoices?: readonly number[];
+  /** Off where every game is its own result (a club's Add result). */
+  hasBestOf?: boolean;
   /** Absent once the match exists: singles or doubles is fixed then. */
   onDoubles?: (isDoubles: boolean) => void;
   onChange: (patch: FormatPatch) => void;
@@ -117,30 +120,34 @@ export function FormatChoices({
         </section>
       )}
 
-      <section>
-        <SectionLabel id={`${id}-bestof`}>Best of</SectionLabel>
-        <ToggleGroup
-          aria-labelledby={`${id}-bestof`}
-          variant="outline"
-          orientation={orientation}
-          deselectable={false}
-          spacing={0}
-          value={[String(bestOf)]}
-          onValueChange={(v: string[]) =>
-            v[0] && onChange({ bestOf: Number(v[0]) })
-          }
-          className="w-full"
-        >
-          {(bestOfChoices ?? bestOfOptions(bestOf)).map((n) => (
-            <ToggleGroupItem key={n} value={String(n)} className={item}>
-              {n}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-        <p className="mt-1.5 text-xs text-fg-subtle">
-          {gamesToWin === 1 ? `One ${unit}` : `First to ${gamesToWin} ${unit}s`}
-        </p>
-      </section>
+      {hasBestOf && (
+        <section>
+          <SectionLabel id={`${id}-bestof`}>Best of</SectionLabel>
+          <ToggleGroup
+            aria-labelledby={`${id}-bestof`}
+            variant="outline"
+            orientation={orientation}
+            deselectable={false}
+            spacing={0}
+            value={[String(bestOf)]}
+            onValueChange={(v: string[]) =>
+              v[0] && onChange({ bestOf: Number(v[0]) })
+            }
+            className="w-full"
+          >
+            {(bestOfChoices ?? bestOfOptions(bestOf)).map((n) => (
+              <ToggleGroupItem key={n} value={String(n)} className={item}>
+                {n}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="mt-1.5 text-xs text-fg-subtle">
+            {gamesToWin === 1
+              ? `One ${unit}`
+              : `First to ${gamesToWin} ${unit}s`}
+          </p>
+        </section>
+      )}
     </>
   );
 }

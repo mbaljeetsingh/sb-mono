@@ -30,6 +30,16 @@ const batchesOf = (rows: readonly ClubMatch[]): ClubMatch[][] => {
 
 const finishedAt = (match: ClubMatch) => match.ended_at ?? match.updated_at;
 
+/** The row's games to win: 1 is a one-game result. */
+const gamesToWinFrom = (row: ClubMatch) => {
+  const config = row.config;
+  const value =
+    config && typeof config === 'object' && !Array.isArray(config)
+      ? config.gamesToWin
+      : undefined;
+  return typeof value === 'number' ? value : 1;
+};
+
 /**
  * A club's matches, kept live: what's on court now (a point updates its
  * score), the finished results newest first, and every finished game as the
@@ -116,6 +126,7 @@ export function useClubMatches(clubId: string) {
           isFinished: isDone(row),
           winner: summary.winner,
           endedAt: finishedAt(row),
+          isMultiGame: gamesToWinFrom(row) > 1,
         },
       ];
     });

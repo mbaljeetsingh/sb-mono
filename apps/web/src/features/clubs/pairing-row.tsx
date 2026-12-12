@@ -104,7 +104,7 @@ export function PairingRow({
                 onClick={addGame}
               >
                 <Plus />
-                Add game(s)
+                Add games
               </Button>
             </li>
           )}

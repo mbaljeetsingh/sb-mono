@@ -46,8 +46,8 @@ export function AddResultDialog({
   const close = () => onOpenChange(false);
 
   const save = async () => {
-    const result = form.result;
-    if (!result) return;
+    const results = form.results;
+    if (!results) return;
     setIsSaving(true);
     try {
       // A typed name the club doesn't have joins it here.
@@ -63,16 +63,19 @@ export function AddResultDialog({
         const id = slots[slot];
         names[slot] = (id && nameOf.get(id)) || names[slot];
       }
-      await saveTypedResult({
-        club: saved,
-        ownerId,
-        format: form.format,
-        isDoubles: form.isDoubles,
-        names,
-        slots,
-        games: result.games,
-        gamesWon: result.gamesWon,
-      });
+      // One result per game, in the order typed.
+      for (const result of results) {
+        await saveTypedResult({
+          club: saved,
+          ownerId,
+          format: form.format,
+          isDoubles: form.isDoubles,
+          names,
+          slots,
+          games: result.games,
+          gamesWon: result.gamesWon,
+        });
+      }
       void queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.matches(club.id),
       });
@@ -80,7 +83,9 @@ export function AddResultDialog({
         queryClient.setQueryData(queryKeys.clubs.detail(club.id), saved);
         void queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });
       }
-      toast.success('Result saved');
+      toast.success(
+        results.length > 1 ? `${results.length} games saved` : 'Game saved'
+      );
       close();
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't save the result"));
@@ -99,7 +104,7 @@ export function AddResultDialog({
       }}
       dismissible={!isSaving}
       title="Add result"
-      description="Who played, and the score of each game."
+      description="Who played, and each game's score."
       className="sm:max-w-md"
       bodyClassName="flex max-h-[60dvh] flex-col gap-5 overflow-y-auto px-1"
       footer={
@@ -108,11 +113,13 @@ export function AddResultDialog({
             Cancel
           </Button>
           <Button
-            disabled={!form.result || isSaving}
+            disabled={!form.results || isSaving}
             onClick={() => void save()}
           >
             {isSaving && <Loader2 className="animate-spin" />}
-            Save result
+            {form.results && form.results.length > 1
+              ? `Save ${form.results.length} games`
+              : 'Save'}
           </Button>
         </>
       }
@@ -133,6 +140,7 @@ export function AddResultDialog({
         onDoubles={form.setDoubles}
         preset={form.format.preset}
         bestOf={form.format.bestOf}
+        hasBestOf={false}
         orientation="horizontal"
         onChange={form.setFormat}
       />
@@ -203,7 +211,7 @@ function Scores({ form }: { form: AddResult }) {
   return (
     <div className="flex flex-col gap-2">
       <span className="text-xs font-semibold text-fg-muted">
-        Score{form.games.length > 1 ? ' (leave unplayed games empty)' : ''}
+        Score, a row per game
       </span>
       {form.games.map((game, index) => (
         <div

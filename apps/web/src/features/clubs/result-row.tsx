@@ -157,7 +157,7 @@ export function ResultRow({
               {onAddGame && (
                 <DropdownMenuItem onSelect={onAddGame}>
                   <Plus />
-                  Add game(s)
+                  Add games
                 </DropdownMenuItem>
               )}
               {onEditScore && (

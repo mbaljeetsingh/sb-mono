@@ -29,6 +29,8 @@ export type ClubResult = {
   winner: SideId | null;
   /** When it was played (ISO); "this week" counts from Monday. */
   endedAt: string;
+  /** Played as a best of 3 or more (live): a match apart from its games. */
+  isMultiGame?: boolean;
 };
 
 export type TableRow = {

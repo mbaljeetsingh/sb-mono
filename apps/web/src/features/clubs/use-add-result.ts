@@ -9,7 +9,6 @@ import {
 } from '@sb/engine';
 import {
   formatForSport,
-  gamesToWinOf,
   isPresetId,
   NO_PLAYERS,
   type SportId,
@@ -81,8 +80,6 @@ export function useAddResult(
   );
   // The club's sports changed since this form was opened.
   const sport = sports.includes(chosen) ? chosen : (sports[0] ?? 'badminton');
-  // One game by default: casual groups play one and change teams.
-  const [bestOf, setBestOf] = useState(1);
   const [chosenPreset, setPreset] = useState((): SportPresetId =>
     startsFrom && isPresetId(startsFrom.sport_preset)
       ? startsFrom.sport_preset
@@ -92,7 +89,9 @@ export function useAddResult(
     getPreset(chosenPreset).sport === sport
       ? chosenPreset
       : formatForSport(sport, true).preset;
-  const format = { preset, bestOf };
+  // Every game is its own one-game result: a club plays as many as it
+  // likes, and Results puts a pairing's games on a day in one row.
+  const format = { preset, bestOf: 1 };
   const [picks, setPicks] = useState(() =>
     startsFrom ? picksFrom(club, startsFrom) : NO_PICKS
   );
@@ -100,14 +99,7 @@ export function useAddResult(
   // singles, padel: doubles).
   const [wantsDoubles, setDoubles] = useState(startsFrom?.is_doubles ?? true);
   const isDoubles = legalDoubles(sport, wantsDoubles);
-  const [games, setGames] = useState<ScoreDraft[]>(() =>
-    blankGames(format.bestOf)
-  );
-  /** Keep what's typed in the games that stay. */
-  const resize = (bestOf: number) =>
-    setGames((current) =>
-      blankGames(bestOf).map((blank, i) => current[i] ?? blank)
-    );
+  const [games, setGames] = useState<ScoreDraft[]>(() => blankGames(1));
 
   const slots = isDoubles ? ALL : FIRSTS;
   // Whoever played last first: usually the people still at the court.
@@ -128,9 +120,17 @@ export function useAddResult(
     a: Number(g.a),
     b: Number(g.b),
   }));
-  const cfg = typedResultConfig(format.preset, gamesToWinOf(format.bestOf));
-  // The games played count, even when they stopped short of the best of.
-  const check = checkTypedResult(scores, cfg, { isStopAllowed: true });
+  const cfg = typedResultConfig(format.preset, 1);
+  // Each game on its own: a one-game result.
+  const checks = scores.map((score) => checkTypedResult([score], cfg));
+  const badIndex = checks.findIndex((c) => !c.ok);
+  const bad = checks[badIndex];
+  const checkProblem =
+    bad && !bad.ok
+      ? scores.length > 1
+        ? `Game ${badIndex + 1}: ${bad.reason}`
+        : bad.reason
+      : null;
   // No game goes past the cap (30 in badminton's 21); without one, two digits.
   const maxPoints = cfg.cap ?? 99;
   /** A game with both scores in that can't be how it finished. */
@@ -142,7 +142,7 @@ export function useAddResult(
 
   const problem = hasRepeat
     ? 'Each player can only play once.'
-    : (incomplete ?? (typed.length && !check.ok ? check.reason : null));
+    : (incomplete ?? checkProblem);
 
   return {
     sport,
@@ -154,13 +154,9 @@ export function useAddResult(
       setPreset(formatForSport(next, true).preset);
     },
     format,
-    /** Points and match length, as on setup. */
+    /** Points, as on setup. */
     setFormat: (patch: FormatPatch) => {
       if (patch.preset) setPreset(patch.preset);
-      if (patch.bestOf) {
-        setBestOf(patch.bestOf);
-        resize(patch.bestOf);
-      }
     },
     isDoubles,
     /** The players in this match. */
@@ -177,14 +173,28 @@ export function useAddResult(
     setGame: (index: number, side: 'a' | 'b', value: string) => {
       const digits = value.replace(/\D/g, '').slice(0, 2);
       if (digits && Number(digits) > maxPoints) return;
-      setGames((current) =>
-        current.map((g, i) => (i === index ? { ...g, [side]: digits } : g))
-      );
+      setGames((current) => {
+        const next = current.map((g, i) =>
+          i === index ? { ...g, [side]: digits } : g
+        );
+        // A score in the last row opens the next game's.
+        const last = next.at(-1)!;
+        return isBlank(last.a) && isBlank(last.b)
+          ? next
+          : [...next, { a: '', b: '' }];
+      });
     },
     isGameBad,
     problem,
-    result:
-      hasAllPlayers && !hasRepeat && !incomplete && check.ok ? check : null,
+    /** Each game's result, ready to save; null until all are. */
+    results:
+      hasAllPlayers &&
+      !hasRepeat &&
+      !incomplete &&
+      checks.length > 0 &&
+      badIndex < 0
+        ? checks.flatMap((c) => (c.ok ? [c] : []))
+        : null,
     /** The picked names, by slot. */
     names: () => {
       const names = { ...NO_PLAYERS };
