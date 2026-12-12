@@ -73,6 +73,26 @@ describe('runOfPlay', () => {
     expect(result?.marks).toEqual(['a', 'b', 'b', 'a']);
   });
 
+  it('has nothing for a result typed in after the match', () => {
+    const typed: NewEvent = {
+      type: 'score.correct',
+      games: [
+        { a: 21, b: 17 },
+        { a: 21, b: 15 },
+      ],
+      gamesWon: { a: 2, b: 0 },
+      reason: 'typed',
+    };
+    expect(run('badminton-21', [start(), typed])).toBeNull();
+  });
+
+  it('keeps an empty strip while a live match waits for its first rally', () => {
+    expect(run('badminton-21', [start()])).toEqual({
+      marks: [],
+      intervalAfter: null,
+    });
+  });
+
   it('has nothing for tennis-tier scoring', () => {
     expect(run('tennis-official', [start(), ...rallies('AAAA')])).toBeNull();
   });

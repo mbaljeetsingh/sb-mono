@@ -35,6 +35,9 @@ export type TableRow = {
   won: number;
   /** 0–100, rounded. */
   winPercent: number;
+  /** 1 for the top; players level on wins and win rate share one, and the
+   *  next is one lower (1, 1, 2). */
+  rank: number;
 };
 
 const SIDE_OF: Record<ClubSlot, SideId> = {
@@ -100,7 +103,7 @@ export function clubTable(
       tally.set(playerId, row);
     }
   }
-  return [...tally]
+  const sorted = [...tally]
     .map(([playerId, { played, won }]) => ({
       playerId,
       name: listed.get(playerId) ?? '',
@@ -114,7 +117,22 @@ export function clubTable(
         b.won / b.played - a.won / a.played ||
         a.name.localeCompare(b.name)
     );
+  // Level players share a rank, and the next one is one lower: 1, 1, 2.
+  // Partners are always level, so skipping (1, 1, 3) would leave no 2nd.
+  let rank = 0;
+  return sorted.map((row, index) => {
+    const above = sorted[index - 1];
+    const isLevel =
+      !!above &&
+      above.won === row.won &&
+      above.won * row.played === row.won * above.played;
+    if (!isLevel) rank += 1;
+    return { ...row, rank };
+  });
 }
+
+/** The podium's mark in a shared table. */
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 const SPORT_EMOJI: Partial<Record<SportId, string>> = {
   badminton: '🏸',
@@ -252,8 +270,8 @@ export function tableShareText(
   url: string
 ): string {
   const lines = rows.map(
-    (row, index) =>
-      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${gameUnit(sport)}s won (${row.winPercent}%)`
+    (row) =>
+      `${MEDALS[row.rank] ?? `${row.rank}.`} ${row.name} — ${row.won}/${row.played} ${gameUnit(sport)}s won (${row.winPercent}%)`
   );
   const emoji = SPORT_EMOJI[sport] ?? '🏆';
   return [`${emoji} ${clubName}`, heading, '', ...lines, '', url].join('\n');

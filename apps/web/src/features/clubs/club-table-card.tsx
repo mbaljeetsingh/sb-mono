@@ -190,18 +190,13 @@ export function ClubTableCard({
             </TableRow>
           </TableHeader>
           <TableBody className="tabular-nums">
-            {rows.map((row, index) => (
+            {rows.map((row) => (
               <TableRow
                 key={row.playerId}
                 className="border-t border-b-0 border-border hover:bg-transparent"
               >
-                <TableCell
-                  className={cn(
-                    'px-0 py-2 font-mono text-fg-muted',
-                    index === 0 && 'font-bold text-brand'
-                  )}
-                >
-                  {index + 1}
+                <TableCell className="px-0 py-2">
+                  <RankMark rank={row.rank} />
                 </TableCell>
                 <TableCell className="max-w-0 truncate px-0 py-2 font-medium">
                   {row.name}
@@ -225,5 +220,26 @@ export function ClubTableCard({
         </p>
       )}
     </section>
+  );
+}
+
+/** Gold, silver and bronze for the top three; a plain number after. */
+const MEDAL_CLASSES: Record<number, string> = {
+  1: 'bg-yellow-400/20 text-yellow-700 dark:text-yellow-300',
+  2: 'bg-zinc-400/25 text-zinc-600 dark:text-zinc-200',
+  3: 'bg-orange-700/20 text-orange-800 dark:text-orange-300',
+};
+
+function RankMark({ rank }: { rank: number }) {
+  const medal = MEDAL_CLASSES[rank];
+  return (
+    <span
+      className={cn(
+        'inline-flex size-6 items-center justify-center rounded-full font-mono text-xs',
+        medal ? cn('font-bold', medal) : 'text-fg-muted'
+      )}
+    >
+      {rank}
+    </span>
   );
 }

@@ -121,6 +121,24 @@ describe('clubTable', () => {
     ]);
   });
 
+  it('gives level players one rank, and the next one lower', () => {
+    const results = [
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'A'),
+      doubles(['raj', 'sim'], ['amit', 'kar'], 'B'),
+    ];
+    const table = clubTable(results, players, {
+      sport: 'badminton',
+      isDoubles: true,
+    });
+    // Karan and Raj are both 1/2.
+    expect(table.map((r) => [r.name, r.rank])).toEqual([
+      ['Amit', 1],
+      ['Karan', 2],
+      ['Raj', 2],
+      ['Simran', 3],
+    ]);
+  });
+
   it('keeps each sport to its own table', () => {
     const results: ClubResult[] = [
       doubles(['raj', 'amit'], ['sim', 'kar'], 'A'),
@@ -237,11 +255,20 @@ describe('tableShareText', () => {
       'badminton',
       'Riverside Sports Club',
       'This week',
-      [{ playerId: 'raj', name: 'Raj', played: 6, won: 5, winPercent: 83 }],
+      [
+        {
+          playerId: 'raj',
+          name: 'Raj',
+          played: 6,
+          won: 5,
+          winPercent: 83,
+          rank: 1,
+        },
+      ],
       'https://usescoreboard.app/c/1'
     );
     expect(text).toBe(
-      '🏸 Riverside Sports Club\nThis week\n\n1. Raj — 5/6 games won (83%)\n\nhttps://usescoreboard.app/c/1'
+      '🏸 Riverside Sports Club\nThis week\n\n🥇 Raj — 5/6 games won (83%)\n\nhttps://usescoreboard.app/c/1'
     );
   });
 
