@@ -304,6 +304,7 @@ Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` l
 /m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /m/[id], /m/[id], /profile, keeping the query
 /clubs                        # Your clubs (signed in) and the clubs this device opened; New club
 /c/[id]                       # A club: on court now, the table, results. The owner adds results, scores live (/new?club=) and edits the club
+/c/[id]?join=KEY              # The owner's invite: sign in and link your account to your name in the club
 ```
 
 **The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay, render). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]`, `/m/[id]/control` and `/c/[id]` links when installed; overlay and `/auth/*` links stay in the browser.
@@ -592,8 +593,10 @@ A club is the people a group plays with, every result and a table: one concept f
 - **Results:** typed in after the game (who played, each game's score, checked against the club's format) or scored live from `/new?club=`, where the name picker offers the club's players. Someone else scores a live match through the match's own `?wt=` link. The same players' games on a day share one row, which opens their games; a club match's result offers Next game (a game of its own), not a longer match.
 - **Leaderboard:** per player, games won (sets in tennis and padel) then win %, so a one-game match, a best of 3 and one stopped at 1–1 all count what was played; today, this week, this month or all time; doubles and singles separately. Shared as text to WhatsApp with the link.
 - **Owner:** corrects a live-scored result from its court, fixes a typed one's score from Results, deletes any result, renames or removes players (a removed player keeps their name on past results), deletes the club (with its matches).
+- **Players link their name** *(2026-12-12, #64)*. The owner's Invite shares `/c/[id]?join=KEY`, one reusable link for the group (everyone else's Share link stays the plain, view-only URL). A player opens it, signs in or creates an account (it brings them back), and taps their name from the ones nobody has linked; their avatar then shows beside it and the club is in their `/clubs`. One name per account, one account per name; the owner or the player unlinks; the owner can make a new link, and the old one stops working. Linking lets nobody change anything.
+- **Player stats:** tapping a name on the table opens their numbers for the table's period, sport and kind: won–lost, win %, streak, form, close games, biggest win, partners (doubles) or opponents (singles). `?player=` opens it.
 - Club matches show in the owner's History with the club's name, which a filter (all, club matches, not in a club) can narrow. Set-scored sports (tennis, padel) are scored live only.
-- **Later:** members by invite link who claim their name, co-admins, events and the court queue (#55).
+- **Later:** co-admins, events and the court queue (#55).
 
 ## 4. v2 detailed requirements (preview, ~6 months post-v1)
 

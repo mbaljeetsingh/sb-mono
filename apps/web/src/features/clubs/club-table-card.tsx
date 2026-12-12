@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { UserAvatar } from '@/components/user-avatar';
 import type { Club } from '@/data/clubs';
 import { playerStats } from '@/lib/club-player-stats';
 import {
@@ -41,19 +42,26 @@ import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
 import { FormDots, RankMark } from './leaderboard-marks';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
+import { PlayerLinkRow } from './player-link-row';
 import { PlayerStatsDialog } from './player-stats-dialog';
+import type { ClubLinks } from './use-club-links';
+import type { ClubLink } from '@/data/club-members';
 import { shareText } from './share-text';
 
 /** The leaderboard: games won, then win %, per player; today, this week, this month
  *  or all time, one sport at a time. Share sends what's on screen. */
 export function ClubTableCard({
   club,
+  isOwner,
+  clubLinks,
   results,
   now,
   view,
   onView,
 }: {
   club: Club;
+  isOwner: boolean;
+  clubLinks: ClubLinks;
   results: readonly ClubResult[];
   now: Date;
   view: ClubView;
@@ -263,13 +271,10 @@ export function ClubTableCard({
                   </span>
                 </TableCell>
                 <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
-                  <button
-                    type="button"
-                    aria-haspopup="dialog"
-                    className="block max-w-full truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    {row.name}
-                  </button>
+                  <PlayerName
+                    name={row.name}
+                    link={clubLinks.byPlayer.get(row.playerId)}
+                  />
                 </TableCell>
                 <TableCell className="px-0 py-2">
                   <FormDots form={row.form} />
@@ -313,6 +318,15 @@ export function ClubTableCard({
             tableOptions
           )}
           now={now}
+          linkRow={
+            <StatsLinkRow
+              club={club}
+              isOwner={isOwner}
+              clubLinks={clubLinks}
+              playerId={statsRow.playerId}
+              name={statsRow.name}
+            />
+          }
           onOpenChange={(isOpen) => {
             if (!isOpen) onView({ player: undefined });
           }}
@@ -349,5 +363,65 @@ function RankMove({ move }: { move: number | undefined }) {
       {isUp ? '▲' : '▼'}
       {Math.abs(move)}
     </span>
+  );
+}
+
+/** A leaderboard name, with the linked account's avatar: the button that
+ *  opens the player's sheet (the row takes the tap too). */
+function PlayerName({
+  name,
+  link,
+}: {
+  name: string;
+  link: ClubLink | undefined;
+}) {
+  return (
+    <span className="flex min-w-0 items-center gap-1.5">
+      {link && (
+        <UserAvatar
+          name={link.displayName}
+          src={link.avatarUrl}
+          size="sm"
+          className="size-5 shrink-0"
+        />
+      )}
+      <button
+        type="button"
+        aria-haspopup="dialog"
+        className="min-w-0 truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        {name}
+      </button>
+    </span>
+  );
+}
+
+/** The sheet's link row: the owner or the player unlinks; the owner links
+ *  their own name. */
+function StatsLinkRow({
+  club,
+  isOwner,
+  clubLinks,
+  playerId,
+  name,
+}: {
+  club: Club;
+  isOwner: boolean;
+  clubLinks: ClubLinks;
+  playerId: string;
+  name: string;
+}) {
+  const link = clubLinks.byPlayer.get(playerId);
+  return (
+    <PlayerLinkRow
+      link={link}
+      canUnlink={!!link && (isOwner || link.isMe)}
+      canClaim={isOwner && !clubLinks.me}
+      isBusy={clubLinks.isBusy}
+      onUnlink={() => void clubLinks.unlink(playerId, `${name} is unlinked`)}
+      onClaim={() =>
+        void clubLinks.link(playerId, null, `You're ${name} in ${club.name}`)
+      }
+    />
   );
 }

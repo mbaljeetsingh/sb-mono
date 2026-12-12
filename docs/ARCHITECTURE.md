@@ -341,7 +341,8 @@ The container is the **club** (2026-12-11, #41), which replaces the planned `net
 - `clubs`: owner, name, the sports it plays and the player list as jsonb (`[{ id, name, isRemoved? }]`). Only the owner reads or writes the rows; anyone with the id reads one club through `get_club()` (security definer). Club ids are on their matches, which anyone can read, so a club link is as public as a match link.
 - `matches.club_id` (cascade) and `matches.club_players` (the club player id per slot). A club match is an ordinary match owned by the club's owner, so the anonymous sweep never touches it; a trigger refuses a `club_id` whose club the match's owner doesn't own.
 - A typed-in result is `create_match` plus two events (`match.start`, `score.correct`) and `ended_at`; replay summarizes it like any match.
-- Later: a `club_members` table (user, role, the player they claimed) moves RLS to membership; subdomain routing would map to a club.
+- `club_members` (2026-12-12, #64): an account linked to one club player (`(club_id, user_id)` and `(club_id, player_id)` unique), with a `role` that only says `player` for now. Players link through `join_club()` with the club's join key, kept in `club_keys` (no table grants; the owner reads or resets it with `club_join_key()`). `get_club_members()` shows anyone the links (name and avatar, never email). Linking grants no write.
+- Later: co-admins through `club_members.role`; subdomain routing would map to a club.
 
 ## 8. Performance targets (from PRD §3.10)
 
@@ -366,6 +367,7 @@ The container is the **club** (2026-12-11, #41), which replaces the planned `net
 | Match URL leaked → unauthorized writes | The URL is watch-only; writes need the owner key, the signed-in owner, or the scorer key |
 | Owned match URL leaked → unauthorized writes | Owner-only writes via RLS; co-scorer access requires a separate `?wt=` scorer key that the owner can reset |
 | Co-scorer link leaked → unauthorized writes | Owner resets the scorer key (`scorer_key(…, p_reset => true)`); old links fail at once |
+| Club invite link leaked → a stranger links a name | It grants no writes; the owner unlinks the name and resets the join key (`club_join_key(…, p_reset => true)`); old links fail at once |
 | Concurrent scorers double-count a rally | Handoff lock — `matches.active_scorer_device_id` (kept current by trigger on events); only the active device can write events. Inactive devices see a "Score from this device" overlay. Local `POINT_DEDUP_WINDOW_MS` is a same-device fat-finger backstop. |
 | Malicious theme code (XSS) | Themes are HTML+CSS only; no `<script>` allowed; CSP forbids external resources; PR review before merge |
 | SQL injection | Not a threat; Supabase client uses parameterized queries; we don't write raw SQL |

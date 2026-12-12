@@ -19,6 +19,10 @@ export const clubViewSearch = z.object({
   /** The player whose sheet is open, from the leaderboard: a link to it
    *  opens on their numbers. Not kept for the tab's next visit. */
   player: z.string().min(1).optional().catch(undefined),
+  /** The club's join key, from an invite link: opens the sheet where a
+   *  signed-in player links their name. Dropped once they have. Not kept
+   *  for the tab's next visit. */
+  join: z.string().min(1).optional().catch(undefined),
   /** The day a shared leaderboard was shared (`2026-12-11`): its period is
    *  that day's, so "Today" opened tomorrow still shows that day. */
   on: z
@@ -52,7 +56,7 @@ export function savedClubView(clubId: string): ClubView | null {
 export function saveClubView(clubId: string, view: ClubView) {
   if (typeof window === 'undefined') return;
   // A sheet left open isn't part of what the page shows next time.
-  const { games: _games, player: _player, ...kept } = view;
+  const { games: _games, player: _player, join: _join, ...kept } = view;
   try {
     window.sessionStorage.setItem(storageKey(clubId), JSON.stringify(kept));
   } catch (error: unknown) {

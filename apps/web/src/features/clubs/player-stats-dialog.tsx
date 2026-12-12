@@ -38,6 +38,7 @@ export function PlayerStatsDialog({
   isDoubles,
   stats,
   now,
+  linkRow,
   onOpenChange,
 }: {
   row: LeaderboardRow;
@@ -49,6 +50,8 @@ export function PlayerStatsDialog({
   isDoubles: boolean;
   stats: PlayerStats;
   now: Date;
+  /** Whose account the name is linked to, when it is or can be. */
+  linkRow?: ReactNode;
   onOpenChange: (open: boolean) => void;
 }) {
   const unit = gameUnit(sport);
@@ -64,6 +67,7 @@ export function PlayerStatsDialog({
       // The scroll area reaches the dialog's edge, its scrollbar with it.
       bodyClassName="-mx-6 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-6"
     >
+      {linkRow}
       <div className="flex flex-col gap-2">
         <div className="grid grid-cols-3 gap-2">
           <Figure value={record(stats)} label="Won–lost" />
