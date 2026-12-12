@@ -98,13 +98,10 @@ export function ClubResults({
    *  fix its score. */
   onGames?: (match: ClubMatch, isEdit: boolean) => void;
 }) {
-  // A game joins today's pairings only (it's saved as played now); a typed
-  // score can be fixed any day.
-  const startOfToday = periodStart('today', now)?.getTime() ?? 0;
+  // Games join a pairing on any day (saved on that day); a typed score can
+  // be fixed.
   const onAddGame = (match: ClubMatch) =>
-    onGames && Date.parse(playedAt(match)) >= startOfToday
-      ? () => onGames(match, false)
-      : undefined;
+    onGames ? () => onGames(match, false) : undefined;
   const onEditScore = (entry: ResultEntry) =>
     onGames && entry.summary?.isTyped
       ? () => onGames(entry.match, true)
