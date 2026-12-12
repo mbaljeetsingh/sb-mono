@@ -106,7 +106,8 @@ export function PairingGamesDialog({
   onOpenChange,
 }: {
   club: Club;
-  /** The club's owner, signed in here; none: read only. */
+  /** The club's owner's id when the signed-in account runs the club (its
+   *  owner or an admin): results are saved under it. Null: read only. */
   ownerId: string | null;
   group: PairingGroup<ResultEntry>;
   /** Today's: a game added now is played now. An earlier day's gets that
@@ -116,7 +117,7 @@ export function PairingGamesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const isOwner = !!ownerId;
+  const canRun = !!ownerId;
   const newest = group.items[0]!;
   const items = [...group.items].reverse().flatMap((entry): GameItem[] => {
     const isFlipped = isFlippedFrom(entry, newest);
@@ -211,7 +212,7 @@ export function PairingGamesDialog({
   // A game whose players aren't all the club's would sit apart from this
   // pairing, not join the list.
   const isAddable =
-    isOwner &&
+    canRun &&
     isPresetId(preset) &&
     canTypeResult(nextCfg) &&
     hasClubPlayers(newest);
@@ -367,7 +368,7 @@ export function PairingGamesDialog({
           const score = item.score;
           // Its number among the games, past any match without one.
           const n = items.slice(0, at + 1).filter((i) => i.score).length;
-          const isFixable = item.isTyped && isOwner && !!score;
+          const isFixable = item.isTyped && canRun && !!score;
           const isFixing = fixing.has(key);
           return (
             <li key={key} className="flex flex-col">

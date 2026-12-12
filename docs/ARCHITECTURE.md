@@ -182,7 +182,7 @@ RLS supports both **anonymous** and **authenticated** scoring against the same D
 - Owner-only write under `{user_id}/...` (folder-name guard via `(storage.foldername(name))[1] = auth.uid()::text`).
 
 Risks intentionally accepted in v1:
-- The match URL is watch-only: scoring needs the owner (signed in or holding the owner key) or the scorer key below.
+- The match URL is watch-only: scoring needs the owner (signed in or holding the owner key), on a club match the club's owner or an admin, or the scorer key below.
 - Anonymous matches accumulate; a 30-day GC job (E1.x) cleans them up.
 
 **Scorer key (delegated scoring)** *(revised 2026-12-08)*. A match has at most one scorer key in `match_keys`, minted by the owner through `scorer_key(p_match_id, p_key, p_reset)` and handed over as `?wt=<key>` (QR). `append_event_with_token`, `delete_events_with_token` and `claim_scoring` accept the owner key or the scorer key; the scorer key stops working once the match ends. Reset mints a new key and bumps `matches.keys_reset_at`, so open co-scorer devices re-check with `match_role` and drop to watching.
@@ -341,8 +341,9 @@ The container is the **club** (2026-12-11, #41), which replaces the planned `net
 - `clubs`: owner, name, the sports it plays and the player list as jsonb (`[{ id, name, isRemoved? }]`). Only the owner reads or writes the rows; anyone with the id reads one club through `get_club()` (security definer). Club ids are on their matches, which anyone can read, so a club link is as public as a match link.
 - `matches.club_id` (cascade) and `matches.club_players` (the club player id per slot). A club match is an ordinary match owned by the club's owner, so the anonymous sweep never touches it; a trigger refuses a `club_id` whose club the match's owner doesn't own.
 - A typed-in result is `create_match` plus two events (`match.start`, `score.correct`) and `ended_at`; replay summarizes it like any match.
-- `club_members` (2026-12-12, #64): an account linked to one club player (`(club_id, user_id)` and `(club_id, player_id)` unique), with a `role` that only says `player` for now. Players link through `join_club()`, or add their own name with `join_club_as_new()` (once per account per club, kept in `club_added_names` through unlinking), with the club's join key, kept in `club_keys` (no table grants; the owner reads or resets it with `club_join_key()`). `get_club_members()` shows anyone the links (name and avatar); only the club's owner also gets the start of each email (`ra•••@gmail.com`). Removing a name from `clubs.players` drops its link (trigger). Linking grants no write.
-- Later: co-admins through `club_members.role`; subdomain routing would map to a club.
+- `club_members` (2026-12-12, #64): an account linked to one club player (`(club_id, user_id)` and `(club_id, player_id)` unique), with a `role`: `player` or `admin` (set by the owner with `set_club_role()`, #67). Players link through `join_club()`, or add their own name with `join_club_as_new()` (once per account per club, kept in `club_added_names` through unlinking), with the club's join key, kept in `club_keys` (no table grants; the owner reads or resets it with `club_join_key()`). `get_club_members()` shows anyone the links (name and avatar); only the club's owner also gets the start of each email (`ra•••@gmail.com`). Removing a name from `clubs.players` drops its link (trigger). Linking alone grants no write.
+- Club roles (2026-12-12, #67) are read live from the database, never put in the login token: `club_role(club)` is `owner` (`clubs.owner_id`), `admin` or `player`. `match_role()` gives a club's owner and admins `owner` on its matches, so the event RPCs, `update_match`, `delete_match` and `scorer_key` follow; owner keys count for nothing on club matches (a removed admin's device keeps no rights), the scorer key still does. `create_match` takes a club match only from the club's owner or an admin and makes the club's owner its owner. Admins add names through `add_club_players()` (only adds); the client writes a club match's events through the RPCs with an empty key and asks the server for its role, re-checking when a write is refused.
+- Later: more roles through `club_members.role`; subdomain routing would map to a club.
 
 ## 8. Performance targets (from PRD §3.10)
 
@@ -367,6 +368,7 @@ The container is the **club** (2026-12-11, #41), which replaces the planned `net
 | Match URL leaked → unauthorized writes | The URL is watch-only; writes need the owner key, the signed-in owner, or the scorer key |
 | Owned match URL leaked → unauthorized writes | Owner-only writes via RLS; co-scorer access requires a separate `?wt=` scorer key that the owner can reset |
 | Co-scorer link leaked → unauthorized writes | Owner resets the scorer key (`scorer_key(…, p_reset => true)`); old links fail at once |
+| Removed club admin keeps scoring from a device that started a match | Owner keys count for nothing on club matches; every write checks the account's role live (`club_role`), so it is refused on the next tap |
 | Club invite link leaked → a stranger links or adds a name | It grants no writes, and each account adds at most one name; the owner unlinks or removes it and resets the join key (`club_join_key(…, p_reset => true)`); old links fail at once |
 | Concurrent scorers double-count a rally | Handoff lock — `matches.active_scorer_device_id` (kept current by trigger on events); only the active device can write events. Inactive devices see a "Score from this device" overlay. Local `POINT_DEDUP_WINDOW_MS` is a same-device fat-finger backstop. |
 | Malicious theme code (XSS) | Themes are HTML+CSS only; no `<script>` allowed; CSP forbids external resources; PR review before merge |

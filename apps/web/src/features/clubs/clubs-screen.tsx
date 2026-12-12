@@ -92,9 +92,12 @@ export function ClubsScreen() {
                 clubId={club.clubId}
                 name={club.clubName}
                 sports={club.sports}
-                detail={
-                  club.playerName ? `You're ${club.playerName}` : 'Joined'
-                }
+                detail={[
+                  club.role === 'admin' ? 'Admin' : null,
+                  club.playerName ? `You're ${club.playerName}` : 'Joined',
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
               />
             ))}
           </ul>

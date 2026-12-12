@@ -20,6 +20,7 @@ import {
   clubMatchesQuery,
   clubLatestMatchQuery,
   clubQuery,
+  clubsIRunQuery,
 } from '@/data/clubs';
 import { rematchSourceQuery } from '@/data/match-create';
 import { useAuthStore } from '@/stores/auth';
@@ -91,9 +92,17 @@ export function NewMatchScreen({
     ...clubQuery(sourceClubId ?? ''),
     enabled: !!sourceClubId,
   });
-  // Only the owner adds matches to a club; anyone else gets plain setup.
-  const club =
-    clubRow.data && clubRow.data.owner_id === userId ? clubRow.data : null;
+  // Only the club's owner and its admins add matches to it; anyone else
+  // gets plain setup.
+  const isClubOwner = !!clubRow.data && clubRow.data.owner_id === userId;
+  const runs = useQuery({
+    ...clubsIRunQuery(userId ?? ''),
+    enabled: !!userId && !!clubRow.data && !isClubOwner,
+  });
+  const isClubRunner =
+    isClubOwner ||
+    (!!clubRow.data && !!runs.data?.some((c) => c.id === clubRow.data?.id));
+  const club = isClubRunner ? clubRow.data : null;
   // Setup opened in your club (Score live) stays in it when Home or History
   // drops the query; a club deleted since is forgotten, not fetched on every
   // visit. Only once it has loaded: a club you don't own isn't remembered.
@@ -166,6 +175,7 @@ export function NewMatchScreen({
   const isClubLoading =
     !!sourceClubId &&
     ((clubRow.isPending && clubRow.fetchStatus === 'fetching') ||
+      (runs.isPending && runs.fetchStatus === 'fetching') ||
       (!!club && latestSeed?.clubId !== club.id) ||
       (onlineManager.isOnline() && authStatus === 'loading'));
   if (isClubLoading) {

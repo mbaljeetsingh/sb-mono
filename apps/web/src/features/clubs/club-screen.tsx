@@ -18,7 +18,7 @@ import { ClubResults, LiveNow, pairingByKey } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
-import { InviteDialog } from './invite-dialog';
+import { PeopleDialog } from './people-dialog';
 import { JoinClubDialog } from './join-club-dialog';
 import { PairingGamesDialog } from './pairing-games-dialog';
 import { playedAt } from './result-row';
@@ -26,8 +26,9 @@ import { useClubLinks } from './use-club-links';
 import { useClubMatches } from './use-club-matches';
 import { useRecentClubs } from './use-recent-clubs';
 
-/** /c/$id: anyone with the link sees the table and results; the owner
- *  adds results and manages the club here. */
+/** /c/$id: anyone with the link sees the table and results; the owner and
+ *  the club's admins add results and start matches here, and the owner
+ *  manages the club and its people. */
 export function ClubScreen({
   clubId,
   view,
@@ -70,7 +71,7 @@ export function ClubScreen({
   return (
     <ClubPage
       club={club.data}
-      ownerId={club.data.owner_id === userId ? userId : null}
+      isOwner={!!userId && club.data.owner_id === userId}
       view={view}
       onView={onView}
     />
@@ -79,12 +80,12 @@ export function ClubScreen({
 
 function ClubPage({
   club,
-  ownerId,
+  isOwner,
   view,
   onView,
 }: {
   club: Club;
-  ownerId: string | null;
+  isOwner: boolean;
   view: ClubView;
   onView: SetClubView;
 }) {
@@ -102,9 +103,17 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
-  const [isInviteOpen, setInviteOpen] = useState(false);
+  const [isPeopleOpen, setPeopleOpen] = useState(false);
   // Names linked to accounts: avatars on the table, the join link's sheet.
   const clubLinks = useClubLinks(club.id);
+  // The owner and the club's admins run club nights: matches and results.
+  const role = isOwner
+    ? 'owner'
+    : clubLinks.me?.role === 'admin'
+      ? 'admin'
+      : null;
+  // The account results and matches are saved under: the club's owner's.
+  const runnerOwnerId = role ? club.owner_id : null;
   // A pairing's games, from its row in Results, open while the URL names
   // the pairing. Found again in each render, so a game saved or deleted
   // shows in the list.
@@ -129,11 +138,11 @@ function ClubPage({
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-1.5 pt-4 pb-10 sm:px-0 sm:pt-8">
       <ClubHeader
         club={club}
-        isOwner={!!ownerId}
+        role={role}
         hasTypeableSports={typeableSports(club.sports).length > 0}
         onAddResult={() => openAdd(latestPlayed(matches.rows))}
         onEdit={() => setEditOpen(true)}
-        onInvite={() => setInviteOpen(true)}
+        onPeople={() => setPeopleOpen(true)}
       />
       {matches.error && (
         <Alert variant="destructive">
@@ -157,7 +166,7 @@ function ClubPage({
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <ClubTableCard
             club={club}
-            isOwner={!!ownerId}
+            isOwner={isOwner}
             clubLinks={clubLinks}
             results={matches.results}
             now={now}
@@ -180,7 +189,7 @@ function ClubPage({
         <PairingGamesDialog
           key={gamesGroup.key}
           club={club}
-          ownerId={ownerId}
+          ownerId={runnerOwnerId}
           group={gamesGroup}
           isToday={
             Date.parse(playedAt(gamesGroup.items[0]!.match)) >= startOfToday
@@ -191,30 +200,30 @@ function ClubPage({
           }}
         />
       )}
-      {ownerId && (
+      {runnerOwnerId && (
         <AddResultDialog
           key={`${club.id}:${add.key}`}
           from={add.from}
           club={club}
           matches={matches.rows}
-          ownerId={ownerId}
+          ownerId={runnerOwnerId}
           open={isAddOpen}
           onOpenChange={setAddOpen}
         />
       )}
-      {ownerId && isEditOpen && (
+      {isOwner && isEditOpen && (
         <EditClubDialog
           club={club}
           links={clubLinks.byPlayer}
           onOpenChange={setEditOpen}
         />
       )}
-      {ownerId && (
-        <InviteDialog
+      {isOwner && (
+        <PeopleDialog
           club={club}
           clubLinks={clubLinks}
-          open={isInviteOpen}
-          onOpenChange={setInviteOpen}
+          open={isPeopleOpen}
+          onOpenChange={setPeopleOpen}
         />
       )}
       {view.join && (

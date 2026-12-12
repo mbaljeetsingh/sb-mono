@@ -24,6 +24,9 @@ export function useAddClubPlayer(club: Club | null) {
         void queryClient.invalidateQueries({
           queryKey: [...queryKeys.clubs.all, 'mine'],
         });
+        void queryClient.invalidateQueries({
+          queryKey: [...queryKeys.clubs.all, 'run'],
+        });
         toast(`${clean} joined ${club.name}`);
       })
       .catch((error: unknown) => {
