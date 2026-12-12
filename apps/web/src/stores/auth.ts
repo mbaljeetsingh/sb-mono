@@ -11,7 +11,7 @@ import { queryClient } from '@/data/query-client';
 import { queryKeys } from '@/data/query-keys';
 import { supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
-import { isGranted } from '@/lib/access';
+import { isGranted, safeRedirect } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
 import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
 import { create } from 'zustand';
@@ -204,16 +204,20 @@ export async function signUp({
   email,
   password,
   displayName,
+  redirect,
 }: {
   email: string;
   password: string;
   displayName?: string;
+  /** Where the confirmation link lands after signing in (an app path). */
+  redirect?: string;
 }) {
+  const back = safeRedirect(redirect, '');
   const { error } = await supabase.auth.signUp({
     email,
     password,
     options: {
-      emailRedirectTo: `${publicOrigin()}/auth/callback`,
+      emailRedirectTo: `${publicOrigin()}/auth/callback${back ? `?redirect=${encodeURIComponent(back)}` : ''}`,
       data: displayName ? { display_name: displayName } : undefined,
     },
   });

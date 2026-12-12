@@ -12,7 +12,13 @@ import { FormField } from './form-field';
 import { type SignUpValues, signUpSchema } from './schemas';
 import { SocialSignIn } from './social-sign-in';
 
-function CheckYourEmail({ email }: { email: string }) {
+function CheckYourEmail({
+  email,
+  redirect,
+}: {
+  email: string;
+  redirect?: string;
+}) {
   return (
     <div className="flex flex-col gap-6">
       <AuthHeading
@@ -28,6 +34,7 @@ function CheckYourEmail({ email }: { email: string }) {
       </p>
       <Link
         to="/auth/signin"
+        search={{ redirect }}
         className="text-sm font-semibold underline-offset-4 hover:underline"
       >
         Back to sign in
@@ -36,7 +43,7 @@ function CheckYourEmail({ email }: { email: string }) {
   );
 }
 
-export function SignupForm() {
+export function SignupForm({ redirect }: { redirect?: string }) {
   const [sentTo, setSentTo] = useState<string | null>(null);
   const form = useForm<SignUpValues>({
     resolver: zodResolver(signUpSchema),
@@ -56,6 +63,7 @@ export function SignupForm() {
           email,
           password,
           displayName: displayName || undefined,
+          redirect,
         });
         setSentTo(email);
       } catch (error: unknown) {
@@ -64,7 +72,7 @@ export function SignupForm() {
     }
   );
 
-  if (sentTo) return <CheckYourEmail email={sentTo} />;
+  if (sentTo) return <CheckYourEmail email={sentTo} redirect={redirect} />;
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,7 +127,10 @@ export function SignupForm() {
           <SocialSignIn />
         </FieldGroup>
         <AuthFooter>
-          Already have an account? <Link to="/auth/signin">Sign in</Link>
+          Already have an account?{' '}
+          <Link to="/auth/signin" search={{ redirect }}>
+            Sign in
+          </Link>
         </AuthFooter>
       </form>
     </div>
