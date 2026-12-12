@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(28);
+select plan(31);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000d1', 'owner-members@pgtap.test', 'authenticated', 'authenticated'),
@@ -44,11 +44,13 @@ select lives_ok($$select public.join_club('pgtap-members', (select old_key from 
 select is((select array_agg(player_id) from public.get_club_members('pgtap-members') where is_me), array['p_amit'], 'one name per account: the move frees the old one');
 select lives_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_raj')$$, 'and back');
 select is((select count(*)::int from public.get_club_members('pgtap-members') where is_me), 1, 'Raj sees which name is his');
+select is((select count(*)::int from public.get_club_members('pgtap-members') where email_hint is not null), 0, 'a member sees no emails');
 
 -- ── Amit can't unlink Raj; the reset key stops working ───────────────────
 set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-0000000000d3","role":"authenticated","user_role":"free"}';
 select throws_ok($$select public.unlink_club_player('pgtap-members', 'p_raj')$$, '42501', null, 'another member cannot unlink a name');
 set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-0000000000d1","role":"authenticated","user_role":"free"}';
+select is((select email_hint from public.get_club_members('pgtap-members') where player_id = 'p_raj'), 'ra•••@pgtap.test', 'the owner sees the start of each email');
 select isnt(public.club_join_key('pgtap-members', true), (select old_key from keys), 'a reset makes a new key');
 set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-0000000000d3","role":"authenticated","user_role":"free"}';
 select ok(not public.check_club_join_key('pgtap-members', (select old_key from keys)), 'the old link no longer checks out');
@@ -69,6 +71,7 @@ set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
 select is((select count(*)::int from public.get_club_members('pgtap-members') where player_id = 'p_raj' and not is_me), 1,
     'a visitor sees the linked name');
+select is((select count(*)::int from public.get_club_members('pgtap-members') where email_hint is not null), 0, 'a visitor sees no emails');
 
 select * from finish();
 rollback;

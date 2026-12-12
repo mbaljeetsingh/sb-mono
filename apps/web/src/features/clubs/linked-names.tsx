@@ -45,6 +45,7 @@ export function LinkedNames({
                 </p>
                 <p className="truncate text-xs text-fg-muted">
                   {link.isMe ? 'You' : (link.displayName ?? 'No account name')}
+                  {!link.isMe && link.emailHint && ` · ${link.emailHint}`}
                 </p>
               </div>
               <Button

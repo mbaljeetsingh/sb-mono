@@ -265,7 +265,7 @@ isOneToOne: false
       } },
 "get_club_members":
 { Args: { "p_club_id": string }; Returns: {
-              "avatar_url": string,"display_name": string,"is_me": boolean,"player_id": string
+              "avatar_url": string,"display_name": string,"email_hint": string,"is_me": boolean,"player_id": string
             }[]
                            },
 "get_my_memberships":

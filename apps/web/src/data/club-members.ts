@@ -16,6 +16,9 @@ export type ClubLink = {
   avatarUrl: string | null;
   /** Linked to the signed-in account. */
   isMe: boolean;
+  /** The start of the account's email (`ra•••@gmail.com`): the club's
+   *  owner only, null for everyone else. */
+  emailHint: string | null;
 };
 
 /** A club the signed-in account linked a name in, and doesn't own. */
@@ -41,6 +44,7 @@ export const clubLinksQuery = (clubId: string, userId: string | null) =>
         displayName: row.display_name,
         avatarUrl: row.avatar_url,
         isMe: row.is_me,
+        emailHint: row.email_hint,
       }));
     },
   });

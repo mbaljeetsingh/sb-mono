@@ -49,6 +49,9 @@ export function PlayerLinkRow({
       <span className="min-w-0 flex-1 truncate text-sm">
         <span className="text-fg-muted">Linked to </span>
         <span className="font-medium">{who}</span>
+        {!link.isMe && link.emailHint && (
+          <span className="text-fg-muted"> · {link.emailHint}</span>
+        )}
       </span>
       {canUnlink && (
         <Button

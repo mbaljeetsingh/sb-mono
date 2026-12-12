@@ -91,8 +91,9 @@ export function JoinClubDialog({
         }
       >
         <p className="text-sm text-fg-muted">
-          Your account's name and photo show beside your name in the club.
-          Linking doesn't let you change anything.
+          Your account's name and photo show beside your name in the club, and
+          its owner sees the start of your email. Linking doesn't let you change
+          anything.
         </p>
       </ResponsiveDialog>
     );
@@ -126,7 +127,7 @@ export function JoinClubDialog({
       onOpenChange={close}
       dismissible={!isBusy}
       title="Which one are you?"
-      description={`Tap your name in ${club.name}.`}
+      description={`Tap your name in ${club.name}. Your account's name and photo show beside it; the club's owner also sees the start of your email.`}
       className="sm:max-w-md"
       bodyClassName="-mx-6 flex max-h-[60dvh] flex-col gap-3 overflow-y-auto px-6"
       footer={

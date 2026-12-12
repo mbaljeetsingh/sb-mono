@@ -149,18 +149,33 @@ revoke execute on function public.unlink_club_player(text, text) from public, an
 grant execute on function public.unlink_club_player(text, text) to authenticated;
 
 -- The club's linked names, for anyone with the club link: the account's
--- public profile (display name, avatar), never its id or email.
+-- public profile (display name, avatar), never its id. The club's owner also
+-- gets the start of each email (ra•••@gmail.com) to tell accounts apart;
+-- everyone else gets null.
 create or replace function public.get_club_members(p_club_id text)
-returns table (player_id text, display_name text, avatar_url text, is_me boolean)
+returns table (
+    player_id text,
+    display_name text,
+    avatar_url text,
+    is_me boolean,
+    email_hint text
+)
 language sql
 stable
 security definer
 set search_path = ''
 as $$
     select m.player_id, u.display_name, u.avatar_url,
-           coalesce(m.user_id = auth.uid(), false)
+           coalesce(m.user_id = auth.uid(), false),
+           case when c.owner_id = auth.uid() and a.email like '%@%' then
+               left(split_part(a.email, '@', 1),
+                    case when length(split_part(a.email, '@', 1)) > 3 then 2 else 1 end)
+               || '•••@' || split_part(a.email, '@', 2)
+           end
     from public.club_members m
+    join public.clubs c on c.id = m.club_id
     left join public.users u on u.id = m.user_id
+    left join auth.users a on a.id = m.user_id
     where m.club_id = p_club_id
     order by m.created_at;
 $$;
