@@ -506,12 +506,23 @@ describe('write access', () => {
     const store = await open('dev-1');
     expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(true);
     fake.clubAdmins.set('c1', new Set());
-    store.recheckRole();
-    await settle();
+    expect(await store.recheckRole()).toBeNull();
     expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
       isOwner: false,
       canScore: false,
     });
+  });
+
+  it("gives no answer when the role can't be checked, or there's nothing to ask", async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set(['admin']));
+    fake.uid = 'admin';
+    const admin = await open('dev-1', { ownerKey: null });
+    fake.fail({ kind: 'rpc', rpc: 'match_role' });
+    expect(await admin.recheckRole()).toBeUndefined();
+    fake.uid = 'owner';
+    const owner = await open('dev-2', { ownerKey: null });
+    expect(await owner.recheckRole()).toBeUndefined();
   });
 
   it('follows sign-in after load', async () => {

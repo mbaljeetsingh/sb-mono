@@ -28,4 +28,52 @@ describe('sync client', () => {
     expect(fake.channels.size).toBe(0);
     vi.useRealTimers();
   });
+
+  describe('a club admin whose role is removed mid-match', () => {
+    const point = { type: 'point', side: 'A' } as never;
+    const scoring = async (fake: FakeSupabase) => {
+      fake.seedMatch({ id: 'm1', owner_id: 'owner', club_id: 'c1' });
+      fake.clubAdmins.set('c1', new Set(['admin']));
+      fake.uid = 'admin';
+      const client = createSyncClient({
+        supabase: fake.client,
+        store: createMemoryStore(),
+        deviceId: 'd',
+      });
+      const row = client.matchRows.acquire('m1');
+      const log = client.eventLogs.acquire('m1');
+      await settle();
+      // As the app does: writes follow the store's access.
+      log.instance.setWriteToken('');
+      log.instance.append({
+        type: 'match.start',
+        serverSide: 'A',
+        serverCourt: 'right',
+        isDoubles: false,
+      } as never);
+      await settle();
+      expect(log.instance.getSnapshot().pendingCount).toBe(0);
+      fake.clubAdmins.set('c1', new Set());
+      return { client, row, log };
+    };
+
+    it('stops showing the points the server refused', async () => {
+      const fake = new FakeSupabase();
+      const { log } = await scoring(fake);
+      log.instance.append(point);
+      await settle();
+      expect(log.instance.getSnapshot().events).toHaveLength(1);
+      expect(log.instance.getSnapshot().pendingCount).toBe(0);
+    });
+
+    it("keeps them when the role couldn't be checked", async () => {
+      const fake = new FakeSupabase();
+      const { log } = await scoring(fake);
+      fake.fail({ kind: 'rpc', rpc: 'match_role' }, undefined, 5);
+      log.instance.append(point);
+      await settle();
+      expect(log.instance.getSnapshot().events).toHaveLength(2);
+      expect(log.instance.getSnapshot().pendingCount).toBe(1);
+    });
+  });
 });

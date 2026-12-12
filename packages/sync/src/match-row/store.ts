@@ -116,8 +116,10 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
   /** A scorer key this tab was handed (`?wt=`); checked with the server. */
   presentKey(key: string | null): void;
   /** Ask the server for this device's role again: a write was refused (a
-   *  club admin demoted, a scorer link reset). */
-  recheckRole(): void;
+   *  club admin demoted, a scorer link reset). Resolves with its answer, null
+   *  for no role, or undefined when it couldn't be asked (offline, signed
+   *  out, nothing to ask, overtaken by a newer check). */
+  recheckRole(): Promise<MatchRole | null | undefined>;
   dispose(): void;
 }
 
@@ -260,7 +262,7 @@ export const createMatchRowStore = ({
   /** Ask the server what this device may do. Offline, a scorer key is
    *  assumed to score and a club role stays unknown (scoring optimistically):
    *  writes are re-checked on the server anyway. */
-  const checkRole = async () => {
+  const checkRole = async (): Promise<MatchRole | null | undefined> => {
     const question = roleQuestion();
     askedFor = question;
     const seq = ++roleSeq;
@@ -268,7 +270,7 @@ export const createMatchRowStore = ({
       serverRole = null;
       isServerRoleChecked = true;
       emit();
-      return;
+      return undefined;
     }
     isServerRoleChecked = false;
     emit();
@@ -277,7 +279,7 @@ export const createMatchRowStore = ({
       p_match_id: matchId,
       p_key: presentedKey ?? undefined,
     });
-    if (seq !== roleSeq || disposed) return;
+    if (seq !== roleSeq || disposed) return undefined;
     if (error) {
       console.warn('[sync] checking the match role failed', error);
       // Ask again on the next change.
@@ -286,18 +288,23 @@ export const createMatchRowStore = ({
         serverRole = 'scorer';
         isServerRoleChecked = true;
       }
-    } else {
-      serverRole = data === 'owner' || data === 'scorer' ? data : null;
-      isServerRoleChecked = true;
+      emit();
+      return undefined;
     }
+    serverRole = data === 'owner' || data === 'scorer' ? data : null;
+    isServerRoleChecked = true;
     emit();
+    return serverRole;
   };
 
+  // One re-check at a time: a batch of refused writes asks once.
+  let rechecking: Promise<MatchRole | null | undefined> | null = null;
   const recheckRole = () => {
-    // One check at a time: a batch of refused writes asks once.
-    if (disposed || !isServerRoleChecked) return;
-    askedFor = undefined;
-    emit();
+    if (disposed) return Promise.resolve(undefined);
+    rechecking ??= checkRole().finally(() => {
+      rechecking = null;
+    });
+    return rechecking;
   };
 
   // The last row seen, kept on the device for a reload without a connection.

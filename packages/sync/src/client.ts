@@ -86,8 +86,17 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         channelFactory,
         connectivity,
         syncStatus,
-        // A refused write: ask the server again what this device may do.
-        onRejected: () => matchRows.get(matchId).recheckRole(),
+        // A refused write: ask the server again what this device may do. When
+        // it says nothing, the refused points can never land: stop showing
+        // them. Any other answer (or none) keeps them.
+        onRefused: () => {
+          void matchRows
+            .get(matchId)
+            .recheckRole()
+            .then((role) => {
+              if (role === null) eventLogs.get(matchId).dropRefused();
+            });
+        },
       }),
     { lingerMs }
   );

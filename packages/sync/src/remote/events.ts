@@ -52,11 +52,14 @@ export const fetchEvents = async (
   return (data ?? []).map(eventFromRow);
 };
 
-export type PushResult = 'ok' | 'retryable' | 'terminal';
+/** `refused`: the server said this device may not write here (42501);
+ *  `terminal`: any other answer that a retry can't change. */
+export type PushResult = 'ok' | 'retryable' | 'terminal' | 'refused';
 
 const outcome = (error: RemoteError | null, what: string): PushResult => {
   if (!error) return 'ok';
   console.warn(`[sync] ${what} failed`, error);
+  if (error.code === '42501') return 'refused';
   return isTerminalError(error) ? 'terminal' : 'retryable';
 };
 
