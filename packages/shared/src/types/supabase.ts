@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "club_keys": {
+            "club_added_names": {
+                  Row: {
+                    "club_id": string,"player_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"player_id": string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: string,"player_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_added_names_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_keys": {
                   Row: {
                     "club_id": string,"join_key": string
                   }

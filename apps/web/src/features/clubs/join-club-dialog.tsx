@@ -65,7 +65,31 @@ export function JoinClubDialog({
     );
   }
 
-  if (!check.data && !isOwner) {
+  // A failed check (no connection) isn't a dead link: keep the key and let
+  // them try again.
+  if (check.isError && !isOwner) {
+    return (
+      <ResponsiveDialog
+        open
+        onOpenChange={close}
+        title="Couldn't check the invite"
+        description="Check your connection and try again."
+        footer={
+          <Button
+            onClick={() => void check.refetch()}
+            disabled={check.isFetching}
+          >
+            {check.isFetching && <Loader2 className="animate-spin" />}
+            Try again
+          </Button>
+        }
+      >
+        {null}
+      </ResponsiveDialog>
+    );
+  }
+
+  if (check.data === false && !isOwner) {
     return (
       <ResponsiveDialog
         open

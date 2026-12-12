@@ -4,6 +4,16 @@ import { readClubSports } from '@/lib/club-sports';
 import { queryKeys } from './query-keys';
 import { supabase } from './supabase';
 
+/** The join and unlink functions raise messages written for people (a used
+ *  name, a replaced link); keep those. Anything else (a dropped connection)
+ *  stays as it is, so callers show their own fallback. */
+const RAISED_CODES = new Set(['22023', '23505', '42501', '54000', 'P0002']);
+function readable(error: { code?: string; message: string }) {
+  return error.code && RAISED_CODES.has(error.code)
+    ? new Error(error.message)
+    : error;
+}
+
 // Club members (#64): a player links their name in a club to their account
 // with the club's join link (`/c/{id}?join={key}`). Linking gives no rights:
 // it shows their profile beside the name and lists the club under their
@@ -94,7 +104,7 @@ export async function joinClubAsNew(
     p_key: key ?? '',
     p_name: name,
   });
-  if (error) throw error;
+  if (error) throw readable(error);
   return data;
 }
 
@@ -110,7 +120,7 @@ export async function joinClub(
     p_key: key ?? '',
     p_player_id: playerId,
   });
-  if (error) throw error;
+  if (error) throw readable(error);
 }
 
 /** Free a linked name: the owner, or the player it's linked to. */
@@ -119,7 +129,7 @@ export async function unlinkClubPlayer(clubId: string, playerId: string) {
     p_club_id: clubId,
     p_player_id: playerId,
   });
-  if (error) throw error;
+  if (error) throw readable(error);
 }
 
 /** The clubs the signed-in account linked a name in, besides its own. */

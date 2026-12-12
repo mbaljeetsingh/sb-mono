@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(40);
+select plan(45);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000d1', 'owner-members@pgtap.test', 'authenticated', 'authenticated'),
@@ -16,6 +16,8 @@ select table_privs_are('public', 'club_keys', 'anon', array[]::text[], 'anon has
 select table_privs_are('public', 'club_keys', 'authenticated', array[]::text[], 'authenticated has no privileges on club_keys');
 select table_privs_are('public', 'club_members', 'anon', array[]::text[], 'anon has no privileges on club_members');
 select table_privs_are('public', 'club_members', 'authenticated', array[]::text[], 'authenticated has no privileges on club_members');
+select table_privs_are('public', 'club_added_names', 'anon', array[]::text[], 'anon has no privileges on club_added_names');
+select table_privs_are('public', 'club_added_names', 'authenticated', array[]::text[], 'authenticated has no privileges on club_added_names');
 select ok(not has_function_privilege('anon', 'public.join_club(text, text, text)', 'execute'), 'anon cannot link a name');
 
 -- ── The owner makes a club and its join key ──────────────────────────────
@@ -83,6 +85,14 @@ select is(public.join_club_as_new('pgtap-members', null, 'old'), 'p_old', 'joini
 reset role;
 select is((select p->>'name' from public.clubs c, jsonb_array_elements(c.players) p where c.id = 'pgtap-members' and p->>'id' = (select id from joined)), 'Asha K', 'the name is added to the club, spaces tidied');
 select is((select count(*)::int from public.club_members where club_id = 'pgtap-members' and user_id = 'cccccccc-0000-4000-8000-0000000000d3'), 1, 'still one name per account');
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-0000000000d3","role":"authenticated","user_role":"free"}';
+select lives_ok($$select public.unlink_club_player('pgtap-members', 'p_amit')$$, 'Amit unlinks himself');
+select throws_ok($$select public.join_club_as_new('pgtap-members', (select join_key from new_key), 'Zed')$$, '42501', null,
+    'an account adds one name per club, even after unlinking');
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-0000000000d2","role":"authenticated","user_role":"free"}';
+select lives_ok($$select public.join_club_as_new('pgtap-members', (select join_key from new_key), 'Ravi')$$, 'another account can still add its name');
+reset role;
 delete from public.club_members where club_id = 'pgtap-members';
 
 -- ── Anyone with the club link sees linked names, not accounts ────────────

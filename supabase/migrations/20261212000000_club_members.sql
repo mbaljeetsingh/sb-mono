@@ -10,7 +10,11 @@
 --   display name and avatar beside the name (both already public profile
 --   fields) and lists the club under the member's clubs. `role` is there
 --   for club admins, which come next; every member is a player for now.
--- * A removed player's link stays, like their name on past results. The
+-- * club_added_names: the one name each account added itself from the
+--   invite (join_club_as_new). It outlives unlinking, so a leaked link
+--   lets an account add one name, not one per unlink. Private, like the
+--   keys.
+-- * Removing a name from the club drops its link (a trigger on clubs). The
 --   owner can unlink anyone, a member themselves.
 
 create table public.club_keys (
@@ -32,6 +36,15 @@ create table public.club_members (
 create index club_members_user_id_idx on public.club_members (user_id);
 alter table public.club_members enable row level security;
 revoke all on public.club_members from public, anon, authenticated;
+
+create table public.club_added_names (
+    club_id    text not null references public.clubs(id) on delete cascade,
+    user_id    uuid not null references auth.users(id) on delete cascade,
+    player_id  text not null,
+    primary key (club_id, user_id)
+);
+alter table public.club_added_names enable row level security;
+revoke all on public.club_added_names from public, anon, authenticated;
 
 -- The owner's join key, minted on first ask; a reset replaces it, so every
 -- copy of the old link stops working at once.
@@ -91,7 +104,9 @@ begin
     if auth.uid() is null then
         raise exception 'Sign in to link your name' using errcode = '42501';
     end if;
-    select * into v_club from public.clubs where id = p_club_id;
+    -- Shared lock: an owner's save that removes the name waits for this
+    -- link (and its trigger then drops it), or ran first and is seen here.
+    select * into v_club from public.clubs where id = p_club_id for share;
     if not found then
         raise exception 'This club no longer exists' using errcode = 'P0002';
     end if;
@@ -122,10 +137,12 @@ revoke execute on function public.join_club(text, text, text) from public, anon;
 grant execute on function public.join_club(text, text, text) to authenticated;
 
 -- Join with a new name: someone not on the list adds their own name and is
--- linked to it in one step, with the join key (the owner needs none). One
--- name per account still holds, so a leaked link adds at most one name per
--- account; an existing name with the same spelling is refused, to keep one
--- player's games under one name. Returns the player's id.
+-- linked to it in one step, with the join key (the owner needs none). Each
+-- account adds one name per club, ever (club_added_names, kept through
+-- unlinking), so a leaked link adds at most one name per account; the owner
+-- removes it in Edit and it stays gone. An existing name with the same
+-- spelling is refused, to keep one player's games under one name. Returns
+-- the player's id.
 create or replace function public.join_club_as_new(p_club_id text, p_key text, p_name text)
 returns text
 language plpgsql
@@ -154,6 +171,13 @@ begin
     end if;
     if char_length(v_name) not between 1 and 40 then
         raise exception 'Your name needs 1 to 40 letters' using errcode = '22023';
+    end if;
+    if v_club.owner_id is distinct from auth.uid() and exists (
+        select 1 from public.club_added_names
+        where club_id = p_club_id and user_id = auth.uid()
+    ) then
+        raise exception 'You''ve already added your name to this club. Pick it from the list, or ask the club''s owner.'
+            using errcode = '42501';
     end if;
     if exists (
         select 1 from jsonb_array_elements(v_club.players) as p
@@ -197,9 +221,17 @@ begin
         set players = players || jsonb_build_array(jsonb_build_object('id', v_id, 'name', v_name))
         where id = p_club_id;
     end if;
-    insert into public.club_members (club_id, user_id, player_id)
-    values (p_club_id, auth.uid(), v_id)
-    on conflict (club_id, user_id) do update set player_id = excluded.player_id;
+    if v_club.owner_id is distinct from auth.uid() then
+        insert into public.club_added_names (club_id, user_id, player_id)
+        values (p_club_id, auth.uid(), v_id);
+    end if;
+    begin
+        insert into public.club_members (club_id, user_id, player_id)
+        values (p_club_id, auth.uid(), v_id)
+        on conflict (club_id, user_id) do update set player_id = excluded.player_id;
+    exception when unique_violation then
+        raise exception 'Someone has already linked that name' using errcode = '23505';
+    end;
     return v_id;
 end;
 $$;
