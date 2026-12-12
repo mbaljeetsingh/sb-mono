@@ -107,6 +107,9 @@ export function ClubTableCard({
     club.players,
     tableOptions
   );
+  // The arrows, and the note saying what they compare, only when someone
+  // moved.
+  const hasMoves = !!movedSince && [...moves.values()].some(Boolean);
   const heading = [
     periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
@@ -176,7 +179,7 @@ export function ClubTableCard({
         {[
           periodDates(period, asOf),
           `Counted by ${gameUnit(sport)}s`,
-          movedSince && `▲▼ ${movesNote(movedSince, now)}`,
+          hasMoves && `▲▼ ${movesNote(movedSince, now)}`,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -230,7 +233,7 @@ export function ClubTableCard({
                 <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate">{row.name}</span>
-                    {movedSince && <RankMove move={moves.get(row.playerId)} />}
+                    {hasMoves && <RankMove move={moves.get(row.playerId)} />}
                   </span>
                 </TableCell>
                 <TableCell className="px-0 py-2">
@@ -312,18 +315,9 @@ function movesNote(since: { day: Date } | 'last game', now: Date): string {
 
 /** A player's move in rank: ▲2, ▼1, or a dash when it held. Nothing for a
  *  player new that day. */
+/** ▲2 or ▼1; nothing for a player in the same place. */
 function RankMove({ move }: { move: number | undefined }) {
-  if (move === undefined) return null;
-  if (move === 0) {
-    return (
-      <span
-        className="font-mono text-[10px] text-fg-subtle"
-        aria-label="Same place"
-      >
-        –
-      </span>
-    );
-  }
+  if (!move) return null;
   const isUp = move > 0;
   return (
     <span
