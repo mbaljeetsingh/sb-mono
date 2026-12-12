@@ -105,13 +105,13 @@ describe('clubValues', () => {
     ],
   };
 
-  it('starts empty, one game, without a match today', () => {
+  it('starts empty, one game, in a club with no matches', () => {
     const v = clubValues(club);
     expect(v.bestOf).toBe(1);
     expect(v.players).toEqual({ a1: '', a2: '', b1: '', b2: '' });
   });
 
-  it("starts with today's latest players, one game, no event details", () => {
+  it("starts with the latest match's players, one game, no event details", () => {
     const v = clubValues(club, {
       sport_preset: 'badminton-21',
       config: { gamesToWin: 2 },

@@ -75,8 +75,8 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   ...NO_DETAILS,
 });
 
-/** Setup in a club (`?club=`): one game, with today's latest match's sport,
- *  points and players when there is one (the people still at the court),
+/** Setup in a club (`?club=`): one game, with the latest match's sport,
+ *  points and players when there is one (usually the people still playing),
  *  else the club's first sport on an empty court, in doubles where the
  *  sport has it: what groups mostly play. */
 export function clubValues(

@@ -65,8 +65,8 @@ function picksFrom(club: Club, match: ClubMatch): Record<ClubSlot, string> {
 
 /**
  * The form, starting from `from` when given: its sport, points, singles or
- * doubles and players, with empty scores. Add result passes today's latest
- * match (the people still at the court), Add game the pairing's.
+ * doubles and players, with empty scores. Add result passes the club's
+ * latest match (usually the people still playing), Add game the result's.
  */
 export function useAddResult(
   club: Club,

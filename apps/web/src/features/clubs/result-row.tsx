@@ -96,7 +96,7 @@ export function ResultRow({
   match: ClubMatch;
   summary: MatchSummary | undefined;
   isOwner: boolean;
-  /** Another game with these players (today's results). */
+  /** Another game with these players. */
   onAddGame?: () => void;
   /** Name the sport on the row. */
   hasSport: boolean;

@@ -128,27 +128,23 @@ export const clubMatchesQuery = (clubId: string) =>
     },
   });
 
-/** The club's latest match today, if any: setup in the club starts with its
- *  players, as Add result does. Read once, so it doesn't reset the court. */
-export const clubLatestTodayQuery = (clubId: string, now: Date) => {
-  const start = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  return queryOptions({
-    queryKey: queryKeys.clubs.latest(clubId, start.toDateString()),
+/** The club's latest match, if any: setup in the club starts with its
+ *  players, as Add result does. */
+export const clubLatestMatchQuery = (clubId: string) =>
+  queryOptions({
+    queryKey: queryKeys.clubs.latest(clubId),
     queryFn: async (): Promise<RematchSource | null> => {
       const { data, error } = await supabase
         .from('matches')
         .select(REMATCH_COLUMNS)
         .eq('club_id', clubId)
-        .gte('updated_at', start.toISOString())
         .order('updated_at', { ascending: false })
         .limit(1)
         .maybeSingle();
       if (error) throw error;
       return data;
     },
-    staleTime: Number.POSITIVE_INFINITY,
   });
-};
 
 /** A match added or finished in the club refreshes its list. A delete
  *  can't be filtered by club, so the delete dialog refreshes it instead. */

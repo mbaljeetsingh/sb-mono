@@ -17,7 +17,7 @@ import { Button } from '@/components/ui/button';
 import {
   type Club,
   clubMatchesQuery,
-  clubLatestTodayQuery,
+  clubLatestMatchQuery,
   clubQuery,
 } from '@/data/clubs';
 import { rematchSourceQuery } from '@/data/match-create';
@@ -104,10 +104,9 @@ export function NewMatchScreen({
       }
     }
   }, [clubId, hasClubLoaded, club?.id, clubRow.data]);
-  // Setup in your club starts with today's latest players there.
-  const [openedAt] = useState(() => new Date());
+  // Setup in your club starts with the latest players there.
   const latest = useQuery({
-    ...clubLatestTodayQuery(club?.id ?? '', openedAt),
+    ...clubLatestMatchQuery(club?.id ?? ''),
     enabled: !!club && !rematchId,
   });
   const prefill = useMemo(

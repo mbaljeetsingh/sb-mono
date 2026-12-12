@@ -39,9 +39,8 @@ export const queryKeys = {
     detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
     /** The club's matches, newest first. */
     matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
-    /** The club's latest match on a day: setup starts with its players. */
-    latest: (clubId: string, day: string) =>
-      [...clubs, 'latest', clubId, day] as const,
+    /** The club's latest match: setup starts with its players. */
+    latest: (clubId: string) => [...clubs, 'latest', clubId] as const,
   },
   render: {
     all: render,
