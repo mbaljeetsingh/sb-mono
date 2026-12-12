@@ -77,6 +77,8 @@ $$;
 grant execute on function public.check_club_join_key(text, text) to anon, authenticated;
 
 -- Link the caller to a name in the club: with the join key, or as the owner.
+-- Already linked, it moves the caller's link to the new name (one row per
+-- account, so whatever the row carries stays with them).
 create or replace function public.join_club(p_club_id text, p_key text, p_player_id text)
 returns void
 language plpgsql
@@ -107,15 +109,10 @@ begin
     ) then
         raise exception 'That name isn''t in the club' using errcode = 'P0002';
     end if;
-    if exists (
-        select 1 from public.club_members
-        where club_id = p_club_id and user_id = auth.uid()
-    ) then
-        raise exception 'You''ve already linked a name in this club' using errcode = '23505';
-    end if;
     begin
         insert into public.club_members (club_id, user_id, player_id)
-        values (p_club_id, auth.uid(), p_player_id);
+        values (p_club_id, auth.uid(), p_player_id)
+        on conflict (club_id, user_id) do update set player_id = excluded.player_id;
     exception when unique_violation then
         raise exception 'Someone has already linked that name' using errcode = '23505';
     end;

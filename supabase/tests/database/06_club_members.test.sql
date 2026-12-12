@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(26);
+select plan(28);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000d1', 'owner-members@pgtap.test', 'authenticated', 'authenticated'),
@@ -40,7 +40,9 @@ select throws_ok($$select public.join_club('pgtap-members', (select old_key from
 select throws_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_nobody')$$, 'P0002', null, 'a name not in the club cannot be linked');
 select throws_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_own')$$, '23505', null, 'a linked name cannot be claimed again');
 select lives_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_raj')$$, 'Raj links his name with the key');
-select throws_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_amit')$$, '23505', null, 'one name per account in a club');
+select lives_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_amit')$$, 'Raj moves his link to another name');
+select is((select array_agg(player_id) from public.get_club_members('pgtap-members') where is_me), array['p_amit'], 'one name per account: the move frees the old one');
+select lives_ok($$select public.join_club('pgtap-members', (select old_key from keys), 'p_raj')$$, 'and back');
 select is((select count(*)::int from public.get_club_members('pgtap-members') where is_me), 1, 'Raj sees which name is his');
 
 -- ── Amit can't unlink Raj; the reset key stops working ───────────────────

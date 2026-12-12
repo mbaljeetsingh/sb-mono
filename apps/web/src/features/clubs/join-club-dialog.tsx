@@ -3,6 +3,7 @@ import { Link, useRouterState } from '@tanstack/react-router';
 import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { clubJoinCheckQuery } from '@/data/club-members';
@@ -15,6 +16,7 @@ import type { ClubLinks } from './use-club-links';
  * Where an invite link lands (`/c/{id}?join={key}`): sign in, then tap your
  * name. Works signed out every time: the confirmation email often opens in
  * another browser than the chat's, so the link may arrive there afresh.
+ * Already linked, it offers another name (a wrong pick is fixed here).
  */
 export function JoinClubDialog({
   club,
@@ -31,9 +33,10 @@ export function JoinClubDialog({
   // Back here after signing in or up, key and all.
   const href = useRouterState({ select: (state) => state.location.href });
   const [picked, setPicked] = useState<string | null>(null);
+  const [isChoosing, setChoosing] = useState(false);
   const { userId, me, byPlayer, isBusy } = clubLinks;
   const isOwner = !!userId && club.owner_id === userId;
-  const free = activePlayers(club.players).filter((p) => !byPlayer.has(p.id));
+  const names = activePlayers(club.players);
   const myName = me && club.players.find((p) => p.id === me.playerId)?.name;
 
   const close = (open: boolean) => {
@@ -95,14 +98,21 @@ export function JoinClubDialog({
     );
   }
 
-  if (me) {
+  if (me && !isChoosing) {
     return (
       <ResponsiveDialog
         open
         onOpenChange={close}
         title="You're in"
         description={`You're ${myName ?? 'linked'} in ${club.name}.`}
-        footer={<Button onClick={onClose}>Done</Button>}
+        footer={
+          <>
+            <Button variant="secondary" onClick={() => setChoosing(true)}>
+              Choose another name
+            </Button>
+            <Button onClick={onClose}>Done</Button>
+          </>
+        }
       >
         {null}
       </ResponsiveDialog>
@@ -140,36 +150,45 @@ export function JoinClubDialog({
         </Button>
       }
     >
-      {free.length ? (
+      {names.length ? (
         <RadioGroup
           value={picked}
           onValueChange={(value: unknown) => setPicked(value as string)}
           aria-label="Your name"
           className="gap-2"
         >
-          {free.map((player) => (
-            <label
-              key={player.id}
-              className={cn(
-                'flex cursor-pointer items-center gap-3 rounded-xl border border-border px-3 py-3 text-sm font-medium transition',
-                picked === player.id
-                  ? 'border-primary bg-primary/5'
-                  : 'hover:bg-muted/50'
-              )}
-            >
-              <RadioGroupItem value={player.id} />
-              {player.name}
-            </label>
-          ))}
+          {names.map((player) => {
+            const link = byPlayer.get(player.id);
+            return (
+              <label
+                key={player.id}
+                className={cn(
+                  'flex items-center gap-3 rounded-xl border border-border px-3 py-3 text-sm font-medium transition',
+                  link
+                    ? 'cursor-not-allowed text-fg-muted'
+                    : 'cursor-pointer hover:bg-muted/50',
+                  picked === player.id && 'border-primary bg-primary/5'
+                )}
+              >
+                <RadioGroupItem value={player.id} disabled={!!link} />
+                <span className="min-w-0 flex-1 truncate">{player.name}</span>
+                {link && (
+                  <Badge variant="secondary">
+                    {link.isMe ? 'You now' : 'Linked'}
+                  </Badge>
+                )}
+              </label>
+            );
+          })}
         </RadioGroup>
       ) : (
         <p className="py-4 text-center text-sm text-fg-muted">
-          Every name is linked already.
+          The club has no names yet.
         </p>
       )}
       <p className="text-xs text-fg-muted">
-        Not on the list? Ask the club's owner to add your name, then open the
-        link again.
+        Not on the list? Ask the club's owner to add your name. Someone else has
+        linked yours? Ask the owner to unlink it.
       </p>
     </ResponsiveDialog>
   );

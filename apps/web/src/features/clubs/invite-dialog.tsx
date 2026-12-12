@@ -13,21 +13,23 @@ import { shareLink } from '@/features/match/share-link';
 import { activePlayers } from '@/lib/club-players';
 import { errorMessage } from '@/lib/errors';
 import { clubJoinUrl } from './club-urls';
+import { LinkedNames } from './linked-names';
+import type { ClubLinks } from './use-club-links';
 
 /**
  * The owner's invite: the club's link with its join key, for the group's
  * chat. Whoever opens it signs in and taps their name. A new link replaces
- * it when it reaches the wrong people.
+ * it when it reaches the wrong people. Below it, the names linked so far,
+ * each with Unlink.
  */
 export function InviteDialog({
   club,
-  linkedCount,
+  clubLinks,
   open,
   onOpenChange,
 }: {
   club: Club;
-  /** Names linked so far. */
-  linkedCount: number;
+  clubLinks: ClubLinks;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -36,7 +38,11 @@ export function InviteDialog({
   const [isConfirming, setConfirming] = useState(false);
   const [isResetting, setResetting] = useState(false);
   const url = key.data ? clubJoinUrl(club.id, key.data) : null;
-  const total = activePlayers(club.players).length;
+  const active = activePlayers(club.players);
+  const total = active.length;
+  const linkedCount = clubLinks.links.filter((link) =>
+    active.some((player) => player.id === link.playerId)
+  ).length;
 
   const reset = async () => {
     setResetting(true);
@@ -65,6 +71,7 @@ export function InviteDialog({
       title="Invite players"
       description="Send this link to the group. Each player opens it, signs in and taps their name."
       className="sm:max-w-md"
+      bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={
         isConfirming ? (
           <>
@@ -138,6 +145,7 @@ export function InviteDialog({
               doesn't let them change anything. If it reaches the wrong people,
               make a new link: the old one stops working.
             </p>
+            <LinkedNames club={club} clubLinks={clubLinks} />
           </>
         )}
       </div>

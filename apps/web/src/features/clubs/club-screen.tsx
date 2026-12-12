@@ -7,7 +7,7 @@ import { StatusScreen } from '@/components/status-screen';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { type Club, type ClubMatch, clubQuery } from '@/data/clubs';
-import { activePlayers, latestPlayed } from '@/lib/club-players';
+import { latestPlayed } from '@/lib/club-players';
 import { typeableSports } from '@/lib/club-sports';
 import { periodStart } from '@/lib/club-table';
 import { errorMessage } from '@/lib/errors';
@@ -105,10 +105,6 @@ function ClubPage({
   const [isInviteOpen, setInviteOpen] = useState(false);
   // Names linked to accounts: avatars on the table, the join link's sheet.
   const clubLinks = useClubLinks(club.id);
-  const active = activePlayers(club.players);
-  const linkedCount = clubLinks.links.filter((link) =>
-    active.some((player) => player.id === link.playerId)
-  ).length;
   // A pairing's games, from its row in Results, open while the URL names
   // the pairing. Found again in each render, so a game saved or deleted
   // shows in the list.
@@ -212,7 +208,7 @@ function ClubPage({
       {ownerId && (
         <InviteDialog
           club={club}
-          linkedCount={linkedCount}
+          clubLinks={clubLinks}
           open={isInviteOpen}
           onOpenChange={setInviteOpen}
         />
