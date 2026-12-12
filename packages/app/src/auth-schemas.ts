@@ -31,6 +31,11 @@ export const signUpSchema = z
 
 export const forgotPasswordSchema = z.object({ email });
 
+export const changeEmailSchema = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password'),
+});
+
 export const updatePasswordSchema = z
   .object({ password: newPassword, confirmPassword: z.string() })
   .refine(confirmed, mismatch);
@@ -38,4 +43,5 @@ export const updatePasswordSchema = z
 export type SignInValues = z.infer<typeof signInSchema>;
 export type SignUpValues = z.infer<typeof signUpSchema>;
 export type ForgotPasswordValues = z.infer<typeof forgotPasswordSchema>;
+export type ChangeEmailValues = z.infer<typeof changeEmailSchema>;
 export type UpdatePasswordValues = z.infer<typeof updatePasswordSchema>;

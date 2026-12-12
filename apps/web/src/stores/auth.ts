@@ -149,7 +149,13 @@ function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
 async function readSession(): Promise<Session | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.warn('[auth] session read', error);
-  return data.session;
+  // The stored session keeps the user as it was at sign-in, so while an
+  // email change waits, refresh it: the change may have been confirmed in a
+  // mail app or on another device.
+  if (!data.session?.user.new_email) return data.session;
+  const refreshed = await supabase.auth.refreshSession();
+  if (refreshed.error) console.warn('[auth] session refresh', refreshed.error);
+  return refreshed.data.session ?? data.session;
 }
 
 let initialized: Promise<void> | null = null;
@@ -245,6 +251,46 @@ export async function resetPassword(email: string) {
 
 export async function updatePassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+export class WrongPasswordError extends Error {
+  constructor() {
+    super("That password isn't right");
+    this.name = 'WrongPasswordError';
+  }
+}
+
+/**
+ * Move the account to a new address. Only the new address confirms (one
+ * link, so a lost old inbox is no obstacle), so the current password is
+ * asked first: an unlocked phone or a laptop left signed in isn't enough to
+ * take the account. The check is the app's; the API doesn't require it.
+ */
+export async function changeEmail(email: string, password: string) {
+  const current = useAuthStore.getState().user?.email;
+  if (!current) throw new Error('Not signed in');
+  const { error } = await supabase.auth.signInWithPassword({
+    email: current,
+    password,
+  });
+  if (error?.code === 'invalid_credentials') throw new WrongPasswordError();
+  if (error) throw error;
+  await sendEmailChange(email);
+}
+
+/**
+ * Send the confirmation link to the new address, again too. Until it is
+ * opened `user.new_email` holds the change and the old address signs in.
+ */
+export async function sendEmailChange(email: string) {
+  const { error } = await supabase.auth.updateUser(
+    { email },
+    { emailRedirectTo: `${publicOrigin()}/auth/callback?next=/profile` }
+  );
+  if (error?.code === 'email_exists') {
+    throw new Error('That email already has an account');
+  }
   if (error) throw error;
 }
 
