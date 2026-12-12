@@ -314,6 +314,28 @@ export async function addClubPlayer(club: Club, name: string): Promise<Club> {
   return (await clubSlotsFor(club, false, names)).club;
 }
 
+/**
+ * Fix a typed result's score: one more typed correction, which a replay
+ * applies last (its id is newer). The row stays as it was: same players,
+ * same day. Online only, as saving one is.
+ */
+export async function correctTypedResult(
+  matchId: string,
+  games: GameScore[],
+  gamesWon: GameScore
+) {
+  const now = Date.now();
+  const { error } = await supabase.from('events').insert({
+    id: ulid(now),
+    match_id: matchId,
+    device_id: getDeviceId(),
+    ts: new Date(now).toISOString(),
+    type: 'score.correct',
+    payload: { games, gamesWon, reason: 'typed' },
+  });
+  if (error) throw error;
+}
+
 /** The club's columns on a match setup creates. */
 export const clubColumns = (
   clubId: string,
@@ -337,6 +359,9 @@ export async function saveTypedResult(input: {
   slots: Partial<Record<ClubSlot, string>>;
   games: GameScore[];
   gamesWon: GameScore;
+  /** When it was played, if not now: a game added to an earlier day's
+   *  pairing stays on that day. */
+  playedAt?: string;
 }): Promise<string> {
   const { club, format, isDoubles, names, games, gamesWon } = input;
   const id = ulid();
@@ -385,7 +410,7 @@ export async function saveTypedResult(input: {
       );
     throw eventsError;
   }
-  const at = new Date(now + 1).toISOString();
+  const at = input.playedAt ?? new Date(now + 1).toISOString();
   const { error } = await supabase.rpc('update_match', {
     p_match_id: id,
     p_patch: { started_at: at, ended_at: at },

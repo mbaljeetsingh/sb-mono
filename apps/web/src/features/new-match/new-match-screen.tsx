@@ -242,6 +242,7 @@ function SetupLayout({
       <CourtTools
         onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
         onSwitchServer={setup.switchServer}
+        onClear={setup.clearAll}
         isDisabled={!setup.hasNames}
         turn={
           turnCourt

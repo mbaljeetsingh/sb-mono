@@ -44,6 +44,11 @@ function sideKey(item: ResultItem, side: 'a' | 'b'): string | null {
   return [...(ids as string[])].sort().join('+');
 }
 
+/** Whether an item has its sides the other way round from `first`, the
+ *  group's newest: its scores flip to read from the group's side A. */
+export const isFlippedFrom = (item: ResultItem, first: ResultItem) =>
+  sideKey(item, 'a') !== sideKey(first, 'a');
+
 /**
  * Group results (newest first) by day and pairing. A group sits where its
  * newest game is; a game whose players aren't all from the club's list

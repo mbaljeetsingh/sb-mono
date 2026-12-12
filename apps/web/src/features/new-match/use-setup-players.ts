@@ -78,6 +78,10 @@ export function useSetupPlayers(recent: RecentPlayers) {
       isInPlay(slot, isDoubles) ? players[slot].trim() : '',
     place: setName,
     clear: (slot: Slot) => setName(slot, ''),
+    /** Every player off the court: others are playing now. */
+    clearAll: () => {
+      for (const slot of ['a1', 'a2', 'b1', 'b2'] as const) setName(slot, '');
+    },
     firstServer,
     /** Offered once a name is on court. */
     hasNames: Object.values(players).some((name) => name.trim()),

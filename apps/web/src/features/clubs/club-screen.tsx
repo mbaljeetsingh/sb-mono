@@ -8,14 +8,17 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { type Club, type ClubMatch, clubQuery } from '@/data/clubs';
 import { typeableSports } from '@/lib/club-sports';
+import { periodStart } from '@/lib/club-table';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { AddResultDialog } from './add-result-dialog';
 import { ClubHeader } from './club-header';
-import { ClubResults, LiveNow } from './club-results';
+import { ClubResults, LiveNow, pairingOf } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
+import { PairingGamesDialog } from './pairing-games-dialog';
+import { playedAt } from './result-row';
 import { useClubMatches } from './use-club-matches';
 import { useRecentClubs } from './use-recent-clubs';
 
@@ -83,8 +86,8 @@ function ClubPage({
 }) {
   const matches = useClubMatches(club.id);
   const now = new Date(useNow(60_000));
-  // Add result starts from a match's players: the latest from the header,
-  // the pairing's from Add game. Keyed, so each opening starts from its own.
+  // Add result starts from the club's latest match's players. Keyed, so
+  // each opening starts from the latest again.
   const [add, setAdd] = useState<{ from: ClubMatch | null; key: number }>({
     from: null,
     key: 0,
@@ -95,6 +98,17 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
+  // A pairing's games: from Add game or Edit score on a result. Found again
+  // in each render, so a game saved there shows in the list.
+  const [games, setGames] = useState<{
+    matchId: string;
+    editMatchId?: string;
+    key: number;
+  } | null>(null);
+  const gamesGroup = games
+    ? pairingOf(matches.finished, matches.byId, now, games.matchId)
+    : undefined;
+  const startOfToday = periodStart('today', now)?.getTime() ?? 0;
   const { remember } = useRecentClubs();
   // So whoever came from the group's link finds the club again on /clubs.
   useEffect(() => {
@@ -147,10 +161,34 @@ function ClubPage({
             now={now}
             period={view.results}
             onPeriod={(results) => onView({ results })}
-            // Another game with a result's players.
-            onAddGame={ownerId ? (match) => () => openAdd(match) : undefined}
+            onGames={
+              ownerId
+                ? (match, isEdit) =>
+                    setGames((current) => ({
+                      matchId: match.id,
+                      editMatchId: isEdit ? match.id : undefined,
+                      key: (current?.key ?? 0) + 1,
+                    }))
+                : undefined
+            }
           />
         </div>
+      )}
+      {ownerId && games && gamesGroup && (
+        <PairingGamesDialog
+          key={games.key}
+          club={club}
+          ownerId={ownerId}
+          group={gamesGroup}
+          isToday={
+            Date.parse(playedAt(gamesGroup.items[0]!.match)) >= startOfToday
+          }
+          editMatchId={games.editMatchId}
+          open
+          onOpenChange={(isOpen) => {
+            if (!isOpen) setGames(null);
+          }}
+        />
       )}
       {ownerId && (
         <AddResultDialog

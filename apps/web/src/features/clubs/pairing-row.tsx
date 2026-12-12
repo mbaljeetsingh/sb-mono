@@ -28,6 +28,7 @@ export function PairingRow({
   group,
   isOwner,
   onAddGame,
+  onEditScore,
   hasSport,
   now,
 }: {
@@ -35,6 +36,7 @@ export function PairingRow({
   group: PairingGroup<ResultEntry>;
   isOwner: boolean;
   onAddGame?: (match: ClubMatch) => (() => void) | undefined;
+  onEditScore?: (entry: ResultEntry) => (() => void) | undefined;
   hasSport: boolean;
   now: Date;
 }) {
@@ -88,6 +90,7 @@ export function PairingRow({
               summary={item.summary}
               isOwner={isOwner}
               onAddGame={onAddGame?.(item.match)}
+              onEditScore={onEditScore?.(item)}
               hasSport={false}
               now={now}
             />
@@ -101,7 +104,7 @@ export function PairingRow({
                 onClick={addGame}
               >
                 <Plus />
-                Add game
+                Add game(s)
               </Button>
             </li>
           )}

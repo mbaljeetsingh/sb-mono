@@ -198,4 +198,42 @@ describe('checkTypedResult', () => {
     });
     expect(getPreset('badminton-21').config.pointsPerGame).toBe(21);
   });
+
+  it('replays a typed fix over the first score, and says it was typed', () => {
+    const start: RacquetEvent = {
+      id: '01A',
+      ts: 1,
+      type: 'match.start',
+      serverSide: 'A',
+      serverCourt: 'right',
+      isDoubles: true,
+    };
+    const typed = (id: string, a: number, b: number): RacquetEvent => ({
+      id,
+      ts: 2,
+      type: 'score.correct',
+      games: [{ a, b }],
+      gamesWon: a > b ? { a: 1, b: 0 } : { a: 0, b: 1 },
+      reason: 'typed',
+    });
+    const match = {
+      id: 'm',
+      sport_preset: 'badminton-21',
+      config: { gamesToWin: 1 },
+      is_doubles: true,
+      ended_at: '2026-12-12T10:00:00Z',
+    };
+    // Given out of order: the later id wins.
+    const summary = summarizeMatch(match, [
+      typed('01C', 19, 21),
+      start,
+      typed('01B', 21, 17),
+    ]);
+    expect(summary).toMatchObject({
+      winner: 'B',
+      games: [{ a: 19, b: 21 }],
+      isTyped: true,
+    });
+    expect(summarizeMatch(match, [start]).isTyped).toBeUndefined();
+  });
 });
