@@ -1,4 +1,4 @@
-import { matchDescription } from '@sb/engine';
+import { isTypedLog, matchDescription } from '@sb/engine';
 import { matchUrls } from '@sb/sync';
 import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
@@ -41,7 +41,9 @@ type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
  * preview and look), scoring (correction, timeouts and cards on phones and
  * tablets; handing it to another phone), the match itself (names, format, delete)
  * and this device's court colour. A sheet over the court on phones,
- * the console's right-hand panel on desktop.
+ * the console's right-hand panel on desktop. Once the match is over, only
+ * what still applies: fixing names, deleting, rendering (and the court's
+ * own corrections when it was reopened to fix the score).
  */
 export function MatchPanel({
   matchId,
@@ -84,6 +86,8 @@ export function MatchPanel({
     setQr(target);
     setDialog('qr');
   };
+  // As the match page decides it: a typed result stopped early is over too.
+  const isOver = state.matchOver || (row.isEnded && isTypedLog(events));
   const isRenderable = state.matchOver && isAdmin;
   const card = cn(
     'rounded-2xl px-4',
@@ -103,51 +107,60 @@ export function MatchPanel({
 
   return (
     <div className="flex flex-col gap-6">
-      <Group label="Show the score">
-        <ul className={card}>
-          <SheetRow
-            icon={<Share2 />}
-            title="Watch link"
-            hint="Follow the live score on a phone, or the venue TV"
-            action={
-              <Button
-                variant="secondary"
-                className={ROW_ACTION}
-                onClick={() => setDialog('share')}
-              >
-                Share
-              </Button>
-            }
-          />
-          {onWatch && (
+      {/* Showing the score and handing scoring over are for a match in
+          play; the result page has Share result. */}
+      {!isOver && (
+        <Group label="Show the score">
+          <ul className={card}>
             <SheetRow
-              icon={<Tv />}
-              title="Watch here"
-              hint="Switch this screen to the venue view"
+              icon={<Share2 />}
+              title="Watch link"
+              hint="Follow the live score on a phone, or the venue TV"
               action={
                 <Button
                   variant="secondary"
                   className={ROW_ACTION}
-                  onClick={onWatch}
+                  onClick={() => setDialog('share')}
                 >
-                  Watch
+                  Share
                 </Button>
               }
             />
-          )}
-        </ul>
-        <div className={card}>
-          <ObsCard
-            matchId={matchId}
-            overlayUrl={urls.overlay}
-            overlayThemeName={getTheme(theme.overlay, 'overlay').manifest.name}
-            look={look}
-            onShowQr={showQr}
-          />
-        </div>
-      </Group>
+            {onWatch && (
+              <SheetRow
+                icon={<Tv />}
+                title="Watch here"
+                hint="Switch this screen to the venue view"
+                action={
+                  <Button
+                    variant="secondary"
+                    className={ROW_ACTION}
+                    onClick={onWatch}
+                  >
+                    Watch
+                  </Button>
+                }
+              />
+            )}
+          </ul>
+          <div className={card}>
+            <ObsCard
+              matchId={matchId}
+              overlayUrl={urls.overlay}
+              overlayThemeName={
+                getTheme(theme.overlay, 'overlay').manifest.name
+              }
+              look={look}
+              onShowQr={showQr}
+            />
+          </div>
+        </Group>
+      )}
 
-      {(onCorrect || onEvents || onChangeEnds || access.isOwner) && (
+      {(onCorrect ||
+        onEvents ||
+        onChangeEnds ||
+        (access.isOwner && !isOver)) && (
         <Group label="Scoring">
           <ul className={card}>
             {onCorrect && (
@@ -174,7 +187,7 @@ export function MatchPanel({
                 onClick={onChangeEnds}
               />
             )}
-            {access.isOwner && (
+            {access.isOwner && !isOver && (
               <HandOverRow matchId={matchId} onShowQr={showQr} />
             )}
           </ul>
@@ -196,16 +209,20 @@ export function MatchPanel({
                     onClick={() => setDialog('settings')}
                   />
                 )}
-                <SheetRow
-                  icon={<Settings2 />}
-                  title="Format"
-                  hint={matchDescription(
-                    sportLabel(sportIdFromPreset(row.format.preset)),
-                    meta.isDoubles,
-                    config
-                  )}
-                  onClick={() => setDialog('format')}
-                />
+                {/* After the end a new format could change who won; the
+                    result page offers playing on. */}
+                {!isOver && (
+                  <SheetRow
+                    icon={<Settings2 />}
+                    title="Format"
+                    hint={matchDescription(
+                      sportLabel(sportIdFromPreset(row.format.preset)),
+                      meta.isDoubles,
+                      config
+                    )}
+                    onClick={() => setDialog('format')}
+                  />
+                )}
               </>
             )}
             {isRenderable && (
