@@ -44,6 +44,14 @@ function sideKey(item: ResultItem, side: 'a' | 'b'): string | null {
   return [...(ids as string[])].sort().join('+');
 }
 
+/** Whether every box in play has a club player: only then does a game join
+ *  its pairing's row. */
+export const hasClubPlayers = (item: Pick<ResultItem, 'isDoubles' | 'slots'>) =>
+  (item.isDoubles
+    ? (['a1', 'a2', 'b1', 'b2'] as const)
+    : (['a1', 'b1'] as const)
+  ).every((box) => !!item.slots[box]);
+
 /** Whether an item has its sides the other way round from `first`, the
  *  group's newest: its scores flip to read from the group's side A. */
 export const isFlippedFrom = (item: ResultItem, first: ResultItem) =>

@@ -35,8 +35,7 @@ export function MatchHistory({
   onStartNew: () => void;
   scrollRef: RefObject<HTMLElement | null>;
 }) {
-  const [scope, setScope] = useState<HistoryScope>('all');
-  const list = useMatchList(scope);
+  const [picked, setScope] = useState<HistoryScope>('all');
   // Club matches carry their club's name; with clubs, a filter for them.
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const clubs = useQuery({
@@ -48,6 +47,9 @@ export function MatchHistory({
     [clubs.data]
   );
   const hasClubs = clubNames.size > 0;
+  // The filter applies only while it's shown.
+  const scope = hasClubs ? picked : 'all';
+  const list = useMatchList(scope);
   const pull = usePullToRefresh(scrollRef, list.refresh);
   const now = new Date(useNow(60_000));
   const sentinel = useRef<HTMLDivElement>(null);
@@ -101,9 +103,16 @@ export function MatchHistory({
         ))}
       </ul>
 
-      {isEmpty && (
-        <EmptyState isSignedIn={list.isSignedIn} onStartNew={onStartNew} />
-      )}
+      {isEmpty &&
+        (scope === 'all' ? (
+          <EmptyState isSignedIn={list.isSignedIn} onStartNew={onStartNew} />
+        ) : (
+          <p className="py-10 text-center text-sm text-fg-muted">
+            {scope === 'clubs'
+              ? 'No club matches yet.'
+              : 'No matches outside your clubs yet.'}
+          </p>
+        ))}
 
       <div ref={sentinel} className="py-4 text-center text-xs text-fg-subtle">
         {list.isLoading || list.isFetchingNextPage

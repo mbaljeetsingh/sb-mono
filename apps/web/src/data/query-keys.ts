@@ -16,6 +16,8 @@ export const queryKeys = {
     /** The history list (`/?history=1`): the account's matches, paged. */
     owned: (userId: string, scope: string = 'all') =>
       [...matches, 'owned', userId, scope] as const,
+    /** The history list in every scope: a new match refreshes them all. */
+    ownedAll: (userId: string) => [...matches, 'owned', userId] as const,
     /** The history list: the still-unowned matches scored on this device. */
     device: () => [...matches, 'device'] as const,
     /** Status + scoreline for one page of the history list, or a club's

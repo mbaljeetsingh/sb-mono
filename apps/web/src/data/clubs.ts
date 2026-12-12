@@ -11,7 +11,7 @@ import {
 } from '@sb/sync';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { monotonicFactory, ulid } from 'ulid';
+import { decodeTime, monotonicFactory, ulid } from 'ulid';
 import { getDeviceId } from '@/lib/device-id';
 import {
   addPlayers,
@@ -324,9 +324,20 @@ export async function correctTypedResult(
   games: GameScore[],
   gamesWon: GameScore
 ) {
+  // Its id sorts after the log's newest, even when the device that saved
+  // the score had its clock ahead of this one.
+  const { data: newest, error: readError } = await supabase
+    .from('events')
+    .select('id')
+    .eq('match_id', matchId)
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (readError) throw readError;
   const now = Date.now();
+  const after = newest ? decodeTime(newest.id) + 1 : 0;
   const { error } = await supabase.from('events').insert({
-    id: ulid(now),
+    id: ulid(Math.max(now, after)),
     match_id: matchId,
     device_id: getDeviceId(),
     ts: new Date(now).toISOString(),

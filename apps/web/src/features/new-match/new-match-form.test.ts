@@ -132,4 +132,32 @@ describe('clubValues', () => {
     expect(v.players.b1).toBe('Amit');
     expect(v.eventName ?? '').toBe('');
   });
+
+  it('leaves a player removed since off the court', () => {
+    const v = clubValues(
+      {
+        ...club,
+        players: [
+          { id: 'p_raj', name: 'Raj', isRemoved: true },
+          { id: 'p_amit', name: 'Amit' },
+        ],
+      },
+      {
+        sport_preset: 'badminton-21',
+        config: { gamesToWin: 1 },
+        is_doubles: false,
+        players: { a1: 'Raj', a2: '', b1: 'Amit', b2: '' },
+        team_name_a: 'Raj',
+        team_name_b: 'Amit',
+        overlay_theme_id: 'tour-card',
+        event_name: null,
+        round: null,
+        court_label: null,
+        club_id: 'c1',
+        club_players: { a1: 'p_raj', b1: 'p_amit' },
+      }
+    );
+    expect(v.players.a1).toBe('');
+    expect(v.players.b1).toBe('Amit');
+  });
 });

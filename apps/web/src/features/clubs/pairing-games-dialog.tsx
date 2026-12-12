@@ -3,11 +3,10 @@ import {
   checkTypedResult,
   finalGameWinner,
   type GameScore,
-  getPreset,
   type RacquetConfig,
   typedResultConfig,
 } from '@sb/engine';
-import { isPresetId, sportLabel } from '@sb/sync';
+import { isPresetId, type PlayerNames, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Check, Loader2, Pencil, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -21,7 +20,11 @@ import {
   saveTypedResult,
 } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
-import { isFlippedFrom, type PairingGroup } from '@/lib/club-results';
+import {
+  hasClubPlayers,
+  isFlippedFrom,
+  type PairingGroup,
+} from '@/lib/club-results';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
 import {
@@ -53,21 +56,30 @@ type GameItem = {
 
 const flip = (s: GameScore): GameScore => ({ a: s.b, b: s.a });
 
-const gamesToWinOf = (match: ClubMatch) => {
-  const config = match.config;
-  const value =
-    config && typeof config === 'object' && !Array.isArray(config)
-      ? config.gamesToWin
-      : undefined;
-  return typeof value === 'number'
-    ? value
-    : getPreset(match.sport_preset).config.gamesToWin;
-};
-
 /** Both boxes filled and no game: a winner it can't have. */
 const isBadDraft = (draft: Draft, cfg: RacquetConfig | null) => {
   const score = scoreOf(draft);
   return !!score && !!cfg && !finalGameWinner(score, cfg);
+};
+
+/** A second after `iso`, on the same day: an earlier day's game added now
+ *  joins that day's row, even after a game played just before midnight. */
+const justAfter = (iso: string) => {
+  const at = Date.parse(iso);
+  const nextDay = new Date(at);
+  nextDay.setHours(24, 0, 0, 0);
+  return new Date(Math.min(at + 1000, nextDay.getTime() - 1)).toISOString();
+};
+
+/** The match's names in the club's spelling now: a player renamed since
+ *  plays the next game under the new name. */
+const currentNames = (club: Club, match: ClubMatch): PlayerNames => {
+  const names = { ...match.players };
+  for (const [slot, id] of Object.entries(match.slots)) {
+    const name = club.players.find((player) => player.id === id)?.name;
+    if (name) names[slot as keyof PlayerNames] = name;
+  }
+  return names;
 };
 
 /** Both boxes filled: the game as numbers. */
@@ -150,14 +162,14 @@ export function PairingGamesDialog({
   const nextScore = scoreOf(next);
   const nextCheck = nextScore ? checkTypedResult([nextScore], nextCfg) : null;
   const preset = newest.match.sport_preset;
-  const isAddable = isPresetId(preset) && canTypeResult(nextCfg);
+  // A game whose players aren't all the club's would sit apart from this
+  // pairing, not join the list.
+  const isAddable =
+    isPresetId(preset) && canTypeResult(nextCfg) && hasClubPlayers(newest);
 
   const editItem = items.find((item) => keyOf(item) === editing?.key);
   const editCfg = editItem
-    ? typedResultConfig(
-        editItem.match.sport_preset,
-        gamesToWinOf(editItem.match)
-      )
+    ? typedResultConfig(editItem.match.sport_preset, editItem.match.gamesToWin)
     : null;
   const editScore = editing ? scoreOf(editing.draft) : null;
   const editCheck =
@@ -184,15 +196,19 @@ export function PairingGamesDialog({
         ownerId,
         format: { preset, bestOf: 1 },
         isDoubles: newest.match.is_doubles,
-        names: newest.match.players,
+        names: currentNames(club, newest.match),
         slots: newest.match.slots,
         games: nextCheck.games,
         gamesWon: nextCheck.gamesWon,
-        playedAt: isToday
-          ? undefined
-          : new Date(Date.parse(playedAt(newest.match)) + 1000).toISOString(),
+        playedAt: isToday ? undefined : justAfter(playedAt(newest.match)),
       });
       setNext(NO_DRAFT);
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.matches.ownedAll(ownerId),
+      });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.clubs.latest(club.id),
+      });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.matches(club.id),
       });

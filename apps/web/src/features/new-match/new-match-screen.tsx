@@ -1,4 +1,4 @@
-import { LAST_FORMAT_KEY, seedFormat } from '@sb/sync';
+import { LAST_FORMAT_KEY, type RematchSource, seedFormat } from '@sb/sync';
 import { courtLayout } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, onlineManager } from '@tanstack/react-query';
@@ -104,19 +104,34 @@ export function NewMatchScreen({
       }
     }
   }, [clubId, hasClubLoaded, club?.id, clubRow.data]);
-  // Setup in your club starts with the latest players there.
+  // Setup in your club starts with the latest players there, taken once
+  // per club when it has loaded: a refetch finding a newer match (another
+  // court's) would otherwise reset the names already placed.
   const latest = useQuery({
     ...clubLatestMatchQuery(club?.id ?? ''),
     enabled: !!club && !rematchId,
   });
+  const [latestSeed, setLatestSeed] = useState<{
+    clubId: string;
+    latest: RematchSource | null;
+  } | null>(null);
+  if (
+    club &&
+    latest.fetchStatus !== 'fetching' &&
+    latestSeed?.clubId !== club.id
+  ) {
+    setLatestSeed({ clubId: club.id, latest: latest.data ?? null });
+  }
+  const clubLatest =
+    club && latestSeed?.clubId === club.id ? latestSeed.latest : null;
   const prefill = useMemo(
     () =>
       rematch.data
         ? rematchValues(rematch.data, club)
         : club
-          ? clubValues(club, latest.data ?? null)
+          ? clubValues(club, clubLatest)
           : undefined,
-    [rematch.data, club, latest.data]
+    [rematch.data, club, clubLatest]
   );
   const form = useForm<NewMatchValues>({
     resolver: zodResolver(newMatchSchema),
@@ -132,7 +147,7 @@ export function NewMatchScreen({
   const isClubLoading =
     !!sourceClubId &&
     ((clubRow.isPending && clubRow.fetchStatus === 'fetching') ||
-      (latest.isPending && latest.fetchStatus === 'fetching') ||
+      (!!club && latestSeed?.clubId !== club.id) ||
       (onlineManager.isOnline() && authStatus === 'loading'));
   if (isClubLoading) {
     return (

@@ -55,6 +55,8 @@ export function AddResultDialog({
     const results = form.results;
     if (!results) return;
     setIsSaving(true);
+    let savedCount = 0;
+    let hasNewNames = false;
     try {
       // A typed name the club doesn't have joins it here.
       const { club: saved, slots } = await clubSlotsFor(
@@ -62,6 +64,10 @@ export function AddResultDialog({
         form.isDoubles,
         form.names()
       );
+      if (saved !== club) {
+        hasNewNames = true;
+        queryClient.setQueryData(queryKeys.clubs.detail(club.id), saved);
+      }
       // The club's spelling of each name, not the one typed.
       const nameOf = new Map(saved.players.map((p) => [p.id, p.name]));
       const names = { ...form.names() };
@@ -69,7 +75,8 @@ export function AddResultDialog({
         const id = slots[slot];
         names[slot] = (id && nameOf.get(id)) || names[slot];
       }
-      // One result per game, in the order typed.
+      // One result per game, in the order typed. A saved game leaves the
+      // form, so a retry after a failure doesn't save it twice.
       for (const result of results) {
         await saveTypedResult({
           club: saved,
@@ -81,21 +88,37 @@ export function AddResultDialog({
           games: result.games,
           gamesWon: result.gamesWon,
         });
-      }
-      void queryClient.invalidateQueries({
-        queryKey: queryKeys.clubs.matches(club.id),
-      });
-      if (saved !== club) {
-        queryClient.setQueryData(queryKeys.clubs.detail(club.id), saved);
-        void queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });
+        savedCount += 1;
+        form.dropGames(1);
       }
       toast.success(
         results.length > 1 ? `${results.length} games saved` : 'Game saved'
       );
       close();
     } catch (error: unknown) {
-      toast.error(errorMessage(error, "Couldn't save the result"));
+      const message = errorMessage(error, "Couldn't save the result");
+      toast.error(
+        savedCount
+          ? `Saved ${savedCount} of ${results.length} games. ${message}`
+          : message
+      );
     } finally {
+      // The club's list, its latest players and History see what was saved.
+      if (hasNewNames) {
+        void queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });
+      } else if (savedCount) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.clubs.matches(club.id),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.clubs.latest(club.id),
+        });
+      }
+      if (savedCount) {
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.matches.ownedAll(ownerId),
+        });
+      }
       setIsSaving(false);
     }
   };

@@ -1,11 +1,15 @@
-import type { MatchSummary } from '@sb/engine';
-import { sportIdFromPreset } from '@sb/sync';
+import { canTypeResult, getPreset, type MatchSummary } from '@sb/engine';
+import { isPresetId, sportIdFromPreset } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
-import { groupByPairing, type PairingGroup } from '@/lib/club-results';
+import {
+  groupByPairing,
+  hasClubPlayers,
+  type PairingGroup,
+} from '@/lib/club-results';
 import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
@@ -98,10 +102,10 @@ export function ClubResults({
    *  fix its score. */
   onGames?: (match: ClubMatch, isEdit: boolean) => void;
 }) {
-  // Games join a pairing on any day (saved on that day); a typed score can
-  // be fixed.
+  // Games join a pairing on any day (saved on that day), in a format typed
+  // in and with the club's players; a typed score can be fixed.
   const onAddGame = (match: ClubMatch) =>
-    onGames ? () => onGames(match, false) : undefined;
+    onGames && canAddGames(match) ? () => onGames(match, false) : undefined;
   const onEditScore = (entry: ResultEntry) =>
     onGames && entry.summary?.isTyped
       ? () => onGames(entry.match, true)
@@ -178,6 +182,12 @@ export function ClubResults({
     </section>
   );
 }
+
+/** Whether another game can be typed for a match's pairing. */
+const canAddGames = (match: ClubMatch) =>
+  isPresetId(match.sport_preset) &&
+  canTypeResult(getPreset(match.sport_preset).config) &&
+  hasClubPlayers({ isDoubles: match.is_doubles, slots: match.slots });
 
 /** Results as Results groups them. */
 export const resultEntries = (

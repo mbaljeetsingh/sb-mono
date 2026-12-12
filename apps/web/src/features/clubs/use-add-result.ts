@@ -49,15 +49,19 @@ function draftProblem(rows: readonly ScoreDraft[]): string | null {
 const blankGames = (bestOf: number): ScoreDraft[] =>
   Array.from({ length: bestOf }, () => ({ a: '', b: '' }));
 
-/** The players of a match, by slot, in the club's current spelling. */
+/** The players of a match, by slot, in the club's current spelling. A
+ *  player removed since stays out: saving their name would bring them back
+ *  into the club. */
 function picksFrom(club: Club, match: ClubMatch): Record<ClubSlot, string> {
   const picks = { ...NO_PICKS };
   for (const slot of match.is_doubles ? ALL : FIRSTS) {
     const id = match.slots[slot];
-    picks[slot] =
-      (id && club.players.find((p) => p.id === id && !p.isRemoved)?.name) ||
-      match.players[slot] ||
-      '';
+    const player = id ? club.players.find((p) => p.id === id) : undefined;
+    picks[slot] = player
+      ? player.isRemoved
+        ? ''
+        : player.name
+      : match.players[slot] || '';
   }
   return picks;
 }
@@ -147,7 +151,7 @@ export function useAddResult(
   return {
     sport,
     sports,
-    /** Another sport: its own doubles rule and number of games. */
+    /** Another sport: its own doubles rule and points. */
     setSport: (next: SportId) => {
       if (next === sport) return;
       setChosen(next);
@@ -185,6 +189,13 @@ export function useAddResult(
       });
     },
     isGameBad,
+    /** Take the first `count` games off the form once they are saved, so
+     *  a retry after a failure saves only the rest. */
+    dropGames: (count: number) =>
+      setGames((current) => {
+        const rest = current.slice(count);
+        return rest.length ? rest : blankGames(1);
+      }),
     /** The highest score a game allows. */
     maxPoints,
     problem,
