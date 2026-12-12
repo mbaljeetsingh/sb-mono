@@ -75,11 +75,8 @@ export function ResultScreen({
   // A typed result has no rallies to go back to; an early end (retirement,
   // walkover) stays the end.
   const backToCourt = isTyped ? undefined : onBackToCourt;
-  // A club plays one game at a time (each its own result): Next game, not
-  // a longer match.
   const clubId = useMatchClub(matchId);
   const isPlayOnAllowed =
-    clubId === null &&
     !!backToCourt &&
     state.endReason === 'normal' &&
     format.gamesToWin < MAX_GAMES_TO_WIN;
