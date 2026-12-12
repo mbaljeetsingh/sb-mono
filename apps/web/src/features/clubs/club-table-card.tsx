@@ -16,6 +16,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
 import type { Club } from '@/data/clubs';
 import { playerStats } from '@/lib/club-player-stats';
@@ -40,7 +41,8 @@ import { cn } from '@/lib/utils';
 import { dayLabel } from './club-results';
 import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
-import { FormLetters, RankMark } from './leaderboard-marks';
+import { FormLetters, RankMark, RankMove } from './leaderboard-marks';
+import { MySpot } from './my-spot';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
 import { PlayerLinkRow } from './player-link-row';
 import { PlayerStatsDialog } from './player-stats-dialog';
@@ -139,6 +141,40 @@ export function ClubTableCard({
   // A player not in this table (a link from another period) closes it for
   // good, so it can't open by itself when a filter brings them back.
   const isPlayerGone = !!view.player && !statsRow;
+  // The signed-in player's name here, their row, and where else they played
+  // this sport and kind when it's not in this period.
+  const me = clubLinks.me;
+  const myRow = me
+    ? rows.find((row) => row.playerId === me.playerId)
+    : undefined;
+  const myPlayedAt = me
+    ? ofSport
+        .filter(
+          (r) =>
+            r.isDoubles === (kind === 'doubles') &&
+            Object.values(r.slots).includes(me.playerId)
+        )
+        .map((r) => r.endedAt)
+    : [];
+  // Counted to today, whatever day a shared link pins: its Show button
+  // clears that day.
+  const myNextPeriod = myPlayedAt.length
+    ? firstPeriodWith(myPlayedAt, now, period)
+    : null;
+  const myMissed = isPast
+    ? "You didn't play then"
+    : `You haven't played ${PERIOD_NAMES[period].toLowerCase()}`;
+  // One sport: the period sits beside the title; more: the sport menu and it
+  // take a row of their own.
+  const isOneSport = played.length <= 1;
+  const filter = (
+    <PeriodFilter
+      period={period}
+      onPeriod={(next) => onView({ period: next, on: undefined })}
+      kind={hasDoubles && hasSingles ? kind : null}
+      onKind={(next) => onView({ players: next })}
+    />
+  );
   useEffect(() => {
     if (isPlayerGone) onView({ player: undefined });
   }, [isPlayerGone, onView]);
@@ -152,54 +188,50 @@ export function ClubTableCard({
         <h2 id="club-table" className="text-lg font-semibold">
           Leaderboard
         </h2>
-        <Button
-          variant="ghost"
-          size="icon"
-          aria-label="Share leaderboard"
-          title="Share leaderboard"
-          className="rounded-full"
-          disabled={!rows.length}
-          onClick={() =>
-            void shareText(
-              tableShareText(
-                sport,
-                club.name,
-                heading,
-                rows,
-                // Opens on this table: its period, sport and kind.
-                clubUrl(club.id, {
-                  period,
-                  on: period === 'all' ? undefined : localDay(asOf),
-                  sport: played.length > 1 ? sport : undefined,
-                  players: kind === 'singles' ? kind : undefined,
-                })
-              ),
-              'Leaderboard'
-            )
-          }
-        >
-          <Share2 />
-        </Button>
+        <span className="flex items-center gap-1">
+          {isOneSport && filter}
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Share leaderboard"
+            title="Share leaderboard"
+            className="rounded-full"
+            disabled={!rows.length}
+            onClick={() =>
+              void shareText(
+                tableShareText(
+                  sport,
+                  club.name,
+                  heading,
+                  rows,
+                  // Opens on this table: its period, sport and kind.
+                  clubUrl(club.id, {
+                    period,
+                    on: period === 'all' ? undefined : localDay(asOf),
+                    sport: played.length > 1 ? sport : undefined,
+                    players: kind === 'singles' ? kind : undefined,
+                  })
+                ),
+                'Leaderboard'
+              )
+            }
+          >
+            <Share2 />
+          </Button>
+        </span>
       </div>
       {/* The sport on the left, the period (and doubles or singles) on the
           right. */}
-      <div className="flex items-center gap-2">
-        {played.length > 1 && (
+      {!isOneSport && (
+        <div className="flex items-center gap-2">
           <SportMenu
             value={sport}
             options={played.map((s) => s.id)}
             onChange={(next) => onView({ sport: next })}
           />
-        )}
-        <span className="ml-auto">
-          <PeriodFilter
-            period={period}
-            onPeriod={(next) => onView({ period: next, on: undefined })}
-            kind={hasDoubles && hasSingles ? kind : null}
-            onKind={(next) => onView({ players: next })}
-          />
-        </span>
-      </div>
+          <span className="ml-auto">{filter}</span>
+        </div>
+      )}
       <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
         {[
           periodDates(period, asOf),
@@ -219,6 +251,19 @@ export function ClubTableCard({
           </Button>
         )}
       </p>
+      {me && (
+        <MySpot
+          link={me}
+          row={myRow}
+          count={rows.length}
+          move={hasMoves ? moves.get(me.playerId) : undefined}
+          missed={myMissed}
+          // An empty table already says nobody played.
+          nextPeriod={rows.length ? myNextPeriod : null}
+          onStats={() => onView({ player: me.playerId })}
+          onPeriod={(next) => onView({ period: next, on: undefined })}
+        />
+      )}
       {rows.length ? (
         <Table>
           <TableHeader className="text-xs [&_tr]:border-0">
@@ -263,7 +308,12 @@ export function ClubTableCard({
                 // The whole row opens the player's sheet; their name is the
                 // button keyboards and screen readers reach.
                 onClick={() => onView({ player: row.playerId })}
-                className="cursor-pointer border-t border-b-0 border-border hover:bg-muted/40"
+                className={cn(
+                  'cursor-pointer border-t border-b-0 border-border',
+                  row.playerId === me?.playerId
+                    ? 'bg-brand-soft hover:bg-brand-soft'
+                    : 'hover:bg-muted/40'
+                )}
               >
                 <TableCell className="px-0 py-2">
                   <span className="flex items-center gap-1.5">
@@ -275,6 +325,7 @@ export function ClubTableCard({
                   <PlayerName
                     name={row.name}
                     link={clubLinks.byPlayer.get(row.playerId)}
+                    isMe={row.playerId === me?.playerId}
                   />
                 </TableCell>
                 <TableCell className="px-0 py-2 pr-3">
@@ -349,34 +400,17 @@ function movesNote(since: { day: Date } | 'last game', now: Date): string {
     : `from the games on ${label}`;
 }
 
-/** A player's move in rank: ▲2, ▼1, or a dash when it held. Nothing for a
- *  player new that day. */
-/** ▲2 or ▼1; nothing for a player in the same place. */
-function RankMove({ move }: { move: number | undefined }) {
-  if (!move) return null;
-  const isUp = move > 0;
-  return (
-    <span
-      className={cn(
-        'shrink-0 font-mono text-[10px] font-bold',
-        isUp ? 'text-success' : 'text-destructive'
-      )}
-      aria-label={`${isUp ? 'Up' : 'Down'} ${Math.abs(move)}`}
-    >
-      {isUp ? '▲' : '▼'}
-      {Math.abs(move)}
-    </span>
-  );
-}
-
 /** A leaderboard name, with the linked account's avatar: the button that
  *  opens the player's sheet (the row takes the tap too). */
 function PlayerName({
   name,
   link,
+  isMe,
 }: {
   name: string;
   link: ClubLink | undefined;
+  /** The signed-in player's own name. */
+  isMe: boolean;
 }) {
   return (
     <span className="flex min-w-0 items-center gap-1.5">
@@ -395,6 +429,12 @@ function PlayerName({
       >
         {name}
       </button>
+      {isMe && (
+        // Phones keep the column for the name; the row's tint marks it.
+        <Badge variant="secondary" className="shrink-0 max-sm:hidden">
+          You
+        </Badge>
+      )}
     </span>
   );
 }
