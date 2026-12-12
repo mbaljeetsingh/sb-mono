@@ -69,13 +69,16 @@ export type MatchRowSnapshot = {
   /** `role` is settled: the row, this device's key and any key check are in. */
   isRoleKnown: boolean;
   /** The key this device writes with: its owner key, else a presented scorer
-   *  key. Null for a signed-in owner without one (direct writes) and viewers. */
+   *  key. Null for a signed-in owner without one (direct writes) and viewers.
+   *  On a club match '' for anyone but the owner: their writes go through the
+   *  server's functions, which know a club admin by account. */
   key: string | null;
 };
 
-/** What this device may do with the match: 'owner' (signed-in owner or the
- *  owner key) scores, edits and deletes; 'scorer' (the hand-over key) scores
- *  until the match ends; null watches. */
+/** What this device may do with the match: 'owner' (signed-in owner, the
+ *  owner key, or on a club match the club's owner and admins) scores, edits
+ *  and deletes; 'scorer' (the hand-over key) scores until the match ends;
+ *  null watches. */
 export type MatchRole = 'owner' | 'scorer';
 
 /** A row write or RPC that didn't land; `cause` holds the PostgREST error. */
@@ -112,6 +115,9 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
   scorerKey(reset?: boolean): Promise<string>;
   /** A scorer key this tab was handed (`?wt=`); checked with the server. */
   presentKey(key: string | null): void;
+  /** Ask the server for this device's role again: a write was refused (a
+   *  club admin demoted, a scorer link reset). */
+  recheckRole(): void;
   dispose(): void;
 }
 
@@ -167,13 +173,19 @@ export const createMatchRowStore = ({
   let writeSeq = 0;
   let authUid: string | null = null;
   let deleted = false;
-  // Keys: the owner key is trusted as is (create_match gave it to this
-  // device and it can't be revoked); a presented scorer key is asked about.
+  // Keys: outside a club the owner key is trusted as is (create_match gave
+  // it to this device and it can't be revoked). A club match asks the
+  // server: its owner and admins are known by account, and a device's owner
+  // key counts for nothing there, so a demoted admin's phone keeps no
+  // rights. A presented scorer key is asked about too.
   let ownerKey: string | null = null;
   let isOwnerKeyLoaded = false;
   let presentedKey: string | null = null;
-  let scorerRole: MatchRole | null = null;
-  let isScorerChecked = true;
+  let serverRole: MatchRole | null = null;
+  let isServerRoleChecked = true;
+  // What the last role check asked (account and key), so it runs once per
+  // change; undefined forces the next one.
+  let askedFor: string | null | undefined = null;
   let roleSeq = 0;
 
   let started = false;
@@ -191,9 +203,11 @@ export const createMatchRowStore = ({
       ? ({ ...serverRow, ...overlay } as MatchRowRecord)
       : null;
     const format = row ? formatFromRow(row, prev.format) : prev.format;
+    const isClubMatch = !!row?.club_id;
     const isSignedInOwner = !!authUid && row?.owner_id === authUid;
+    const isKeyOwner = !isClubMatch && !!ownerKey;
     const role: MatchRole | null =
-      ownerKey || isSignedInOwner ? 'owner' : scorerRole;
+      isSignedInOwner || isKeyOwner ? 'owner' : serverRole;
     const next: MatchRowSnapshot = {
       status,
       loaded: status !== 'loading',
@@ -210,8 +224,12 @@ export const createMatchRowStore = ({
       isRoleKnown:
         status !== 'loading' &&
         isOwnerKeyLoaded &&
-        (role === 'owner' || isScorerChecked),
-      key: ownerKey ?? presentedKey,
+        (isSignedInOwner || isKeyOwner || isServerRoleChecked),
+      key: isClubMatch
+        ? isSignedInOwner
+          ? null
+          : (presentedKey ?? '')
+        : (ownerKey ?? presentedKey),
     };
     const changed = (Object.keys(next) as (keyof MatchRowSnapshot)[]).some(
       (k) =>
@@ -221,28 +239,64 @@ export const createMatchRowStore = ({
     );
     if (changed) state.set(next);
     if (status !== 'loading') markLoaded();
+    if (roleQuestion() !== askedFor) void checkRole();
   };
 
-  /** Ask the server what a presented scorer key allows. Offline, assume it
-   *  scores: writes are re-checked on the server anyway. */
-  const checkPresentedKey = async () => {
+  /** What to ask the server about this device's role, or null when nothing
+   *  needs asking: a club match for anyone signed in but its owner (an
+   *  admin?) or holding a scorer key; another match only for a scorer key
+   *  without the owner key. */
+  const roleQuestion = (): string | null => {
+    if (!serverRow) return null;
+    if (serverRow.club_id) {
+      if (authUid && serverRow.owner_id === authUid) return null;
+      if (!authUid && !presentedKey) return null;
+      return `${authUid ?? ''}|${presentedKey ?? ''}`;
+    }
+    if (!presentedKey || ownerKey) return null;
+    return `|${presentedKey}`;
+  };
+
+  /** Ask the server what this device may do. Offline, a scorer key is
+   *  assumed to score and a club role stays unknown (scoring optimistically):
+   *  writes are re-checked on the server anyway. */
+  const checkRole = async () => {
+    const question = roleQuestion();
+    askedFor = question;
     const seq = ++roleSeq;
-    if (!presentedKey || ownerKey) {
-      scorerRole = null;
-      isScorerChecked = true;
+    if (question === null) {
+      serverRole = null;
+      isServerRoleChecked = true;
       emit();
       return;
     }
-    isScorerChecked = false;
+    isServerRoleChecked = false;
     emit();
+    const isClub = !!serverRow?.club_id;
     const { data, error } = await supabase.rpc('match_role', {
       p_match_id: matchId,
-      p_key: presentedKey,
+      p_key: presentedKey ?? undefined,
     });
     if (seq !== roleSeq || disposed) return;
-    if (error) console.warn('[sync] checking the scorer key failed', error);
-    scorerRole = error ? 'scorer' : data === 'scorer' ? 'scorer' : null;
-    isScorerChecked = true;
+    if (error) {
+      console.warn('[sync] checking the match role failed', error);
+      // Ask again on the next change.
+      askedFor = undefined;
+      if (!isClub) {
+        serverRole = 'scorer';
+        isServerRoleChecked = true;
+      }
+    } else {
+      serverRole = data === 'owner' || data === 'scorer' ? data : null;
+      isServerRoleChecked = true;
+    }
+    emit();
+  };
+
+  const recheckRole = () => {
+    // One check at a time: a batch of refused writes asks once.
+    if (disposed || !isServerRoleChecked) return;
+    askedFor = undefined;
     emit();
   };
 
@@ -271,7 +325,7 @@ export const createMatchRowStore = ({
       row.keys_reset_at !== serverRow.keys_reset_at &&
       presentedKey
     )
-      void checkPresentedKey();
+      askedFor = undefined;
     const incoming = time(row.updated_at);
     const current = time(serverRow?.updated_at);
     if (
@@ -520,7 +574,7 @@ export const createMatchRowStore = ({
   const presentKey = (key: string | null) => {
     if (key === presentedKey || disposed) return;
     presentedKey = key;
-    void checkPresentedKey();
+    emit();
   };
 
   return {
@@ -538,6 +592,7 @@ export const createMatchRowStore = ({
     claimScoring,
     scorerKey,
     presentKey,
+    recheckRole,
     dispose() {
       if (disposed) return;
       disposed = true;

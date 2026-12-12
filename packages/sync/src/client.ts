@@ -86,6 +86,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         channelFactory,
         connectivity,
         syncStatus,
+        // A refused write: ask the server again what this device may do.
+        onRejected: () => matchRows.get(matchId).recheckRole(),
       }),
     { lingerMs }
   );

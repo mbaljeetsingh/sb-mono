@@ -109,6 +109,9 @@ export type EventLogOptions = {
   connectivity?: Connectivity;
   syncStatus?: SyncStatusStore;
   writeToken?: string | null;
+  /** A push the server refused for good (not allowed, say): the caller may
+   *  ask again what this device may do. */
+  onRejected?: () => void;
   /** Clock, for tests. */
   now?: () => number;
   /** Event id generator; defaults to a monotonic ULID so same-ms appends keep order. */
@@ -312,6 +315,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         event,
       });
       if (result === 'ok' && !disposed) markRemote(id);
+      if (result === 'terminal' && !disposed) options.onRejected?.();
       return result;
     } finally {
       pushing.delete(id);

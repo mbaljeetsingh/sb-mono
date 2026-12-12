@@ -655,14 +655,21 @@ export class FakeSupabase {
     return !!match && match.owner_id !== null && match.owner_id === this.uid;
   }
 
-  /** match_role: what a caller with this key (and the session) may do. */
+  /** Club admins by club id: on that club's matches they are the owner. */
+  clubAdmins = new Map<string, Set<string>>();
+
+  /** match_role: what a caller with this key (and the session) may do. A
+   *  club match takes its owner and admins by account and ignores owner keys. */
   roleOf(matchId: string, key: unknown): 'owner' | 'scorer' | null {
     const match = this.tables.matches.get(matchId);
     if (!match) return null;
     if (match.owner_id !== null && match.owner_id === this.uid) return 'owner';
+    const clubId = typeof match.club_id === 'string' ? match.club_id : null;
+    if (clubId && this.uid && this.clubAdmins.get(clubId)?.has(this.uid))
+      return 'owner';
     const keys = this.keys.get(matchId);
     if (!key || !keys) return null;
-    if (key === keys.owner) return 'owner';
+    if (!clubId && key === keys.owner) return 'owner';
     if (key === keys.scorer) return 'scorer';
     return null;
   }

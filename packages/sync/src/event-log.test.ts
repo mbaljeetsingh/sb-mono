@@ -745,6 +745,25 @@ describe('write token', () => {
     expect(fake.eventIds(MATCH)).toEqual([]);
   });
 
+  it('writes through the functions with an empty token, and says when one is refused', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set([OWNER]));
+    const onRejected = vi.fn();
+    const log = await started({ writeToken: '', onRejected });
+    log.append(start);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(0);
+    expect(
+      fake.operations.some((op) => op.rpc === 'append_event_with_token')
+    ).toBe(true);
+    expect(onRejected).not.toHaveBeenCalled();
+    fake.clubAdmins.set('c1', new Set());
+    log.append({ type: 'point', side: 'A' } as never);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(1);
+    expect(onRejected).toHaveBeenCalled();
+  });
+
   it('re-pushes events rejected on the direct path once a token arrives', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started();

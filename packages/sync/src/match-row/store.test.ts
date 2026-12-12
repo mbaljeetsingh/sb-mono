@@ -467,6 +467,53 @@ describe('write access', () => {
     expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(false);
   });
 
+  it('lets a club admin score a club match from any device, through the server', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set(['admin']));
+    fake.uid = 'admin';
+    const store = await open('dev-1', { ownerKey: null });
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isOwner: true,
+      canScore: true,
+      canEditMatch: true,
+      // Not the row's owner: writes go through the functions.
+      writeToken: '',
+    });
+  });
+
+  it('gives a club player nothing, and an owner key nothing on a club match', async () => {
+    fake.seedMatch(
+      { id: MATCH, owner_id: 'owner', club_id: 'c1' },
+      { owner: `owner-${MATCH}` }
+    );
+    fake.uid = 'player';
+    const store = await open('dev-1');
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isOwner: false,
+      canScore: false,
+      canEditMatch: false,
+    });
+  });
+
+  it('drops a demoted admin to watching when the server refuses a write', async () => {
+    fake.seedMatch(
+      { id: MATCH, owner_id: 'owner', club_id: 'c1' },
+      { owner: `owner-${MATCH}` }
+    );
+    fake.clubAdmins.set('c1', new Set(['admin']));
+    fake.uid = 'admin';
+    // The admin's own phone, which started the match and holds its key.
+    const store = await open('dev-1');
+    expect(resolveWriteAccess(store.getSnapshot()).canScore).toBe(true);
+    fake.clubAdmins.set('c1', new Set());
+    store.recheckRole();
+    await settle();
+    expect(resolveWriteAccess(store.getSnapshot())).toMatchObject({
+      isOwner: false,
+      canScore: false,
+    });
+  });
+
   it('follows sign-in after load', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'u1' });
     const store = await open('dev-1', { ownerKey: null });
