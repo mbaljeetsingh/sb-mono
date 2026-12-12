@@ -1,6 +1,7 @@
 import { SPORTS, type SportId, sportLabel } from '@sb/sync';
 import { SportMenu } from '@/features/new-match/sport-menu';
 import { Share2 } from 'lucide-react';
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Tooltip,
@@ -16,6 +17,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import type { Club } from '@/data/clubs';
+import { playerStats } from '@/lib/club-player-stats';
 import {
   type ClubResult,
   clubTable,
@@ -37,7 +39,9 @@ import { cn } from '@/lib/utils';
 import { dayLabel } from './club-results';
 import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
+import { FormDots, RankMark } from './leaderboard-marks';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
+import { PlayerStatsDialog } from './player-stats-dialog';
 import { shareText } from './share-text';
 
 /** The leaderboard: games won, then win %, per player; today, this week, this month
@@ -112,13 +116,24 @@ export function ClubTableCard({
   // The arrows, and the note saying what they compare, only when someone
   // moved.
   const hasMoves = !!movedSince && [...moves.values()].some(Boolean);
+  const kindLabel = KINDS.find((k) => k.value === kind)?.label;
   const heading = [
     periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
-    KINDS.find((k) => k.value === kind)?.label,
+    kindLabel,
   ]
     .filter(Boolean)
     .join(' · ');
+  // A player's sheet, open while the URL names them, over this table's games.
+  const statsRow = view.player
+    ? rows.find((row) => row.playerId === view.player)
+    : undefined;
+  // A player not in this table (a link from another period) closes it for
+  // good, so it can't open by itself when a filter brings them back.
+  const isPlayerGone = !!view.player && !statsRow;
+  useEffect(() => {
+    if (isPlayerGone) onView({ player: undefined });
+  }, [isPlayerGone, onView]);
 
   return (
     <section
@@ -236,7 +251,10 @@ export function ClubTableCard({
             {rows.map((row) => (
               <TableRow
                 key={row.playerId}
-                className="border-t border-b-0 border-border hover:bg-transparent"
+                // The whole row opens the player's sheet; their name is the
+                // button keyboards and screen readers reach.
+                onClick={() => onView({ player: row.playerId })}
+                className="cursor-pointer border-t border-b-0 border-border hover:bg-muted/40"
               >
                 <TableCell className="px-0 py-2">
                   <span className="flex items-center gap-1.5">
@@ -244,8 +262,14 @@ export function ClubTableCard({
                     {hasMoves && <RankMove move={moves.get(row.playerId)} />}
                   </span>
                 </TableCell>
-                <TableCell className="max-w-0 truncate px-0 py-2 pr-2 font-medium">
-                  {row.name}
+                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
+                  <button
+                    type="button"
+                    aria-haspopup="dialog"
+                    className="block max-w-full truncate rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {row.name}
+                  </button>
                 </TableCell>
                 <TableCell className="px-0 py-2">
                   <FormDots form={row.form} />
@@ -268,49 +292,33 @@ export function ClubTableCard({
           {EMPTY[period]}
         </p>
       )}
-    </section>
-  );
-}
-
-/** Gold, silver and bronze for the top three; a plain number after. */
-const MEDAL_CLASSES: Record<number, string> = {
-  1: 'bg-yellow-400/20 text-yellow-700 dark:text-yellow-300',
-  2: 'bg-zinc-400/25 text-zinc-600 dark:text-zinc-200',
-  3: 'bg-orange-700/20 text-orange-800 dark:text-orange-300',
-};
-
-function RankMark({ rank }: { rank: number }) {
-  const medal = MEDAL_CLASSES[rank];
-  return (
-    <span
-      className={cn(
-        'inline-flex size-6 items-center justify-center rounded-full font-mono text-xs',
-        medal ? cn('font-bold', medal) : 'text-fg-muted'
-      )}
-    >
-      {rank}
-    </span>
-  );
-}
-
-/** A player's last games as dots, oldest first: filled for a win. */
-function FormDots({ form }: { form: readonly boolean[] }) {
-  return (
-    <span
-      className="flex items-center gap-[3px]"
-      aria-label={`Last ${form.length}: ${form.map((won) => (won ? 'won' : 'lost')).join(', ')}`}
-    >
-      {form.map((won, index) => (
-        <span
-          // Index as key: positions in a short fixed run
-          key={index}
-          className={cn(
-            'size-2 rounded-full',
-            won ? 'bg-success' : 'bg-fg-muted/30'
+      {statsRow && (
+        <PlayerStatsDialog
+          key={statsRow.playerId}
+          row={statsRow}
+          count={rows.length}
+          scope={[
+            isPast ? periodDates(period, asOf) : PERIOD_NAMES[period],
+            played.length > 1 ? sportLabel(sport) : null,
+            kindLabel,
+          ]
+            .filter(Boolean)
+            .join(' · ')}
+          sport={sport}
+          isDoubles={kind === 'doubles'}
+          stats={playerStats(
+            ofSport,
+            club.players,
+            statsRow.playerId,
+            tableOptions
           )}
+          now={now}
+          onOpenChange={(isOpen) => {
+            if (!isOpen) onView({ player: undefined });
+          }}
         />
-      ))}
-    </span>
+      )}
+    </section>
   );
 }
 
