@@ -15,6 +15,7 @@ export function ScoreCard({
   unit,
   names,
   current,
+  isSingleGame,
 }: {
   state: RacquetState;
   sport: SportId;
@@ -22,6 +23,8 @@ export function ScoreCard({
   names: Record<SideId, string>;
   /** The live score as displayed (tennis: 15, 30, Ad); ignored once over. */
   current: Record<SideId, string>;
+  /** A one-game match: its only column needs no "Game 1". */
+  isSingleGame?: boolean;
 }) {
   // Between games the finished game is already in `past`, and a walkover
   // before the first rally leaves no game worth a column.
@@ -32,7 +35,9 @@ export function ScoreCard({
   // keep the word for screen readers.
   const isTight = past.length + (hasLive ? 1 : 0) > 2;
   const heading = (n: number) =>
-    isTight ? (
+    isSingleGame ? (
+      <span className="sr-only">Score</span>
+    ) : isTight ? (
       <>
         <span className="sr-only">{word} </span>
         {n}

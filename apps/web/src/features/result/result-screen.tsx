@@ -135,6 +135,7 @@ export function ResultScreen({
           unit={unitNoun(config)}
           names={{ A: who.team('A'), B: who.team('B') }}
           current={{ A: view.scores.a, B: view.scores.b }}
+          isSingleGame={config.gamesToWin === 1}
         />
         <div className={cn('grid gap-3', isToday && 'grid-cols-2')}>
           {isToday && (
