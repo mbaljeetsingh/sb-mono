@@ -19,6 +19,7 @@ import {
   CLUB_PLAYERS_MAX,
   type ClubPlayer,
   findPlayer,
+  latestPlayed,
   readClubPlayers,
   readSlots,
 } from '@/lib/club-players';
@@ -133,16 +134,19 @@ export const clubMatchesQuery = (clubId: string) =>
 export const clubLatestMatchQuery = (clubId: string) =>
   queryOptions({
     queryKey: queryKeys.clubs.latest(clubId),
-    queryFn: async (): Promise<RematchSource | null> => {
+    queryFn: async (): Promise<
+      (RematchSource & { ended_at: string | null; updated_at: string }) | null
+    > => {
+      // The last changed, then the one played last of them: a game added
+      // to an earlier day is changed now but played then.
       const { data, error } = await supabase
         .from('matches')
-        .select(REMATCH_COLUMNS)
+        .select(`${REMATCH_COLUMNS}, ended_at, updated_at`)
         .eq('club_id', clubId)
         .order('updated_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
+        .limit(20);
       if (error) throw error;
-      return data;
+      return latestPlayed(data ?? []);
     },
   });
 

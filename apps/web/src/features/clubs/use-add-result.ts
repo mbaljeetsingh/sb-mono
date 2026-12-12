@@ -25,6 +25,7 @@ import type { ClubSlot } from '@/lib/club-table';
 // typed in) and the game scores, checked against the sport's format as they
 // are typed.
 
+import { isClearedSince, markClubCleared } from './club-cleared';
 import type { ScoreDraft } from './game-score-table';
 
 const ALL: ClubSlot[] = ['a1', 'a2', 'b1', 'b2'];
@@ -69,7 +70,7 @@ function picksFrom(club: Club, match: ClubMatch): Record<ClubSlot, string> {
 /**
  * The form, starting from `from` when given: its sport, points, singles or
  * doubles and players, with empty scores. Add result passes the club's
- * latest match (usually the people still playing), Add game the result's.
+ * latest match (usually the people still playing).
  */
 export function useAddResult(
   club: Club,
@@ -96,8 +97,12 @@ export function useAddResult(
   // Every game is its own one-game result: a club plays as many as it
   // likes, and Results puts a pairing's games on a day in one row.
   const format = { preset, bestOf: 1 };
+  // Its players, unless they were cleared here (Add result or the setup
+  // court) since it was played.
   const [picks, setPicks] = useState(() =>
-    startsFrom ? picksFrom(club, startsFrom) : NO_PICKS
+    startsFrom && !isClearedSince(club.id, startsFrom)
+      ? picksFrom(club, startsFrom)
+      : NO_PICKS
   );
   // Singles or doubles as chosen, within the sport's rules (squash:
   // singles, padel: doubles).
@@ -216,7 +221,10 @@ export function useAddResult(
     },
     hasPicks: slots.some((slot) => picks[slot]),
     /** Start the players over: others are playing now. */
-    clearPlayers: () => setPicks(NO_PICKS),
+    clearPlayers: () => {
+      setPicks(NO_PICKS);
+      markClubCleared(club.id);
+    },
   };
 }
 

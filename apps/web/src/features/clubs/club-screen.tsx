@@ -7,6 +7,7 @@ import { StatusScreen } from '@/components/status-screen';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { type Club, type ClubMatch, clubQuery } from '@/data/clubs';
+import { latestPlayed } from '@/lib/club-players';
 import { typeableSports } from '@/lib/club-sports';
 import { periodStart } from '@/lib/club-table';
 import { errorMessage } from '@/lib/errors';
@@ -98,13 +99,11 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
-  // A pairing's games: from Add game or Edit score on a result. Found again
-  // in each render, so a game saved there shows in the list.
-  const [games, setGames] = useState<{
-    matchId: string;
-    editMatchId?: string;
-    key: number;
-  } | null>(null);
+  // A pairing's games, from a result's Add / edit games. Found again in each
+  // render, so a game saved there shows in the list.
+  const [games, setGames] = useState<{ matchId: string; key: number } | null>(
+    null
+  );
   const gamesGroup = games
     ? pairingOf(matches.finished, matches.byId, now, games.matchId)
     : undefined;
@@ -121,7 +120,7 @@ function ClubPage({
         club={club}
         isOwner={!!ownerId}
         hasTypeableSports={typeableSports(club.sports).length > 0}
-        onAddResult={() => openAdd(matches.rows[0] ?? null)}
+        onAddResult={() => openAdd(latestPlayed(matches.rows))}
         onEdit={() => setEditOpen(true)}
       />
       {matches.error && (
@@ -163,10 +162,9 @@ function ClubPage({
             onPeriod={(results) => onView({ results })}
             onGames={
               ownerId
-                ? (match, isEdit) =>
+                ? (match) =>
                     setGames((current) => ({
                       matchId: match.id,
-                      editMatchId: isEdit ? match.id : undefined,
                       key: (current?.key ?? 0) + 1,
                     }))
                 : undefined
@@ -183,7 +181,6 @@ function ClubPage({
           isToday={
             Date.parse(playedAt(gamesGroup.items[0]!.match)) >= startOfToday
           }
-          editMatchId={games.editMatchId}
           open
           onOpenChange={(isOpen) => {
             if (!isOpen) setGames(null);

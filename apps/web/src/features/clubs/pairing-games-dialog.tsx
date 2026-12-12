@@ -87,16 +87,15 @@ const scoreOf = (draft: Draft): GameScore | null =>
   draft.a && draft.b ? { a: Number(draft.a), b: Number(draft.b) } : null;
 
 /**
- * A pairing's games on a day, from Add game or a result's Edit score: each
- * one listed, a typed one fixed by tapping it, and (today) the next game's
- * score, saved as its own one-game result. Stays open for several.
+ * A pairing's games on a day, from a result's Add / edit games: each one
+ * listed, a typed one fixed by tapping it, and the next game's score, saved
+ * as its own one-game result. Stays open for several.
  */
 export function PairingGamesDialog({
   club,
   ownerId,
   group,
   isToday,
-  editMatchId,
   open,
   onOpenChange,
 }: {
@@ -106,8 +105,6 @@ export function PairingGamesDialog({
   /** Today's: a game added now is played now. An earlier day's gets that
    *  day, just after its last game, so it joins the same row. */
   isToday: boolean;
-  /** Opened from this result's Edit score: its score starts open. */
-  editMatchId?: string;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -134,17 +131,10 @@ export function PairingGamesDialog({
   const keyOf = (item: Pick<GameItem, 'match' | 'index'>) =>
     `${item.match.id}:${item.index}`;
 
-  const [editing, setEditing] = useState<{ key: string; draft: Draft } | null>(
-    () => {
-      const item = items.findLast((i) => i.match.id === editMatchId);
-      return item
-        ? {
-            key: keyOf(item),
-            draft: { a: String(item.score.a), b: String(item.score.b) },
-          }
-        : null;
-    }
-  );
+  const [editing, setEditing] = useState<{
+    key: string;
+    draft: Draft;
+  } | null>(null);
   const [next, setNext] = useState(NO_DRAFT);
   const [saving, setSaving] = useState<'next' | 'edit' | null>(null);
   const close = () => onOpenChange(false);

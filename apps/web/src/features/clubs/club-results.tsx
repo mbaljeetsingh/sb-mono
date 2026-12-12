@@ -98,17 +98,16 @@ export function ClubResults({
    *  (the session in front of you, and its rematches). */
   period: Period | undefined;
   onPeriod: (period: Period) => void;
-  /** The owner's pairing games dialog, from a result: to add a game, or to
-   *  fix its score. */
-  onGames?: (match: ClubMatch, isEdit: boolean) => void;
+  /** The owner's games dialog for a result's pairing: to add games, or fix
+   *  a typed score. */
+  onGames?: (match: ClubMatch) => void;
 }) {
-  // Games join a pairing on any day (saved on that day), in a format typed
-  // in and with the club's players; a typed score can be fixed.
-  const onAddGame = (match: ClubMatch) =>
-    onGames && canAddGames(match) ? () => onGames(match, false) : undefined;
-  const onEditScore = (entry: ResultEntry) =>
-    onGames && entry.summary?.isTyped
-      ? () => onGames(entry.match, true)
+  // One way in for both: games join a pairing on any day (saved on that
+  // day), in a format typed in and with the club's players; a typed score
+  // can be fixed.
+  const gamesOf = (entry: ResultEntry) =>
+    onGames && (canAddGames(entry.match) || entry.summary?.isTyped)
+      ? () => onGames(entry.match)
       : undefined;
   const [shown, setShown] = useState(PAGE);
   const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
@@ -150,8 +149,7 @@ export function ClubResults({
                       clubId={clubId}
                       group={group}
                       isOwner={isOwner}
-                      onAddGame={onAddGame}
-                      onEditScore={onEditScore}
+                      onGames={gamesOf}
                       hasSport={hasSports}
                       now={now}
                     />
@@ -162,8 +160,7 @@ export function ClubResults({
                       match={group.items[0]!.match}
                       summary={group.items[0]!.summary}
                       isOwner={isOwner}
-                      onAddGame={onAddGame(group.items[0]!.match)}
-                      onEditScore={onEditScore(group.items[0]!)}
+                      onGames={gamesOf(group.items[0]!)}
                       hasSport={hasSports}
                       now={now}
                     />

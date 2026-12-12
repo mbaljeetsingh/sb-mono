@@ -23,6 +23,12 @@ import {
 import { rematchSourceQuery } from '@/data/match-create';
 import { useAuthStore } from '@/stores/auth';
 import { pickerPlayers } from '@/lib/club-players';
+
+type ClubLatest = RematchSource & {
+  ended_at: string | null;
+  updated_at: string;
+};
+const NO_NAMES = { a1: '', a2: '', b1: '', b2: '' };
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage, writeStorage } from '@/hooks/use-local-storage';
@@ -32,6 +38,7 @@ import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { CourtTools, CourtToolsRow } from '@/features/control/court-tools';
 import { useAddClubPlayer } from '@/features/clubs/use-add-club-player';
+import { isClearedSince, markClubCleared } from '@/features/clubs/club-cleared';
 import { ClubMenu } from './club-menu';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
@@ -113,7 +120,7 @@ export function NewMatchScreen({
   });
   const [latestSeed, setLatestSeed] = useState<{
     clubId: string;
-    latest: RematchSource | null;
+    latest: ClubLatest | null;
   } | null>(null);
   if (
     club &&
@@ -129,7 +136,11 @@ export function NewMatchScreen({
       rematch.data
         ? rematchValues(rematch.data, club)
         : club
-          ? clubValues(club, clubLatest)
+          ? clubLatest && isClearedSince(club.id, clubLatest)
+            ? // Cleared here since (court or Add result): its format, no one
+              // on court.
+              { ...clubValues(club, clubLatest), players: NO_NAMES }
+            : clubValues(club, clubLatest)
           : undefined,
     [rematch.data, club, clubLatest]
   );
@@ -257,7 +268,11 @@ function SetupLayout({
       <CourtTools
         onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
         onSwitchServer={setup.switchServer}
-        onClear={setup.clearAll}
+        onClear={() => {
+          setup.clearAll();
+          // Add result starts empty too.
+          if (club) markClubCleared(club.id);
+        }}
         isDisabled={!setup.hasNames}
         turn={
           turnCourt

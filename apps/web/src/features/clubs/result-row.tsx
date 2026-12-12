@@ -2,7 +2,7 @@ import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportIdFromPreset, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { MoreVertical, Pencil, Plus, Trash2, Trophy } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -88,8 +88,7 @@ export function ResultRow({
   match,
   summary,
   isOwner,
-  onAddGame,
-  onEditScore,
+  onGames,
   hasSport,
   now,
 }: {
@@ -97,10 +96,8 @@ export function ResultRow({
   match: ClubMatch;
   summary: MatchSummary | undefined;
   isOwner: boolean;
-  /** More games with these players, on the same day. */
-  onAddGame?: () => void;
-  /** Fix its score (a typed one). */
-  onEditScore?: () => void;
+  /** Its pairing's games: add more, or fix a typed score. */
+  onGames?: () => void;
   /** Name the sport on the row. */
   hasSport: boolean;
   now: Date;
@@ -154,16 +151,10 @@ export function ResultRow({
               <MoreVertical />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              {onAddGame && (
-                <DropdownMenuItem onSelect={onAddGame}>
-                  <Plus />
-                  Add games
-                </DropdownMenuItem>
-              )}
-              {onEditScore && (
-                <DropdownMenuItem onSelect={onEditScore}>
+              {onGames && (
+                <DropdownMenuItem onSelect={onGames}>
                   <Pencil />
-                  Edit score
+                  Add / edit games
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

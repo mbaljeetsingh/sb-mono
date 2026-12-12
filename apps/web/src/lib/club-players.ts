@@ -58,9 +58,33 @@ export const activePlayers = (players: readonly ClubPlayer[]): ClubPlayer[] =>
 /** A club match as the picker reads it: when it was set up, and who played
  *  (player ids by court box). */
 type PlayedMatch = {
-  created_at: string;
+  ended_at: string | null;
+  updated_at: string;
   slots: Partial<Record<string, string>>;
 };
+
+/** When a match was played: when it ended, or (still on) its last change.
+ *  Not when it was saved: a game added later to an earlier day is that
+ *  day's. */
+export const playedTime = (match: {
+  ended_at: string | null;
+  updated_at: string;
+}) => match.ended_at ?? match.updated_at;
+
+/** The match played last, or null. */
+export function latestPlayed<
+  T extends { ended_at: string | null; updated_at: string },
+>(matches: readonly T[]): T | null {
+  let latest: T | null = null;
+  for (const match of matches) {
+    if (
+      !latest ||
+      Date.parse(playedTime(match)) > Date.parse(playedTime(latest))
+    )
+      latest = match;
+  }
+  return latest;
+}
 
 /**
  * The picker's order: whoever played most recently first (the newest match's
@@ -72,8 +96,8 @@ export function pickerPlayers(
   matches: readonly PlayedMatch[]
 ): ClubPlayer[] {
   const rank = new Map<string, number>();
-  const newestFirst = [...matches].sort((a, b) =>
-    b.created_at.localeCompare(a.created_at)
+  const newestFirst = [...matches].sort(
+    (a, b) => Date.parse(playedTime(b)) - Date.parse(playedTime(a))
   );
   for (const match of newestFirst) {
     for (const id of Object.values(match.slots)) {
