@@ -76,14 +76,16 @@ export function ClubTableCard({
       : hasDoubles || !hasSingles
         ? 'doubles'
         : 'singles';
-  // Opened without a choice: the shortest period this table has results in.
+  // Opened without a choice: this week (one night is too few games to rank
+  // by), or the shortest period after it with results.
   const period: Period =
     view.period ??
     firstPeriodWith(
       ofSport
         .filter((r) => r.isDoubles === (kind === 'doubles'))
         .map((r) => r.endedAt),
-      now
+      now,
+      'week'
     );
   // A shared link pins the period to the day it was shared: past, it shows
   // that period's table, with a way back to the current one.
@@ -101,12 +103,15 @@ export function ClubTableCard({
     until: isPast ? periodEnd(period, asOf) : undefined,
   };
   const rows = clubTable(ofSport, club.players, tableOptions);
-  const { day: movedOn, moves } = rankMoves(
+  const { since: movedSince, moves } = rankMoves(
     rows,
     ofSport,
     club.players,
     tableOptions
   );
+  // The arrows, and the note saying what they compare, only when someone
+  // moved.
+  const hasMoves = !!movedSince && [...moves.values()].some(Boolean);
   const heading = [
     periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
@@ -176,7 +181,7 @@ export function ClubTableCard({
         {[
           periodDates(period, asOf),
           `Counted by ${gameUnit(sport)}s`,
-          movedOn && `▲▼ ${movesNote(movedOn, now)}`,
+          hasMoves && `▲▼ ${movesNote(movedSince, now)}`,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -195,9 +200,18 @@ export function ClubTableCard({
         <Table>
           <TableHeader className="text-xs [&_tr]:border-0">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-8 w-8 px-0 text-fg-muted">#</TableHead>
+              {/* Wider when rank moves sit beside the ranks, so names keep
+                  their full width. */}
+              <TableHead
+                className={cn(
+                  'h-8 px-0 text-fg-muted',
+                  hasMoves ? 'w-14' : 'w-8'
+                )}
+              >
+                #
+              </TableHead>
               <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
-              <TableHead className="h-8 w-16 px-0 text-fg-muted">
+              <TableHead className="h-8 w-15 px-0 text-fg-muted">
                 <Tooltip>
                   <TooltipTrigger render={<span className="cursor-default" />}>
                     Form
@@ -207,13 +221,13 @@ export function ClubTableCard({
                   </TooltipContent>
                 </Tooltip>
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-10 px-0 text-right text-fg-muted">
                 Won
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-13 px-0 text-right text-fg-muted">
                 Played
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-12 px-0 text-right text-fg-muted">
                 Win %
               </TableHead>
             </TableRow>
@@ -225,13 +239,13 @@ export function ClubTableCard({
                 className="border-t border-b-0 border-border hover:bg-transparent"
               >
                 <TableCell className="px-0 py-2">
-                  <RankMark rank={row.rank} />
-                </TableCell>
-                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate">{row.name}</span>
-                    {movedOn && <RankMove move={moves.get(row.playerId)} />}
+                  <span className="flex items-center gap-1.5">
+                    <RankMark rank={row.rank} />
+                    {hasMoves && <RankMove move={moves.get(row.playerId)} />}
                   </span>
+                </TableCell>
+                <TableCell className="max-w-0 truncate px-0 py-2 pr-2 font-medium">
+                  {row.name}
                 </TableCell>
                 <TableCell className="px-0 py-2">
                   <FormDots form={row.form} />
@@ -300,10 +314,11 @@ function FormDots({ form }: { form: readonly boolean[] }) {
   );
 }
 
-/** What the arrows compare: "from today's games", "from the games on
- *  Thu 10 Dec". */
-function movesNote(day: Date, now: Date): string {
-  const label = dayLabel(day.toISOString(), now);
+/** What the arrows compare: "from the last game", "from today's games",
+ *  "from the games on Thu 10 Dec". */
+function movesNote(since: { day: Date } | 'last game', now: Date): string {
+  if (since === 'last game') return 'from the last game';
+  const label = dayLabel(since.day.toISOString(), now);
   return label === 'Today' || label === 'Yesterday'
     ? `from ${label.toLowerCase()}'s games`
     : `from the games on ${label}`;
@@ -311,18 +326,9 @@ function movesNote(day: Date, now: Date): string {
 
 /** A player's move in rank: ▲2, ▼1, or a dash when it held. Nothing for a
  *  player new that day. */
+/** ▲2 or ▼1; nothing for a player in the same place. */
 function RankMove({ move }: { move: number | undefined }) {
-  if (move === undefined) return null;
-  if (move === 0) {
-    return (
-      <span
-        className="font-mono text-[10px] text-fg-subtle"
-        aria-label="Same place"
-      >
-        –
-      </span>
-    );
-  }
+  if (!move) return null;
   const isUp = move > 0;
   return (
     <span

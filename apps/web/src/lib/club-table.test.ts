@@ -160,8 +160,8 @@ describe('clubTable', () => {
     ];
     const options = { sport: 'badminton' as const, isDoubles: true };
     const rows = clubTable(results, players, options);
-    const { day, moves } = rankMoves(rows, results, players, options);
-    expect(day?.getDate()).toBe(11);
+    const { since, moves } = rankMoves(rows, results, players, options);
+    expect(since !== 'last game' && since?.day.getDate()).toBe(11);
     expect(Object.fromEntries(moves)).toEqual({
       kar: 1,
       sim: 1,
@@ -170,12 +170,34 @@ describe('clubTable', () => {
     });
   });
 
-  it('has no moves on the first day of games', () => {
+  it('moves by the last game on the first day of games', () => {
+    const evening = (minutes: number) =>
+      new Date(2026, 11, 10, 18, minutes).toISOString();
+    const results = [
+      // One evening, local time.
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'A', evening(0)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'B', evening(20)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'B', evening(40)),
+    ];
+    const options = { sport: 'badminton' as const, isDoubles: true };
+    const rows = clubTable(results, players, options);
+    const { since, moves } = rankMoves(rows, results, players, options);
+    expect(since).toBe('last game');
+    // Level at 1–1 before the last game; Simran and Karan lead after it.
+    expect(Object.fromEntries(moves)).toEqual({
+      kar: 0,
+      sim: 0,
+      amit: -1,
+      raj: -1,
+    });
+  });
+
+  it('has no moves with a single game', () => {
     const results = [doubles(['raj', 'amit'], ['sim', 'kar'], 'A')];
     const options = { sport: 'badminton' as const, isDoubles: true };
     const rows = clubTable(results, players, options);
     expect(rankMoves(rows, results, players, options)).toEqual({
-      day: null,
+      since: null,
       moves: new Map(),
     });
   });
@@ -357,6 +379,16 @@ describe('firstPeriodWith', () => {
 
   it('stays on today for a club with no results', () => {
     expect(firstPeriodWith([], now)).toBe('today');
+  });
+
+  it('can start from this week', () => {
+    expect(firstPeriodWith([at(new Date(2026, 11, 11, 9))], now, 'week')).toBe(
+      'week'
+    );
+    expect(firstPeriodWith([at(new Date(2026, 11, 2, 19))], now, 'week')).toBe(
+      'month'
+    );
+    expect(firstPeriodWith([], now, 'week')).toBe('week');
   });
 });
 

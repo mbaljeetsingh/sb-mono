@@ -169,18 +169,19 @@ export function clubTable(
 }
 
 /**
- * How each player's rank moved with the latest day's games: the table
- * before that day against `rows`, the table now. Up is positive. `day` is
- * null, and there are no moves, when there is nothing to compare: the
- * period's first day of games. A player new that day has no move.
+ * How each player's rank moved: the table before the latest day's games
+ * against `rows`, the table now (up is positive). On the period's first day
+ * of games (always, for Today) there's no earlier day, so before its latest
+ * game instead: the night's moves, game by game. `since` is null, with no
+ * moves, when there's nothing earlier at all. A player new since has none.
  */
 export function rankMoves(
   rows: readonly TableRow[],
   results: readonly ClubResult[],
   players: readonly ClubPlayer[],
   options: TableOptions
-): { day: Date | null; moves: Map<string, number> } {
-  const none = { day: null, moves: new Map<string, number>() };
+): { since: { day: Date } | 'last game' | null; moves: Map<string, number> } {
+  const none = { since: null, moves: new Map<string, number>() };
   const times = results
     .filter((r) => isCounted(r, options))
     .map((r) => Date.parse(r.endedAt));
@@ -191,7 +192,17 @@ export function rankMoves(
     latest.getMonth(),
     latest.getDate()
   );
-  const before = clubTable(results, players, { ...options, until: day });
+  let since: { day: Date } | 'last game' = { day };
+  const until = (at: Date) =>
+    options.until && options.until < at ? options.until : at;
+  let before = clubTable(results, players, { ...options, until: until(day) });
+  if (!before.length) {
+    since = 'last game';
+    before = clubTable(results, players, {
+      ...options,
+      until: until(latest),
+    });
+  }
   if (!before.length) return none;
   const rankBefore = new Map(before.map((r) => [r.playerId, r.rank]));
   const moves = new Map<string, number>();
@@ -199,7 +210,7 @@ export function rankMoves(
     const was = rankBefore.get(row.playerId);
     if (was !== undefined) moves.set(row.playerId, was - row.rank);
   }
-  return { day, moves };
+  return { since, moves };
 }
 
 /** The podium's mark in a shared table. */
@@ -278,20 +289,22 @@ export function parseLocalDay(day: string): Date | null {
   return at.getMonth() === m - 1 ? at : null;
 }
 
-/** The shortest period with something in it, for a page opened without a
- *  choice: today, else this week, this month, all time. Today when nothing
- *  was played at all. */
+const PERIOD_ORDER: Period[] = ['today', 'week', 'month', 'all'];
+
+/** The shortest period from `from` on with something in it, for a page
+ *  opened without a choice: today (or `from`), else this week, this month,
+ *  all time. `from` when nothing was played at all. */
 export function firstPeriodWith(
   playedAt: readonly string[],
-  now: Date
+  now: Date,
+  from: Period = 'today'
 ): Period {
   const times = playedAt.map((at) => Date.parse(at));
-  const periods: Period[] = ['today', 'week', 'month', 'all'];
   return (
-    periods.find((period) => {
+    PERIOD_ORDER.slice(PERIOD_ORDER.indexOf(from)).find((period) => {
       const since = periodStart(period, now)?.getTime();
       return times.some((t) => since === undefined || t >= since);
-    }) ?? 'today'
+    }) ?? from
   );
 }
 

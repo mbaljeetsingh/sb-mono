@@ -10,7 +10,12 @@ import {
   useMatches,
   useRouter,
 } from '@tanstack/react-router';
-import { type ReactNode, useEffect, useState } from 'react';
+import {
+  type ReactNode,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+} from 'react';
 import {
   ErrorStatus,
   FullPage,
@@ -171,11 +176,18 @@ function RootLayout() {
  */
 function useGuardOnLoad(): boolean {
   const router = useRouter();
-  const [isGuarded, setGuarded] = useState(() => {
-    if (typeof window === 'undefined') return false;
-    const path = window.location.pathname;
-    return isPublicPath(path) && !isGuestOnlyPath(path);
-  });
+  // The page it loaded on, which is all a public page waits for. Hydration
+  // gets the server's answer (hidden, as it rendered), then the browser's,
+  // before the first paint: reading it in the first render fails hydration.
+  const [loadPath] = useState(() =>
+    typeof window === 'undefined' ? '' : window.location.pathname
+  );
+  const isPublicLoad = useSyncExternalStore(
+    noSubscribe,
+    () => isPublicPath(loadPath) && !isGuestOnlyPath(loadPath),
+    () => false
+  );
+  const [isGuarded, setGuarded] = useState(false);
   useEffect(() => {
     let isActive = true;
     initAuth()
@@ -188,8 +200,10 @@ function useGuardOnLoad(): boolean {
       isActive = false;
     };
   }, [router]);
-  return isGuarded;
+  return isPublicLoad || isGuarded;
 }
+
+const noSubscribe = () => () => {};
 
 // Renders in place of RootLayout (a guard refused the route), so it brings the
 // providers its header needs (the sync pill reads the sync client).

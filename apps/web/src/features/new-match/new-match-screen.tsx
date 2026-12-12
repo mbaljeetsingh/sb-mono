@@ -36,6 +36,7 @@ import { useAddClubPlayer } from '@/features/clubs/use-add-club-player';
 import { isClearedFor, markClubCleared } from '@/features/clubs/club-cleared';
 import { ClubMenu } from './club-menu';
 import { ContinueLink } from './continue-link';
+import { BalanceTeamsButton } from './balance-teams-button';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
 import {
@@ -285,6 +286,7 @@ function SetupLayout({
         }
         hasKeys={mode === 'desktop'}
       />
+      {club && setup.isDoubles && <BalanceTeamsButton club={club} />}
     </CourtToolsRow>
   );
   const { view } = courtLayout(sport, setup.isDoubles, courtOrientation);
