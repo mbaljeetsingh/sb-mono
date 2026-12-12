@@ -23,14 +23,8 @@ export type ClubResult = {
   slots: Partial<Record<ClubSlot, string>>;
   /** Finished games each side won. */
   gamesWon: { a: number; b: number };
-  /** Over or ended: it counts as a match. */
-  isFinished: boolean;
-  /** The match's winner; null when it stopped level or is still on. */
-  winner: SideId | null;
   /** When it was played (ISO); "this week" counts from Monday. */
   endedAt: string;
-  /** Played as a best of 3 or more (live): a match apart from its games. */
-  isMultiGame?: boolean;
 };
 
 export type TableRow = {
@@ -70,17 +64,6 @@ export function isLeftOnCourt(startedAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(startedAt) > LEFT_ON_COURT_MS;
 }
 
-/** What the table counts: every game played (the default), or matches. */
-export type Count = 'games' | 'matches';
-
-/** Who a match counts as won by: its winner, or for one stopped early, the
- *  side ahead on games; level is nobody's. */
-const matchWinner = (result: ClubResult): SideId | null => {
-  if (result.winner) return result.winner;
-  const { a, b } = result.gamesWon;
-  return a > b ? 'A' : b > a ? 'B' : null;
-};
-
 export function clubTable(
   results: readonly ClubResult[],
   players: readonly ClubPlayer[],
@@ -90,10 +73,8 @@ export function clubTable(
     since?: Date;
     /** Exclusive: a past period's end. */
     until?: Date;
-    count?: Count;
   }
 ): TableRow[] {
-  const byMatch = options.count === 'matches';
   const listed = new Map(
     players.filter((p) => !p.isRemoved).map((p) => [p.id, p.name])
   );
@@ -113,15 +94,9 @@ export function clubTable(
       if (!playerId || !listed.has(playerId)) continue;
       const { a, b } = result.gamesWon;
       if (a + b === 0) continue;
-      if (byMatch && !result.isFinished) continue;
       const row = tally.get(playerId) ?? { played: 0, won: 0 };
-      if (byMatch) {
-        row.played += 1;
-        if (SIDE_OF[slot] === matchWinner(result)) row.won += 1;
-      } else {
-        row.played += a + b;
-        row.won += SIDE_OF[slot] === 'A' ? a : b;
-      }
+      row.played += a + b;
+      row.won += SIDE_OF[slot] === 'A' ? a : b;
       tally.set(playerId, row);
     }
   }
@@ -267,10 +242,6 @@ export function periodText(period: Period, now: Date, locale?: string): string {
 export const gameUnit = (sport: SportId): 'game' | 'set' =>
   unitNoun(getPreset(defaultPresetBySport[sport]).config);
 
-/** The word for what a table counts: "games" (or "sets"), or "matches". */
-export const countNoun = (sport: SportId, count: Count): string =>
-  count === 'matches' ? 'matches' : `${gameUnit(sport)}s`;
-
 /** The table as WhatsApp text: the club, what it covers, one line per
  *  player, the link. */
 export function tableShareText(
@@ -278,12 +249,11 @@ export function tableShareText(
   clubName: string,
   heading: string,
   rows: readonly TableRow[],
-  url: string,
-  count: Count = 'games'
+  url: string
 ): string {
   const lines = rows.map(
     (row, index) =>
-      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${countNoun(sport, count)} won (${row.winPercent}%)`
+      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${gameUnit(sport)}s won (${row.winPercent}%)`
   );
   const emoji = SPORT_EMOJI[sport] ?? '🏆';
   return [`${emoji} ${clubName}`, heading, '', ...lines, '', url].join('\n');

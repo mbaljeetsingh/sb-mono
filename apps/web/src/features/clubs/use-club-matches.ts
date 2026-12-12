@@ -113,10 +113,7 @@ export function useClubMatches(clubId: string) {
           isDoubles: row.is_doubles,
           slots: row.slots,
           gamesWon,
-          isFinished: isDone(row),
-          winner: summary.winner,
           endedAt: finishedAt(row),
-          isMultiGame: row.gamesToWin > 1,
         },
       ];
     });

@@ -14,7 +14,6 @@ import type { Club } from '@/data/clubs';
 import {
   type ClubResult,
   clubTable,
-  type Count,
   type Period,
   periodDates,
   firstPeriodWith,
@@ -24,7 +23,6 @@ import {
   localDay,
   PERIOD_NAMES,
   periodText,
-  countNoun,
   gameUnit,
   tableShareText,
 } from '@/lib/club-table';
@@ -62,9 +60,6 @@ export function ClubTableCard({
   const hasDoubles = ofSport.some((r) => r.isDoubles);
   const hasSingles = ofSport.some((r) => !r.isDoubles);
   const picked = view.players;
-  // Games or matches tell apart only where some were best of 3 or more.
-  const hasMatches = ofSport.some((r) => r.isMultiGame);
-  const count: Count = hasMatches ? (view.count ?? 'games') : 'games';
   // Doubles first: casual club play mostly is. A choice made on another sport
   // stands only where this one has results of that kind.
   const kind: Kind =
@@ -96,7 +91,6 @@ export function ClubTableCard({
     isDoubles: kind === 'doubles',
     since: periodStart(period, asOf),
     until: isPast ? periodEnd(period, asOf) : undefined,
-    count,
   });
   const heading = [
     periodText(period, asOf),
@@ -129,15 +123,13 @@ export function ClubTableCard({
                 club.name,
                 heading,
                 rows,
-                // Opens on this table: its period, sport, kind and count.
+                // Opens on this table: its period, sport and kind.
                 clubUrl(club.id, {
                   period,
                   on: period === 'all' ? undefined : localDay(asOf),
                   sport: played.length > 1 ? sport : undefined,
                   players: kind === 'singles' ? kind : undefined,
-                  count: count === 'matches' ? count : undefined,
-                }),
-                count
+                })
               ),
               'Leaderboard'
             )
@@ -162,14 +154,11 @@ export function ClubTableCard({
             onPeriod={(next) => onView({ period: next, on: undefined })}
             kind={hasDoubles && hasSingles ? kind : null}
             onKind={(next) => onView({ players: next })}
-            count={hasMatches ? count : undefined}
-            onCount={(next) => onView({ count: next })}
-            unit={gameUnit(sport)}
           />
         </span>
       </div>
       <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
-        {[periodDates(period, asOf), `Counted by ${countNoun(sport, count)}`]
+        {[periodDates(period, asOf), `Counted by ${gameUnit(sport)}s`]
           .filter(Boolean)
           .join(' · ')}
         {isPast && (

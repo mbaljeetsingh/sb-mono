@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import type { Count, Period } from '@/lib/club-table';
+import type { Period } from '@/lib/club-table';
 
 export type Kind = 'doubles' | 'singles';
 
@@ -19,10 +19,6 @@ const PERIODS = [
   { value: 'week', label: 'This week' },
   { value: 'month', label: 'This month' },
   { value: 'all', label: 'All time' },
-] as const;
-const COUNTS = [
-  { value: 'games', label: 'Games', setLabel: 'Sets' },
-  { value: 'matches', label: 'Matches', setLabel: 'Matches' },
 ] as const;
 export const KINDS = [
   { value: 'doubles', label: 'Doubles' },
@@ -39,36 +35,25 @@ export const EMPTY: Record<Period, string> = {
 
 /**
  * The period a club card shows (today, this week, this month, all time) and,
- * on the leaderboard, doubles or singles (where a sport has both) and games
- * or matches: one dropdown, on the leaderboard and on Results.
+ * on the leaderboard, doubles or singles (where a sport has both): one
+ * dropdown, on the leaderboard and on Results.
  */
 export function PeriodFilter({
   period,
   onPeriod,
   kind,
   onKind,
-  count,
-  onCount,
-  unit = 'game',
 }: {
   period: Period;
   onPeriod: (period: Period) => void;
   /** Null hides the doubles-or-singles choice. */
   kind?: Kind | null;
   onKind?: (kind: Kind) => void;
-  /** Absent hides games or matches (Results lists matches). */
-  count?: Count;
-  onCount?: (count: Count) => void;
-  /** What the sport's games are: sets in tennis and padel. */
-  unit?: 'game' | 'set';
 }) {
-  const countLabel = (c: (typeof COUNTS)[number]) =>
-    unit === 'set' ? c.setLabel : c.label;
   const periodLabel = PERIODS.find((p) => p.value === period)?.label ?? '';
   const label = [
     periodLabel,
     kind && KINDS.find((k) => k.value === kind)?.label,
-    count && countLabel(COUNTS.find((c) => c.value === count) ?? COUNTS[0]),
   ]
     .filter(Boolean)
     .join(' · ');
@@ -126,29 +111,6 @@ export function PeriodFilter({
                   >
                     {k.value === 'singles' ? <User /> : <Users />}
                     {k.label}
-                  </DropdownMenuRadioItem>
-                ))}
-              </DropdownMenuRadioGroup>
-            </DropdownMenuGroup>
-          </>
-        )}
-        {count && (
-          <>
-            <DropdownMenuSeparator />
-            <DropdownMenuGroup>
-              <DropdownMenuLabel>Count</DropdownMenuLabel>
-              <DropdownMenuRadioGroup
-                value={count}
-                onValueChange={(next: unknown) => onCount?.(next as Count)}
-              >
-                {COUNTS.map((c) => (
-                  <DropdownMenuRadioItem
-                    key={c.value}
-                    value={c.value}
-                    closeOnSelect
-                    className="min-h-10"
-                  >
-                    {countLabel(c)}
                   </DropdownMenuRadioItem>
                 ))}
               </DropdownMenuRadioGroup>

@@ -7,9 +7,19 @@ import {
   typedResultConfig,
 } from '@sb/engine';
 import { isPresetId, type PlayerNames, sportLabel } from '@sb/sync';
+import { forgetMatchPrefs } from '@sb/app';
+import { useSyncClient } from '@sb/sync/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Check, Loader2, Pencil, Play, X } from 'lucide-react';
+import {
+  Check,
+  ChevronRight,
+  Loader2,
+  Pencil,
+  Play,
+  Trash2,
+  X,
+} from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -21,6 +31,7 @@ import {
   saveTypedResult,
 } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
+import { webPrefs } from '@/hooks/use-local-storage';
 import {
   hasClubPlayers,
   isFlippedFrom,
@@ -88,9 +99,10 @@ const scoreOf = (draft: Draft): GameScore | null =>
   draft.a && draft.b ? { a: Number(draft.a), b: Number(draft.b) } : null;
 
 /**
- * A pairing's games on a day, from a result's Add / edit games: each one
- * listed, a typed one fixed by tapping it, and the next game's score, saved
- * as its own one-game result. Stays open for several.
+ * A pairing's games on a day, from its row in Results: each one listed, a
+ * live one opening its record. The owner fixes or deletes a typed one by
+ * tapping it, and types the next game (saved as its own one-game result) or
+ * scores it live. Stays open for several. Anyone else just reads it.
  */
 export function PairingGamesDialog({
   club,
@@ -101,7 +113,8 @@ export function PairingGamesDialog({
   onOpenChange,
 }: {
   club: Club;
-  ownerId: string;
+  /** The club's owner, signed in here; none: read only. */
+  ownerId: string | null;
   group: PairingGroup<ResultEntry>;
   /** Today's: a game added now is played now. An earlier day's gets that
    *  day, just after its last game, so it joins the same row. */
@@ -110,6 +123,8 @@ export function PairingGamesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
+  const syncClient = useSyncClient();
+  const isOwner = !!ownerId;
   const newest = group.items[0]!;
   const items: GameItem[] = [...group.items].reverse().flatMap((entry) => {
     const isFlipped = isFlippedFrom(entry, newest);
@@ -135,9 +150,11 @@ export function PairingGamesDialog({
   const [editing, setEditing] = useState<{
     key: string;
     draft: Draft;
+    /** Asked to delete it: one more tap confirms. */
+    isDeleting?: boolean;
   } | null>(null);
   const [next, setNext] = useState(NO_DRAFT);
-  const [saving, setSaving] = useState<'next' | 'edit' | null>(null);
+  const [saving, setSaving] = useState<'next' | 'edit' | 'delete' | null>(null);
   const close = () => onOpenChange(false);
   // The dialog focuses its first button on opening; the next game's score
   // is what's typed here, so the cursor goes there (again after each save).
@@ -156,7 +173,10 @@ export function PairingGamesDialog({
   // A game whose players aren't all the club's would sit apart from this
   // pairing, not join the list.
   const isAddable =
-    isPresetId(preset) && canTypeResult(nextCfg) && hasClubPlayers(newest);
+    isOwner &&
+    isPresetId(preset) &&
+    canTypeResult(nextCfg) &&
+    hasClubPlayers(newest);
 
   const editItem = items.find((item) => keyOf(item) === editing?.key);
   const editCfg = editItem
@@ -181,7 +201,7 @@ export function PairingGamesDialog({
   const isLiveOff = !!saving || !!next.a || !!next.b;
 
   const saveNext = async () => {
-    if (!nextCheck?.ok || !isPresetId(preset) || saving) return;
+    if (!nextCheck?.ok || !isPresetId(preset) || !ownerId || saving) return;
     setSaving('next');
     try {
       await saveTypedResult({
@@ -207,6 +227,28 @@ export function PairingGamesDialog({
       });
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't save the game"));
+    } finally {
+      setSaving(null);
+    }
+  };
+
+  // A game is its match: deleting a typed best of 3's game deletes the
+  // whole result, and the confirmation says so.
+  const deleteEdited = async () => {
+    if (!editItem || saving) return;
+    const matchId = editItem.match.id;
+    setSaving('delete');
+    try {
+      await syncClient.deleteMatch(matchId);
+      forgetMatchPrefs(webPrefs, matchId);
+      setEditing(null);
+      toast.success(
+        editItem.matchGames.length > 1 ? 'Result deleted' : 'Game deleted'
+      );
+      void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
+      await queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Couldn't delete the game"));
     } finally {
       setSaving(null);
     }
@@ -305,10 +347,55 @@ export function PairingGamesDialog({
               <Problem
                 reason={editCheck && !editCheck.ok ? editCheck.reason : null}
               />
+              <div className="flex items-center gap-2 px-1 pb-2">
+                {editing.isDeleting ? (
+                  <>
+                    <span className="text-xs text-fg-muted">
+                      {item.matchGames.length > 1
+                        ? `Delete its whole result (${item.matchGames.length} games)?`
+                        : 'Delete this game?'}
+                    </span>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      disabled={!!saving}
+                      onClick={() =>
+                        setEditing({ ...editing, isDeleting: false })
+                      }
+                    >
+                      Keep
+                    </Button>
+                    <Button
+                      variant="destructive"
+                      size="sm"
+                      disabled={!!saving}
+                      onClick={() => void deleteEdited()}
+                    >
+                      {saving === 'delete' && (
+                        <Loader2 className="animate-spin" />
+                      )}
+                      Delete
+                    </Button>
+                  </>
+                ) : (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="text-destructive"
+                    disabled={!!saving}
+                    onClick={() => setEditing({ ...editing, isDeleting: true })}
+                  >
+                    <Trash2 />
+                    {item.matchGames.length > 1
+                      ? 'Delete result'
+                      : 'Delete game'}
+                  </Button>
+                )}
+              </div>
             </li>
           ) : (
             <li key={keyOf(item)}>
-              {item.isTyped ? (
+              {item.isTyped && isOwner ? (
                 <button
                   type="button"
                   aria-label={`Fix game ${n + 1}, ${item.score.a}–${item.score.b}`}
@@ -331,11 +418,30 @@ export function PairingGamesDialog({
                   <ScoreFigures a={item.score.a} b={item.score.b} />
                   <Pencil className="size-4 justify-self-end text-fg-subtle" />
                 </button>
+              ) : !item.isTyped ? (
+                // Scored live: its record, rally by rally.
+                <Link
+                  to="/m/$id"
+                  params={{ id: item.match.id }}
+                  state={{ fromClub: club.id }}
+                  aria-label={`Game ${n + 1}, ${item.score.a}–${item.score.b}, scored live: open its record`}
+                  className={cn(
+                    SCORE_ROW,
+                    'rounded-xl px-1 transition hover:bg-muted'
+                  )}
+                >
+                  <GameLabel n={n + 1} />
+                  <ScoreFigures a={item.score.a} b={item.score.b} />
+                  <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
+                    live
+                    <ChevronRight className="size-3.5" />
+                  </span>
+                </Link>
               ) : (
                 <div className={cn(SCORE_ROW, 'px-1')}>
                   <GameLabel n={n + 1} />
                   <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <span className="text-right text-xs text-fg-muted">live</span>
+                  <span />
                 </div>
               )}
             </li>

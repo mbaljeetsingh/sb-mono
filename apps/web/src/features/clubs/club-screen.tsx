@@ -14,7 +14,7 @@ import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { AddResultDialog } from './add-result-dialog';
 import { ClubHeader } from './club-header';
-import { ClubResults, LiveNow, pairingOf } from './club-results';
+import { ClubResults, LiveNow, pairingByKey } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
@@ -99,13 +99,13 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
-  // A pairing's games, from a result's Add / edit games. Found again in each
-  // render, so a game saved there shows in the list.
-  const [games, setGames] = useState<{ matchId: string; key: number } | null>(
+  // A pairing's games, from its row in Results. Found again in each render,
+  // so a game saved there shows in the list.
+  const [games, setGames] = useState<{ pairing: string; key: number } | null>(
     null
   );
   const gamesGroup = games
-    ? pairingOf(matches.finished, matches.byId, now, games.matchId)
+    ? pairingByKey(matches.finished, matches.byId, now, games.pairing)
     : undefined;
   const startOfToday = periodStart('today', now)?.getTime() ?? 0;
   const { remember } = useRecentClubs();
@@ -153,26 +153,21 @@ function ClubPage({
           <ClubResults
             // A new period starts from its first page.
             key={view.results ?? 'auto'}
-            clubId={club.id}
             matches={matches.finished}
             summaries={matches.byId}
-            isOwner={!!ownerId}
             now={now}
             period={view.results}
             onPeriod={(results) => onView({ results })}
-            onGames={
-              ownerId
-                ? (match) =>
-                    setGames((current) => ({
-                      matchId: match.id,
-                      key: (current?.key ?? 0) + 1,
-                    }))
-                : undefined
+            onGames={(group) =>
+              setGames((current) => ({
+                pairing: group.key,
+                key: (current?.key ?? 0) + 1,
+              }))
             }
           />
         </div>
       )}
-      {ownerId && games && gamesGroup && (
+      {games && gamesGroup && (
         <PairingGamesDialog
           key={games.key}
           club={club}

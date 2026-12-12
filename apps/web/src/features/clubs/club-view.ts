@@ -1,10 +1,9 @@
 import { z } from 'zod';
 
 // What the club page shows, kept in its URL so coming back (or sharing the
-// link) keeps it: the leaderboard's period, sport and doubles or singles, and
-// whether it counts games or matches, and the results' period. Defaults
-// (the first sport, doubles, games) are left out; a period left out means
-// the shortest one with results.
+// link) keeps it: the leaderboard's period, sport and doubles or singles,
+// and the results' period. Defaults (the first sport, doubles) are left out;
+// a period left out means the shortest one with results.
 
 const period = z.enum(['today', 'week', 'month', 'all']);
 
@@ -12,7 +11,6 @@ export const clubViewSearch = z.object({
   period: period.optional().catch(undefined),
   sport: z.string().min(1).optional().catch(undefined),
   players: z.enum(['doubles', 'singles']).optional().catch(undefined),
-  count: z.enum(['games', 'matches']).optional().catch(undefined),
   results: period.optional().catch(undefined),
   /** The day a shared leaderboard was shared (`2026-12-11`): its period is
    *  that day's, so "Today" opened tomorrow still shows that day. */

@@ -83,8 +83,11 @@ export function ResultScreen({
     0
   );
   const isToday = !lastPlayed || isSameDay(new Date(lastPlayed), today);
+  // A club counts games: its next one is Next game, a game of its own.
+  // Longer matches are chosen before they start.
   const clubId = useMatchClub(matchId);
   const isPlayOnAllowed =
+    clubId === null &&
     isToday &&
     !!backToCourt &&
     // Won on points (no end reason) or by the score; not a retirement,

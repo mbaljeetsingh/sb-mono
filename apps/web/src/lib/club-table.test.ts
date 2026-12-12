@@ -12,7 +12,6 @@ import {
   tableShareText,
   weekStart,
   isLeftOnCourt,
-  countNoun,
 } from './club-table';
 
 const players: ClubPlayer[] = [
@@ -34,8 +33,6 @@ const doubles = (
   slots: { a1: a[0], a2: a[1], b1: b[0], b2: b[1] },
   // One game: the winner's.
   gamesWon: winner === 'A' ? { a: 1, b: 0 } : { a: 0, b: 1 },
-  isFinished: true,
-  winner,
   endedAt,
 });
 
@@ -86,46 +83,6 @@ describe('clubTable', () => {
     expect(
       isLeftOnCourt(new Date(2026, 11, 11, 23, 50).toISOString(), lateNight)
     ).toBe(false);
-  });
-
-  it('counts matches when asked: a stopped one by games ahead, level for nobody', () => {
-    const results: ClubResult[] = [
-      // Won 2–1.
-      {
-        ...doubles(['raj', 'amit'], ['sim', 'kar'], 'A'),
-        gamesWon: { a: 2, b: 1 },
-      },
-      // Stopped at 1–0: Raj and Simran ahead.
-      {
-        ...doubles(['raj', 'sim'], ['amit', 'kar'], 'A'),
-        gamesWon: { a: 1, b: 0 },
-        winner: null,
-      },
-      // Stopped level: played, won by nobody.
-      {
-        ...doubles(['raj', 'kar'], ['amit', 'sim'], 'A'),
-        gamesWon: { a: 1, b: 1 },
-        winner: null,
-      },
-      // Still on court: not a match yet.
-      {
-        ...doubles(['amit', 'kar'], ['raj', 'sim'], 'A'),
-        gamesWon: { a: 1, b: 0 },
-        isFinished: false,
-        winner: null,
-      },
-    ];
-    const table = clubTable(results, players, {
-      sport: 'badminton',
-      isDoubles: true,
-      count: 'matches',
-    });
-    expect(table.map((r) => [r.name, r.won, r.played])).toEqual([
-      ['Raj', 2, 3],
-      ['Amit', 1, 3],
-      ['Simran', 1, 3],
-      ['Karan', 0, 3],
-    ]);
   });
 
   it('ranks by wins, then win %, then name', () => {
@@ -196,8 +153,6 @@ describe('clubTable', () => {
         isDoubles: false,
         slots: { a1: 'raj', b1: 'amit' },
         gamesWon: { a: 1, b: 0 },
-        isFinished: true,
-        winner: 'A',
         endedAt: '2026-12-10T18:00:00Z',
       },
     ];
@@ -295,15 +250,6 @@ describe('tableShareText', () => {
       tableShareText(sport, 'Club', 'All time', [], 'u').split('\n')[0];
     expect(title('tennis')).toBe('🎾 Club');
     expect(title('squash')).toBe('🏆 Club');
-  });
-});
-
-describe('countNoun', () => {
-  it('says sets where games make up sets', () => {
-    expect(countNoun('badminton', 'games')).toBe('games');
-    expect(countNoun('tennis', 'games')).toBe('sets');
-    expect(countNoun('padel', 'games')).toBe('sets');
-    expect(countNoun('tennis', 'matches')).toBe('matches');
   });
 });
 
