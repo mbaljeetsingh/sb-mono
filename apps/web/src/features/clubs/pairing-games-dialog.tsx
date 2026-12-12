@@ -8,7 +8,8 @@ import {
 } from '@sb/engine';
 import { isPresetId, type PlayerNames, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
-import { Check, Loader2, Pencil, X } from 'lucide-react';
+import { Link } from '@tanstack/react-router';
+import { Check, Loader2, Pencil, Play, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -353,7 +354,24 @@ export function PairingGamesDialog({
                 onChange={setNext}
                 onEnter={() => void saveNext()}
               />
-              <span />
+              {/* Or play it on the court: the same four, and the game joins
+                  this row when it ends. Today's only: it's played now. */}
+              {isToday ? (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Score game ${items.length + 1} live`}
+                  className="justify-self-end px-2.5"
+                  render={
+                    <Link to="/new" search={{ rematch: newest.match.id }} />
+                  }
+                >
+                  <Play />
+                  Live
+                </Button>
+              ) : (
+                <span />
+              )}
             </div>
             <Problem
               reason={nextCheck && !nextCheck.ok ? nextCheck.reason : null}
