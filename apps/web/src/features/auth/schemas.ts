@@ -1,5 +1,7 @@
 // The rules live in @sb/app.
 export {
+  type ChangeEmailValues,
+  changeEmailSchema,
   type ForgotPasswordValues,
   forgotPasswordSchema,
   type SignInValues,

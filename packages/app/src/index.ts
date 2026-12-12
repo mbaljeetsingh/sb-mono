@@ -39,6 +39,8 @@ export { type ControlActions, useControlActions } from './use-control-actions';
 export { type MatchView, useMatchView } from './use-match-view';
 export { useScoringLink } from './use-scoring-link';
 export {
+  type ChangeEmailValues,
+  changeEmailSchema,
   type ForgotPasswordValues,
   forgotPasswordSchema,
   type SignInValues,

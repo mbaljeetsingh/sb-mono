@@ -2,7 +2,7 @@ import { createFileRoute, redirect } from '@tanstack/react-router';
 import { z } from 'zod';
 import { toast } from '@/components/ui/toast';
 import { safeRedirect } from '@/lib/access';
-import { refreshAuth } from '@/stores/auth';
+import { refreshAuth, useAuthStore } from '@/stores/auth';
 
 // Where confirmation and OAuth links land. The Supabase client exchanges the
 // PKCE `code` itself as it starts, so reading the session here waits for it.
@@ -11,10 +11,23 @@ export const Route = createFileRoute('/auth/callback')({
     redirect: z.string().optional().catch(undefined),
     next: z.string().optional().catch(undefined),
     error_description: z.string().optional().catch(undefined),
+    // Read when the page opens, before the client strips it from the URL.
+    code: z.string().optional().catch(undefined),
   }),
   head: () => ({ meta: [{ title: 'Signing you in…' }] }),
   beforeLoad: async ({ search }) => {
     await refreshAuth();
+    // Only an email change's link comes back to /profile (changeEmail). It
+    // applies the change on the server either way; only the browser that
+    // asked for it holds the PKCE verifier to sign in here.
+    if (search.code && search.next === '/profile') {
+      const email = useAuthStore.getState().user?.email;
+      toast.success('Email changed', {
+        description: email
+          ? `You now sign in with ${email}.`
+          : 'Sign in with your new address.',
+      });
+    }
     if (search.error_description) {
       toast.error("Couldn't sign you in", {
         description: search.error_description,
