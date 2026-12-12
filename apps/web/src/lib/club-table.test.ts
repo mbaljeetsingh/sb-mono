@@ -9,6 +9,7 @@ import {
   clubTable,
   periodStart,
   periodText,
+  rankMoves,
   tableShareText,
   weekStart,
   isLeftOnCourt,
@@ -147,6 +148,36 @@ describe('clubTable', () => {
     // Six games: the first (a win) drops off.
     expect(raj.form).toEqual([false, true, true, false, true]);
     expect(sim.form).toEqual([true, false, false, true, false]);
+  });
+
+  it('moves ranks by the latest day’s games', () => {
+    const at = (day: number) => `2026-12-${day}T18:00:00Z`;
+    const results = [
+      // Day 10: Raj and Amit win; day 11: Simran and Karan win twice.
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'A', at(10)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'B', at(11)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'B', at(11)),
+    ];
+    const options = { sport: 'badminton' as const, isDoubles: true };
+    const rows = clubTable(results, players, options);
+    const { day, moves } = rankMoves(rows, results, players, options);
+    expect(day?.getDate()).toBe(11);
+    expect(Object.fromEntries(moves)).toEqual({
+      kar: 1,
+      sim: 1,
+      amit: -1,
+      raj: -1,
+    });
+  });
+
+  it('has no moves on the first day of games', () => {
+    const results = [doubles(['raj', 'amit'], ['sim', 'kar'], 'A')];
+    const options = { sport: 'badminton' as const, isDoubles: true };
+    const rows = clubTable(results, players, options);
+    expect(rankMoves(rows, results, players, options)).toEqual({
+      day: null,
+      moves: new Map(),
+    });
   });
 
   it('gives level players one rank, and the next one lower', () => {

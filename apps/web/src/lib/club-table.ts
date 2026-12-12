@@ -85,16 +85,29 @@ export function isLeftOnCourt(startedAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(startedAt) > LEFT_ON_COURT_MS;
 }
 
+type TableOptions = {
+  sport: SportId;
+  isDoubles: boolean;
+  since?: Date;
+  /** Exclusive: a past period's end. */
+  until?: Date;
+};
+
+/** In the table these options make: the sport, singles or doubles, and
+ *  the period. */
+function isCounted(result: ClubResult, options: TableOptions): boolean {
+  if (result.sport !== options.sport) return false;
+  if (result.isDoubles !== options.isDoubles) return false;
+  const at = Date.parse(result.endedAt);
+  if (options.since && at < options.since.getTime()) return false;
+  if (options.until && at >= options.until.getTime()) return false;
+  return true;
+}
+
 export function clubTable(
   results: readonly ClubResult[],
   players: readonly ClubPlayer[],
-  options: {
-    sport: SportId;
-    isDoubles: boolean;
-    since?: Date;
-    /** Exclusive: a past period's end. */
-    until?: Date;
-  }
+  options: TableOptions
 ): TableRow[] {
   const listed = new Map(
     players.filter((p) => !p.isRemoved).map((p) => [p.id, p.name])
@@ -103,18 +116,12 @@ export function clubTable(
     string,
     { played: number; won: number; form: boolean[] }
   >();
-  const since = options.since?.getTime();
-  const until = options.until?.getTime();
   // Oldest first, so each player's form ends on their latest game.
   const inOrder = [...results].sort(
     (x, y) => Date.parse(x.endedAt) - Date.parse(y.endedAt)
   );
   for (const result of inOrder) {
-    if (result.sport !== options.sport) continue;
-    if (result.isDoubles !== options.isDoubles) continue;
-    const at = Date.parse(result.endedAt);
-    if (since !== undefined && at < since) continue;
-    if (until !== undefined && at >= until) continue;
+    if (!isCounted(result, options)) continue;
     for (const [slot, playerId] of Object.entries(result.slots) as [
       ClubSlot,
       string | undefined,
@@ -159,6 +166,40 @@ export function clubTable(
     if (!isLevel) rank += 1;
     return { ...row, rank };
   });
+}
+
+/**
+ * How each player's rank moved with the latest day's games: the table
+ * before that day against `rows`, the table now. Up is positive. `day` is
+ * null, and there are no moves, when there is nothing to compare: the
+ * period's first day of games. A player new that day has no move.
+ */
+export function rankMoves(
+  rows: readonly TableRow[],
+  results: readonly ClubResult[],
+  players: readonly ClubPlayer[],
+  options: TableOptions
+): { day: Date | null; moves: Map<string, number> } {
+  const none = { day: null, moves: new Map<string, number>() };
+  const times = results
+    .filter((r) => isCounted(r, options))
+    .map((r) => Date.parse(r.endedAt));
+  if (!times.length) return none;
+  const latest = new Date(Math.max(...times));
+  const day = new Date(
+    latest.getFullYear(),
+    latest.getMonth(),
+    latest.getDate()
+  );
+  const before = clubTable(results, players, { ...options, until: day });
+  if (!before.length) return none;
+  const rankBefore = new Map(before.map((r) => [r.playerId, r.rank]));
+  const moves = new Map<string, number>();
+  for (const row of rows) {
+    const was = rankBefore.get(row.playerId);
+    if (was !== undefined) moves.set(row.playerId, was - row.rank);
+  }
+  return { day, moves };
 }
 
 /** The podium's mark in a shared table. */

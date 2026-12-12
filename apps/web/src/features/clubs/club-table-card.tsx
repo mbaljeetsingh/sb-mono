@@ -20,6 +20,7 @@ import {
   type ClubResult,
   clubTable,
   FORM_GAMES,
+  rankMoves,
   type Period,
   periodDates,
   firstPeriodWith,
@@ -33,6 +34,7 @@ import {
   tableShareText,
 } from '@/lib/club-table';
 import { cn } from '@/lib/utils';
+import { dayLabel } from './club-results';
 import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
@@ -92,12 +94,19 @@ export function ClubTableCard({
     periodStart(period, sharedOn)?.getTime() !==
       periodStart(period, now)?.getTime();
   const asOf = isPast && sharedOn ? sharedOn : now;
-  const rows = clubTable(ofSport, club.players, {
+  const tableOptions = {
     sport,
     isDoubles: kind === 'doubles',
     since: periodStart(period, asOf),
     until: isPast ? periodEnd(period, asOf) : undefined,
-  });
+  };
+  const rows = clubTable(ofSport, club.players, tableOptions);
+  const { day: movedOn, moves } = rankMoves(
+    rows,
+    ofSport,
+    club.players,
+    tableOptions
+  );
   const heading = [
     periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
@@ -164,7 +173,11 @@ export function ClubTableCard({
         </span>
       </div>
       <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
-        {[periodDates(period, asOf), `Counted by ${gameUnit(sport)}s`]
+        {[
+          periodDates(period, asOf),
+          `Counted by ${gameUnit(sport)}s`,
+          movedOn && `▲▼ ${movesNote(movedOn, now)}`,
+        ]
           .filter(Boolean)
           .join(' · ')}
         {isPast && (
@@ -214,8 +227,11 @@ export function ClubTableCard({
                 <TableCell className="px-0 py-2">
                   <RankMark rank={row.rank} />
                 </TableCell>
-                <TableCell className="max-w-0 truncate px-0 py-2 font-medium">
-                  {row.name}
+                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{row.name}</span>
+                    {movedOn && <RankMove move={moves.get(row.playerId)} />}
+                  </span>
                 </TableCell>
                 <TableCell className="px-0 py-2">
                   <FormDots form={row.form} />
@@ -280,6 +296,44 @@ function FormDots({ form }: { form: readonly boolean[] }) {
           )}
         />
       ))}
+    </span>
+  );
+}
+
+/** What the arrows compare: "from today's games", "from the games on
+ *  Thu 10 Dec". */
+function movesNote(day: Date, now: Date): string {
+  const label = dayLabel(day.toISOString(), now);
+  return label === 'Today' || label === 'Yesterday'
+    ? `from ${label.toLowerCase()}'s games`
+    : `from the games on ${label}`;
+}
+
+/** A player's move in rank: ▲2, ▼1, or a dash when it held. Nothing for a
+ *  player new that day. */
+function RankMove({ move }: { move: number | undefined }) {
+  if (move === undefined) return null;
+  if (move === 0) {
+    return (
+      <span
+        className="font-mono text-[10px] text-fg-subtle"
+        aria-label="Same place"
+      >
+        –
+      </span>
+    );
+  }
+  const isUp = move > 0;
+  return (
+    <span
+      className={cn(
+        'shrink-0 font-mono text-[10px] font-bold',
+        isUp ? 'text-success' : 'text-destructive'
+      )}
+      aria-label={`${isUp ? 'Up' : 'Down'} ${Math.abs(move)}`}
+    >
+      {isUp ? '▲' : '▼'}
+      {Math.abs(move)}
     </span>
   );
 }
