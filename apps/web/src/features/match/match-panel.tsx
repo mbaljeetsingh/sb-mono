@@ -47,8 +47,9 @@ type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
  * tablets; handing it to another phone), the match itself (names, format, delete)
  * and this device's court colour. A sheet over the court on phones,
  * the console's right-hand panel on desktop. Once the match is over, only
- * what still applies: fixing names, deleting, rendering (and the court's
- * own corrections when it was reopened to fix the score).
+ * what still applies: fixing names, deleting (and the court's own
+ * corrections when it was reopened to fix the score). An app admin keeps
+ * every option, and renders a video of a match scored live.
  */
 export function MatchPanel({
   matchId,
@@ -105,8 +106,12 @@ export function MatchPanel({
     setDialog('qr');
   };
   // As the match page decides it: a typed result stopped early is over too.
-  const isOver = state.matchOver || (row.isEnded && isTypedLog(events));
-  const isRenderable = state.matchOver && isAdmin;
+  const isTyped = isTypedLog(events);
+  // A finished match trims the options to what still applies, except for
+  // an admin, who keeps them all.
+  const isTrimmed = (state.matchOver || (row.isEnded && isTyped)) && !isAdmin;
+  // A typed-in result has no rallies to put over a recording.
+  const isRenderable = state.matchOver && isAdmin && !isTyped;
   const card = cn(
     'rounded-2xl px-4',
     place === 'console' ? 'bg-card' : 'bg-background'
@@ -126,8 +131,8 @@ export function MatchPanel({
   return (
     <div className="flex flex-col gap-6">
       {/* Showing the score and handing scoring over are for a match in
-          play; the result page has Share result. */}
-      {!isOver && (
+          play (an admin keeps them); the result page has Share result. */}
+      {!isTrimmed && (
         <Group label="Show the score">
           <ul className={card}>
             <SheetRow
@@ -178,7 +183,7 @@ export function MatchPanel({
       {(onCorrect ||
         onEvents ||
         onChangeEnds ||
-        (access.isOwner && !isOver)) && (
+        (access.isOwner && !isTrimmed)) && (
         <Group label="Scoring">
           <ul className={card}>
             {onCorrect && (
@@ -205,7 +210,7 @@ export function MatchPanel({
                 onClick={onChangeEnds}
               />
             )}
-            {access.isOwner && !isOver && (
+            {access.isOwner && !isTrimmed && (
               <HandOverRow matchId={matchId} onShowQr={showQr} />
             )}
           </ul>
@@ -229,7 +234,7 @@ export function MatchPanel({
                 )}
                 {/* After the end a new format could change who won; the
                     result page offers playing on. */}
-                {!isOver && (
+                {!isTrimmed && (
                   <SheetRow
                     icon={<Settings2 />}
                     title="Format"
