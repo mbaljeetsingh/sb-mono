@@ -121,6 +121,34 @@ describe('clubTable', () => {
     ]);
   });
 
+  it('shows each player’s last five games, latest last', () => {
+    const at = (day: number) => `2026-12-${day}T18:00:00Z`;
+    const results = [
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'A', at(10)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'B', at(11)),
+      doubles(['raj', 'amit'], ['sim', 'kar'], 'A', at(12)),
+      // A best of 3, game by game: won, lost, won.
+      {
+        ...doubles(['raj', 'amit'], ['sim', 'kar'], 'A', at(13)),
+        gamesWon: { a: 2, b: 1 },
+        games: [
+          { a: 21, b: 15 },
+          { a: 10, b: 21 },
+          { a: 21, b: 19 },
+        ],
+      },
+    ].reverse();
+    const table = clubTable(results, players, {
+      sport: 'badminton',
+      isDoubles: true,
+    });
+    const raj = table.find((r) => r.name === 'Raj')!;
+    const sim = table.find((r) => r.name === 'Simran')!;
+    // Six games: the first (a win) drops off.
+    expect(raj.form).toEqual([false, true, true, false, true]);
+    expect(sim.form).toEqual([true, false, false, true, false]);
+  });
+
   it('gives level players one rank, and the next one lower', () => {
     const results = [
       doubles(['raj', 'amit'], ['sim', 'kar'], 'A'),
@@ -263,6 +291,7 @@ describe('tableShareText', () => {
           won: 5,
           winPercent: 83,
           rank: 1,
+          form: [],
         },
       ],
       'https://usescoreboard.app/c/1'

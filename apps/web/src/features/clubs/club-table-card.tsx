@@ -3,6 +3,11 @@ import { SportMenu } from '@/features/new-match/sport-menu';
 import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   Table,
   TableBody,
   TableCell,
@@ -14,6 +19,7 @@ import type { Club } from '@/data/clubs';
 import {
   type ClubResult,
   clubTable,
+  FORM_GAMES,
   type Period,
   periodDates,
   firstPeriodWith,
@@ -178,6 +184,16 @@ export function ClubTableCard({
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-8 w-8 px-0 text-fg-muted">#</TableHead>
               <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
+              <TableHead className="h-8 w-16 px-0 text-fg-muted">
+                <Tooltip>
+                  <TooltipTrigger render={<span className="cursor-default" />}>
+                    Form
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Last {FORM_GAMES} {gameUnit(sport)}s, latest on the right
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
               <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
                 Won
               </TableHead>
@@ -200,6 +216,9 @@ export function ClubTableCard({
                 </TableCell>
                 <TableCell className="max-w-0 truncate px-0 py-2 font-medium">
                   {row.name}
+                </TableCell>
+                <TableCell className="px-0 py-2">
+                  <FormDots form={row.form} />
                 </TableCell>
                 <TableCell className="px-0 py-2 text-right font-mono font-semibold">
                   {row.won}
@@ -240,6 +259,27 @@ function RankMark({ rank }: { rank: number }) {
       )}
     >
       {rank}
+    </span>
+  );
+}
+
+/** A player's last games as dots, oldest first: filled for a win. */
+function FormDots({ form }: { form: readonly boolean[] }) {
+  return (
+    <span
+      className="flex items-center gap-[3px]"
+      aria-label={`Last ${form.length}: ${form.map((won) => (won ? 'won' : 'lost')).join(', ')}`}
+    >
+      {form.map((won, index) => (
+        <span
+          // Index as key: positions in a short fixed run
+          key={index}
+          className={cn(
+            'size-2 rounded-full',
+            won ? 'bg-success' : 'bg-fg-muted/30'
+          )}
+        />
+      ))}
     </span>
   );
 }

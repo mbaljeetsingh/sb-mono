@@ -113,6 +113,7 @@ export function useClubMatches(clubId: string) {
           isDoubles: row.is_doubles,
           slots: row.slots,
           gamesWon,
+          games: summary.games,
           endedAt: finishedAt(row),
         },
       ];

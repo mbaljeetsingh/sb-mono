@@ -23,6 +23,8 @@ export type ClubResult = {
   slots: Partial<Record<ClubSlot, string>>;
   /** Finished games each side won. */
   gamesWon: { a: number; b: number };
+  /** Those games' scores, in order, when known: who won each, for form. */
+  games?: readonly { a: number; b: number }[];
   /** When it was played (ISO); "this week" counts from Monday. */
   endedAt: string;
 };
@@ -38,6 +40,22 @@ export type TableRow = {
   /** 1 for the top; players level on wins and win rate share one, and the
    *  next is one lower (1, 1, 2). */
   rank: number;
+  /** The last games, oldest first: true for a win. At most FORM_GAMES. */
+  form: boolean[];
+};
+
+/** Games a player's form shows. */
+export const FORM_GAMES = 5;
+
+/** Who won each of a result's games, in order. Without the scores, the
+ *  games won come first: the count is right, the order a guess. */
+const gameWinners = (result: ClubResult): SideId[] => {
+  const { a, b } = result.gamesWon;
+  const games = result.games;
+  if (games && games.length === a + b) {
+    return games.map((g) => (g.a > g.b ? 'A' : 'B'));
+  }
+  return [...Array<SideId>(a).fill('A'), ...Array<SideId>(b).fill('B')];
 };
 
 const SIDE_OF: Record<ClubSlot, SideId> = {
@@ -81,10 +99,17 @@ export function clubTable(
   const listed = new Map(
     players.filter((p) => !p.isRemoved).map((p) => [p.id, p.name])
   );
-  const tally = new Map<string, { played: number; won: number }>();
+  const tally = new Map<
+    string,
+    { played: number; won: number; form: boolean[] }
+  >();
   const since = options.since?.getTime();
   const until = options.until?.getTime();
-  for (const result of results) {
+  // Oldest first, so each player's form ends on their latest game.
+  const inOrder = [...results].sort(
+    (x, y) => Date.parse(x.endedAt) - Date.parse(y.endedAt)
+  );
+  for (const result of inOrder) {
     if (result.sport !== options.sport) continue;
     if (result.isDoubles !== options.isDoubles) continue;
     const at = Date.parse(result.endedAt);
@@ -97,19 +122,24 @@ export function clubTable(
       if (!playerId || !listed.has(playerId)) continue;
       const { a, b } = result.gamesWon;
       if (a + b === 0) continue;
-      const row = tally.get(playerId) ?? { played: 0, won: 0 };
+      const row = tally.get(playerId) ?? { played: 0, won: 0, form: [] };
       row.played += a + b;
       row.won += SIDE_OF[slot] === 'A' ? a : b;
+      for (const winner of gameWinners(result)) {
+        row.form.push(winner === SIDE_OF[slot]);
+      }
+      row.form = row.form.slice(-FORM_GAMES);
       tally.set(playerId, row);
     }
   }
   const sorted = [...tally]
-    .map(([playerId, { played, won }]) => ({
+    .map(([playerId, { played, won, form }]) => ({
       playerId,
       name: listed.get(playerId) ?? '',
       played,
       won,
       winPercent: Math.round((won / played) * 100),
+      form,
     }))
     .sort(
       (a, b) =>
