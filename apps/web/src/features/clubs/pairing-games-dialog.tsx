@@ -13,7 +13,6 @@ import { Check, Loader2, Pencil, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import {
   type Club,
@@ -25,10 +24,18 @@ import { queryKeys } from '@/data/query-keys';
 import { isFlippedFrom, type PairingGroup } from '@/lib/club-results';
 import { errorMessage } from '@/lib/errors';
 import { cn } from '@/lib/utils';
+import {
+  GameLabel,
+  SCORE_ROW,
+  ScoreFigures,
+  ScoreHead,
+  ScoreInputs,
+  type ScoreDraft,
+} from './game-score-table';
 import type { ResultEntry } from './pairing-row';
 import { playedAt, teamName } from './result-row';
 
-type Draft = { a: string; b: string };
+type Draft = ScoreDraft;
 const NO_DRAFT: Draft = { a: '', b: '' };
 
 /** One game as the list shows it. */
@@ -44,10 +51,6 @@ type GameItem = {
   isTyped: boolean;
 };
 
-/** Every row the same height, a score or its boxes, so tapping one to fix
- *  it doesn't move the list. */
-const ROW = 'flex min-h-14 items-center gap-3';
-
 const flip = (s: GameScore): GameScore => ({ a: s.b, b: s.a });
 
 const gamesToWinOf = (match: ClubMatch) => {
@@ -59,6 +62,12 @@ const gamesToWinOf = (match: ClubMatch) => {
   return typeof value === 'number'
     ? value
     : getPreset(match.sport_preset).config.gamesToWin;
+};
+
+/** Both boxes filled and no game: a winner it can't have. */
+const isBadDraft = (draft: Draft, cfg: RacquetConfig | null) => {
+  const score = scoreOf(draft);
+  return !!score && !!cfg && !finalGameWinner(score, cfg);
 };
 
 /** Both boxes filled: the game as numbers. */
@@ -104,6 +113,12 @@ export function PairingGamesDialog({
       isTyped: !!entry.summary?.isTyped,
     }));
   });
+  const names = {
+    a: teamName(newest.match, 'A'),
+    b: teamName(newest.match, 'B'),
+  };
+  const sideA = names.a.split(' / ');
+  const sideB = names.b.split(' / ');
   const keyOf = (item: Pick<GameItem, 'match' | 'index'>) =>
     `${item.match.id}:${item.index}`;
 
@@ -215,7 +230,7 @@ export function PairingGamesDialog({
         else close();
       }}
       dismissible={!saving}
-      title={`${teamName(newest.match, 'A')} v ${teamName(newest.match, 'B')}`}
+      title="Games"
       description={`${group.day} · ${sportLabel(newest.sport)}`}
       className="sm:max-w-md"
       bodyClassName="flex max-h-[60dvh] flex-col overflow-y-auto px-1"
@@ -236,21 +251,24 @@ export function PairingGamesDialog({
         </>
       }
     >
+      <ScoreHead a={sideA} b={sideB} />
       <ul className="flex flex-col divide-y divide-border">
         {items.map((item, n) =>
           editing && keyOf(item) === editing.key ? (
             <li key={keyOf(item)} className="flex flex-col">
-              <div className={cn(ROW, 'px-1')}>
+              <div className={cn(SCORE_ROW, 'rounded-xl bg-muted/50 px-1')}>
                 <GameLabel n={n + 1} isCurrent />
-                <ScoreBoxes
+                <ScoreInputs
                   n={n + 1}
+                  names={names}
                   draft={editing.draft}
-                  cfg={editCfg}
+                  max={editCfg?.cap ?? 99}
+                  isBad={isBadDraft(editing.draft, editCfg)}
                   autoFocus
                   onChange={(draft) => setEditing({ ...editing, draft })}
                   onEnter={() => void saveEdit()}
                 />
-                <span className="ml-auto flex gap-1">
+                <span className="flex justify-end gap-1">
                   <Button
                     variant="ghost"
                     size="icon-sm"
@@ -295,19 +313,19 @@ export function PairingGamesDialog({
                     })
                   }
                   className={cn(
-                    ROW,
+                    SCORE_ROW,
                     'w-full rounded-xl px-1 text-left transition hover:bg-muted'
                   )}
                 >
                   <GameLabel n={n + 1} />
-                  <Score score={item.score} />
-                  <Pencil className="ml-auto size-4 text-fg-subtle" />
+                  <ScoreFigures a={item.score.a} b={item.score.b} />
+                  <Pencil className="size-4 justify-self-end text-fg-subtle" />
                 </button>
               ) : (
-                <div className={cn(ROW, 'px-1')}>
+                <div className={cn(SCORE_ROW, 'px-1')}>
                   <GameLabel n={n + 1} />
-                  <Score score={item.score} />
-                  <span className="text-xs text-fg-muted">scored live</span>
+                  <ScoreFigures a={item.score.a} b={item.score.b} />
+                  <span className="text-right text-xs text-fg-muted">live</span>
                 </div>
               )}
             </li>
@@ -315,18 +333,21 @@ export function PairingGamesDialog({
         )}
         {isAddable && (
           <li className="flex flex-col">
-            <div className={cn(ROW, 'px-1')}>
+            <div className={cn(SCORE_ROW, 'px-1')}>
               <GameLabel n={items.length + 1} isCurrent />
-              <ScoreBoxes
+              <ScoreInputs
                 // A new box each game, so the cursor starts in it again.
                 key={items.length}
                 n={items.length + 1}
+                names={names}
                 draft={next}
-                cfg={nextCfg}
+                max={nextCfg.cap ?? 99}
+                isBad={isBadDraft(next, nextCfg)}
                 firstRef={nextBox}
                 onChange={setNext}
                 onEnter={() => void saveNext()}
               />
+              <span />
             </div>
             <Problem
               reason={nextCheck && !nextCheck.ok ? nextCheck.reason : null}
@@ -338,89 +359,11 @@ export function PairingGamesDialog({
   );
 }
 
-function GameLabel({ n, isCurrent }: { n: number; isCurrent?: boolean }) {
-  return (
-    <span
-      className={cn(
-        'w-16 shrink-0 text-sm',
-        isCurrent ? 'font-semibold' : 'text-fg-muted'
-      )}
-    >
-      Game {n}
-    </span>
-  );
-}
-
-/** A game's score, the winner's points in green. */
-function Score({ score }: { score: GameScore }) {
-  const won = (side: 'a' | 'b') =>
-    score[side] > score[side === 'a' ? 'b' : 'a'] && 'text-success';
-  return (
-    <span className="rounded-full bg-muted px-3 py-1 font-mono text-sm font-semibold">
-      <span className={cn(won('a'))}>{score.a}</span>–
-      <span className={cn(won('b'))}>{score.b}</span>
-    </span>
-  );
-}
-
 function Problem({ reason }: { reason: string | null }) {
   if (!reason) return null;
   return (
     <p role="alert" className="px-1 pb-2 text-xs text-destructive">
       {reason}
     </p>
-  );
-}
-
-/** The two sides' points; Enter saves. */
-function ScoreBoxes({
-  n,
-  draft,
-  cfg,
-  autoFocus,
-  firstRef,
-  onChange,
-  onEnter,
-}: {
-  n: number;
-  draft: Draft;
-  cfg: RacquetConfig | null;
-  autoFocus?: boolean;
-  firstRef?: React.Ref<HTMLInputElement>;
-  onChange: (draft: Draft) => void;
-  onEnter: () => void;
-}) {
-  // No game goes past the cap (30 in badminton's 21); without one, two digits.
-  const max = cfg?.cap ?? 99;
-  const score = scoreOf(draft);
-  const isBad = !!score && !!cfg && !finalGameWinner(score, cfg);
-  const box = (side: 'a' | 'b') => (
-    <Input
-      inputMode="numeric"
-      pattern="[0-9]*"
-      enterKeyHint="done"
-      ref={side === 'a' ? firstRef : undefined}
-      autoFocus={autoFocus && side === 'a'}
-      aria-label={`Game ${n}, side ${side.toUpperCase()}`}
-      placeholder={side.toUpperCase()}
-      value={draft[side]}
-      aria-invalid={isBad || undefined}
-      onChange={(event) => {
-        const digits = event.target.value.replace(/\D/g, '').slice(0, 2);
-        if (digits && Number(digits) > max) return;
-        onChange({ ...draft, [side]: digits });
-      }}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter') onEnter();
-      }}
-      className="h-10 w-16 text-center font-mono text-base"
-    />
-  );
-  return (
-    <span className="flex items-center gap-2">
-      {box('a')}
-      <span className="text-fg-muted">–</span>
-      {box('b')}
-    </span>
   );
 }

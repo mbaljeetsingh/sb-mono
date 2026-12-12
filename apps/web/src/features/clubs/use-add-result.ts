@@ -25,7 +25,7 @@ import type { ClubSlot } from '@/lib/club-table';
 // typed in) and the game scores, checked against the sport's format as they
 // are typed.
 
-export type ScoreDraft = { a: string; b: string };
+import type { ScoreDraft } from './game-score-table';
 
 const ALL: ClubSlot[] = ['a1', 'a2', 'b1', 'b2'];
 const FIRSTS: ClubSlot[] = ['a1', 'b1'];
@@ -185,6 +185,8 @@ export function useAddResult(
       });
     },
     isGameBad,
+    /** The highest score a game allows. */
+    maxPoints,
     problem,
     /** Each game's result, ready to save; null until all are. */
     results:

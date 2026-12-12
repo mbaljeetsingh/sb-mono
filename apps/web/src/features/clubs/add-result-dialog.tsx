@@ -3,7 +3,6 @@ import { Loader2 } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { toast } from '@/components/ui/toast';
 import {
   type Club,
@@ -15,6 +14,13 @@ import { queryKeys } from '@/data/query-keys';
 import { FormatChoices } from '@/features/new-match/format-choices';
 import { SportMenu } from '@/features/new-match/sport-menu';
 import { errorMessage } from '@/lib/errors';
+import { cn } from '@/lib/utils';
+import {
+  GameLabel,
+  SCORE_ROW,
+  ScoreHead,
+  ScoreInputs,
+} from './game-score-table';
 import { PlayerSelect } from './player-select';
 import { useAddClubPlayer } from './use-add-club-player';
 import { type AddResult, useAddResult } from './use-add-result';
@@ -208,34 +214,42 @@ function Players({
 }
 
 function Scores({ form }: { form: AddResult }) {
+  // The sides as picked so far; a side with nobody yet keeps its letter.
+  const side = (letter: 'a' | 'b') => {
+    const picked = form.slots
+      .filter((s) => s.startsWith(letter))
+      .map((s) => form.picks[s])
+      .filter(Boolean);
+    return picked.length ? picked : [`Side ${letter.toUpperCase()}`];
+  };
+  const a = side('a');
+  const b = side('b');
+  const names = { a: a.join(' / '), b: b.join(' / ') };
   return (
-    <div className="flex flex-col gap-2">
-      <span className="text-xs font-semibold text-fg-muted">
-        Score, a row per game
-      </span>
-      {form.games.map((game, index) => (
-        <div
-          key={index}
-          className="grid grid-cols-[4.5rem_1fr_1fr] items-center gap-3"
-        >
-          <span className="text-sm text-fg-muted">Game {index + 1}</span>
-          {(['a', 'b'] as const).map((side) => (
-            <Input
-              key={side}
-              inputMode="numeric"
-              pattern="[0-9]*"
-              aria-label={`Game ${index + 1}, side ${side.toUpperCase()}`}
-              placeholder={side.toUpperCase()}
-              value={game[side]}
-              aria-invalid={form.isGameBad(index) || undefined}
-              onChange={(event) =>
-                form.setGame(index, side, event.target.value)
-              }
-              className="h-10 text-center font-mono text-base"
+    <div className="flex flex-col">
+      <ScoreHead a={a} b={b} />
+      <ul className="flex flex-col divide-y divide-border">
+        {form.games.map((game, index) => (
+          <li key={index} className={cn(SCORE_ROW, 'px-1')}>
+            <GameLabel
+              n={index + 1}
+              isCurrent={index === form.games.length - 1}
             />
-          ))}
-        </div>
-      ))}
+            <ScoreInputs
+              n={index + 1}
+              names={names}
+              draft={game}
+              max={form.maxPoints}
+              isBad={form.isGameBad(index)}
+              onChange={(draft) => {
+                if (draft.a !== game.a) form.setGame(index, 'a', draft.a);
+                if (draft.b !== game.b) form.setGame(index, 'b', draft.b);
+              }}
+            />
+            <span />
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }
