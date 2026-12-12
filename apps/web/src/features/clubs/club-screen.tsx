@@ -6,13 +6,15 @@ import { useEffect, useState } from 'react';
 import { StatusScreen } from '@/components/status-screen';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
-import { type Club, clubQuery } from '@/data/clubs';
+import { type Club, type ClubMatch, clubQuery } from '@/data/clubs';
+import { periodStart } from '@/lib/club-table';
 import { typeableSports } from '@/lib/club-sports';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { AddResultDialog } from './add-result-dialog';
 import { ClubHeader } from './club-header';
 import { ClubResults, LiveNow } from './club-results';
+import { playedAt } from './result-row';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
@@ -83,7 +85,21 @@ function ClubPage({
 }) {
   const matches = useClubMatches(club.id);
   const now = new Date(useNow(60_000));
+  // Add result starts from a match's players: today's latest from the
+  // header, the pairing's from Add game. Keyed, so each opening starts
+  // from its own.
+  const [add, setAdd] = useState<{ from: ClubMatch | null; key: number }>({
+    from: null,
+    key: 0,
+  });
   const [isAddOpen, setAddOpen] = useState(false);
+  const startOfToday = periodStart('today', now)?.getTime() ?? 0;
+  const isToday = (match: ClubMatch) =>
+    Date.parse(playedAt(match)) >= startOfToday;
+  const openAdd = (from: ClubMatch | null) => {
+    setAdd((current) => ({ from, key: current.key + 1 }));
+    setAddOpen(true);
+  };
   const [isEditOpen, setEditOpen] = useState(false);
   const { remember } = useRecentClubs();
   // So whoever came from the group's link finds the club again on /clubs.
@@ -97,7 +113,7 @@ function ClubPage({
         club={club}
         isOwner={!!ownerId}
         hasTypeableSports={typeableSports(club.sports).length > 0}
-        onAddResult={() => setAddOpen(true)}
+        onAddResult={() => openAdd(matches.rows.find(isToday) ?? null)}
         onEdit={() => setEditOpen(true)}
       />
       {matches.error && (
@@ -137,12 +153,19 @@ function ClubPage({
             now={now}
             period={view.results}
             onPeriod={(results) => onView({ results })}
+            // Another game for today's pairings, in the same row.
+            onAddGame={
+              ownerId
+                ? (match) => (isToday(match) ? () => openAdd(match) : undefined)
+                : undefined
+            }
           />
         </div>
       )}
       {ownerId && (
         <AddResultDialog
-          key={club.id}
+          key={`${club.id}:${add.key}`}
+          from={add.from}
           club={club}
           matches={matches.rows}
           ownerId={ownerId}

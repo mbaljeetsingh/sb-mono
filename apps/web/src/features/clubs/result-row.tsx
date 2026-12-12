@@ -2,7 +2,7 @@ import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportIdFromPreset, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { MoreVertical, Trash2, Trophy } from 'lucide-react';
+import { MoreVertical, Plus, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -88,6 +88,7 @@ export function ResultRow({
   match,
   summary,
   isOwner,
+  onAddGame,
   hasSport,
   now,
 }: {
@@ -95,6 +96,8 @@ export function ResultRow({
   match: ClubMatch;
   summary: MatchSummary | undefined;
   isOwner: boolean;
+  /** Another game with these players (today's results). */
+  onAddGame?: () => void;
   /** Name the sport on the row. */
   hasSport: boolean;
   now: Date;
@@ -148,6 +151,12 @@ export function ResultRow({
               <MoreVertical />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              {onAddGame && (
+                <DropdownMenuItem onSelect={onAddGame}>
+                  <Plus />
+                  Add game
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => setDeleteOpen(true)}

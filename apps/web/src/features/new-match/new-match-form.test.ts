@@ -2,6 +2,7 @@ import { formatForSport } from '@sb/sync';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   blankMatch,
+  clubValues,
   missingSlots,
   newMatchSchema,
   rematchValues,
@@ -92,5 +93,43 @@ describe('rematchValues', () => {
       isDoubles: true,
     });
     expect(v.players).toEqual({ a1: 'x', a2: 'y', b1: 'z', b2: 'w' });
+  });
+});
+
+describe('clubValues', () => {
+  const club = {
+    sports: ['badminton' as const],
+    players: [
+      { id: 'p_raj', name: 'Raj' },
+      { id: 'p_amit', name: 'Amit' },
+    ],
+  };
+
+  it('starts empty, one game, without a match today', () => {
+    const v = clubValues(club);
+    expect(v.bestOf).toBe(1);
+    expect(v.players).toEqual({ a1: '', a2: '', b1: '', b2: '' });
+  });
+
+  it("starts with today's latest players, one game, no event details", () => {
+    const v = clubValues(club, {
+      sport_preset: 'badminton-21',
+      config: { gamesToWin: 2 },
+      is_doubles: false,
+      players: { a1: 'Rja', a2: '', b1: 'Amit', b2: '' },
+      team_name_a: 'Rja',
+      team_name_b: 'Amit',
+      overlay_theme_id: 'tour-card',
+      event_name: 'Club night',
+      round: null,
+      court_label: 'Court 2',
+      club_id: 'c1',
+      club_players: { a1: 'p_raj', b1: 'p_amit' },
+    });
+    expect(v.bestOf).toBe(1);
+    expect(v.isDoubles).toBe(false);
+    expect(v.players.a1).toBe('Raj');
+    expect(v.players.b1).toBe('Amit');
+    expect(v.eventName ?? '').toBe('');
   });
 });

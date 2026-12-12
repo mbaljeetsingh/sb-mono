@@ -14,7 +14,8 @@ export const queryKeys = {
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
     /** The history list (`/?history=1`): the account's matches, paged. */
-    owned: (userId: string) => [...matches, 'owned', userId] as const,
+    owned: (userId: string, scope: string = 'all') =>
+      [...matches, 'owned', userId, scope] as const,
     /** The history list: the still-unowned matches scored on this device. */
     device: () => [...matches, 'device'] as const,
     /** Status + scoreline for one page of the history list, or a club's
@@ -38,6 +39,9 @@ export const queryKeys = {
     detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
     /** The club's matches, newest first. */
     matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
+    /** The club's latest match on a day: setup starts with its players. */
+    latest: (clubId: string, day: string) =>
+      [...clubs, 'latest', clubId, day] as const,
   },
   render: {
     all: render,

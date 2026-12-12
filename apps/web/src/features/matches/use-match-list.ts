@@ -1,4 +1,4 @@
-import { mergeHistory } from '@sb/sync';
+import { type HistoryScope, mergeHistory } from '@sb/sync';
 import {
   useInfiniteQuery,
   useQueries,
@@ -24,13 +24,13 @@ import { useAuthStore } from '@/stores/auth';
  * URL (if any) has each match on air. Re-sources on sign-in and sign-out
  * through the user id in the query key.
  */
-export function useMatchList() {
+export function useMatchList(scope: HistoryScope = 'all') {
   const queryClient = useQueryClient();
   const isAuthReady = useAuthStore((state) => state.status === 'ready');
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const device = useQuery({ ...deviceMatchesQuery(), enabled: isAuthReady });
   const owned = useInfiniteQuery({
-    ...ownMatchesQuery(userId ?? ''),
+    ...ownMatchesQuery(userId ?? '', scope),
     enabled: isAuthReady && userId !== null,
   });
   const ownedPages = userId ? owned.data?.pages : undefined;
@@ -38,12 +38,14 @@ export function useMatchList() {
 
   // Each match once: offset paging over a list ordered by updated_at can
   // show a match scored while the list is open on two pages.
+  // This device's unowned matches are never in a club.
+  const deviceRows = scope === 'clubs' ? undefined : device.data;
   const rows = useMemo(
-    () => mergeHistory(device.data ?? [], ownedPages ?? [], hasNextPage),
-    [device.data, ownedPages, hasNextPage]
+    () => mergeHistory(deviceRows ?? [], ownedPages ?? [], hasNextPage),
+    [deviceRows, ownedPages, hasNextPage]
   );
 
-  const batches = [device.data ?? [], ...(ownedPages ?? [])].filter(
+  const batches = [deviceRows ?? [], ...(ownedPages ?? [])].filter(
     (batch) => batch.length > 0
   );
   const summaries = useQueries({

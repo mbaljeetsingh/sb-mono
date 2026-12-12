@@ -14,7 +14,12 @@ import {
 import { AppHeader } from '@/components/app-header';
 import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { Button } from '@/components/ui/button';
-import { type Club, clubMatchesQuery, clubQuery } from '@/data/clubs';
+import {
+  type Club,
+  clubMatchesQuery,
+  clubLatestTodayQuery,
+  clubQuery,
+} from '@/data/clubs';
 import { rematchSourceQuery } from '@/data/match-create';
 import { useAuthStore } from '@/stores/auth';
 import { pickerPlayers } from '@/lib/club-players';
@@ -99,14 +104,20 @@ export function NewMatchScreen({
       }
     }
   }, [clubId, hasClubLoaded, club?.id, clubRow.data]);
+  // Setup in your club starts with today's latest players there.
+  const [openedAt] = useState(() => new Date());
+  const latest = useQuery({
+    ...clubLatestTodayQuery(club?.id ?? '', openedAt),
+    enabled: !!club && !rematchId,
+  });
   const prefill = useMemo(
     () =>
       rematch.data
         ? rematchValues(rematch.data, club)
         : club
-          ? clubValues(club)
+          ? clubValues(club, latest.data ?? null)
           : undefined,
-    [rematch.data, club]
+    [rematch.data, club, latest.data]
   );
   const form = useForm<NewMatchValues>({
     resolver: zodResolver(newMatchSchema),
@@ -122,6 +133,7 @@ export function NewMatchScreen({
   const isClubLoading =
     !!sourceClubId &&
     ((clubRow.isPending && clubRow.fetchStatus === 'fetching') ||
+      (latest.isPending && latest.fetchStatus === 'fetching') ||
       (onlineManager.isOnline() && authStatus === 'loading'));
   if (isClubLoading) {
     return (

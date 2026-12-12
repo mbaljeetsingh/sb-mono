@@ -4,13 +4,16 @@ import {
   type GameScore,
   getPreset,
   legalDoubles,
+  type SportPresetId,
   typedResultConfig,
 } from '@sb/engine';
 import {
   formatForSport,
   gamesToWinOf,
+  isPresetId,
   NO_PLAYERS,
   type SportId,
+  sportIdFromPreset,
 } from '@sb/sync';
 import { useState } from 'react';
 import type { Club, ClubMatch } from '@/data/clubs';
@@ -47,25 +50,55 @@ function draftProblem(rows: readonly ScoreDraft[]): string | null {
 const blankGames = (bestOf: number): ScoreDraft[] =>
   Array.from({ length: bestOf }, () => ({ a: '', b: '' }));
 
-export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
+/** The players of a match, by slot, in the club's current spelling. */
+function picksFrom(club: Club, match: ClubMatch): Record<ClubSlot, string> {
+  const picks = { ...NO_PICKS };
+  for (const slot of match.is_doubles ? ALL : FIRSTS) {
+    const id = match.slots[slot];
+    picks[slot] =
+      (id && club.players.find((p) => p.id === id && !p.isRemoved)?.name) ||
+      match.players[slot] ||
+      '';
+  }
+  return picks;
+}
+
+/**
+ * The form, starting from `from` when given: its sport, points, singles or
+ * doubles and players, with empty scores. Add result passes today's latest
+ * match (the people still at the court), Add game the pairing's.
+ */
+export function useAddResult(
+  club: Club,
+  matches: readonly ClubMatch[],
+  from: ClubMatch | null = null
+) {
   const sports = typeableSports(club.sports);
-  const [chosen, setChosen] = useState<SportId>(sports[0] ?? 'badminton');
+  const fromSport = from ? sportIdFromPreset(from.sport_preset) : null;
+  const startsFrom = fromSport && sports.includes(fromSport) ? from : null;
+  const [chosen, setChosen] = useState<SportId>(
+    (startsFrom && fromSport) || sports[0] || 'badminton'
+  );
   // The club's sports changed since this form was opened.
   const sport = sports.includes(chosen) ? chosen : (sports[0] ?? 'badminton');
   // One game by default: casual groups play one and change teams.
   const [bestOf, setBestOf] = useState(1);
-  const [chosenPreset, setPreset] = useState(
-    () => formatForSport(sport, true).preset
+  const [chosenPreset, setPreset] = useState((): SportPresetId =>
+    startsFrom && isPresetId(startsFrom.sport_preset)
+      ? startsFrom.sport_preset
+      : formatForSport(sport, true).preset
   );
   const preset =
     getPreset(chosenPreset).sport === sport
       ? chosenPreset
       : formatForSport(sport, true).preset;
   const format = { preset, bestOf };
-  const [picks, setPicks] = useState(NO_PICKS);
+  const [picks, setPicks] = useState(() =>
+    startsFrom ? picksFrom(club, startsFrom) : NO_PICKS
+  );
   // Singles or doubles as chosen, within the sport's rules (squash:
   // singles, padel: doubles).
-  const [wantsDoubles, setDoubles] = useState(true);
+  const [wantsDoubles, setDoubles] = useState(startsFrom?.is_doubles ?? true);
   const isDoubles = legalDoubles(sport, wantsDoubles);
   const [games, setGames] = useState<ScoreDraft[]>(() =>
     blankGames(format.bestOf)
@@ -158,10 +191,9 @@ export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
       for (const slot of slots) names[slot] = picks[slot];
       return names;
     },
-    reset: () => {
-      setPicks(NO_PICKS);
-      setGames(blankGames(format.bestOf));
-    },
+    hasPicks: slots.some((slot) => picks[slot]),
+    /** Start the players over: others are playing now. */
+    clearPlayers: () => setPicks(NO_PICKS),
   };
 }
 

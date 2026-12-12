@@ -1,7 +1,8 @@
 import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportLabel } from '@sb/sync';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Plus } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
 import {
@@ -26,17 +27,20 @@ export function PairingRow({
   clubId,
   group,
   isOwner,
+  onAddGame,
   hasSport,
   now,
 }: {
   clubId: string;
   group: PairingGroup<ResultEntry>;
   isOwner: boolean;
+  onAddGame?: (match: ClubMatch) => (() => void) | undefined;
   hasSport: boolean;
   now: Date;
 }) {
   const [isOpen, setOpen] = useState(false);
   const newest = group.items[0]!;
+  const addGame = onAddGame?.(newest.match);
   return (
     <li className="flex flex-col py-1">
       {/* The whole row is the tap target. */}
@@ -83,10 +87,24 @@ export function PairingRow({
               match={item.match}
               summary={item.summary}
               isOwner={isOwner}
+              onAddGame={onAddGame?.(item.match)}
               hasSport={false}
               now={now}
             />
           ))}
+          {addGame && (
+            <li className="py-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-fg-muted"
+                onClick={addGame}
+              >
+                <Plus />
+                Add game
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </li>

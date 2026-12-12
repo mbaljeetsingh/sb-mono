@@ -83,6 +83,7 @@ export function ClubResults({
   now,
   period: picked,
   onPeriod,
+  onAddGame,
 }: {
   clubId: string;
   matches: readonly ClubMatch[];
@@ -93,6 +94,8 @@ export function ClubResults({
    *  (the session in front of you, and its rematches). */
   period: Period | undefined;
   onPeriod: (period: Period) => void;
+  /** The owner's "Add game" for a match: undefined where it has none. */
+  onAddGame?: (match: ClubMatch) => (() => void) | undefined;
 }) {
   const [shown, setShown] = useState(PAGE);
   const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
@@ -149,6 +152,7 @@ export function ClubResults({
                       clubId={clubId}
                       group={group}
                       isOwner={isOwner}
+                      onAddGame={onAddGame}
                       hasSport={hasSports}
                       now={now}
                     />
@@ -159,6 +163,7 @@ export function ClubResults({
                       match={group.items[0]!.match}
                       summary={group.items[0]!.summary}
                       isOwner={isOwner}
+                      onAddGame={onAddGame?.(group.items[0]!.match)}
                       hasSport={hasSports}
                       now={now}
                     />

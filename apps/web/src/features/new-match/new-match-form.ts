@@ -10,6 +10,7 @@ import {
   rematchSetup,
   type Slot,
   type SportId,
+  sportIdFromPreset,
 } from '@sb/sync';
 import { z } from 'zod';
 import type { Club } from '@/data/clubs';
@@ -74,13 +75,21 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   ...NO_DETAILS,
 });
 
-/** The club's first sport on an empty court (setup's `?club=`), in
- *  doubles where the sport has it: what groups mostly play. */
-export function clubValues(club: {
-  sports: readonly SportId[];
-}): NewMatchValues {
+/** Setup in a club (`?club=`): one game, with today's latest match's sport,
+ *  points and players when there is one (the people still at the court),
+ *  else the club's first sport on an empty court, in doubles where the
+ *  sport has it: what groups mostly play. */
+export function clubValues(
+  club: Pick<Club, 'sports' | 'players'>,
+  latest: RematchSource | null = null
+): NewMatchValues {
   // One game, as Add result: a group plays one and changes teams. The
   // result page makes it a best of 3 if they play on.
+  const sport = latest ? sportIdFromPreset(latest.sport_preset) : null;
+  if (latest && sport && club.sports.includes(sport)) {
+    // Its names and format; one game, and no event details.
+    return { ...rematchValues(latest, club), bestOf: 1, ...NO_DETAILS };
+  }
   return blankMatch({
     ...formatForSport(club.sports[0] ?? 'badminton', true),
     bestOf: 1,

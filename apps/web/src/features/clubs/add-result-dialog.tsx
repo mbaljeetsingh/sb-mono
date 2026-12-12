@@ -25,6 +25,7 @@ export function AddResultDialog({
   club,
   matches,
   ownerId,
+  from,
   open,
   onOpenChange,
 }: {
@@ -32,18 +33,17 @@ export function AddResultDialog({
   /** The club's matches: who played most recently comes first. */
   matches: readonly ClubMatch[];
   ownerId: string;
+  /** The match whose players and format it starts with. Opened again, the
+   *  dialog is remounted (keyed), so it starts from the new one. */
+  from: ClubMatch | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const form = useAddResult(club, matches);
+  const form = useAddResult(club, matches, from);
   const addClubPlayer = useAddClubPlayer(club);
   const [isSaving, setIsSaving] = useState(false);
-  // Closing drops the names and scores: the next result starts clean.
-  const close = () => {
-    form.reset();
-    onOpenChange(false);
-  };
+  const close = () => onOpenChange(false);
 
   const save = async () => {
     const result = form.result;
@@ -174,14 +174,26 @@ function Players({
     </div>
   );
   return (
-    <div className="grid grid-cols-2 gap-3">
-      {side(
-        'Side A',
-        form.slots.filter((s) => s.startsWith('a'))
-      )}
-      {side(
-        'Side B',
-        form.slots.filter((s) => s.startsWith('b'))
+    <div className="flex flex-col gap-2">
+      <div className="grid grid-cols-2 gap-3">
+        {side(
+          'Side A',
+          form.slots.filter((s) => s.startsWith('a'))
+        )}
+        {side(
+          'Side B',
+          form.slots.filter((s) => s.startsWith('b'))
+        )}
+      </div>
+      {form.hasPicks && (
+        <Button
+          variant="link"
+          size="sm"
+          className="h-auto self-start p-0 text-xs"
+          onClick={form.clearPlayers}
+        >
+          Clear players
+        </Button>
       )}
     </div>
   );

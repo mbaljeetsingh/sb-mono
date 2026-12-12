@@ -136,6 +136,7 @@ export {
   type NewMatchInput,
   readGamesToWin,
   type RematchSetup,
+  REMATCH_COLUMNS,
   type RematchSource,
   rematchSetup,
   type Slot,
@@ -173,6 +174,7 @@ export {
 export {
   fetchDeviceMatches,
   fetchOwnMatchPage,
+  type HistoryScope,
   LIST_COLUMNS,
   MATCH_PAGE_SIZE,
   type MatchListRow,
