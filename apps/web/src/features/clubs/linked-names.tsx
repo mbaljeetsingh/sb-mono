@@ -18,8 +18,8 @@ const ROLE_LABEL: Record<ClubRole, string> = {
 };
 
 /**
- * Everyone linked to a name, for the owner: each one's role (an admin runs
- * club nights: matches, results, new names) and Unlink, for a wrong pick or
+ * Everyone linked to a name, for the owner: each one's role (an admin starts
+ * matches, adds and fixes results, adds names) and Unlink, for a wrong pick or
  * a name with no games yet (it isn't on the table to open from there).
  */
 export function LinkedNames({

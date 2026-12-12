@@ -106,7 +106,7 @@ function ClubPage({
   const [isPeopleOpen, setPeopleOpen] = useState(false);
   // Names linked to accounts: avatars on the table, the join link's sheet.
   const clubLinks = useClubLinks(club.id);
-  // The owner and the club's admins run club nights: matches and results.
+  // The owner and the club's admins start matches and add results.
   const role = isOwner
     ? 'owner'
     : clubLinks.me?.role === 'admin'

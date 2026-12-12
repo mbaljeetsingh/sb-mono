@@ -69,7 +69,7 @@ export function PeopleDialog({
       }}
       dismissible={!isResetting}
       title="People"
-      description="Send the invite link to the group: each player opens it, signs in and taps their name. Make someone an admin to run club nights with you."
+      description="Send the invite link to the group: each player opens it, signs in and taps their name. Make someone an admin so they can start matches and add results too."
       className="sm:max-w-md"
       bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={
