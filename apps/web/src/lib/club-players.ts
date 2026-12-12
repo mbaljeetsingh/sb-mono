@@ -55,8 +55,8 @@ export const activePlayers = (players: readonly ClubPlayer[]): ClubPlayer[] =>
     .filter((player) => !player.isRemoved)
     .sort((a, b) => a.name.localeCompare(b.name));
 
-/** A club match as the picker reads it: when it was set up, and who played
- *  (player ids by court box). */
+/** A club match as the picker reads it: when it ended (or its row last
+ *  changed, while it's still on), and who played (player ids by court box). */
 type PlayedMatch = {
   ended_at: string | null;
   updated_at: string;

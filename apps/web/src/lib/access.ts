@@ -6,7 +6,8 @@
 const PUBLIC_EXACT = new Set([
   '/',
   '/new',
-  '/matches',
+  // Signed out it lists the matches scored on this device.
+  '/history',
   // Signed out it explains clubs and lists the ones this device opened.
   '/clubs',
   // Linked from the store listings, so they must load signed out.

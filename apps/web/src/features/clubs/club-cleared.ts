@@ -1,22 +1,16 @@
 import { readStorage, writeStorage } from '@/hooks/use-local-storage';
-import { playedTime } from '@/lib/club-players';
 
 // Clearing the players, on setup's court or in Add result, is shared: both
 // start from the club's latest match's players, and after a Clear both start
-// empty instead, until a match is played after it. Per device.
+// empty instead, until another match is played. Kept as the id of the match
+// whose players were cleared, so no clocks are compared. Per device.
 
 const key = (clubId: string) => `sb:club-cleared:${clubId}` as const;
 
-export const markClubCleared = (clubId: string) =>
-  writeStorage(key(clubId), new Date().toISOString());
+/** Clear the players of this match (the club's latest) here. */
+export const markClubCleared = (clubId: string, matchId: string | undefined) =>
+  writeStorage(key(clubId), matchId ?? null);
 
-/** Cleared on this device since this match was played. */
-export function isClearedSince(
-  clubId: string,
-  match: { ended_at: string | null; updated_at: string }
-): boolean {
-  const at = readStorage<unknown>(key(clubId), null);
-  return (
-    typeof at === 'string' && Date.parse(at) > Date.parse(playedTime(match))
-  );
-}
+/** This match's players were cleared here, and none was played since. */
+export const isClearedFor = (clubId: string, matchId: string): boolean =>
+  readStorage<unknown>(key(clubId), null) === matchId;

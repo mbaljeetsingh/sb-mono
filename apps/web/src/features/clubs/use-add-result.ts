@@ -25,7 +25,7 @@ import type { ClubSlot } from '@/lib/club-table';
 // typed in) and the game scores, checked against the sport's format as they
 // are typed.
 
-import { isClearedSince, markClubCleared } from './club-cleared';
+import { isClearedFor, markClubCleared } from './club-cleared';
 import type { ScoreDraft } from './game-score-table';
 
 const ALL: ClubSlot[] = ['a1', 'a2', 'b1', 'b2'];
@@ -100,7 +100,7 @@ export function useAddResult(
   // Its players, unless they were cleared here (Add result or the setup
   // court) since it was played.
   const [picks, setPicks] = useState(() =>
-    startsFrom && !isClearedSince(club.id, startsFrom)
+    startsFrom && !isClearedFor(club.id, startsFrom.id)
       ? picksFrom(club, startsFrom)
       : NO_PICKS
   );
@@ -223,7 +223,7 @@ export function useAddResult(
     /** Start the players over: others are playing now. */
     clearPlayers: () => {
       setPicks(NO_PICKS);
-      markClubCleared(club.id);
+      markClubCleared(club.id, from?.id);
     },
   };
 }

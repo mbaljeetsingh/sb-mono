@@ -1,9 +1,9 @@
-import { LAST_FORMAT_KEY, type RematchSource, seedFormat } from '@sb/sync';
+import { LAST_FORMAT_KEY, NO_PLAYERS, seedFormat } from '@sb/sync';
 import { courtLayout } from '@sb/court';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useQuery, onlineManager } from '@tanstack/react-query';
-import { Link, useNavigate } from '@tanstack/react-router';
-import { History, Loader2, Menu } from 'lucide-react';
+import { useNavigate } from '@tanstack/react-router';
+import { Loader2, Menu } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import {
   FormProvider,
@@ -16,6 +16,7 @@ import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { Button } from '@/components/ui/button';
 import {
   type Club,
+  type ClubLatestMatch,
   clubMatchesQuery,
   clubLatestMatchQuery,
   clubQuery,
@@ -23,12 +24,6 @@ import {
 import { rematchSourceQuery } from '@/data/match-create';
 import { useAuthStore } from '@/stores/auth';
 import { pickerPlayers } from '@/lib/club-players';
-
-type ClubLatest = RematchSource & {
-  ended_at: string | null;
-  updated_at: string;
-};
-const NO_NAMES = { a1: '', a2: '', b1: '', b2: '' };
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
 import { readStorage, writeStorage } from '@/hooks/use-local-storage';
@@ -38,7 +33,7 @@ import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
 import { CourtTools, CourtToolsRow } from '@/features/control/court-tools';
 import { useAddClubPlayer } from '@/features/clubs/use-add-club-player';
-import { isClearedSince, markClubCleared } from '@/features/clubs/club-cleared';
+import { isClearedFor, markClubCleared } from '@/features/clubs/club-cleared';
 import { ClubMenu } from './club-menu';
 import { ContinueLink } from './continue-link';
 import { FormatRail } from './format-rail';
@@ -120,29 +115,41 @@ export function NewMatchScreen({
   });
   const [latestSeed, setLatestSeed] = useState<{
     clubId: string;
-    latest: ClubLatest | null;
+    latest: ClubLatestMatch | null;
+    /** Its players were cleared here: taken with the seed, once, so a club
+     *  change later doesn't reset the names placed since. */
+    isCleared: boolean;
   } | null>(null);
   if (
     club &&
     latest.fetchStatus !== 'fetching' &&
     latestSeed?.clubId !== club.id
   ) {
-    setLatestSeed({ clubId: club.id, latest: latest.data ?? null });
+    const seedLatest = latest.data ?? null;
+    setLatestSeed({
+      clubId: club.id,
+      latest: seedLatest,
+      isCleared: !!seedLatest && isClearedFor(club.id, seedLatest.id),
+    });
   }
-  const clubLatest =
-    club && latestSeed?.clubId === club.id ? latestSeed.latest : null;
+  const seeded = club && latestSeed?.clubId === club.id ? latestSeed : null;
+  const clubLatest = seeded?.latest ?? null;
+  const isLatestCleared = seeded?.isCleared ?? false;
   const prefill = useMemo(
     () =>
-      rematch.data
-        ? rematchValues(rematch.data, club)
-        : club
-          ? clubLatest && isClearedSince(club.id, clubLatest)
-            ? // Cleared here since (court or Add result): its format, no one
-              // on court.
-              { ...clubValues(club, clubLatest), players: NO_NAMES }
+      club
+        ? rematch.data
+          ? // In a club, a rematch is the next game: one game, as setup there.
+            clubValues(club, rematch.data)
+          : isLatestCleared
+            ? // Cleared here (court or Add result): its format, no one on
+              // court.
+              { ...clubValues(club, clubLatest), players: { ...NO_PLAYERS } }
             : clubValues(club, clubLatest)
+        : rematch.data
+          ? rematchValues(rematch.data, null)
           : undefined,
-    [rematch.data, club, clubLatest]
+    [rematch.data, club, clubLatest, isLatestCleared]
   );
   const form = useForm<NewMatchValues>({
     resolver: zodResolver(newMatchSchema),
@@ -171,7 +178,11 @@ export function NewMatchScreen({
   return (
     <FormProvider {...form}>
       <form noValidate onSubmit={form.handleSubmit(createMatch)}>
-        <SetupLayout recent={recent} club={club} />
+        <SetupLayout
+          recent={recent}
+          club={club}
+          clubLatestId={clubLatest?.id}
+        />
       </form>
     </FormProvider>
   );
@@ -180,9 +191,12 @@ export function NewMatchScreen({
 function SetupLayout({
   recent,
   club,
+  clubLatestId,
 }: {
   recent: RecentPlayers;
   club: Club | null;
+  /** The club's latest match, whose players setup started with. */
+  clubLatestId: string | undefined;
 }) {
   const { control } = useFormContext<NewMatchValues>();
   const sport = useWatch({ control, name: 'sport' });
@@ -226,26 +240,13 @@ function SetupLayout({
   const bar = (
     <div className="flex shrink-0 items-center gap-2">
       {' '}
+      {/* This match on the left (sport, details); the app on the right. */}
       <SportMenu value={sport} onChange={setSport} />
-      <div className="flex-1" />
       <MoreOptions
         isCompact={isCompact}
         onOpenThemes={() => setThemeOpen(true)}
       />
-      {/* Wider screens have History in the app header. */}
-      {isCompact && (
-        <Button
-          variant="secondary"
-          size="icon-lg"
-          aria-label="History"
-          className="size-11"
-          render={
-            <Link to="/new" search={(prev) => ({ ...prev, history: 1 })} />
-          }
-        >
-          <History />
-        </Button>
-      )}
+      <div className="flex-1" />
       {hasMenu && (
         <Button
           variant="secondary"
@@ -271,7 +272,7 @@ function SetupLayout({
         onClear={() => {
           setup.clearAll();
           // Add result starts empty too.
-          if (club) markClubCleared(club.id);
+          if (club) markClubCleared(club.id, clubLatestId);
         }}
         isDisabled={!setup.hasNames}
         turn={

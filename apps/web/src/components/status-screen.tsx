@@ -68,7 +68,7 @@ export function HistoryButton() {
     <Button
       variant="ghost"
       className={STATUS_SECONDARY}
-      render={<Link to={HISTORY.to} search={HISTORY.search} />}
+      render={<Link to={HISTORY.to} />}
     >
       <History />
       Match history

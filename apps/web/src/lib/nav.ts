@@ -1,21 +1,18 @@
 // The app's destinations, shared by the tab bar, the header and the More
-// sheet. Home is the setup court (/new); History is the same page with its
-// match-history sheet open, so the two differ only by the search param.
-// Clubs is the list of clubs; a club's own page (/c/$id) lights it too.
+// sheet. Home is the setup court (/new); History and Clubs are pages, and a
+// club's own page (/c/$id) lights Clubs too.
 
 export type NavTarget = {
   id: 'home' | 'history' | 'clubs' | 'account';
   label: string;
-  to: '/new' | '/clubs' | '/profile' | '/auth/signin';
-  search?: { history: 1 };
+  to: '/new' | '/history' | '/clubs' | '/profile' | '/auth/signin';
 };
 
 export const HOME: NavTarget = { id: 'home', label: 'Home', to: '/new' };
 export const HISTORY: NavTarget = {
   id: 'history',
   label: 'History',
-  to: '/new',
-  search: { history: 1 },
+  to: '/history',
 };
 
 export const CLUBS: NavTarget = { id: 'clubs', label: 'Clubs', to: '/clubs' };
@@ -42,24 +39,12 @@ export const navTargets = (isAuthenticated: boolean): NavTarget[] => [
   accountTarget(isAuthenticated),
 ];
 
-type Location = { pathname: string; search: unknown };
+type Location = { pathname: string };
 
-const isHistoryOpen = (search: unknown) =>
-  typeof search === 'object' &&
-  search !== null &&
-  String((search as Record<string, unknown>).history) === '1';
-
-/** Home and History share `/new`, so the search param tells them apart. */
 export function isNavActive(location: Location, target: NavTarget): boolean {
   const { pathname } = location;
-  if (target.id === 'history') {
-    return pathname === '/new' && isHistoryOpen(location.search);
-  }
   if (target.id === 'clubs') {
     return pathname === '/clubs' || pathname.startsWith('/c/');
-  }
-  if (target.id === 'home') {
-    return pathname === '/new' && !isHistoryOpen(location.search);
   }
   return pathname === target.to || pathname.startsWith(`${target.to}/`);
 }

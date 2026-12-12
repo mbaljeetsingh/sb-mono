@@ -19,7 +19,7 @@ import { useMatchList } from './use-match-list';
 const SignInLink = () => (
   <Link
     to="/auth/signin"
-    search={{ redirect: '/?history=1' }}
+    search={{ redirect: '/history' }}
     className="underline"
   >
     Sign in
@@ -27,7 +27,7 @@ const SignInLink = () => (
 );
 
 /** Past matches: this device's and, when signed in, the account's, merged.
- *  The history sheet's content; pulling its scroller down refreshes. */
+ *  The History page's content; pulling its scroller down refreshes. */
 export function MatchHistory({
   onStartNew,
   scrollRef,

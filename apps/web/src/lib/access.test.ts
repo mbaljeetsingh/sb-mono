@@ -11,7 +11,7 @@ describe('isPublicPath', () => {
   it.each([
     '/',
     '/new',
-    '/matches',
+    '/history',
     '/privacy',
     '/privacy/',
     '/terms/',
@@ -33,7 +33,7 @@ describe('isPublicPath', () => {
     '/profile/',
     '/d/xyz',
     '/admin',
-    '/matchesx',
+    '/historyx',
     '/auth',
     '/m',
     '/c',

@@ -178,6 +178,8 @@ export function PairingGamesDialog({
         )
       : null;
 
+  const isLiveOff = !!saving || !!next.a || !!next.b;
+
   const saveNext = async () => {
     if (!nextCheck?.ok || !isPresetId(preset) || saving) return;
     setSaving('next');
@@ -240,7 +242,8 @@ export function PairingGamesDialog({
       title="Games"
       description={`${group.day} · ${sportLabel(newest.sport)}`}
       className="sm:max-w-md"
-      bodyClassName="flex max-h-[60dvh] flex-col overflow-y-auto px-1"
+      // The scroll area reaches the dialog's edge, its scrollbar with it.
+      bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={
         <>
           <Button variant="outline" disabled={!!saving} onClick={close}>
@@ -360,10 +363,15 @@ export function PairingGamesDialog({
                 <Button
                   variant="outline"
                   size="sm"
+                  // Not mid-save, nor over a score typed here: it would be
+                  // left behind.
+                  disabled={isLiveOff}
                   aria-label={`Score game ${items.length + 1} live`}
                   className="justify-self-end px-2.5"
                   render={
-                    <Link to="/new" search={{ rematch: newest.match.id }} />
+                    isLiveOff ? undefined : (
+                      <Link to="/new" search={{ rematch: newest.match.id }} />
+                    )
                   }
                 >
                   <Play />

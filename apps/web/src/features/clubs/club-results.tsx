@@ -13,7 +13,7 @@ import {
 import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
-import { playedAt, ResultRow, teamName } from './result-row';
+import { type GamesAction, playedAt, ResultRow, teamName } from './result-row';
 
 const PAGE = 20;
 
@@ -105,10 +105,13 @@ export function ClubResults({
   // One way in for both: games join a pairing on any day (saved on that
   // day), in a format typed in and with the club's players; a typed score
   // can be fixed.
-  const gamesOf = (entry: ResultEntry) =>
-    onGames && (canAddGames(entry.match) || entry.summary?.isTyped)
-      ? () => onGames(entry.match)
-      : undefined;
+  // Named for what the dialog offers: adding (and fixing), or only fixing.
+  const gamesOf = (entry: ResultEntry): GamesAction | undefined => {
+    if (!onGames) return undefined;
+    const open = () => onGames(entry.match);
+    if (canAddGames(entry.match)) return { open, label: 'Add / edit games' };
+    return entry.summary?.isTyped ? { open, label: 'Edit score' } : undefined;
+  };
   const [shown, setShown] = useState(PAGE);
   const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
   const since = periodStart(period, now)?.getTime();
@@ -149,7 +152,7 @@ export function ClubResults({
                       clubId={clubId}
                       group={group}
                       isOwner={isOwner}
-                      onGames={gamesOf}
+                      gamesOf={gamesOf}
                       hasSport={hasSports}
                       now={now}
                     />
@@ -160,7 +163,7 @@ export function ClubResults({
                       match={group.items[0]!.match}
                       summary={group.items[0]!.summary}
                       isOwner={isOwner}
-                      onGames={gamesOf(group.items[0]!)}
+                      games={gamesOf(group.items[0]!)}
                       hasSport={hasSports}
                       now={now}
                     />

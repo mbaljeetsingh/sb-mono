@@ -7,6 +7,7 @@ import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
 import {
   GameLine,
+  type GamesAction,
   playedAt,
   ResultRow,
   SideName,
@@ -27,20 +28,23 @@ export function PairingRow({
   clubId,
   group,
   isOwner,
-  onGames,
+  gamesOf,
   hasSport,
   now,
 }: {
   clubId: string;
   group: PairingGroup<ResultEntry>;
   isOwner: boolean;
-  onGames?: (entry: ResultEntry) => (() => void) | undefined;
+  gamesOf?: (entry: ResultEntry) => GamesAction | undefined;
   hasSport: boolean;
   now: Date;
 }) {
   const [isOpen, setOpen] = useState(false);
   const newest = group.items[0]!;
-  const games = onGames?.(newest);
+  // Adding where any of its games allows it; else fixing, where one can.
+  const actions = group.items.flatMap((item) => gamesOf?.(item) ?? []);
+  const games =
+    actions.find((a) => a.label === 'Add / edit games') ?? actions[0];
   return (
     <li className="flex flex-col py-1">
       {/* The whole row is the tap target. */}
@@ -87,7 +91,7 @@ export function PairingRow({
               match={item.match}
               summary={item.summary}
               isOwner={isOwner}
-              onGames={onGames?.(item)}
+              games={gamesOf?.(item)}
               hasSport={false}
               now={now}
             />
@@ -98,10 +102,10 @@ export function PairingRow({
                 variant="ghost"
                 size="sm"
                 className="text-fg-muted"
-                onClick={games}
+                onClick={games.open}
               >
                 <Pencil />
-                Add / edit games
+                {games.label === 'Edit score' ? 'Edit scores' : games.label}
               </Button>
             </li>
           )}

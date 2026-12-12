@@ -129,24 +129,41 @@ export const clubMatchesQuery = (clubId: string) =>
     },
   });
 
+export type ClubLatestMatch = RematchSource & {
+  id: string;
+  ended_at: string | null;
+  updated_at: string;
+};
+
 /** The club's latest match, if any: setup in the club starts with its
  *  players, as Add result does. */
 export const clubLatestMatchQuery = (clubId: string) =>
   queryOptions({
     queryKey: queryKeys.clubs.latest(clubId),
-    queryFn: async (): Promise<
-      (RematchSource & { ended_at: string | null; updated_at: string }) | null
-    > => {
-      // The last changed, then the one played last of them: a game added
-      // to an earlier day is changed now but played then.
-      const { data, error } = await supabase
-        .from('matches')
-        .select(`${REMATCH_COLUMNS}, ended_at, updated_at`)
-        .eq('club_id', clubId)
-        .order('updated_at', { ascending: false })
-        .limit(20);
-      if (error) throw error;
-      return latestPlayed(data ?? []);
+    queryFn: async (): Promise<ClubLatestMatch | null> => {
+      // Played last: the latest to end, or a match still on (it counts at
+      // its last change). Asked for apart: a game added later to an earlier
+      // day is changed now but played then.
+      const columns = `id, ${REMATCH_COLUMNS}, ended_at, updated_at` as const;
+      const [ended, open] = await Promise.all([
+        supabase
+          .from('matches')
+          .select(columns)
+          .eq('club_id', clubId)
+          .not('ended_at', 'is', null)
+          .order('ended_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('matches')
+          .select(columns)
+          .eq('club_id', clubId)
+          .is('ended_at', null)
+          .order('updated_at', { ascending: false })
+          .limit(1),
+      ]);
+      if (ended.error) throw ended.error;
+      if (open.error) throw open.error;
+      return latestPlayed([...ended.data, ...open.data]);
     },
   });
 

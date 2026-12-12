@@ -135,7 +135,8 @@ export function AddResultDialog({
       title="Add result"
       description="Who played, and each game's score."
       className="sm:max-w-md"
-      bodyClassName="flex max-h-[60dvh] flex-col gap-5 overflow-y-auto px-1"
+      // The scroll area reaches the dialog's edge, its scrollbar with it.
+      bodyClassName="-mx-6 flex max-h-[60dvh] flex-col gap-5 overflow-y-auto px-6"
       footer={
         <>
           <Button variant="outline" disabled={isSaving} onClick={close}>

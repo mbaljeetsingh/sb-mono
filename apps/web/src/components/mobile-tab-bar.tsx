@@ -95,9 +95,7 @@ export function MobileTabBar() {
                 key={tab.id}
                 to={tab.to}
                 search={
-                  tab.to === '/auth/signin'
-                    ? signInSearch(location)
-                    : tab.search
+                  tab.to === '/auth/signin' ? signInSearch(location) : undefined
                 }
                 aria-current={index === activeTab ? 'page' : undefined}
                 className={cn(

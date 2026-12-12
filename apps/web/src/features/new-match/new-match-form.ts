@@ -88,15 +88,7 @@ export function clubValues(
   const sport = latest ? sportIdFromPreset(latest.sport_preset) : null;
   if (latest && sport && club.sports.includes(sport)) {
     // Its names and format; one game, and no event details.
-    const values = { ...rematchValues(latest, club), bestOf: 1, ...NO_DETAILS };
-    // A player removed since stays off the court: starting with their name
-    // would bring them back into the club.
-    for (const [slot, id] of Object.entries(readSlots(latest.club_players))) {
-      if (club.players.some((player) => player.id === id && player.isRemoved)) {
-        values.players[slot as Slot] = '';
-      }
-    }
-    return values;
+    return { ...rematchValues(latest, club), bestOf: 1, ...NO_DETAILS };
   }
   return blankMatch({
     ...formatForSport(club.sports[0] ?? 'badminton', true),
@@ -115,8 +107,14 @@ export function rematchValues(
   const players = { ...names };
   if (club) {
     for (const [slot, id] of Object.entries(readSlots(row.club_players))) {
-      const name = club.players.find((player) => player.id === id)?.name;
-      if (name) players[slot as keyof typeof players] = name;
+      const player = club.players.find((p) => p.id === id);
+      // A player removed since stays off the court: starting with their
+      // name would bring them back into the club.
+      if (player) {
+        players[slot as keyof typeof players] = player.isRemoved
+          ? ''
+          : player.name;
+      }
     }
   }
   return { ...format, players, firstServer: 'A', ...details };

@@ -21,6 +21,9 @@ export const teamName = (match: ClubMatch, side: 'A' | 'B') =>
   (side === 'A' ? match.team_name_a : match.team_name_b)?.trim() ||
   `Team ${side}`;
 
+/** Opens a result's pairing games, named for what it offers there. */
+export type GamesAction = { open: () => void; label: string };
+
 export const playedAt = (match: ClubMatch) =>
   match.ended_at ?? match.updated_at;
 
@@ -88,7 +91,7 @@ export function ResultRow({
   match,
   summary,
   isOwner,
-  onGames,
+  games,
   hasSport,
   now,
 }: {
@@ -97,7 +100,7 @@ export function ResultRow({
   summary: MatchSummary | undefined;
   isOwner: boolean;
   /** Its pairing's games: add more, or fix a typed score. */
-  onGames?: () => void;
+  games?: GamesAction;
   /** Name the sport on the row. */
   hasSport: boolean;
   now: Date;
@@ -151,10 +154,10 @@ export function ResultRow({
               <MoreVertical />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
-              {onGames && (
-                <DropdownMenuItem onSelect={onGames}>
+              {games && (
+                <DropdownMenuItem onSelect={games.open}>
                   <Pencil />
-                  Add / edit games
+                  {games.label}
                 </DropdownMenuItem>
               )}
               <DropdownMenuItem

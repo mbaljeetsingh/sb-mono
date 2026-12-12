@@ -142,7 +142,7 @@ describe('pickerPlayers', () => {
     expect(latestPlayed(matches)?.slots).toEqual({ a1: 'p4', b1: 'p3' });
   });
 
-  it('counts a match still on as played now', () => {
+  it('counts a match still on as played at its last change', () => {
     const matches = [
       played('2026-12-11T18:00:00Z', { a1: 'p4', b1: 'p3' }),
       {
