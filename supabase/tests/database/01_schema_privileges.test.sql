@@ -103,7 +103,7 @@ select set_eq(
       where p.pronamespace = 'public'::regnamespace and p.prosecdef
         and has_function_privilege('anon', p.oid, 'execute')$$,
     array['append_event_with_token', 'authorize', 'check_club_join_key', 'claim_scoring',
-          'create_match', 'delete_events_with_token', 'delete_match', 'get_club', 'get_club_members',
+          'club_role', 'create_match', 'delete_events_with_token', 'delete_match', 'get_club', 'get_club_members',
           'get_my_permissions', 'handle_new_user', 'match_role', 'scorer_key', 'update_match'],
     'the SECURITY DEFINER functions anon can execute are exactly the expected set'
 );
@@ -111,10 +111,11 @@ select set_eq(
     $$select p.proname::text from pg_proc p
       where p.pronamespace = 'public'::regnamespace and p.prosecdef
         and has_function_privilege('authenticated', p.oid, 'execute')$$,
-    array['append_event_with_token', 'authorize', 'check_club_join_key', 'claim_matches',
-          'claim_scoring', 'club_join_key', 'create_match', 'delete_events_with_token', 'delete_match',
-          'delete_my_account', 'get_club', 'get_club_members', 'get_my_memberships', 'get_my_permissions',
-          'handle_new_user', 'join_club', 'join_club_as_new', 'match_role', 'scorer_key', 'unlink_club_player', 'update_match'],
+    array['add_club_players', 'append_event_with_token', 'authorize', 'check_club_join_key', 'claim_matches',
+          'claim_scoring', 'club_join_key', 'club_role', 'create_match', 'delete_events_with_token', 'delete_match',
+          'delete_my_account', 'get_club', 'get_club_members', 'get_clubs_i_run', 'get_my_memberships', 'get_my_permissions',
+          'handle_new_user', 'join_club', 'join_club_as_new', 'match_role', 'scorer_key', 'set_club_role',
+          'unlink_club_player', 'update_match'],
     'the SECURITY DEFINER functions authenticated can execute are exactly the expected set'
 );
 

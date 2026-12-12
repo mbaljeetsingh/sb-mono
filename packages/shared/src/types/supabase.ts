@@ -225,7 +225,23 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "append_event_with_token":
+            "add_club_players":
+{ Args: { "p_club_id": string,"p_names": (string)[] }; Returns: {
+              "created_at": string,
+"id": string,
+"name": string,
+"owner_id": string,
+"players": NonNullable<Json>,
+"sports": (string)[],
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "clubs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
+"append_event_with_token":
 { Args: { "p_device_id": string,"p_event_id": string,"p_match_id": string,"p_payload": Json,"p_token": string,"p_ts": string,"p_type": string }; Returns: undefined
                            },
 "assert_can_score":
@@ -251,6 +267,12 @@ isOneToOne: false
                            },
 "club_join_key":
 { Args: { "p_club_id": string,"p_reset"?: boolean }; Returns: string
+                           },
+"club_put_name":
+{ Args: { "p_club_id": string,"p_name": string }; Returns: string
+                           },
+"club_role":
+{ Args: { "p_club_id": string }; Returns: string
                            },
 "create_match":
 { Args: { "p_match": Json }; Returns: string
@@ -285,12 +307,28 @@ isOneToOne: false
       } },
 "get_club_members":
 { Args: { "p_club_id": string }; Returns: {
-              "avatar_url": string,"display_name": string,"email_hint": string,"is_me": boolean,"player_id": string
+              "avatar_url": string,"display_name": string,"email_hint": string,"is_me": boolean,"is_owner": boolean,"player_id": string,"role": string
             }[]
                            },
+"get_clubs_i_run":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "created_at": string,
+"id": string,
+"name": string,
+"owner_id": string,
+"players": NonNullable<Json>,
+"sports": (string)[],
+"updated_at": string
+            }[]
+                          SetofOptions: {
+        from: "*"
+        to: "clubs"
+        isOneToOne: false
+        isSetofReturn: true
+      } },
 "get_my_memberships":
 { Args: Record<PropertyKey, never>; Returns: {
-              "club_id": string,"club_name": string,"player_id": string,"player_name": string,"sports": (string)[]
+              "club_id": string,"club_name": string,"player_id": string,"player_name": string,"role": string,"sports": (string)[]
             }[]
                            },
 "get_my_permissions":
@@ -310,6 +348,9 @@ isOneToOne: false
                            },
 "scorer_key":
 { Args: { "p_key"?: string,"p_match_id": string,"p_reset"?: boolean }; Returns: string
+                           },
+"set_club_role":
+{ Args: { "p_club_id": string,"p_player_id": string,"p_role": string }; Returns: undefined
                            },
 "unlink_club_player":
 { Args: { "p_club_id": string,"p_player_id": string }; Returns: undefined
