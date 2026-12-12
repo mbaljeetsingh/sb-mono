@@ -138,25 +138,45 @@ export function PairingGamesDialog({
 
   // A saved typed score changed in place, per game, until it's saved.
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
-  const [next, setNext] = useState(NO_DRAFT);
+  // New games, typed one under another: filling one opens the next.
+  const [nexts, setNexts] = useState<Draft[]>([NO_DRAFT]);
   const [saving, setSaving] = useState<string | null>(null);
   const close = () => onOpenChange(false);
   // The next game's score is what's typed here, so the cursor goes there
   // after each save. On opening only with a mouse: the sheet opens to look
   // at a pairing's games too, and a phone's keyboard would cover them.
-  const nextBox = useRef<HTMLInputElement>(null);
+  const newBoxes = useRef<(HTMLInputElement | null)[]>([]);
   const hasOpened = useRef(false);
   useEffect(() => {
     const isOpening = !hasOpened.current;
     hasOpened.current = true;
     if (isOpening && !window.matchMedia('(pointer: fine)').matches) return;
-    const timer = setTimeout(() => nextBox.current?.focus(), 50);
+    const timer = setTimeout(() => newBoxes.current[0]?.focus(), 50);
     return () => clearTimeout(timer);
   }, [items.length]);
 
   const nextCfg = typedResultConfig(newest.match.sport_preset, 1);
-  const nextScore = scoreOf(next);
-  const nextCheck = nextScore ? checkTypedResult([nextScore], nextCfg) : null;
+  const checkNew = (draft: Draft) => {
+    const score = scoreOf(draft);
+    return score ? checkTypedResult([score], nextCfg) : null;
+  };
+  const typedNew = nexts.filter((draft) => draft.a !== '' || draft.b !== '');
+  const canSaveNew =
+    typedNew.length > 0 && typedNew.every((draft) => checkNew(draft)?.ok);
+  const changeNew = (index: number, draft: Draft) =>
+    setNexts((current) => {
+      const next = current.map((d, i) => (i === index ? draft : d));
+      if (index === next.length - 1 && draft.a && draft.b) {
+        next.push(NO_DRAFT);
+      }
+      return next;
+    });
+  // Enter goes to the next game's boxes; on the last one, saves.
+  const enterNew = (index: number) => {
+    const below = newBoxes.current[index + 1];
+    if (below) below.focus();
+    else void saveNew();
+  };
   const preset = newest.match.sport_preset;
   // A game whose players aren't all the club's would sit apart from this
   // pairing, not join the list.
@@ -185,22 +205,38 @@ export function PairingGamesDialog({
   const forget = (key: string) =>
     setDrafts(({ [key]: _gone, ...rest }) => rest);
 
-  const saveNext = async () => {
-    if (!nextCheck?.ok || !isPresetId(preset) || !ownerId || saving) return;
+  // Each game is its own one-game result, saved in order. One saved leaves
+  // the list as it goes, so a retry after a failure doesn't save it twice.
+  const saveNew = async () => {
+    if (!canSaveNew || !isPresetId(preset) || !ownerId || saving) return;
     setSaving('next');
+    // An earlier day's games go just after its last, in the order typed.
+    let at = isToday ? undefined : playedAt(newest.match);
     try {
-      await saveTypedResult({
-        club,
-        ownerId,
-        format: { preset, bestOf: 1 },
-        isDoubles: newest.match.is_doubles,
-        names: currentNames(club, newest.match),
-        slots: newest.match.slots,
-        games: nextCheck.games,
-        gamesWon: nextCheck.gamesWon,
-        playedAt: isToday ? undefined : justAfter(playedAt(newest.match)),
-      });
-      setNext(NO_DRAFT);
+      for (const draft of typedNew) {
+        const check = checkNew(draft);
+        if (!check?.ok) continue;
+        if (at) at = justAfter(at);
+        await saveTypedResult({
+          club,
+          ownerId,
+          format: { preset, bestOf: 1 },
+          isDoubles: newest.match.is_doubles,
+          names: currentNames(club, newest.match),
+          slots: newest.match.slots,
+          games: check.games,
+          gamesWon: check.gamesWon,
+          playedAt: at,
+        });
+        setNexts((current) => {
+          const left = current.filter((d) => d !== draft);
+          return left.some((d) => !d.a && !d.b) ? left : [...left, NO_DRAFT];
+        });
+      }
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Couldn't save the game"));
+    } finally {
+      setSaving(null);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.matches.ownedAll(ownerId),
       });
@@ -210,10 +246,6 @@ export function PairingGamesDialog({
       await queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.matches(club.id),
       });
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "Couldn't save the game"));
-    } finally {
-      setSaving(null);
     }
   };
 
@@ -265,11 +297,13 @@ export function PairingGamesDialog({
           </Button>
           {isAddable && (
             <Button
-              disabled={!nextCheck?.ok || !!saving}
-              onClick={() => void saveNext()}
+              disabled={!canSaveNew || !!saving}
+              onClick={() => void saveNew()}
             >
               {saving === 'next' && <Loader2 className="animate-spin" />}
-              Save game
+              {typedNew.length > 1
+                ? `Save ${typedNew.length} games`
+                : 'Save game'}
             </Button>
           )}
         </>
@@ -350,29 +384,32 @@ export function PairingGamesDialog({
             </li>
           );
         })}
-        {isAddable && (
-          <li className="flex flex-col">
-            <div className={cn(SCORE_ROW, 'px-1')}>
-              <GameLabel n={items.length + 1} isCurrent />
-              <ScoreInputs
-                // A new box each game, so the cursor starts in it again.
-                key={items.length}
-                n={items.length + 1}
-                names={names}
-                draft={next}
-                max={nextCfg.cap ?? 99}
-                isBad={isBadDraft(next, nextCfg)}
-                firstRef={nextBox}
-                onChange={setNext}
-                onEnter={() => void saveNext()}
-              />
-              <span />
-            </div>
-            <Problem
-              reason={nextCheck && !nextCheck.ok ? nextCheck.reason : null}
-            />
-          </li>
-        )}
+        {isAddable &&
+          nexts.map((draft, index) => {
+            const check = checkNew(draft);
+            const n = items.length + index + 1;
+            return (
+              <li key={index} className="flex flex-col">
+                <div className={cn(SCORE_ROW, 'px-1')}>
+                  <GameLabel n={n} isCurrent />
+                  <ScoreInputs
+                    n={n}
+                    names={names}
+                    draft={draft}
+                    max={nextCfg.cap ?? 99}
+                    isBad={isBadDraft(draft, nextCfg)}
+                    firstRef={(box) => {
+                      newBoxes.current[index] = box;
+                    }}
+                    onChange={(next) => changeNew(index, next)}
+                    onEnter={() => enterNew(index)}
+                  />
+                  <span />
+                </div>
+                <Problem reason={check && !check.ok ? check.reason : null} />
+              </li>
+            );
+          })}
       </ul>
     </ResponsiveDialog>
   );
