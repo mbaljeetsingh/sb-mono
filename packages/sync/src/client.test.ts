@@ -29,6 +29,35 @@ describe('sync client', () => {
     vi.useRealTimers();
   });
 
+  it("drops a co-scorer's refused points once the owner resets the link", async () => {
+    const fake = new FakeSupabase();
+    fake.seedMatch({ id: 'm1', owner_id: 'owner' }, { scorer: 'tok' });
+    const client = createSyncClient({
+      supabase: fake.client,
+      store: createMemoryStore(),
+      deviceId: 'd',
+    });
+    const row = client.matchRows.acquire('m1');
+    const log = client.eventLogs.acquire('m1');
+    row.instance.presentKey('tok');
+    await settle();
+    log.instance.setWriteToken('tok');
+    log.instance.append({
+      type: 'match.start',
+      serverSide: 'A',
+      serverCourt: 'right',
+      isDoubles: false,
+    } as never);
+    await settle();
+    expect(log.instance.getSnapshot().pendingCount).toBe(0);
+    // The owner resets the link: this device's key is dead.
+    fake.keys.set('m1', { ...fake.keys.get('m1')!, scorer: 'new' });
+    log.instance.append({ type: 'point', side: 'A' } as never);
+    await settle();
+    expect(log.instance.getSnapshot().events).toHaveLength(1);
+    expect(log.instance.getSnapshot().pendingCount).toBe(0);
+  });
+
   describe('a club admin whose role is removed mid-match', () => {
     const point = { type: 'point', side: 'A' } as never;
     const scoring = async (fake: FakeSupabase) => {
