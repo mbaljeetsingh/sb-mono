@@ -11,15 +11,7 @@ import { forgetMatchPrefs } from '@sb/app';
 import { useSyncClient } from '@sb/sync/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import {
-  Check,
-  ChevronRight,
-  Loader2,
-  Pencil,
-  Play,
-  Trash2,
-  X,
-} from 'lucide-react';
+import { Check, ChevronRight, Loader2, Pencil, Trash2, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -99,10 +91,11 @@ const scoreOf = (draft: Draft): GameScore | null =>
   draft.a && draft.b ? { a: Number(draft.a), b: Number(draft.b) } : null;
 
 /**
- * A pairing's games on a day, from its row in Results: each one listed, a
- * live one opening its record. The owner fixes or deletes a typed one by
- * tapping it, and types the next game (saved as its own one-game result) or
- * scores it live. Stays open for several. Anyone else just reads it.
+ * A pairing's games on a day, from its row in Results: each one listed and
+ * opening its match page. The owner fixes or deletes a typed one with its
+ * pencil and types the next game, saved as its own one-game result; stays
+ * open for several. Anyone else just reads it. Scoring live starts from
+ * setup (Score live, or a result's Next game), not here.
  */
 export function PairingGamesDialog({
   club,
@@ -111,6 +104,7 @@ export function PairingGamesDialog({
   isToday,
   open,
   onOpenChange,
+  onDeleted,
 }: {
   club: Club;
   /** The club's owner, signed in here; none: read only. */
@@ -121,6 +115,8 @@ export function PairingGamesDialog({
   isToday: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  /** A game deleted here, before the list refreshes. */
+  onDeleted?: (matchId: string) => void;
 }) {
   const queryClient = useQueryClient();
   const syncClient = useSyncClient();
@@ -156,12 +152,17 @@ export function PairingGamesDialog({
   const [next, setNext] = useState(NO_DRAFT);
   const [saving, setSaving] = useState<'next' | 'edit' | 'delete' | null>(null);
   const close = () => onOpenChange(false);
-  // The dialog focuses its first button on opening; the next game's score
-  // is what's typed here, so the cursor goes there (again after each save).
+  // The next game's score is what's typed here, so the cursor goes there
+  // after each save. On opening only with a mouse: the sheet opens to look
+  // at a pairing's games too, and a phone's keyboard would cover them.
   const nextBox = useRef<HTMLInputElement>(null);
   const isEditing = !!editing;
+  const hasOpened = useRef(false);
   useEffect(() => {
     if (isEditing) return;
+    const isOpening = !hasOpened.current;
+    hasOpened.current = true;
+    if (isOpening && !window.matchMedia('(pointer: fine)').matches) return;
     const timer = setTimeout(() => nextBox.current?.focus(), 50);
     return () => clearTimeout(timer);
   }, [isEditing, items.length]);
@@ -197,8 +198,6 @@ export function PairingGamesDialog({
           { isStopAllowed: true }
         )
       : null;
-
-  const isLiveOff = !!saving || !!next.a || !!next.b;
 
   const saveNext = async () => {
     if (!nextCheck?.ok || !isPresetId(preset) || !ownerId || saving) return;
@@ -242,6 +241,7 @@ export function PairingGamesDialog({
       await syncClient.deleteMatch(matchId);
       forgetMatchPrefs(webPrefs, matchId);
       setEditing(null);
+      onDeleted?.(matchId);
       toast.success(
         editItem.matchGames.length > 1 ? 'Result deleted' : 'Game deleted'
       );
@@ -394,10 +394,30 @@ export function PairingGamesDialog({
               </div>
             </li>
           ) : (
-            <li key={keyOf(item)}>
-              {item.isTyped && isOwner ? (
-                <button
-                  type="button"
+            <li key={keyOf(item)} className="relative">
+              {/* Every game opens its match page; the owner fixes a typed
+                  score with the pencil beside it. */}
+              <Link
+                to="/m/$id"
+                params={{ id: item.match.id }}
+                state={{ fromClub: club.id }}
+                aria-label={`Game ${n + 1}, ${item.score.a}–${item.score.b}${item.isTyped ? '' : ', scored live'}: open it`}
+                className={cn(
+                  SCORE_ROW,
+                  'rounded-xl px-1 transition hover:bg-muted'
+                )}
+              >
+                <GameLabel n={n + 1} />
+                <ScoreFigures a={item.score.a} b={item.score.b} />
+                <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
+                  {!item.isTyped && 'live'}
+                  <ChevronRight className="size-4 text-fg-subtle" />
+                </span>
+              </Link>
+              {item.isTyped && isOwner && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   aria-label={`Fix game ${n + 1}, ${item.score.a}–${item.score.b}`}
                   disabled={!!saving}
                   onClick={() =>
@@ -409,40 +429,10 @@ export function PairingGamesDialog({
                       },
                     })
                   }
-                  className={cn(
-                    SCORE_ROW,
-                    'w-full rounded-xl px-1 text-left transition hover:bg-muted'
-                  )}
+                  className="absolute top-1/2 right-6 -translate-y-1/2 rounded-full text-fg-subtle"
                 >
-                  <GameLabel n={n + 1} />
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <Pencil className="size-4 justify-self-end text-fg-subtle" />
-                </button>
-              ) : !item.isTyped ? (
-                // Scored live: its record, rally by rally.
-                <Link
-                  to="/m/$id"
-                  params={{ id: item.match.id }}
-                  state={{ fromClub: club.id }}
-                  aria-label={`Game ${n + 1}, ${item.score.a}–${item.score.b}, scored live: open its record`}
-                  className={cn(
-                    SCORE_ROW,
-                    'rounded-xl px-1 transition hover:bg-muted'
-                  )}
-                >
-                  <GameLabel n={n + 1} />
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
-                    live
-                    <ChevronRight className="size-3.5" />
-                  </span>
-                </Link>
-              ) : (
-                <div className={cn(SCORE_ROW, 'px-1')}>
-                  <GameLabel n={n + 1} />
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <span />
-                </div>
+                  <Pencil />
+                </Button>
               )}
             </li>
           )
@@ -463,29 +453,7 @@ export function PairingGamesDialog({
                 onChange={setNext}
                 onEnter={() => void saveNext()}
               />
-              {/* Or play it on the court: the same four, and the game joins
-                  this row when it ends. Today's only: it's played now. */}
-              {isToday ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  // Not mid-save, nor over a score typed here: it would be
-                  // left behind.
-                  disabled={isLiveOff}
-                  aria-label={`Score game ${items.length + 1} live`}
-                  className="justify-self-end px-2.5"
-                  render={
-                    isLiveOff ? undefined : (
-                      <Link to="/new" search={{ rematch: newest.match.id }} />
-                    )
-                  }
-                >
-                  <Play />
-                  Live
-                </Button>
-              ) : (
-                <span />
-              )}
+              <span />
             </div>
             <Problem
               reason={nextCheck && !nextCheck.ok ? nextCheck.reason : null}

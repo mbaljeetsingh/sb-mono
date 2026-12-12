@@ -170,16 +170,15 @@ export const resultEntries = (
     };
   });
 
-/** The pairing with this key (its day, sport and players) among
- *  `matches`: found again as games are added or deleted. */
-export const pairingByKey = (
+/** The pairing `matchId` is in, on its day, among `matches`. */
+export const pairingOf = (
   matches: readonly ClubMatch[],
   summaries: ReadonlyMap<string, MatchSummary>,
   now: Date,
-  key: string
+  matchId: string
 ) =>
-  groupByPairing(resultEntries(matches, summaries, now)).find(
-    (group) => group.key === key
+  groupByPairing(resultEntries(matches, summaries, now)).find((group) =>
+    group.items.some((item) => item.id === matchId)
   );
 
 /** Rows in runs of one day each, newest first as given. */

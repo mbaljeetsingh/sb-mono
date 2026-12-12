@@ -12,6 +12,10 @@ export const clubViewSearch = z.object({
   sport: z.string().min(1).optional().catch(undefined),
   players: z.enum(['doubles', 'singles']).optional().catch(undefined),
   results: period.optional().catch(undefined),
+  /** The games sheet open on the club page: a game of its pairing (a match
+   *  id), so Back from that game's page finds it open again. Not kept for
+   *  the tab's next visit. */
+  games: z.string().min(1).optional().catch(undefined),
   /** The day a shared leaderboard was shared (`2026-12-11`): its period is
    *  that day's, so "Today" opened tomorrow still shows that day. */
   on: z
@@ -44,8 +48,10 @@ export function savedClubView(clubId: string): ClubView | null {
 
 export function saveClubView(clubId: string, view: ClubView) {
   if (typeof window === 'undefined') return;
+  // A sheet left open isn't part of what the page shows next time.
+  const { games: _open, ...kept } = view;
   try {
-    window.sessionStorage.setItem(storageKey(clubId), JSON.stringify(view));
+    window.sessionStorage.setItem(storageKey(clubId), JSON.stringify(kept));
   } catch (error: unknown) {
     // Private mode or full: the query still holds it.
     console.warn('[clubs] view not saved', error);

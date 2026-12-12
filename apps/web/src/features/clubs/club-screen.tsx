@@ -14,7 +14,7 @@ import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { AddResultDialog } from './add-result-dialog';
 import { ClubHeader } from './club-header';
-import { ClubResults, LiveNow, pairingByKey } from './club-results';
+import { ClubResults, LiveNow, pairingOf } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
@@ -99,13 +99,11 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
-  // A pairing's games, from its row in Results. Found again in each render,
-  // so a game saved there shows in the list.
-  const [games, setGames] = useState<{ pairing: string; key: number } | null>(
-    null
-  );
-  const gamesGroup = games
-    ? pairingByKey(matches.finished, matches.byId, now, games.pairing)
+  // A pairing's games, from its row in Results, open while the URL names
+  // one of its games. Found again in each render, so a game saved there
+  // shows in the list.
+  const gamesGroup = view.games
+    ? pairingOf(matches.finished, matches.byId, now, view.games)
     : undefined;
   const startOfToday = periodStart('today', now)?.getTime() ?? 0;
   const { remember } = useRecentClubs();
@@ -158,18 +156,13 @@ function ClubPage({
             now={now}
             period={view.results}
             onPeriod={(results) => onView({ results })}
-            onGames={(group) =>
-              setGames((current) => ({
-                pairing: group.key,
-                key: (current?.key ?? 0) + 1,
-              }))
-            }
+            onGames={(group) => onView({ games: group.items[0]!.match.id })}
           />
         </div>
       )}
-      {games && gamesGroup && (
+      {gamesGroup && (
         <PairingGamesDialog
-          key={games.key}
+          key={gamesGroup.key}
           club={club}
           ownerId={ownerId}
           group={gamesGroup}
@@ -178,7 +171,15 @@ function ClubPage({
           }
           open
           onOpenChange={(isOpen) => {
-            if (!isOpen) setGames(null);
+            if (!isOpen) onView({ games: undefined });
+          }}
+          // The game the URL names is gone: name one still there.
+          onDeleted={(matchId) => {
+            if (matchId !== view.games) return;
+            const left = gamesGroup.items.find(
+              (item) => item.match.id !== matchId
+            );
+            onView({ games: left?.match.id });
           }}
         />
       )}
