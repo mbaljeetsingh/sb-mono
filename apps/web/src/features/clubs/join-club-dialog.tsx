@@ -1,6 +1,6 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, useRouterState } from '@tanstack/react-router';
-import { Loader2 } from 'lucide-react';
+import { Loader2, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Badge } from '@/components/ui/badge';
@@ -8,15 +8,23 @@ import { Button } from '@/components/ui/button';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { clubJoinCheckQuery } from '@/data/club-members';
 import type { Club } from '@/data/clubs';
-import { activePlayers } from '@/lib/club-players';
+import {
+  activePlayerNamed,
+  activePlayers,
+  cleanPlayerName,
+  suggestPlayerName,
+} from '@/lib/club-players';
 import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/stores/auth';
+import { JoinNewName } from './join-new-name';
 import type { ClubLinks } from './use-club-links';
 
 /**
  * Where an invite link lands (`/c/{id}?join={key}`): sign in, then tap your
  * name. Works signed out every time: the confirmation email often opens in
  * another browser than the chat's, so the link may arrive there afresh.
- * Already linked, it offers another name (a wrong pick is fixed here).
+ * Already linked, it offers another name (a wrong pick is fixed here). Not
+ * on the list, they join with their own name.
  */
 export function JoinClubDialog({
   club,
@@ -34,6 +42,10 @@ export function JoinClubDialog({
   const href = useRouterState({ select: (state) => state.location.href });
   const [picked, setPicked] = useState<string | null>(null);
   const [isChoosing, setChoosing] = useState(false);
+  // A name of their own, being typed (null: picking from the list).
+  const [newName, setNewName] = useState<string | null>(null);
+  const profile = useAuthStore((state) => state.profile);
+  const email = useAuthStore((state) => state.user?.email);
   const { userId, me, byPlayer, isBusy } = clubLinks;
   const isOwner = !!userId && club.owner_id === userId;
   const names = activePlayers(club.players);
@@ -120,6 +132,60 @@ export function JoinClubDialog({
     );
   }
 
+  if (newName !== null) {
+    const clean = cleanPlayerName(newName);
+    const isTaken = !!activePlayerNamed(club.players, clean);
+    return (
+      <ResponsiveDialog
+        open
+        onOpenChange={close}
+        dismissible={!isBusy}
+        title="Join as a new player"
+        description={`Add your name to ${club.name}. Your account's name and photo show beside it; the club's owner also sees the start of your email.`}
+        className="sm:max-w-md"
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              disabled={isBusy}
+              onClick={() => setNewName(null)}
+            >
+              Back to the list
+            </Button>
+            <Button
+              disabled={!clean || isTaken || isBusy}
+              onClick={() => {
+                void clubLinks
+                  .joinAsNew(
+                    clean,
+                    isOwner ? null : joinKey,
+                    `You're ${clean} in ${club.name}`
+                  )
+                  .then((isJoined) => {
+                    if (isJoined) onClose();
+                  });
+              }}
+            >
+              {isBusy && <Loader2 className="animate-spin" />}
+              {clean ? `Join as ${clean}` : 'Join'}
+            </Button>
+          </>
+        }
+      >
+        <JoinNewName
+          name={newName}
+          players={club.players}
+          byPlayer={byPlayer}
+          onNameChange={setNewName}
+          onPickExisting={(playerId) => {
+            setNewName(null);
+            setPicked(playerId);
+          }}
+        />
+      </ResponsiveDialog>
+    );
+  }
+
   const pickedName = club.players.find((p) => p.id === picked)?.name;
   return (
     <ResponsiveDialog
@@ -187,9 +253,19 @@ export function JoinClubDialog({
           The club has no names yet.
         </p>
       )}
+      <Button
+        variant="outline"
+        disabled={isBusy}
+        onClick={() => {
+          setPicked(null);
+          setNewName(suggestPlayerName(profile?.display_name, email));
+        }}
+      >
+        <UserPlus />
+        Not on the list? Join as a new player
+      </Button>
       <p className="text-xs text-fg-muted">
-        Not on the list? Ask the club's owner to add your name. Someone else has
-        linked yours? Ask the owner to unlink it.
+        Someone else has linked your name? Ask the club's owner to unlink it.
       </p>
     </ResponsiveDialog>
   );

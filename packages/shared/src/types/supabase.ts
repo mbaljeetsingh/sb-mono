@@ -279,6 +279,9 @@ isOneToOne: false
 "join_club":
 { Args: { "p_club_id": string,"p_key": string,"p_player_id": string }; Returns: undefined
                            },
+"join_club_as_new":
+{ Args: { "p_club_id": string,"p_key": string,"p_name": string }; Returns: string
+                           },
 "match_role":
 { Args: { "p_key"?: string,"p_match_id": string }; Returns: string
                            },

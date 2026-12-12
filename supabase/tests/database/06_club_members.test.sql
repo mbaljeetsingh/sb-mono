@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(31);
+select plan(40);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000d1', 'owner-members@pgtap.test', 'authenticated', 'authenticated'),
@@ -64,6 +64,27 @@ select lives_ok($$select public.unlink_club_player('pgtap-members', 'p_own')$$, 
 reset role;
 select is((select count(*)::int from public.club_members where club_id = 'pgtap-members'), 0, 'both names are free again');
 
+-- ── Joining with a new name ─────────────────────────────────────────────
+create temp table new_key as select join_key from public.club_keys where club_id = 'pgtap-members';
+create temp table joined (id text);
+insert into joined values (null);
+grant select on new_key to authenticated;
+grant all on joined to authenticated;
+set local role authenticated;
+set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-0000000000d3","role":"authenticated","user_role":"free"}';
+select throws_ok($$select public.join_club_as_new('pgtap-members', 'wrong', 'Asha')$$, '42501', null, 'a new name needs the key');
+select throws_ok($$select public.join_club_as_new('pgtap-members', (select join_key from new_key), '   ')$$, '22023', null, 'a blank name is refused');
+select throws_ok($$select public.join_club_as_new('pgtap-members', (select join_key from new_key), ' raj ')$$, '23505', null, 'a name already in the club is refused, whatever its case');
+update joined set id = public.join_club_as_new('pgtap-members', (select join_key from new_key), '  Asha   K ');
+select is((select player_id from public.get_club_members('pgtap-members') where is_me), (select id from joined), 'Amit joins as a new name and is linked to it');
+select lives_ok($$select public.join_club('pgtap-members', (select join_key from new_key), 'p_amit')$$, 'he can still move to a listed name');
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-0000000000d1","role":"authenticated","user_role":"free"}';
+select is(public.join_club_as_new('pgtap-members', null, 'old'), 'p_old', 'joining with a removed name brings that name back');
+reset role;
+select is((select p->>'name' from public.clubs c, jsonb_array_elements(c.players) p where c.id = 'pgtap-members' and p->>'id' = (select id from joined)), 'Asha K', 'the name is added to the club, spaces tidied');
+select is((select count(*)::int from public.club_members where club_id = 'pgtap-members' and user_id = 'cccccccc-0000-4000-8000-0000000000d3'), 1, 'still one name per account');
+delete from public.club_members where club_id = 'pgtap-members';
+
 -- ── Anyone with the club link sees linked names, not accounts ────────────
 insert into public.club_members (club_id, user_id, player_id)
 values ('pgtap-members', 'bbbbbbbb-0000-4000-8000-0000000000d2', 'p_raj');
@@ -72,6 +93,17 @@ set local request.jwt.claims to '{"role":"anon"}';
 select is((select count(*)::int from public.get_club_members('pgtap-members') where player_id = 'p_raj' and not is_me), 1,
     'a visitor sees the linked name');
 select is((select count(*)::int from public.get_club_members('pgtap-members') where email_hint is not null), 0, 'a visitor sees no emails');
+
+-- ── Removing a name unlinks its account ─────────────────────────────────
+reset role;
+insert into public.club_members (club_id, user_id, player_id)
+values ('pgtap-members', 'cccccccc-0000-4000-8000-0000000000d3', 'p_amit');
+update public.clubs
+set players = (select jsonb_agg(case when p->>'id' = 'p_amit' then p || '{"isRemoved":true}' else p end)
+               from jsonb_array_elements(players) p)
+where id = 'pgtap-members';
+select is((select count(*)::int from public.club_members where club_id = 'pgtap-members' and player_id = 'p_amit'), 0,
+    'removing a name from the club unlinks its account');
 
 select * from finish();
 rollback;

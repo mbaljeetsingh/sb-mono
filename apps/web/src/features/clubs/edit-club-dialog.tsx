@@ -6,6 +6,8 @@ import { Button } from '@/components/ui/button';
 import { Field, FieldDescription, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { UserAvatar } from '@/components/user-avatar';
+import type { ClubLink } from '@/data/club-members';
 import { toast } from '@/components/ui/toast';
 import { type Club, updateClub } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
@@ -31,9 +33,12 @@ import { SportsField } from './sports-field';
  */
 export function EditClubDialog({
   club,
+  links,
   onOpenChange,
 }: {
   club: Club;
+  /** Names linked to accounts: removing one unlinks it. */
+  links: ReadonlyMap<string, ClubLink>;
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
@@ -137,6 +142,14 @@ export function EditClubDialog({
         <ul className="flex flex-col gap-1.5">
           {activePlayers(players).map((player) => (
             <li key={player.id} className="flex items-center gap-1.5">
+              {links.has(player.id) && (
+                <UserAvatar
+                  name={links.get(player.id)?.displayName ?? null}
+                  src={links.get(player.id)?.avatarUrl ?? null}
+                  size="sm"
+                  className="shrink-0"
+                />
+              )}
               <Input
                 aria-label={`Rename ${player.name}`}
                 value={drafts[player.id] ?? player.name}
@@ -164,7 +177,8 @@ export function EditClubDialog({
           ))}
         </ul>
         <FieldDescription>
-          Removing a player keeps their name on past results.
+          Removing a player keeps their name on past results. A linked player
+          (with a photo) is unlinked too: the club leaves their list.
         </FieldDescription>
       </Field>
       <Field>

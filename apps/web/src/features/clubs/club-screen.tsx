@@ -203,7 +203,11 @@ function ClubPage({
         />
       )}
       {ownerId && isEditOpen && (
-        <EditClubDialog club={club} onOpenChange={setEditOpen} />
+        <EditClubDialog
+          club={club}
+          links={clubLinks.byPlayer}
+          onOpenChange={setEditOpen}
+        />
       )}
       {ownerId && (
         <InviteDialog

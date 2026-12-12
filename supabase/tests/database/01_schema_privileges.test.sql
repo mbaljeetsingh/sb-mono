@@ -114,7 +114,7 @@ select set_eq(
     array['append_event_with_token', 'authorize', 'check_club_join_key', 'claim_matches',
           'claim_scoring', 'club_join_key', 'create_match', 'delete_events_with_token', 'delete_match',
           'delete_my_account', 'get_club', 'get_club_members', 'get_my_memberships', 'get_my_permissions',
-          'handle_new_user', 'join_club', 'match_role', 'scorer_key', 'unlink_club_player', 'update_match'],
+          'handle_new_user', 'join_club', 'join_club_as_new', 'match_role', 'scorer_key', 'unlink_club_player', 'update_match'],
     'the SECURITY DEFINER functions authenticated can execute are exactly the expected set'
 );
 

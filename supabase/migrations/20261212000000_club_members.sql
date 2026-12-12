@@ -121,6 +121,116 @@ $$;
 revoke execute on function public.join_club(text, text, text) from public, anon;
 grant execute on function public.join_club(text, text, text) to authenticated;
 
+-- Join with a new name: someone not on the list adds their own name and is
+-- linked to it in one step, with the join key (the owner needs none). One
+-- name per account still holds, so a leaked link adds at most one name per
+-- account; an existing name with the same spelling is refused, to keep one
+-- player's games under one name. Returns the player's id.
+create or replace function public.join_club_as_new(p_club_id text, p_key text, p_name text)
+returns text
+language plpgsql
+security definer
+set search_path = ''
+as $$
+declare
+    v_club  public.clubs;
+    v_name  text := btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g'));
+    v_id    text;
+    v_chars constant text := '0123456789abcdefghjkmnpqrstvwxyz';
+begin
+    if auth.uid() is null then
+        raise exception 'Sign in to join the club' using errcode = '42501';
+    end if;
+    select * into v_club from public.clubs where id = p_club_id for update;
+    if not found then
+        raise exception 'This club no longer exists' using errcode = 'P0002';
+    end if;
+    if v_club.owner_id is distinct from auth.uid() and not exists (
+        select 1 from public.club_keys
+        where club_id = p_club_id and join_key = p_key
+    ) then
+        raise exception 'This invite link no longer works. Ask the club''s owner for a new one.'
+            using errcode = '42501';
+    end if;
+    if char_length(v_name) not between 1 and 40 then
+        raise exception 'Your name needs 1 to 40 letters' using errcode = '22023';
+    end if;
+    if exists (
+        select 1 from jsonb_array_elements(v_club.players) as p
+        where lower(btrim(p->>'name')) = lower(v_name)
+          and coalesce((p->>'isRemoved')::boolean, false) = false
+    ) then
+        raise exception 'There''s already a % in the club. Tap that name instead.', v_name
+            using errcode = '23505';
+    end if;
+    -- A removed name spelled the same comes back, results and all (as Edit
+    -- does when the owner adds it again).
+    select p->>'id' into v_id from jsonb_array_elements(v_club.players) as p
+    where lower(btrim(p->>'name')) = lower(v_name)
+      and coalesce((p->>'isRemoved')::boolean, false)
+    limit 1;
+    if v_id is not null then
+        update public.clubs
+        set players = (
+            select jsonb_agg(
+                case when t.p->>'id' = v_id
+                     then jsonb_build_object('id', v_id, 'name', v_name)
+                     else t.p end
+                order by t.ord)
+            from jsonb_array_elements(players) with ordinality as t(p, ord)
+        )
+        where id = p_club_id;
+    else
+        if jsonb_array_length(v_club.players) >= 300 then
+            raise exception 'The club is full' using errcode = '54000';
+        end if;
+        loop
+            v_id := 'p_';
+            for i in 1..10 loop
+                v_id := v_id || substr(v_chars, 1 + floor(random() * 32)::int, 1);
+            end loop;
+            exit when not exists (
+                select 1 from jsonb_array_elements(v_club.players) as p where p->>'id' = v_id
+            );
+        end loop;
+        update public.clubs
+        set players = players || jsonb_build_array(jsonb_build_object('id', v_id, 'name', v_name))
+        where id = p_club_id;
+    end if;
+    insert into public.club_members (club_id, user_id, player_id)
+    values (p_club_id, auth.uid(), v_id)
+    on conflict (club_id, user_id) do update set player_id = excluded.player_id;
+    return v_id;
+end;
+$$;
+revoke execute on function public.join_club_as_new(text, text, text) from public, anon;
+grant execute on function public.join_club_as_new(text, text, text) to authenticated;
+
+-- Removing a name from the club (Edit, or anything that rewrites the list)
+-- unlinks the account on it: the person leaves the club with their name.
+create or replace function public.clubs_drop_removed_links()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+    delete from public.club_members m
+    where m.club_id = new.id
+      and not exists (
+          select 1 from jsonb_array_elements(new.players) as p
+          where p->>'id' = m.player_id
+            and coalesce((p->>'isRemoved')::boolean, false) = false
+      );
+    return null;
+end;
+$$;
+revoke execute on function public.clubs_drop_removed_links() from public, anon, authenticated;
+drop trigger if exists clubs_drop_removed_links on public.clubs;
+create trigger clubs_drop_removed_links
+    after update of players on public.clubs
+    for each row execute function public.clubs_drop_removed_links();
+
 -- Unlink a name: the club's owner, or the member it is linked to.
 create or replace function public.unlink_club_player(p_club_id text, p_player_id text)
 returns void

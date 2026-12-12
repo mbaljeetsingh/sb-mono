@@ -82,6 +82,22 @@ export const clubJoinCheckQuery = (clubId: string, key: string) =>
     },
   });
 
+/** Add the signed-in account's own name to the club and link it (or bring
+ *  back a removed name spelled the same). The key is null for the owner. */
+export async function joinClubAsNew(
+  clubId: string,
+  key: string | null,
+  name: string
+): Promise<string> {
+  const { data, error } = await supabase.rpc('join_club_as_new', {
+    p_club_id: clubId,
+    p_key: key ?? '',
+    p_name: name,
+  });
+  if (error) throw error;
+  return data;
+}
+
 /** Link the signed-in account to a name: with the join key, or as the
  *  club's owner (no key). */
 export async function joinClub(

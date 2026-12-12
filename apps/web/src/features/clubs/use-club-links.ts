@@ -5,6 +5,7 @@ import {
   type ClubLink,
   clubLinksQuery,
   joinClub,
+  joinClubAsNew,
   unlinkClubPlayer,
 } from '@/data/club-members';
 import { queryKeys } from '@/data/query-keys';
@@ -55,6 +56,31 @@ export function useClubLinks(clubId: string) {
     }
   };
 
+  /** Join with a new name: it goes on the club's list, linked. */
+  const joinAsNew = async (
+    name: string,
+    key: string | null,
+    done: string
+  ): Promise<boolean> => {
+    setBusy(true);
+    try {
+      await joinClubAsNew(clubId, key, name);
+      toast.success(done);
+      return true;
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Couldn't add your name"));
+      return false;
+    } finally {
+      await Promise.all([
+        refresh(),
+        queryClient.invalidateQueries({
+          queryKey: queryKeys.clubs.detail(clubId),
+        }),
+      ]);
+      setBusy(false);
+    }
+  };
+
   const unlink = async (playerId: string, done: string) => {
     setBusy(true);
     try {
@@ -77,6 +103,7 @@ export function useClubLinks(clubId: string) {
     isLoading: query.isPending,
     isBusy,
     link,
+    joinAsNew,
     unlink,
   };
 }
