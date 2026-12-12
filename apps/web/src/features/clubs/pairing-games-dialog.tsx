@@ -166,7 +166,8 @@ export function PairingGamesDialog({
   const changeNew = (index: number, draft: Draft) =>
     setNexts((current) => {
       const next = current.map((d, i) => (i === index ? draft : d));
-      if (index === next.length - 1 && draft.a && draft.b) {
+      // Once the last game is a score a game can finish on.
+      if (index === next.length - 1 && checkNew(draft)?.ok) {
         next.push(NO_DRAFT);
       }
       return next;

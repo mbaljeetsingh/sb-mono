@@ -64,7 +64,8 @@ export function NamePicker({
         side="right"
         align="center"
         sideOffset={12}
-        className="w-80 gap-2 p-2"
+        // No taller than the screen allows: the list scrolls inside.
+        className="max-h-(--available-height) w-80 gap-2 overflow-hidden p-2"
       >
         <PopoverHeader className="px-2 pt-1">
           <PopoverTitle>{title}</PopoverTitle>

@@ -31,7 +31,11 @@ export function ScoreHead({
   );
   return (
     <div
-      className={cn(SCORE_ROW, 'min-h-0 border-b border-border px-1 pb-2')}
+      // Stays in view over a long list of games, at its own height.
+      className={cn(
+        SCORE_ROW,
+        'sticky top-0 z-10 min-h-0 shrink-0 border-b border-border bg-popover px-1 pt-1 pb-2'
+      )}
       aria-hidden
     >
       <span />

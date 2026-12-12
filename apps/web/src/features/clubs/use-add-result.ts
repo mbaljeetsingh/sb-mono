@@ -186,11 +186,13 @@ export function useAddResult(
         const next = current.map((g, i) =>
           i === index ? { ...g, [side]: digits } : g
         );
-        // A score in the last row opens the next game's.
+        // A finished game's score in the last row opens the next game's.
         const last = next.at(-1)!;
-        return isBlank(last.a) && isBlank(last.b)
-          ? next
-          : [...next, { a: '', b: '' }];
+        const isFinished =
+          !isBlank(last.a) &&
+          !isBlank(last.b) &&
+          !!finalGameWinner({ a: Number(last.a), b: Number(last.b) }, cfg);
+        return isFinished ? [...next, { a: '', b: '' }] : next;
       });
     },
     isGameBad,
