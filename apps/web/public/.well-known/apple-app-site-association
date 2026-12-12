@@ -5,10 +5,15 @@
         "appIDs": ["QWB397TGN2.com.beejaysoft.scoreboard"],
         "components": [
           { "/": "/m/*/control", "comment": "Old scorer hand-off link / QR; the app redirects it to /m/{id}" },
-          { "/": "/m/*/*", "exclude": true, "comment": "Overlay, saved and other match pages stay in the browser" },
+          { "/": "/m/*/saved", "comment": "Old result link; the app redirects it to /m/{id}" },
+          { "/": "/m/*/*", "exclude": true, "comment": "Overlay, render and other match pages stay in the browser" },
           { "/": "/m/*", "comment": "Watch and co-scorer links (?wt=)" },
           { "/": "/c/*/*", "exclude": true, "comment": "Pages under a club stay in the browser" },
-          { "/": "/c/*", "comment": "Club pages, shared to the group" }
+          { "/": "/c/*", "comment": "Club pages, shared to the group" },
+          { "/": "/new", "comment": "Setup, with ?rematch= and ?club=" },
+          { "/": "/clubs" },
+          { "/": "/history" },
+          { "/": "/profile" }
         ]
       }
     ]

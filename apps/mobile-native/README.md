@@ -13,7 +13,7 @@ phones share one copy of the screens. Modeled on
 | Version | 1.2.1 |
 | iOS project | `ios/App/App.xcodeproj` (Swift Package Manager, no CocoaPods) |
 | Android project | `android/` (JDK 21) |
-| App links | `https://usescoreboard.app/m/{id}` and `/m/{id}/control` |
+| App links | `https://usescoreboard.app`: `/m/{id}` (and the old `/control`, `/saved`), `/c/{id}`, `/new`, `/clubs`, `/history`, `/profile` |
 
 ## Workflow
 
@@ -105,15 +105,19 @@ path, as the Worker does on the web):
   `useWakeLock()`. On web the same hook uses the Wake Lock API.
 - **Haptics** on points and undo via `@capacitor/haptics` (the
   `AppPlatform` adapter, `apps/web/src/app/platform.ts`); the web vibrates.
-- **Deep links**: `/m/{id}` (watch and co-scorer `?wt=` links) and the old
-  `/m/{id}/control` link on `usescoreboard.app` open the app when it's
-  installed (iOS Universal Links, Android App Links), and the website
-  otherwise. Claimed in `apps/web/public/.well-known/` (served by the
+- **Deep links**: on `usescoreboard.app`, `/m/{id}` (watch and co-scorer
+  `?wt=` links, and the old `/control` and `/saved` links), a club's
+  `/c/{id}`, and `/new`, `/clubs`, `/history` and `/profile` open the
+  app when it's installed (iOS Universal Links, Android App Links), and the
+  website otherwise. Claimed in `apps/web/public/.well-known/` (served by the
   Cloudflare Worker), `App.entitlements` and `AndroidManifest.xml`; matched by
-  `apps/web/src/lib/deep-link.ts`. Change all of them together. Overlay and
-  `/auth/*` links are deliberately left to the browser. iOS ignores Universal
-  Links typed into Safari's address bar: test from Messages, Notes or a camera
-  QR scan.
+  `apps/web/src/lib/deep-link.ts`. Change all of them together. The landing
+  page, overlay, render, legal and `/auth/*` links are deliberately left to
+  the browser. iOS ignores Universal Links typed into Safari's address bar:
+  test from Messages, Notes or a camera QR scan. A page opened in Safari gets
+  the Smart App Banner, whose Open hands the app that page (`app-argument`).
+  The paths the server file lists reach phones without an app update; Android
+  needs one for its manifest.
 - **Splash** is held until the app has rendered (`NativeShellEffects`),
   which also matches status-bar icons to the color mode.
 - **Social sign-in** (Google, Apple) and store badges are hidden; email and

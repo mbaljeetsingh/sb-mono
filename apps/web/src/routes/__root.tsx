@@ -30,6 +30,8 @@ import appCss from '@/index.css?url';
 import { startClientServices } from '@/app/client-services';
 import { webPlatform } from '@/app/platform';
 import { isGuestOnlyPath, isPublicPath } from '@/lib/access';
+import { smartAppBanner } from '@/lib/deep-link';
+import { APP_STORE_ID } from '@/lib/stores';
 import { isNative } from '@/lib/native';
 import { themeScript } from '@/lib/theme-script';
 import { initAuth } from '@/stores/auth';
@@ -46,7 +48,20 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       typeof window === 'undefined'
         ? undefined
         : guardAccess({ location, matches }),
-    head: () => ({ meta: DOCUMENT_META, links: DOCUMENT_LINKS }),
+    head: ({ matches }) => {
+      const page = matches.at(-1);
+      const banner = smartAppBanner(
+        APP_STORE_ID,
+        SITE,
+        page?.pathname ?? '/',
+        page?.search
+      );
+      return {
+        // iOS Safari's Smart App Banner; ignored by OBS and TVs.
+        meta: [...DOCUMENT_META, { name: 'apple-itunes-app', content: banner }],
+        links: DOCUMENT_LINKS,
+      };
+    },
     shellComponent: RootDocument,
     component: RootLayout,
     errorComponent: RootError,
@@ -74,8 +89,6 @@ const DOCUMENT_META = [
     name: 'apple-mobile-web-app-status-bar-style',
     content: 'black-translucent',
   },
-  // iOS Safari's Smart App Banner; ignored by OBS and TVs.
-  { name: 'apple-itunes-app', content: 'app-id=6820560329' },
   { title: 'Scoreboard' },
   {
     name: 'description',
