@@ -200,9 +200,18 @@ export function ClubTableCard({
         <Table>
           <TableHeader className="text-xs [&_tr]:border-0">
             <TableRow className="hover:bg-transparent">
-              <TableHead className="h-8 w-8 px-0 text-fg-muted">#</TableHead>
+              {/* Wider when rank moves sit beside the ranks, so names keep
+                  their full width. */}
+              <TableHead
+                className={cn(
+                  'h-8 px-0 text-fg-muted',
+                  hasMoves ? 'w-14' : 'w-8'
+                )}
+              >
+                #
+              </TableHead>
               <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
-              <TableHead className="h-8 w-16 px-0 text-fg-muted">
+              <TableHead className="h-8 w-15 px-0 text-fg-muted">
                 <Tooltip>
                   <TooltipTrigger render={<span className="cursor-default" />}>
                     Form
@@ -212,13 +221,13 @@ export function ClubTableCard({
                   </TooltipContent>
                 </Tooltip>
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-10 px-0 text-right text-fg-muted">
                 Won
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-13 px-0 text-right text-fg-muted">
                 Played
               </TableHead>
-              <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
+              <TableHead className="h-8 w-12 px-0 text-right text-fg-muted">
                 Win %
               </TableHead>
             </TableRow>
@@ -230,13 +239,13 @@ export function ClubTableCard({
                 className="border-t border-b-0 border-border hover:bg-transparent"
               >
                 <TableCell className="px-0 py-2">
-                  <RankMark rank={row.rank} />
-                </TableCell>
-                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
-                  <span className="flex min-w-0 items-center gap-1.5">
-                    <span className="truncate">{row.name}</span>
+                  <span className="flex items-center gap-1.5">
+                    <RankMark rank={row.rank} />
                     {hasMoves && <RankMove move={moves.get(row.playerId)} />}
                   </span>
+                </TableCell>
+                <TableCell className="max-w-0 truncate px-0 py-2 pr-2 font-medium">
+                  {row.name}
                 </TableCell>
                 <TableCell className="px-0 py-2">
                   <FormDots form={row.form} />
