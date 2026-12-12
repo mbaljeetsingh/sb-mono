@@ -234,7 +234,8 @@ export function ClubTableCard({
                 #
               </TableHead>
               <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
-              <TableHead className="h-8 w-15 px-0 text-fg-muted">
+              {/* Form sits with the numbers; spare width stays with names. */}
+              <TableHead className="h-8 w-18 px-0 pr-3 text-right text-fg-muted">
                 <Tooltip>
                   <TooltipTrigger render={<span className="cursor-default" />}>
                     Form
@@ -276,8 +277,10 @@ export function ClubTableCard({
                     link={clubLinks.byPlayer.get(row.playerId)}
                   />
                 </TableCell>
-                <TableCell className="px-0 py-2">
-                  <FormLetters form={row.form} />
+                <TableCell className="px-0 py-2 pr-3">
+                  <span className="flex justify-end">
+                    <FormLetters form={row.form} />
+                  </span>
                 </TableCell>
                 <TableCell className="px-0 py-2 text-right font-mono font-semibold">
                   {row.won}
