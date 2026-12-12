@@ -43,6 +43,18 @@ export const queryKeys = {
     matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
     /** The club's latest match: setup starts with its players. */
     latest: (clubId: string) => [...clubs, 'latest', clubId] as const,
+    /** The club's names linked to accounts, as `userId` sees them. */
+    links: (clubId: string, userId: string | null) =>
+      [...clubs, 'links', clubId, userId ?? 'anon'] as const,
+    /** Every account's view of the club's linked names. */
+    linksAll: (clubId: string) => [...clubs, 'links', clubId] as const,
+    /** The owner's join key. */
+    joinKey: (clubId: string) => [...clubs, 'join-key', clubId] as const,
+    /** Whether a join link still works. */
+    joinCheck: (clubId: string, key: string) =>
+      [...clubs, 'join-check', clubId, key] as const,
+    /** The clubs an account linked a name in. */
+    memberships: (userId: string) => [...clubs, 'memberships', userId] as const,
   },
   render: {
     all: render,
