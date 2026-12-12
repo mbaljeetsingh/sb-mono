@@ -75,10 +75,21 @@ export function ResultScreen({
   // A typed result has no rallies to go back to; an early end (retirement,
   // walkover) stays the end.
   const backToCourt = isTyped ? undefined : onBackToCourt;
+  // Rematch and playing on are for the same session: a match from another
+  // day offers New match instead.
+  const [today] = useState(() => new Date());
+  const lastPlayed = events.reduce(
+    (latest, event) => Math.max(latest, event.ts),
+    0
+  );
+  const isToday = !lastPlayed || isSameDay(new Date(lastPlayed), today);
   const clubId = useMatchClub(matchId);
   const isPlayOnAllowed =
+    isToday &&
     !!backToCourt &&
-    state.endReason === 'normal' &&
+    // Won on points (no end reason) or by the score; not a retirement,
+    // walkover or default.
+    (state.endReason ?? 'normal') === 'normal' &&
     format.gamesToWin < MAX_GAMES_TO_WIN;
   const playOn = async () => {
     try {
@@ -89,14 +100,6 @@ export function ResultScreen({
       toast.error("Couldn't change the match length");
     }
   };
-  // Rematch is for the same session: a match from another day offers New
-  // match instead.
-  const [today] = useState(() => new Date());
-  const lastPlayed = events.reduce(
-    (latest, event) => Math.max(latest, event.ts),
-    0
-  );
-  const isToday = !lastPlayed || isSameDay(new Date(lastPlayed), today);
   const hub = matchUrls(publicOrigin(), matchId).hub;
   const title = `${who.team('A')} v ${who.team('B')}`;
 
