@@ -17,12 +17,12 @@ import { LinkedNames } from './linked-names';
 import type { ClubLinks } from './use-club-links';
 
 /**
- * The owner's invite: the club's link with its join key, for the group's
- * chat. Whoever opens it signs in and taps their name. A new link replaces
- * it when it reaches the wrong people. Below it, the names linked so far,
- * each with Unlink.
+ * The owner's People: the club's invite (its link with the join key, for
+ * the group's chat; whoever opens it signs in and taps their name; a new
+ * link replaces it when it reaches the wrong people). Below it, everyone
+ * linked so far, each with their role (player or admin) and Unlink.
  */
-export function InviteDialog({
+export function PeopleDialog({
   club,
   clubLinks,
   open,
@@ -68,8 +68,8 @@ export function InviteDialog({
         onOpenChange(next);
       }}
       dismissible={!isResetting}
-      title="Invite players"
-      description="Send this link to the group. Each player opens it, signs in and taps their name."
+      title="People"
+      description="Send the invite link to the group: each player opens it, signs in and taps their name. Make someone an admin so they can start matches and add results too."
       className="sm:max-w-md"
       bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={

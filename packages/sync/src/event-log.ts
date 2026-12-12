@@ -94,6 +94,10 @@ export interface EventLog extends ReadableStore<EventLogSnapshot> {
    * own; owners and anonymous-match writers keep `null` (RLS path).
    */
   setWriteToken(token: string | null): void;
+  /** Forget the events the server refused for lack of permission and never
+   *  took: for when it has since said this device may not write here (a
+   *  removed club admin, a reset scorer key), so they can never land. */
+  dropRefused(): void;
   /** Diff with Supabase now. Concurrent calls coalesce into one extra pass. */
   reconcile(): Promise<void>;
   /** Stop all I/O. Persisted data stays; a new log for the id picks it up. */
@@ -109,6 +113,10 @@ export type EventLogOptions = {
   connectivity?: Connectivity;
   syncStatus?: SyncStatusStore;
   writeToken?: string | null;
+  /** The server refused a push for lack of permission (once per event): the
+   *  caller may ask again what this device may do, and `dropRefused()` if
+   *  the answer is nothing. */
+  onRefused?: () => void;
   /** Clock, for tests. */
   now?: () => number;
   /** Event id generator; defaults to a monotonic ULID so same-ms appends keep order. */
@@ -296,6 +304,19 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
 
   // Ids with a push awaiting its answer.
   const pushing = new Set<string>();
+  // Ids the server refused for lack of permission (each reported once).
+  const refused = new Set<string>();
+
+  const dropRefused = () => {
+    if (disposed) return;
+    const gone = new Set([...refused].filter((id) => !remoteIds.has(id)));
+    refused.clear();
+    if (!gone.size) return;
+    // Not tombstoned: nothing to delete on the server, and this device may
+    // not delete there either.
+    removeIds(gone);
+    emit();
+  };
   // id -> when a sibling said its push went out. Trusted for a few retry
   // ticks only: a tab that dies without disposing never says it's done.
   const siblingPushing = new Map<string, number>();
@@ -312,6 +333,10 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
         event,
       });
       if (result === 'ok' && !disposed) markRemote(id);
+      if (result === 'refused' && !disposed && !refused.has(id)) {
+        refused.add(id);
+        options.onRefused?.();
+      }
       return result;
     } finally {
       pushing.delete(id);
@@ -729,6 +754,7 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
       if (hydrated) void reconcile();
     },
     reconcile,
+    dropRefused,
     dispose,
   };
 };

@@ -27,6 +27,7 @@ import { readClubSports } from '@/lib/club-sports';
 import type { ClubSlot } from '@/lib/club-table';
 import { type MatchListRow, toListRow } from './matches';
 import { queryKeys } from './query-keys';
+import { readable } from './rpc-errors';
 import { type Tables, supabase } from './supabase';
 import { syncClient } from './sync';
 
@@ -82,6 +83,18 @@ export const myClubsQuery = (ownerId: string) =>
         .select(CLUB_COLUMNS)
         .eq('owner_id', ownerId)
         .order('updated_at', { ascending: false });
+      if (error) throw error;
+      return data.map(toClub);
+    },
+  });
+
+/** The clubs the signed-in account can start matches in: its own and the
+ *  ones it is an admin of, most recently changed first. */
+export const clubsIRunQuery = (userId: string) =>
+  queryOptions({
+    queryKey: queryKeys.clubs.run(userId),
+    queryFn: async (): Promise<Club[]> => {
+      const { data, error } = await supabase.rpc('get_clubs_i_run');
       if (error) throw error;
       return data.map(toClub);
     },
@@ -256,17 +269,6 @@ export async function updateClub(
   throw new Error('Only the club’s owner can change it');
 }
 
-/** The owner's copy of the club as saved now. */
-async function fetchOwnClub(clubId: string): Promise<Club> {
-  const { data, error } = await supabase
-    .from('clubs')
-    .select(CLUB_COLUMNS)
-    .eq('id', clubId)
-    .single();
-  if (error) throw error;
-  return toClub(data);
-}
-
 /** Deletes the club and every match in it. */
 export async function deleteClub(clubId: string) {
   const { data, error } = await supabase
@@ -278,9 +280,23 @@ export async function deleteClub(clubId: string) {
   if (!data.length) throw new Error('Club not found');
 }
 
+/** Add names to the club (the owner or an admin typed new ones): only
+ *  adds, a name it has already is left as it is and a removed one spelled
+ *  the same comes back. The club as saved. */
+async function addNames(clubId: string, names: string[]): Promise<Club> {
+  const { data, error } = await supabase.rpc('add_club_players', {
+    p_club_id: clubId,
+    p_names: names,
+  });
+  if (error) throw readable(error);
+  const row = data[0];
+  if (!row) throw new Error('This club no longer exists');
+  return toClub(row);
+}
+
 /**
  * The club ids of a match's names, adding any name the club doesn't have
- * yet (the owner typed a new one on setup). Returns the slots and the club
+ * yet (typed new on setup or Add result). Returns the slots and the club
  * as saved.
  */
 export async function clubSlotsFor(
@@ -295,26 +311,11 @@ export async function clubSlotsFor(
     const name = cleanPlayerName(names[slot]);
     return name ? [{ slot, name }] : [];
   });
-  let saved = club;
-  // Another device may add names at the same time: on a clash, start again
-  // from the list as saved.
-  for (let attempt = 0; ; attempt += 1) {
-    const missing = wanted
-      .map(({ name }) => name)
-      .filter((name) => !findPlayer(saved.players, name));
-    if (!missing.length) break;
-    try {
-      saved = await updateClub(
-        club.id,
-        { players: addPlayers(saved.players, missing) },
-        saved
-      );
-      break;
-    } catch (error: unknown) {
-      if (!(error instanceof ClubChangedError) || attempt >= 2) throw error;
-      saved = await fetchOwnClub(club.id);
-    }
-  }
+  const missing = wanted
+    .map(({ name }) => name)
+    .filter((name) => !findPlayer(club.players, name));
+  // The server adds them to the list as saved, whoever else is adding.
+  const saved = missing.length ? await addNames(club.id, missing) : club;
   const slots: Partial<Record<ClubSlot, string>> = {};
   for (const { slot, name } of wanted) {
     const id = findPlayer(saved.players, name)?.id;
@@ -328,11 +329,32 @@ export async function clubSlotsFor(
   return { club: saved, slots };
 }
 
-/** Add one name to the club (the owner typed a new one in a name picker);
- *  the club as saved. A name it has already is left as it is. */
-export async function addClubPlayer(club: Club, name: string): Promise<Club> {
-  const names = { a1: name, a2: '', b1: '', b2: '' };
-  return (await clubSlotsFor(club, false, names)).club;
+/** Add one name to the club (typed in a name picker); the club as saved.
+ *  A name it has already is left as it is. */
+export const addClubPlayer = (club: Club, name: string): Promise<Club> =>
+  addNames(club.id, [name]);
+
+/** One event straight to the server, through the function that checks who
+ *  may write: the match's owner or, on a club match, an admin. */
+async function appendEvent(
+  matchId: string,
+  event: {
+    id: string;
+    ts: string;
+    type: string;
+    payload: { [key: string]: Json | undefined };
+  }
+) {
+  const { error } = await supabase.rpc('append_event_with_token', {
+    p_match_id: matchId,
+    p_token: '',
+    p_event_id: event.id,
+    p_device_id: getDeviceId(),
+    p_ts: event.ts,
+    p_type: event.type,
+    p_payload: event.payload,
+  });
+  if (error) throw readable(error);
 }
 
 /**
@@ -357,15 +379,12 @@ export async function correctTypedResult(
   if (readError) throw readError;
   const now = Date.now();
   const after = newest ? decodeTime(newest.id) + 1 : 0;
-  const { error } = await supabase.from('events').insert({
+  await appendEvent(matchId, {
     id: ulid(Math.max(now, after)),
-    match_id: matchId,
-    device_id: getDeviceId(),
     ts: new Date(now).toISOString(),
     type: 'score.correct',
     payload: { games, gamesWon, reason: 'typed' },
   });
-  if (error) throw error;
 }
 
 /** The club's columns on a match setup creates. */
@@ -414,25 +433,23 @@ export async function saveTypedResult(input: {
   // aren't ordered.
   const nextId = monotonicFactory();
   const now = Date.now();
-  const deviceId = getDeviceId();
-  const { error: eventsError } = await supabase.from('events').insert([
-    {
+  let eventsError: unknown = null;
+  try {
+    await appendEvent(id, {
       id: nextId(now),
-      match_id: id,
-      device_id: deviceId,
       ts: new Date(now).toISOString(),
       type: 'match.start',
       payload: { serverSide: 'A', serverCourt: 'right', isDoubles },
-    },
-    {
+    });
+    await appendEvent(id, {
       id: nextId(now),
-      match_id: id,
-      device_id: deviceId,
       ts: new Date(now + 1).toISOString(),
       type: 'score.correct',
       payload: { games, gamesWon, reason: 'typed' },
-    },
-  ]);
+    });
+  } catch (error: unknown) {
+    eventsError = error;
+  }
   if (eventsError) {
     // A row without its score would count as a match never played.
     await syncClient

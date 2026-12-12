@@ -8,26 +8,29 @@ import { activePlayers } from '@/lib/club-players';
 import { clubUrl } from './club-urls';
 import { SportChips } from './sport-chips';
 
-/** The club's name and sports, and what the owner can do from here. The
- *  owner shares an invite (the link with its join key); everyone else the
- *  plain link. */
+/** The club's name and sports, and what the viewer can do from here: the
+ *  owner and admins add results and start matches; the owner edits the club
+ *  and opens People (the invite link, roles); everyone else shares the plain
+ *  link. */
 export function ClubHeader({
   club,
-  isOwner,
+  role,
   hasTypeableSports,
   onAddResult,
   onEdit,
-  onInvite,
+  onPeople,
 }: {
   club: Club;
-  isOwner: boolean;
+  role: 'owner' | 'admin' | null;
   /** Set-scored sports (tennis, padel) are scored live only. */
   hasTypeableSports: boolean;
   onAddResult: () => void;
   onEdit: () => void;
-  onInvite: () => void;
+  onPeople: () => void;
 }) {
   const count = activePlayers(club.players).length;
+  const isOwner = role === 'owner';
+  const canRun = role !== null;
   return (
     <header className="flex flex-col gap-4 px-1 sm:flex-row sm:items-end sm:justify-between">
       <div className="flex min-w-0 items-start gap-3">
@@ -64,13 +67,13 @@ export function ClubHeader({
         </div>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        {isOwner && hasTypeableSports && (
+        {canRun && hasTypeableSports && (
           <Button className="h-10" onClick={onAddResult}>
             <Plus />
             Add result
           </Button>
         )}
-        {isOwner && (
+        {canRun && (
           <Button
             variant={hasTypeableSports ? 'secondary' : 'default'}
             className="h-10"
@@ -81,9 +84,9 @@ export function ClubHeader({
           </Button>
         )}
         {isOwner ? (
-          <Button variant="secondary" className="h-10" onClick={onInvite}>
+          <Button variant="secondary" className="h-10" onClick={onPeople}>
             <UserPlus />
-            Invite
+            People
           </Button>
         ) : (
           <Button

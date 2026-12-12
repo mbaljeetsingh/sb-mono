@@ -16,6 +16,8 @@ export interface Lifecycle {
 export interface Registry<T extends Lifecycle> {
   /** The live instance for `key`, created (not started) if needed. */
   get(key: string): T;
+  /** The live instance for `key`, if there is one; never creates it. */
+  peek(key: string): T | undefined;
   /** Start (if needed) and hold `key`'s instance until the returned release. */
   acquire(key: string): { instance: T; release: () => void };
   /** Instances currently alive, for diagnostics and tests. */
@@ -52,6 +54,7 @@ export const createRegistry = <T extends Lifecycle>(
 
   return {
     get: (key) => entry(key).instance,
+    peek: (key) => entries.get(key)?.instance,
     acquire(key) {
       const e = entry(key);
       if (e.timer) {

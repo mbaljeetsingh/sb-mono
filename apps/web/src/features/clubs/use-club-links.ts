@@ -6,6 +6,8 @@ import {
   clubLinksQuery,
   joinClub,
   joinClubAsNew,
+  setClubRole,
+  type ClubRole,
   unlinkClubPlayer,
 } from '@/data/club-members';
 import { queryKeys } from '@/data/query-keys';
@@ -81,6 +83,20 @@ export function useClubLinks(clubId: string) {
     }
   };
 
+  /** The owner makes a linked player an admin, or a player again. */
+  const setRole = async (playerId: string, role: ClubRole, done: string) => {
+    setBusy(true);
+    try {
+      await setClubRole(clubId, playerId, role);
+      toast.success(done);
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Couldn't change the role"));
+    } finally {
+      await refresh();
+      setBusy(false);
+    }
+  };
+
   const unlink = async (playerId: string, done: string) => {
     setBusy(true);
     try {
@@ -104,6 +120,7 @@ export function useClubLinks(clubId: string) {
     isBusy,
     link,
     joinAsNew,
+    setRole,
     unlink,
   };
 }

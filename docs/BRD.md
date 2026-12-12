@@ -139,7 +139,7 @@ Open core: the scorer and engine are free and open source; optional paid layers 
 
 | Risk | Likelihood | Mitigation |
 |---|---|---|
-| Scope creep into network/academy in v1 | High (already pushing) | This BRD's explicit phase gates; PRD's "out of scope, deferred to phase X" sections; clubs (#14) stay owner-only with no tournament features until G2 |
+| Scope creep into network/academy in v1 | High (already pushing) | This BRD's explicit phase gates; PRD's "out of scope, deferred to phase X" sections; clubs (#14) have one owner and admins the owner picks (#67), with no tournament features until G2 |
 | OpenScoreboard adds badminton + mobile control | Low | Architecturally hard for them (mutable state); we have a 6+ month head start anyway |
 | A vertical-SaaS competitor enters racquet sports | Medium | First-mover advantage on OSS; community + theme ecosystem are durable |
 | Academy market in India is harder than expected | Medium | v1 doesn't depend on academy traction; pivot point is v3 if v2 stalls |
@@ -173,7 +173,7 @@ Decisions made and locked. Re-opening any of these requires explicit reason in t
 | 11 | **Result logging is in v1** | ~1 weekend; expands TAM 5-10×; natural funnel to live scoring |
 | 12 | **Tournament *grouping* is in v1** | One column on `matches` table (`tournament_id`) and one route; near-free architectural keep-the-door-open |
 | 13 | **Player registration / brackets / payments are v3+** | Real product category that needs months of work; would derail the wedge |
-| 14 | ~~**Network/academy platform is v3**~~ Revised 2026-12-11: a **club** (one owner's player list, every result and a table, #41) ships ahead of the gates as the one container for a group of friends now and an academy later. Players link their name to their account through the owner's invite link (2026-12-12, #64); tournaments and academy features on top of it stay v3 | A weekly group needs only a list and a table, and one container avoids a second `networks` concept later |
+| 14 | ~~**Network/academy platform is v3**~~ Revised 2026-12-11: a **club** (one owner's player list, every result and a table, #41) ships ahead of the gates as the one container for a group of friends now and an academy later. Players link their name to their account through the owner's invite link (2026-12-12, #64), and the owner can make a linked player an admin who starts matches and adds results with them (2026-12-12, #67); tournaments and academy features on top of it stay v3 | A weekly group needs only a list and a table, and one container avoids a second `networks` concept later |
 | 15 | **Repo name is `scoreboard`, brand TBD** | Decoupled; package names are internal, brand is marketing |
 | 16 | Stack: React (Vite + TanStack Router + shadcn/ui) + Supabase, the same web app in a Capacitor shell for iOS and Android. Moved from Nuxt 4 on 2026-12-07 | One React stack across the owner's projects; the real shadcn/ui; scales to v3 |
 | 17 | Doubles support is **v1**, not deferred | BWF doubles is half of real badminton matches; retrofit cost is high |

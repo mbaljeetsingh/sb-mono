@@ -2,23 +2,21 @@ import type { SportId } from '@sb/sync';
 import { queryOptions } from '@tanstack/react-query';
 import { readClubSports } from '@/lib/club-sports';
 import { queryKeys } from './query-keys';
+import { readable } from './rpc-errors';
 import { supabase } from './supabase';
 
-/** The join and unlink functions raise messages written for people (a used
- *  name, a replaced link); keep those. Anything else (a dropped connection)
- *  stays as it is, so callers show their own fallback. */
-const RAISED_CODES = new Set(['22023', '23505', '42501', '54000', 'P0002']);
-function readable(error: { code?: string; message: string }) {
-  return error.code && RAISED_CODES.has(error.code)
-    ? new Error(error.message)
-    : error;
-}
-
 // Club members (#64): a player links their name in a club to their account
-// with the club's join link (`/c/{id}?join={key}`). Linking gives no rights:
-// it shows their profile beside the name and lists the club under their
-// clubs. The tables have no client grants; everything goes through the
-// functions in the club_members migration.
+// with the club's join link (`/c/{id}?join={key}`). Linking alone gives no
+// rights: it shows their profile beside the name and lists the club under
+// their clubs. The owner can make a linked player an admin (#67), who starts
+// and scores club matches, adds results and names. The tables have no client
+// grants; everything goes through the functions in the club migrations.
+
+/** A linked player's role; the owner is the club's owner_id. */
+export type ClubRole = 'player' | 'admin';
+
+const readRole = (role: string | null): ClubRole =>
+  role === 'admin' ? 'admin' : 'player';
 
 export type ClubLink = {
   playerId: string;
@@ -29,6 +27,9 @@ export type ClubLink = {
   /** The start of the account's email (`ra•••@gmail.com`): the club's
    *  owner only, null for everyone else. */
   emailHint: string | null;
+  role: ClubRole;
+  /** The club's owner's own name. */
+  isOwner: boolean;
 };
 
 /** A club the signed-in account linked a name in, and doesn't own. */
@@ -37,6 +38,7 @@ export type ClubMembership = {
   clubName: string;
   sports: SportId[];
   playerName: string | null;
+  role: ClubRole;
 };
 
 /** The club's linked names, for anyone with its link. Keyed by account:
@@ -55,6 +57,8 @@ export const clubLinksQuery = (clubId: string, userId: string | null) =>
         avatarUrl: row.avatar_url,
         isMe: row.is_me,
         emailHint: row.email_hint,
+        role: readRole(row.role),
+        isOwner: !!row.is_owner,
       }));
     },
   });
@@ -123,6 +127,20 @@ export async function joinClub(
   if (error) throw readable(error);
 }
 
+/** The owner makes a linked player an admin, or a player again. */
+export async function setClubRole(
+  clubId: string,
+  playerId: string,
+  role: ClubRole
+) {
+  const { error } = await supabase.rpc('set_club_role', {
+    p_club_id: clubId,
+    p_player_id: playerId,
+    p_role: role,
+  });
+  if (error) throw readable(error);
+}
+
 /** Free a linked name: the owner, or the player it's linked to. */
 export async function unlinkClubPlayer(clubId: string, playerId: string) {
   const { error } = await supabase.rpc('unlink_club_player', {
@@ -144,6 +162,7 @@ export const myMembershipsQuery = (userId: string) =>
         clubName: row.club_name,
         sports: readClubSports(row.sports),
         playerName: row.player_name,
+        role: readRole(row.role),
       }));
     },
   });

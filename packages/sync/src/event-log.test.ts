@@ -745,6 +745,59 @@ describe('write token', () => {
     expect(fake.eventIds(MATCH)).toEqual([]);
   });
 
+  it('writes through the functions with an empty token, and says once when one is refused', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set([OWNER]));
+    const onRefused = vi.fn();
+    const log = await started({ writeToken: '', onRefused });
+    log.append(start);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(0);
+    expect(
+      fake.operations.some((op) => op.rpc === 'append_event_with_token')
+    ).toBe(true);
+    expect(onRefused).not.toHaveBeenCalled();
+    fake.clubAdmins.set('c1', new Set());
+    log.append({ type: 'point', side: 'A' } as never);
+    await settle();
+    expect(log.getSnapshot().pendingCount).toBe(1);
+    expect(onRefused).toHaveBeenCalledTimes(1);
+    // Retries refused again don't report it again.
+    await log.reconcile();
+    await settle();
+    expect(onRefused).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops refused points only when asked, and keeps the confirmed ones', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set([OWNER]));
+    const log = await started({ writeToken: '' });
+    log.append(start);
+    await settle();
+    fake.clubAdmins.set('c1', new Set());
+    log.append({ type: 'point', side: 'A' } as never);
+    await settle();
+    expect(log.getSnapshot().events).toHaveLength(2);
+    log.dropRefused();
+    expect(log.getSnapshot().events).toHaveLength(1);
+    expect(log.getSnapshot().pendingCount).toBe(0);
+    expect(log.getSnapshot().events[0]?.type).toBe('match.start');
+  });
+
+  it('never drops a point that failed for another reason', async () => {
+    fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
+    fake.clubAdmins.set('c1', new Set([OWNER]));
+    const onRefused = vi.fn();
+    const log = await started({ writeToken: '', onRefused });
+    fake.offline = true;
+    log.append(start);
+    await settle();
+    log.dropRefused();
+    expect(onRefused).not.toHaveBeenCalled();
+    expect(log.getSnapshot().events).toHaveLength(1);
+    expect(log.getSnapshot().pendingCount).toBe(1);
+  });
+
   it('re-pushes events rejected on the direct path once a token arrives', async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'owner' }, { scorer: 'tok' });
     const log = await started();

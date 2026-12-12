@@ -9,14 +9,14 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { type Club, myClubsQuery } from '@/data/clubs';
+import { type Club, clubsIRunQuery } from '@/data/clubs';
 import { useAuthStore } from '@/stores/auth';
 
 const NONE = 'none';
 
-/** The club this match goes into, under the setup bar: your clubs, or none,
- *  with a button beside it to the chosen club's page. Shown once you own a
- *  club. */
+/** The club this match goes into, under the setup bar: the clubs you own or
+ *  are an admin of, or none, with a button beside it to the chosen club's
+ *  page. Shown once you run a club. */
 export function ClubMenu({
   club,
   onPick,
@@ -26,7 +26,7 @@ export function ClubMenu({
 }) {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const mine = useQuery({
-    ...myClubsQuery(userId ?? ''),
+    ...clubsIRunQuery(userId ?? ''),
     enabled: !!userId,
   });
   const clubs = mine.data ?? (club ? [club] : []);

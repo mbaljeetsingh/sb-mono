@@ -52,20 +52,24 @@ export const fetchEvents = async (
   return (data ?? []).map(eventFromRow);
 };
 
-export type PushResult = 'ok' | 'retryable' | 'terminal';
+/** `refused`: the server said this device may not write here (42501);
+ *  `terminal`: any other answer that a retry can't change. */
+export type PushResult = 'ok' | 'retryable' | 'terminal' | 'refused';
 
 const outcome = (error: RemoteError | null, what: string): PushResult => {
   if (!error) return 'ok';
   console.warn(`[sync] ${what} failed`, error);
+  if (error.code === '42501') return 'refused';
   return isTerminalError(error) ? 'terminal' : 'retryable';
 };
 
 /**
  * Push one event. Idempotent on the event id, so retries are always safe:
  * the direct path upserts with `ignoreDuplicates`, the token RPC does
- * `on conflict (id) do nothing`. With a write token (co-scorer on someone
- * else's match) the write goes through the SECURITY DEFINER RPC; owners and
- * anonymous-match writers use the RLS-gated table.
+ * `on conflict (id) do nothing`. With a write token, even '' (a key-holder,
+ * or anyone but the owner on a club match, whom the server knows by
+ * account), the write goes through the SECURITY DEFINER RPC; a signed-in
+ * owner (null) uses the RLS-gated table.
  */
 export const pushEvent = async (
   supabase: SyncSupabaseClient,
@@ -78,7 +82,7 @@ export const pushEvent = async (
 ): Promise<PushResult> => {
   const { matchId, deviceId, writeToken, event } = params;
   const { id, ts, type, payload } = splitEvent(event);
-  if (writeToken) {
+  if (writeToken !== null) {
     const { error } = await supabase.rpc('append_event_with_token', {
       p_match_id: matchId,
       p_token: writeToken,
@@ -111,7 +115,7 @@ export const deleteEvents = async (
 ): Promise<string[] | null> => {
   const { matchId, writeToken, ids } = params;
   if (!ids.length) return [];
-  if (writeToken) {
+  if (writeToken !== null) {
     const { error } = await supabase.rpc('delete_events_with_token', {
       p_match_id: matchId,
       p_token: writeToken,

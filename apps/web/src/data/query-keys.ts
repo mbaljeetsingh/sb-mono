@@ -37,6 +37,8 @@ export const queryKeys = {
     all: clubs,
     /** The signed-in owner's clubs. */
     mine: (userId: string) => [...clubs, 'mine', userId] as const,
+    /** The clubs the signed-in account owns or is an admin of. */
+    run: (userId: string) => [...clubs, 'run', userId] as const,
     /** One club, as anyone with its link reads it. */
     detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
     /** The club's matches, newest first. */
