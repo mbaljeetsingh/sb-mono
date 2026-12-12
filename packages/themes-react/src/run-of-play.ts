@@ -9,6 +9,7 @@
 // log, so it needs nothing here.
 
 import {
+  isTypedLog,
   type RacquetConfig,
   type RacquetEvent,
   type RacquetState,
@@ -37,8 +38,9 @@ const rallyWinner = (ev: RacquetEvent): SideKey | null => {
 
 /** The run of play for the game on show. Null for tennis-tier scoring, where
  *  a rally is a point inside a game inside a set and a strip of every point
- *  says less than the set score, and for a finished match with no rally in
- *  it (a result typed in afterwards), whose strip would only ever be empty. */
+ *  says less than the set score, and for a match with no rally in it that's
+ *  over or typed in afterwards (a club's 1–1 too): its strip would only
+ *  ever be empty. */
 export function runOfPlay(
   events: readonly RacquetEvent[],
   config: RacquetConfig
@@ -71,7 +73,7 @@ export function runOfPlay(
     }
     prev = next;
   }
-  if (!hasRally && prev.matchOver) return null;
+  if (!hasRally && (prev.matchOver || isTypedLog(events))) return null;
   // A manual game end or a correction can start the next game with no rally
   // in it yet: its strip is empty.
   if (completed(prev) !== game && !prev.betweenGames && !prev.matchOver) {

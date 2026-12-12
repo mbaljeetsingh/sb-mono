@@ -19,6 +19,9 @@ export type ResultItem = {
   games: Score[];
   /** Its day's heading ("Today", "Mon 7 Dec"). */
   day: string;
+  /** Its local date ("2026-12-12"): the group's key, which outlasts
+   *  midnight and reads the same in any language. */
+  dayKey: string;
 };
 
 export type PairingGroup<T extends ResultItem> = {
@@ -73,7 +76,7 @@ export function groupByPairing<T extends ResultItem>(
     const key =
       a && b
         ? [
-            item.day,
+            item.dayKey,
             item.sport,
             item.isDoubles,
             [a, b].sort().join(' v '),

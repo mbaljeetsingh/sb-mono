@@ -94,6 +94,7 @@ export function ScoreInputs({
   max,
   isBad,
   isPlain,
+  disabled,
   autoFocus,
   firstRef,
   onChange,
@@ -109,6 +110,8 @@ export function ScoreInputs({
   isBad?: boolean;
   /** A saved score: reads as figures (the winner's green) until tapped. */
   isPlain?: boolean;
+  /** Locked while it saves. */
+  disabled?: boolean;
   autoFocus?: boolean;
   firstRef?: React.Ref<HTMLInputElement>;
   onChange: (draft: ScoreDraft) => void;
@@ -127,6 +130,7 @@ export function ScoreInputs({
       autoFocus={autoFocus && side === 'a'}
       aria-label={`Game ${n}, ${names[side]}`}
       value={draft[side]}
+      disabled={disabled}
       aria-invalid={isBad || undefined}
       onChange={(event) => {
         const digits = event.target.value.replace(/\D/g, '').slice(0, 2);

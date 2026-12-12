@@ -6,7 +6,12 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
 import { groupByPairing, type PairingGroup } from '@/lib/club-results';
-import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
+import {
+  firstPeriodWith,
+  localDay,
+  type Period,
+  periodStart,
+} from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
 import { playedAt, teamName } from './result-row';
@@ -165,6 +170,7 @@ export const resultEntries = (
       gamesWon: summary?.gamesWon ?? { a: 0, b: 0 },
       games: summary?.games ?? [],
       day: dayLabel(playedAt(match), now),
+      dayKey: localDay(new Date(playedAt(match))),
       match,
       summary,
     };

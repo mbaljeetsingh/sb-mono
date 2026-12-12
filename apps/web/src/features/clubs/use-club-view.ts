@@ -14,6 +14,8 @@ export function useSetClubView(clubId: string): SetClubView {
   return (patch) =>
     void navigate({
       replace: true,
+      // A filter or the games sheet changes the view, not the page: stay put.
+      resetScroll: false,
       search: (prev) => {
         const next: ClubView = { ...prev, ...patch };
         for (const key of Object.keys(DEFAULTS) as (keyof ClubView)[]) {

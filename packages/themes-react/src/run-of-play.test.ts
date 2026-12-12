@@ -86,6 +86,19 @@ describe('runOfPlay', () => {
     expect(run('badminton-21', [start(), typed])).toBeNull();
   });
 
+  it('has nothing for a typed result stopped early', () => {
+    const typed: NewEvent = {
+      type: 'score.correct',
+      games: [
+        { a: 21, b: 17 },
+        { a: 15, b: 21 },
+      ],
+      gamesWon: { a: 1, b: 1 },
+      reason: 'typed',
+    };
+    expect(run('badminton-21', [start(), typed])).toBeNull();
+  });
+
   it('keeps an empty strip while a live match waits for its first rally', () => {
     expect(run('badminton-21', [start()])).toEqual({
       marks: [],

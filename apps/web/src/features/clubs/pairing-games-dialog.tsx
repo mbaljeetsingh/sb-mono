@@ -49,8 +49,9 @@ type GameItem = {
   matchGames: GameScore[];
   /** Its place in its match. */
   index: number;
-  /** From the group's side A. */
-  score: GameScore;
+  /** From the group's side A; null for a match that ended before any game
+   *  did (a walkover, one stopped in game 1), listed to be opened. */
+  score: GameScore | null;
   isFlipped: boolean;
   isTyped: boolean;
 };
@@ -64,12 +65,14 @@ const isBadDraft = (draft: Draft, cfg: RacquetConfig | null) => {
 };
 
 /** A second after `iso`, on the same day: an earlier day's game added now
- *  joins that day's row, even after a game played just before midnight. */
+ *  joins that day's row. Near midnight, halfway to it instead, so games
+ *  added together still follow one another. */
 const justAfter = (iso: string) => {
   const at = Date.parse(iso);
   const nextDay = new Date(at);
   nextDay.setHours(24, 0, 0, 0);
-  return new Date(Math.min(at + 1000, nextDay.getTime() - 1)).toISOString();
+  const left = nextDay.getTime() - at;
+  return new Date(at + Math.min(1000, Math.floor(left / 2))).toISOString();
 };
 
 /** The match's names in the club's spelling now: a player renamed since
@@ -90,8 +93,8 @@ const scoreOf = (draft: Draft): GameScore | null =>
 /**
  * A pairing's games on a day, from its row in Results: each one listed and
  * opening its match page (where it's deleted, as in History). The owner
- * fixes a typed score with its pencil and types the next game, saved as its
- * own one-game result; stays open for several. Anyone else just reads it.
+ * changes a typed score in place (saved on leaving its row) and types new
+ * games, each saved as its own one-game result. Anyone else just reads it.
  * Scoring live starts from setup (Score live, or a result's Next game).
  */
 export function PairingGamesDialog({
@@ -115,18 +118,23 @@ export function PairingGamesDialog({
   const queryClient = useQueryClient();
   const isOwner = !!ownerId;
   const newest = group.items[0]!;
-  const items: GameItem[] = [...group.items].reverse().flatMap((entry) => {
+  const items = [...group.items].reverse().flatMap((entry): GameItem[] => {
     const isFlipped = isFlippedFrom(entry, newest);
     const matchGames = entry.summary?.games ?? [];
-    return matchGames.map((game, index) => ({
+    const base = {
       match: entry.match,
       matchGames,
-      index,
-      score: isFlipped ? flip(game) : game,
       isFlipped,
       isTyped: !!entry.summary?.isTyped,
+    };
+    if (!matchGames.length) return [{ ...base, index: -1, score: null }];
+    return matchGames.map((game, index) => ({
+      ...base,
+      index,
+      score: isFlipped ? flip(game) : game,
     }));
   });
+  const gameCount = items.filter((item) => item.score).length;
   const names = {
     a: teamName(newest.match, 'A'),
     b: teamName(newest.match, 'B'),
@@ -140,18 +148,33 @@ export function PairingGamesDialog({
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   // New games, typed one under another: filling one opens the next.
   const [nexts, setNexts] = useState<Draft[]>([NO_DRAFT]);
-  const [saving, setSaving] = useState<string | null>(null);
-  const close = () => onOpenChange(false);
+  // The fixes being saved, by game, and whether new games are.
+  const [fixing, setFixing] = useState<ReadonlySet<string>>(new Set());
+  const [isSavingNew, setSavingNew] = useState(false);
   // The next game's score is what's typed here, so the cursor goes there
   // after each save. On opening only with a mouse: the sheet opens to look
   // at a pairing's games too, and a phone's keyboard would cover them.
   const newBoxes = useRef<(HTMLInputElement | null)[]>([]);
   const hasOpened = useRef(false);
+  // Set by this sheet's own save: a game arriving from elsewhere moves
+  // nobody's cursor.
+  const isAfterSave = useRef(false);
   useEffect(() => {
     const isOpening = !hasOpened.current;
     hasOpened.current = true;
-    if (isOpening && !window.matchMedia('(pointer: fine)').matches) return;
-    const timer = setTimeout(() => newBoxes.current[0]?.focus(), 50);
+    if (isOpening) {
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+    } else if (!isAfterSave.current) return;
+    isAfterSave.current = false;
+    const timer = setTimeout(() => {
+      // Not away from a score being changed.
+      const active = document.activeElement;
+      const box = newBoxes.current[0];
+      if (active instanceof HTMLInputElement && active !== box) {
+        if (!newBoxes.current.includes(active)) return;
+      }
+      box?.focus();
+    }, 50);
     return () => clearTimeout(timer);
   }, [items.length]);
 
@@ -161,6 +184,11 @@ export function PairingGamesDialog({
     return score ? checkTypedResult([score], nextCfg) : null;
   };
   const typedNew = nexts.filter((draft) => draft.a !== '' || draft.b !== '');
+  /** A row with one side's score: what's missing, as Add result says it. */
+  const halfTyped = (draft: Draft, n: number) =>
+    (draft.a === '') !== (draft.b === '')
+      ? `Enter both scores for game ${n}.`
+      : null;
   const canSaveNew =
     typedNew.length > 0 && typedNew.every((draft) => checkNew(draft)?.ok);
   const changeNew = (index: number, draft: Draft) =>
@@ -172,7 +200,8 @@ export function PairingGamesDialog({
       }
       return next;
     });
-  // Enter goes to the next game's boxes; on the last one, saves.
+  // Enter goes to the next game's boxes (a finished score opens them); on
+  // the empty last row, saves.
   const enterNew = (index: number) => {
     const below = newBoxes.current[index + 1];
     if (below) below.focus();
@@ -190,7 +219,7 @@ export function PairingGamesDialog({
   /** A changed score checked with the rest of its match's games. */
   const checkFix = (item: GameItem, draft: Draft) => {
     const score = scoreOf(draft);
-    if (!score) return null;
+    if (!score || item.index < 0) return null;
     const cfg = typedResultConfig(
       item.match.sport_preset,
       item.match.gamesToWin
@@ -205,12 +234,19 @@ export function PairingGamesDialog({
   };
   const forget = (key: string) =>
     setDrafts(({ [key]: _gone, ...rest }) => rest);
+  const setFixingKey = (key: string, isOn: boolean) =>
+    setFixing((current) => {
+      const next = new Set(current);
+      if (isOn) next.add(key);
+      else next.delete(key);
+      return next;
+    });
 
   // Each game is its own one-game result, saved in order. One saved leaves
   // the list as it goes, so a retry after a failure doesn't save it twice.
   const saveNew = async () => {
-    if (!canSaveNew || !isPresetId(preset) || !ownerId || saving) return;
-    setSaving('next');
+    if (!canSaveNew || !isPresetId(preset) || !ownerId || isSavingNew) return;
+    setSavingNew(true);
     // An earlier day's games go just after its last, in the order typed.
     let at = isToday ? undefined : playedAt(newest.match);
     try {
@@ -229,15 +265,17 @@ export function PairingGamesDialog({
           gamesWon: check.gamesWon,
           playedAt: at,
         });
+        // The boxes are locked while saving, so this draft is the one typed.
         setNexts((current) => {
           const left = current.filter((d) => d !== draft);
           return left.some((d) => !d.a && !d.b) ? left : [...left, NO_DRAFT];
         });
+        isAfterSave.current = true;
       }
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't save the game"));
     } finally {
-      setSaving(null);
+      setSavingNew(false);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.matches.ownedAll(ownerId),
       });
@@ -255,37 +293,47 @@ export function PairingGamesDialog({
   const saveFix = async (item: GameItem) => {
     const key = keyOf(item);
     const draft = drafts[key];
-    if (!draft || saving) return;
-    const isSame =
-      draft.a === String(item.score.a) && draft.b === String(item.score.b);
+    const score = item.score;
+    if (!draft || !score || fixing.has(key)) return;
+    const isSame = draft.a === String(score.a) && draft.b === String(score.b);
     if (isSame) return forget(key);
     const check = checkFix(item, draft);
     if (!check?.ok) return;
     const matchId = item.match.id;
-    setSaving(key);
+    setFixingKey(key, true);
     try {
       await correctTypedResult(matchId, check.games, check.gamesWon);
       await queryClient.invalidateQueries({
         queryKey: [...queryKeys.matches.all, 'summaries'],
         predicate: (query) => query.queryKey.includes(matchId),
       });
+      // Its boxes were locked while saving: the draft is the one saved.
       forget(key);
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't fix the score"));
     } finally {
-      setSaving(null);
+      setFixingKey(key, false);
     }
+  };
+  /** Closing, or leaving for a game's page, keeps changed scores. */
+  const saveFixes = () => {
+    for (const item of items) {
+      if (drafts[keyOf(item)]) void saveFix(item);
+    }
+  };
+  const close = () => {
+    saveFixes();
+    onOpenChange(false);
   };
 
   return (
     <ResponsiveDialog
       open={open}
+      // Saves carry on after it closes.
       onOpenChange={(isOpen) => {
-        if (saving) return;
         if (isOpen) onOpenChange(true);
         else close();
       }}
-      dismissible={!saving}
       title="Games"
       description={`${group.day} · ${sportLabel(newest.sport)}`}
       className="sm:max-w-md"
@@ -293,15 +341,15 @@ export function PairingGamesDialog({
       bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={
         <>
-          <Button variant="outline" disabled={!!saving} onClick={close}>
+          <Button variant="outline" onClick={close}>
             Done
           </Button>
           {isAddable && (
             <Button
-              disabled={!canSaveNew || !!saving}
+              disabled={!canSaveNew || isSavingNew}
               onClick={() => void saveNew()}
             >
-              {saving === 'next' && <Loader2 className="animate-spin" />}
+              {isSavingNew && <Loader2 className="animate-spin" />}
               {typedNew.length > 1
                 ? `Save ${typedNew.length} games`
                 : 'Save game'}
@@ -312,11 +360,15 @@ export function PairingGamesDialog({
     >
       <ScoreHead a={sideA} b={sideB} />
       <ul className="flex flex-col divide-y divide-border">
-        {items.map((item, n) => {
+        {items.map((item, at) => {
           const key = keyOf(item);
           const draft = drafts[key];
           const check = draft ? checkFix(item, draft) : null;
-          const isFixable = item.isTyped && isOwner;
+          const score = item.score;
+          // Its number among the games, past any match without one.
+          const n = items.slice(0, at + 1).filter((i) => i.score).length;
+          const isFixable = item.isTyped && isOwner && !!score;
+          const isFixing = fixing.has(key);
           return (
             <li key={key} className="flex flex-col">
               <div
@@ -328,17 +380,20 @@ export function PairingGamesDialog({
                   }
                 }}
               >
-                <GameLabel n={n + 1} isCurrent={!!draft} />
-                {isFixable ? (
+                {score ? (
+                  <GameLabel n={n} isCurrent={!!draft} />
+                ) : (
+                  <span className="text-sm text-fg-muted">–</span>
+                )}
+                {!score ? (
+                  <span className="col-span-3 text-center text-xs text-fg-muted">
+                    No game finished
+                  </span>
+                ) : isFixable ? (
                   <ScoreInputs
-                    n={n + 1}
+                    n={n}
                     names={names}
-                    draft={
-                      draft ?? {
-                        a: String(item.score.a),
-                        b: String(item.score.b),
-                      }
-                    }
+                    draft={draft ?? { a: String(score.a), b: String(score.b) }}
                     max={
                       typedResultConfig(
                         item.match.sport_preset,
@@ -347,17 +402,19 @@ export function PairingGamesDialog({
                     }
                     isBad={!!check && !check.ok}
                     isPlain
+                    disabled={isFixing}
                     onChange={(next) =>
                       setDrafts((current) => ({ ...current, [key]: next }))
                     }
                     onEnter={() => void saveFix(item)}
-                    onEscape={() => forget(key)}
+                    // Only a change to undo; otherwise Escape closes.
+                    onEscape={draft ? () => forget(key) : undefined}
                   />
                 ) : (
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
+                  <ScoreFigures a={score.a} b={score.b} />
                 )}
                 <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
-                  {saving === key ? (
+                  {isFixing ? (
                     <Loader2 className="size-4 animate-spin" />
                   ) : (
                     <>
@@ -365,8 +422,10 @@ export function PairingGamesDialog({
                       <Button
                         variant="ghost"
                         size="icon-sm"
-                        aria-label={`Open game ${n + 1}`}
+                        aria-label={score ? `Open game ${n}` : 'Open match'}
                         className="rounded-full text-fg-subtle"
+                        // Its row keeps focus, so its change saves here.
+                        onClick={() => void saveFix(item)}
                         render={
                           <Link
                             to="/m/$id"
@@ -381,14 +440,22 @@ export function PairingGamesDialog({
                   )}
                 </span>
               </div>
-              <Problem reason={check && !check.ok ? check.reason : null} />
+              <Problem
+                reason={
+                  check && !check.ok
+                    ? check.reason
+                    : draft
+                      ? halfTyped(draft, n)
+                      : null
+                }
+              />
             </li>
           );
         })}
         {isAddable &&
           nexts.map((draft, index) => {
             const check = checkNew(draft);
-            const n = items.length + index + 1;
+            const n = gameCount + index + 1;
             return (
               <li key={index} className="flex flex-col">
                 <div className={cn(SCORE_ROW, 'px-1')}>
@@ -399,6 +466,7 @@ export function PairingGamesDialog({
                     draft={draft}
                     max={nextCfg.cap ?? 99}
                     isBad={isBadDraft(draft, nextCfg)}
+                    disabled={isSavingNew}
                     firstRef={(box) => {
                       newBoxes.current[index] = box;
                     }}
@@ -407,7 +475,11 @@ export function PairingGamesDialog({
                   />
                   <span />
                 </div>
-                <Problem reason={check && !check.ok ? check.reason : null} />
+                <Problem
+                  reason={
+                    check && !check.ok ? check.reason : halfTyped(draft, n)
+                  }
+                />
               </li>
             );
           })}

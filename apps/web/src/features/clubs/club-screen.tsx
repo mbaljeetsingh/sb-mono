@@ -105,6 +105,13 @@ function ClubPage({
   const gamesGroup = view.games
     ? pairingByKey(matches.finished, matches.byId, now, view.games)
     : undefined;
+  // A pairing that's gone (its last game deleted) closes its sheet for
+  // good, so it can't open by itself when a game brings it back.
+  const isGamesGone =
+    !!view.games && !matches.isLoading && !matches.error && !gamesGroup;
+  useEffect(() => {
+    if (isGamesGone) onView({ games: undefined });
+  }, [isGamesGone, onView]);
   const startOfToday = periodStart('today', now)?.getTime() ?? 0;
   const { remember } = useRecentClubs();
   // So whoever came from the group's link finds the club again on /clubs.

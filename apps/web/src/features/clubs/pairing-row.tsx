@@ -1,5 +1,6 @@
 import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportLabel } from '@sb/sync';
+import { gameUnit } from '@/lib/club-table';
 import { ChevronRight } from 'lucide-react';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
@@ -45,7 +46,9 @@ export function PairingRow({
             sport={hasSport ? sportLabel(newest.sport) : undefined}
             games={group.games}
             fallback={newest.summary?.scoreline}
-            when={count > 1 ? `${count} games · ${when}` : when}
+            when={
+              count > 1 ? `${count} ${gameUnit(newest.sport)}s · ${when}` : when
+            }
           />
         </span>
         <ChevronRight className="size-4 shrink-0 text-fg-subtle" />
