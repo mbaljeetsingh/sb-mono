@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(53);
+select plan(50);
 
 -- ── Fixtures (as postgres) ─────────────────────────────────────────────────
 insert into auth.users (id, email, aud, role) values
@@ -178,18 +178,13 @@ select is(count(*)::int, 0, 'a user cannot edit another user''s profile') from u
 with u as (update public.users set display_name = 'Alice' where id = 'aaaaaaaa-0000-4000-8000-00000000000a' returning 1)
 select is(count(*)::int, 1, 'a user edits their own profile') from u;
 
--- ── Profile emails stay private (ARCHITECTURE §4.4: name + avatar are public) ─
+-- ── Profiles: name + avatar, no email (ARCHITECTURE §4.4) ─────────────────────
 select is((select display_name from public.users where id = 'bbbbbbbb-0000-4000-8000-00000000000b'), 'bob',
-    'a signed-in user reads another user''s display name');
-select throws_ok($$select email from public.users where id = 'bbbbbbbb-0000-4000-8000-00000000000b'$$,
-    '42501', null, 'a signed-in user cannot read another user''s email');
-select throws_ok($$select * from public.users where id = auth.uid()$$,
-    '42501', null, '... nor their own through public.users (it comes from the auth session)');
-select throws_ok($$update public.users set email = 'x@pgtap.test' where id = auth.uid()$$,
-    '42501', null, 'a user cannot change the email on their profile row');
+    'a signed-in user reads another user''s display name (set at sign-up from the email)');
+select hasnt_column('public', 'users', 'email',
+    'profiles keep no email: it lives in auth.users only, so a changed email leaves no old copy');
 set local role anon;
 set local request.jwt.claims to '{"role":"anon"}';
-select throws_ok($$select email from public.users$$, '42501', null, 'anon cannot read users'' emails');
 select throws_ok($$select display_name from public.users$$, '42501', null, 'anon cannot read profiles at all');
 
 select * from finish();

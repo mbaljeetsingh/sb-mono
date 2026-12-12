@@ -91,11 +91,11 @@ set session_replication_role = default;
 -- above (we need that to bulk-insert auth.users without firing it once per row).
 -- Re-create the rows it would have inserted so the seed is consistent end-state.
 
-insert into public.users (id, email, display_name, avatar_url) values
-  ('a0000000-0000-4000-8000-000000000001'::uuid, 'admin@scoreboard.com',    split_part('admin@scoreboard.com',    '@', 1), null),
-  ('a0000000-0000-4000-8000-000000000002'::uuid, 'coach@scoreboard.com',    split_part('coach@scoreboard.com',    '@', 1), null),
-  ('a0000000-0000-4000-8000-000000000003'::uuid, 'streamer@scoreboard.com', split_part('streamer@scoreboard.com', '@', 1), null),
-  ('a0000000-0000-4000-8000-000000000004'::uuid, 'player@scoreboard.com',   split_part('player@scoreboard.com',   '@', 1), null)
+insert into public.users (id, display_name, avatar_url) values
+  ('a0000000-0000-4000-8000-000000000001'::uuid, split_part('admin@scoreboard.com',    '@', 1), null),
+  ('a0000000-0000-4000-8000-000000000002'::uuid, split_part('coach@scoreboard.com',    '@', 1), null),
+  ('a0000000-0000-4000-8000-000000000003'::uuid, split_part('streamer@scoreboard.com', '@', 1), null),
+  ('a0000000-0000-4000-8000-000000000004'::uuid, split_part('player@scoreboard.com',   '@', 1), null)
 on conflict (id) do nothing;
 
 insert into public.user_roles (user_id, role) values
