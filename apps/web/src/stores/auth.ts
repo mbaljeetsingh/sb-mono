@@ -250,13 +250,36 @@ export async function updatePassword(password: string) {
   if (error) throw error;
 }
 
+export class WrongPasswordError extends Error {
+  constructor() {
+    super("That password isn't right");
+    this.name = 'WrongPasswordError';
+  }
+}
+
 /**
- * Move the account to a new address. With secure email change on, the old
- * and the new address each get a link, and the change applies once both are
- * opened; until then `user.new_email` holds it. Asking again for the same
- * address sends both links again.
+ * Move the account to a new address. Only the new address confirms (one
+ * link, so a lost old inbox is no obstacle), so the current password is
+ * asked first: an unlocked phone or a laptop left signed in isn't enough to
+ * take the account. The check is the app's; the API doesn't require it.
  */
-export async function changeEmail(email: string) {
+export async function changeEmail(email: string, password: string) {
+  const current = useAuthStore.getState().user?.email;
+  if (!current) throw new Error('Not signed in');
+  const { error } = await supabase.auth.signInWithPassword({
+    email: current,
+    password,
+  });
+  if (error?.code === 'invalid_credentials') throw new WrongPasswordError();
+  if (error) throw error;
+  await sendEmailChange(email);
+}
+
+/**
+ * Send the confirmation link to the new address, again too. Until it is
+ * opened `user.new_email` holds the change and the old address signs in.
+ */
+export async function sendEmailChange(email: string) {
   const { error } = await supabase.auth.updateUser(
     { email },
     { emailRedirectTo: `${publicOrigin()}/auth/callback?next=/profile` }

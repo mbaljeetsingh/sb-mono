@@ -31,7 +31,10 @@ export const signUpSchema = z
 
 export const forgotPasswordSchema = z.object({ email });
 
-export const changeEmailSchema = z.object({ email });
+export const changeEmailSchema = z.object({
+  email,
+  password: z.string().min(1, 'Enter your password'),
+});
 
 export const updatePasswordSchema = z
   .object({ password: newPassword, confirmPassword: z.string() })

@@ -11,23 +11,15 @@ export const Route = createFileRoute('/auth/callback')({
     redirect: z.string().optional().catch(undefined),
     next: z.string().optional().catch(undefined),
     error_description: z.string().optional().catch(undefined),
-    // The first of an email change's two links lands here with a note and
-    // no code; the change applies when the other one is opened.
-    message: z.string().optional().catch(undefined),
     // Read when the page opens, before the client strips it from the URL.
     code: z.string().optional().catch(undefined),
   }),
   head: () => ({ meta: [{ title: 'Signing you in…' }] }),
   beforeLoad: async ({ search }) => {
     await refreshAuth();
-    if (search.message) {
-      toast.success('One address confirmed', {
-        description: 'Open the link sent to the other one to finish.',
-      });
-    }
-    // Only an email change's links come back to /profile (changeEmail).
-    // The last one applies the change on the server either way; only the
-    // browser that asked for it holds the PKCE verifier to sign in here.
+    // Only an email change's link comes back to /profile (changeEmail). It
+    // applies the change on the server either way; only the browser that
+    // asked for it holds the PKCE verifier to sign in here.
     if (search.code && search.next === '/profile') {
       const email = useAuthStore.getState().user?.email;
       toast.success('Email changed', {

@@ -12,7 +12,12 @@ import {
   changeEmailSchema,
 } from '@/features/auth/schemas';
 import { errorMessage } from '@/lib/errors';
-import { changeEmail, useAuthStore } from '@/stores/auth';
+import {
+  WrongPasswordError,
+  changeEmail,
+  sendEmailChange,
+  useAuthStore,
+} from '@/stores/auth';
 import { ProfileSection } from './profile-section';
 
 const sameAddress = (a: string, b: string | undefined) =>
@@ -20,8 +25,9 @@ const sameAddress = (a: string, b: string | undefined) =>
 
 /**
  * The account's address, and a new one to move it to: same account, so its
- * matches and clubs stay. Only for accounts that sign in with a password;
- * a Google-only account's address belongs to Google.
+ * matches and clubs stay. Only the new address confirms, so the current
+ * password is asked. Only for accounts that sign in with a password; a
+ * Google-only account's address belongs to Google.
  */
 export function ChangeEmailCard() {
   const email = useAuthStore((state) => state.user?.email);
@@ -31,20 +37,24 @@ export function ChangeEmailCard() {
   );
   const form = useForm<ChangeEmailValues>({
     resolver: zodResolver(changeEmailSchema),
-    defaultValues: { email: '' },
+    defaultValues: { email: '', password: '' },
   });
   const { errors, isSubmitting } = form.formState;
   const draft = useWatch({ control: form.control, name: 'email' });
 
-  const onSubmit = form.handleSubmit(async ({ email: next }) => {
+  const onSubmit = form.handleSubmit(async ({ email: next, password }) => {
     try {
-      await changeEmail(next);
+      await changeEmail(next, password);
       form.reset();
-      toast.success('Check both inboxes to confirm', {
+      toast.success(`Open the link sent to ${next}`, {
         description: `Until then you sign in with ${email}.`,
       });
     } catch (error: unknown) {
-      toast.error(errorMessage(error));
+      if (error instanceof WrongPasswordError) {
+        form.setError('password', { message: error.message });
+      } else {
+        toast.error(errorMessage(error));
+      }
     }
   });
 
@@ -60,23 +70,33 @@ export function ChangeEmailCard() {
           {pendingEmail && (
             <PendingEmail current={email} pending={pendingEmail} />
           )}
-          <FormField
-            id="newEmail"
-            label="New email"
-            type="email"
-            inputMode="email"
-            autoComplete="email"
-            autoCapitalize="none"
-            spellCheck={false}
-            placeholder="you@example.com"
-            description={
-              <>
-                Now <span className="font-medium text-fg">{email}</span>
-              </>
-            }
-            error={errors.email}
-            {...form.register('email')}
-          />
+          <div className="grid gap-4 sm:grid-cols-2">
+            <FormField
+              id="newEmail"
+              label="New email"
+              type="email"
+              inputMode="email"
+              autoComplete="email"
+              autoCapitalize="none"
+              spellCheck={false}
+              placeholder="you@example.com"
+              description={
+                <>
+                  Now <span className="font-medium text-fg">{email}</span>
+                </>
+              }
+              error={errors.email}
+              {...form.register('email')}
+            />
+            <FormField
+              id="currentPassword"
+              label="Current password"
+              type="password"
+              autoComplete="current-password"
+              error={errors.password}
+              {...form.register('password')}
+            />
+          </div>
           <Button
             type="submit"
             variant="secondary"
@@ -93,7 +113,7 @@ export function ChangeEmailCard() {
   );
 }
 
-/** A change waiting on its two links, with a way to send them again. */
+/** A change waiting on its link, with a way to send it again. */
 function PendingEmail({
   current,
   pending,
@@ -106,10 +126,8 @@ function PendingEmail({
   const resend = async () => {
     setIsSending(true);
     try {
-      await changeEmail(pending);
-      toast.success('Sent again', {
-        description: `To ${current} and ${pending}.`,
-      });
+      await sendEmailChange(pending);
+      toast.success('Sent again', { description: `To ${pending}.` });
     } catch (error: unknown) {
       toast.error(errorMessage(error));
     } finally {
@@ -127,8 +145,8 @@ function PendingEmail({
             {pending}
           </div>
           <div>
-            Check both inboxes to confirm. Until then you sign in with {current}
-            .
+            Open the link sent to it to confirm. Until then you sign in with{' '}
+            {current}.
           </div>
         </div>
         <Button
