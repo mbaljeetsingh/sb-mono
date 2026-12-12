@@ -66,14 +66,26 @@ describe('sync client', () => {
       expect(log.instance.getSnapshot().pendingCount).toBe(0);
     });
 
-    it("keeps them when the role couldn't be checked", async () => {
+    it("keeps them while the role can't be checked, and lets go once it can", async () => {
+      vi.useFakeTimers();
       const fake = new FakeSupabase();
       const { log } = await scoring(fake);
-      fake.fail({ kind: 'rpc', rpc: 'match_role' }, undefined, 5);
+      fake.fail({ kind: 'rpc', rpc: 'match_role' }, undefined, 1);
       log.instance.append(point);
       await settle();
       expect(log.instance.getSnapshot().events).toHaveLength(2);
       expect(log.instance.getSnapshot().pendingCount).toBe(1);
+      // The check is asked again after a pause, not in a loop.
+      const asked = () =>
+        fake.operations.filter((op) => op.rpc === 'match_role').length;
+      const before = asked();
+      await vi.advanceTimersByTimeAsync(1_000);
+      expect(asked()).toBe(before);
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(asked()).toBe(before + 1);
+      expect(log.instance.getSnapshot().events).toHaveLength(1);
+      expect(log.instance.getSnapshot().pendingCount).toBe(0);
+      vi.useRealTimers();
     });
   });
 });

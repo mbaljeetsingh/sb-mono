@@ -132,6 +132,9 @@ export type MatchRowStoreOptions = {
   /** Offline at start: show the saved row at once instead of after the
    *  fetch's retries give up. */
   connectivity?: Connectivity;
+  /** The server answered that this device may not write here (no club
+   *  role, a dead scorer key): writes it refused can be let go. */
+  onNoRole?: () => void;
   now?: () => number;
 };
 
@@ -165,6 +168,7 @@ export const createMatchRowStore = ({
   store,
   deviceId,
   connectivity,
+  onNoRole,
   now = Date.now,
 }: MatchRowStoreOptions): MatchRowStore => {
   const state = createObservable(INITIAL(deviceId));
@@ -189,6 +193,9 @@ export const createMatchRowStore = ({
   // change; undefined forces the next one.
   let askedFor: string | null | undefined = null;
   let roleSeq = 0;
+  // A failed check asks again after a pause, longer each time it fails.
+  let roleRetry: ReturnType<typeof setTimeout> | null = null;
+  let roleFailures = 0;
 
   let started = false;
   let disposed = false;
@@ -259,6 +266,12 @@ export const createMatchRowStore = ({
     return `|${presentedKey}`;
   };
 
+  /** The key a write sends: on a club match only a presented scorer key (an
+   *  owner key counts for nothing there; the server knows admins by account),
+   *  elsewhere the owner key first. */
+  const writeKey = () =>
+    serverRow?.club_id ? presentedKey : (ownerKey ?? presentedKey);
+
   /** Ask the server what this device may do. Offline, a scorer key is
    *  assumed to score and a club role stays unknown (scoring optimistically):
    *  writes are re-checked on the server anyway. */
@@ -282,18 +295,30 @@ export const createMatchRowStore = ({
     if (seq !== roleSeq || disposed) return undefined;
     if (error) {
       console.warn('[sync] checking the match role failed', error);
-      // Ask again on the next change.
-      askedFor = undefined;
       if (!isClub) {
         serverRole = 'scorer';
         isServerRoleChecked = true;
       }
+      // Not straight away (emit would ask again at once): after a pause.
+      roleFailures += 1;
+      if (roleRetry) clearTimeout(roleRetry);
+      roleRetry = setTimeout(
+        () => {
+          roleRetry = null;
+          if (disposed || askedFor !== question) return;
+          askedFor = undefined;
+          emit();
+        },
+        Math.min(60_000, 2_000 * 2 ** (roleFailures - 1))
+      );
       emit();
       return undefined;
     }
+    roleFailures = 0;
     serverRole = data === 'owner' || data === 'scorer' ? data : null;
     isServerRoleChecked = true;
     emit();
+    if (serverRole === null) onNoRole?.();
     return serverRole;
   };
 
@@ -473,7 +498,7 @@ export const createMatchRowStore = ({
     const { data, error } = await supabase.rpc('update_match', {
       p_match_id: matchId,
       p_patch: patch as Json,
-      p_key: (ownerKey ?? presentedKey) || undefined,
+      p_key: writeKey() || undefined,
     });
 
     // Settle the columns no newer write has claimed since.
@@ -548,7 +573,7 @@ export const createMatchRowStore = ({
       p_match_id: matchId,
       p_device_id: deviceId,
       // Generated RPC types model the SQL default as optional, not nullable.
-      p_token: (ownerKey ?? presentedKey) || undefined,
+      p_token: writeKey() || undefined,
     });
     if (error) {
       console.warn('[sync] claim_scoring failed', error);
@@ -603,6 +628,7 @@ export const createMatchRowStore = ({
     dispose() {
       if (disposed) return;
       disposed = true;
+      if (roleRetry) clearTimeout(roleRetry);
       if (realtime) void supabase.removeChannel(realtime);
       unsubscribeAuth?.();
     },

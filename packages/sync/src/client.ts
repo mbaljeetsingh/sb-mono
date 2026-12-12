@@ -86,23 +86,27 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         channelFactory,
         connectivity,
         syncStatus,
-        // A refused write: ask the server again what this device may do. When
-        // it says nothing, the refused points can never land: stop showing
-        // them. Any other answer (or none) keeps them.
+        // A refused write: ask the server again what this device may do
+        // (an answer of none drops the refused points, below).
         onRefused: () => {
-          void matchRows
-            .get(matchId)
-            .recheckRole()
-            .then((role) => {
-              if (role === null) eventLogs.get(matchId).dropRefused();
-            });
+          void matchRows.peek(matchId)?.recheckRole();
         },
       }),
     { lingerMs }
   );
   const matchRows = createRegistry(
     (matchId) =>
-      createMatchRowStore({ matchId, supabase, store, deviceId, connectivity }),
+      createMatchRowStore({
+        matchId,
+        supabase,
+        store,
+        deviceId,
+        connectivity,
+        // The server says this device may not write here (whenever it is
+        // asked): points it refused can never land, so stop showing them.
+        // A failed check, or nothing to ask, keeps them.
+        onNoRole: () => eventLogs.peek(matchId)?.dropRefused(),
+      }),
     {
       lingerMs,
     }

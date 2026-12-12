@@ -513,6 +513,23 @@ describe('write access', () => {
     });
   });
 
+  it('claims scoring on a club match with the scorer key, not an owner key', async () => {
+    fake.seedMatch(
+      { id: MATCH, owner_id: 'owner', club_id: 'c1' },
+      { owner: `owner-${MATCH}`, scorer: 'tok' }
+    );
+    fake.uid = 'former-admin';
+    // The phone that started it (it holds the owner key), handed the link.
+    const store = await open('dev-1');
+    store.presentKey('tok');
+    await settle();
+    expect(await store.claimScoring()).toBe(true);
+    const claim = fake.operations
+      .filter((o) => o.rpc === 'claim_scoring')
+      .at(-1);
+    expect(claim?.args?.p_token).toBe('tok');
+  });
+
   it("gives no answer when the role can't be checked, or there's nothing to ask", async () => {
     fake.seedMatch({ id: MATCH, owner_id: 'owner', club_id: 'c1' });
     fake.clubAdmins.set('c1', new Set(['admin']));
