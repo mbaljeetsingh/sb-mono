@@ -20,6 +20,34 @@ export const cleanPlayerName = (name: string): string =>
 
 export const newPlayerId = (): string => `p_${ulid().slice(-10).toLowerCase()}`;
 
+/** The name someone joining a club starts from: their account's name, or
+ *  the words at the start of their email (`raj.singh82@…` → "Raj Singh").
+ *  They see it and can change it before it goes on the list. */
+export function suggestPlayerName(
+  displayName: string | null | undefined,
+  email: string | null | undefined
+): string {
+  const name = cleanPlayerName(displayName ?? '');
+  if (name) return name;
+  const local = (email ?? '').split('@')[0] ?? '';
+  const words = local
+    .split(/[^\p{L}]+/u)
+    .filter(Boolean)
+    .map(
+      (word) => word[0]!.toLocaleUpperCase() + word.slice(1).toLocaleLowerCase()
+    );
+  return cleanPlayerName(words.join(' '));
+}
+
+/** The active player with this name (any case), if there is one. */
+export const activePlayerNamed = (
+  players: readonly ClubPlayer[],
+  name: string
+): ClubPlayer | undefined =>
+  players.find(
+    (p) => !p.isRemoved && fold(p.name) === fold(cleanPlayerName(name))
+  );
+
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 

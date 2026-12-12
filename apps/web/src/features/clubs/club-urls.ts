@@ -11,3 +11,7 @@ export function clubUrl(clubId: string, view: ClubView = {}): string {
   ).toString();
   return `${publicOrigin()}/c/${clubId}${query ? `?${query}` : ''}`;
 }
+
+/** The owner's invite: the club's link with its join key. */
+export const clubJoinUrl = (clubId: string, key: string): string =>
+  clubUrl(clubId, { join: key });

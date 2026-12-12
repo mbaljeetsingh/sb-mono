@@ -18,8 +18,11 @@ import { ClubResults, LiveNow, pairingByKey } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
+import { InviteDialog } from './invite-dialog';
+import { JoinClubDialog } from './join-club-dialog';
 import { PairingGamesDialog } from './pairing-games-dialog';
 import { playedAt } from './result-row';
+import { useClubLinks } from './use-club-links';
 import { useClubMatches } from './use-club-matches';
 import { useRecentClubs } from './use-recent-clubs';
 
@@ -99,6 +102,9 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
+  const [isInviteOpen, setInviteOpen] = useState(false);
+  // Names linked to accounts: avatars on the table, the join link's sheet.
+  const clubLinks = useClubLinks(club.id);
   // A pairing's games, from its row in Results, open while the URL names
   // the pairing. Found again in each render, so a game saved or deleted
   // shows in the list.
@@ -127,6 +133,7 @@ function ClubPage({
         hasTypeableSports={typeableSports(club.sports).length > 0}
         onAddResult={() => openAdd(latestPlayed(matches.rows))}
         onEdit={() => setEditOpen(true)}
+        onInvite={() => setInviteOpen(true)}
       />
       {matches.error && (
         <Alert variant="destructive">
@@ -150,6 +157,8 @@ function ClubPage({
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
           <ClubTableCard
             club={club}
+            isOwner={!!ownerId}
+            clubLinks={clubLinks}
             results={matches.results}
             now={now}
             view={view}
@@ -194,7 +203,28 @@ function ClubPage({
         />
       )}
       {ownerId && isEditOpen && (
-        <EditClubDialog club={club} onOpenChange={setEditOpen} />
+        <EditClubDialog
+          club={club}
+          links={clubLinks.byPlayer}
+          onOpenChange={setEditOpen}
+        />
+      )}
+      {ownerId && (
+        <InviteDialog
+          club={club}
+          clubLinks={clubLinks}
+          open={isInviteOpen}
+          onOpenChange={setInviteOpen}
+        />
+      )}
+      {view.join && (
+        <JoinClubDialog
+          key={view.join}
+          club={club}
+          joinKey={view.join}
+          clubLinks={clubLinks}
+          onClose={() => onView({ join: undefined })}
+        />
       )}
     </div>
   );

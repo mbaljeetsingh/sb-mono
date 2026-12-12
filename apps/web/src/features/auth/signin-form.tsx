@@ -93,7 +93,10 @@ export function SigninForm({ redirect }: { redirect?: string }) {
           <SocialSignIn />
         </FieldGroup>
         <AuthFooter>
-          Don't have an account? <Link to="/auth/signup">Sign up</Link>
+          Don't have an account?{' '}
+          <Link to="/auth/signup" search={{ redirect }}>
+            Sign up
+          </Link>
         </AuthFooter>
       </form>
     </div>

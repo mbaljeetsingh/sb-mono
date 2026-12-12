@@ -23,7 +23,67 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "clubs": {
+            "club_added_names": {
+                  Row: {
+                    "club_id": string,"player_id": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"player_id": string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: string,"player_id"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_added_names_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_keys": {
+                  Row: {
+                    "club_id": string,"join_key": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"join_key": string
+                  }
+                  Update: {
+                    "club_id"?: string,"join_key"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_keys_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: true
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"club_members": {
+                  Row: {
+                    "club_id": string,"created_at": string,"player_id": string,"role": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "club_id": string,"created_at"?: string,"player_id": string,"role"?: string,"user_id": string
+                  }
+                  Update: {
+                    "club_id"?: string,"created_at"?: string,"player_id"?: string,"role"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "club_members_club_id_fkey"
+      columns: ["club_id"]
+isOneToOne: false
+      referencedRelation: "clubs"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"clubs": {
                   Row: {
                     "created_at": string,"id": string,"name": string,"owner_id": string,"players": NonNullable<Json>,"sports": (string)[],"updated_at": string
                   }
@@ -177,6 +237,9 @@ isOneToOne: false
 "authorize":
 { Args: { "requested_permission": Database["public"]['Enums']["app_permission"] }; Returns: boolean
                            },
+"check_club_join_key":
+{ Args: { "p_club_id": string,"p_key": string }; Returns: boolean
+                           },
 "claim_matches":
 { Args: { "p_keys": (string)[],"p_match_ids": (string)[] }; Returns: number
                            },
@@ -185,6 +248,9 @@ isOneToOne: false
                            },
 "cleanup_anonymous_matches":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"club_join_key":
+{ Args: { "p_club_id": string,"p_reset"?: boolean }; Returns: string
                            },
 "create_match":
 { Args: { "p_match": Json }; Returns: string
@@ -217,8 +283,24 @@ isOneToOne: false
         isOneToOne: false
         isSetofReturn: true
       } },
+"get_club_members":
+{ Args: { "p_club_id": string }; Returns: {
+              "avatar_url": string,"display_name": string,"email_hint": string,"is_me": boolean,"player_id": string
+            }[]
+                           },
+"get_my_memberships":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "club_id": string,"club_name": string,"player_id": string,"player_name": string,"sports": (string)[]
+            }[]
+                           },
 "get_my_permissions":
 { Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"join_club":
+{ Args: { "p_club_id": string,"p_key": string,"p_player_id": string }; Returns: undefined
+                           },
+"join_club_as_new":
+{ Args: { "p_club_id": string,"p_key": string,"p_name": string }; Returns: string
                            },
 "match_role":
 { Args: { "p_key"?: string,"p_match_id": string }; Returns: string
@@ -228,6 +310,9 @@ isOneToOne: false
                            },
 "scorer_key":
 { Args: { "p_key"?: string,"p_match_id": string,"p_reset"?: boolean }; Returns: string
+                           },
+"unlink_club_player":
+{ Args: { "p_club_id": string,"p_player_id": string }; Returns: undefined
                            },
 "update_match":
 { Args: { "p_key"?: string,"p_match_id": string,"p_patch": Json }; Returns: {

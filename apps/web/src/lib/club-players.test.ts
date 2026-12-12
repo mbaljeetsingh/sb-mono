@@ -11,6 +11,8 @@ import {
   readClubPlayers,
   removePlayer,
   renamePlayer,
+  activePlayerNamed,
+  suggestPlayerName,
 } from './club-players';
 
 const ids = () => {
@@ -162,5 +164,34 @@ describe('pickerPlayers', () => {
       'Simran',
       'Zoya',
     ]);
+  });
+});
+
+describe('suggestPlayerName', () => {
+  it("uses the account's name first", () => {
+    expect(suggestPlayerName('  Simran   K ', 'x@example.com')).toBe(
+      'Simran K'
+    );
+  });
+  it('makes words from the start of the email', () => {
+    expect(suggestPlayerName(null, 'raj.singh82@gmail.com')).toBe('Raj Singh');
+    expect(suggestPlayerName('', 'NEHA_k@example.com')).toBe('Neha K');
+  });
+  it('is empty with nothing to go on', () => {
+    expect(suggestPlayerName(null, '1234@example.com')).toBe('');
+    expect(suggestPlayerName(undefined, undefined)).toBe('');
+  });
+});
+
+describe('activePlayerNamed', () => {
+  const players = [
+    { id: 'p_1', name: 'Raj' },
+    { id: 'p_2', name: 'Old', isRemoved: true },
+  ];
+  it('finds an active name in any case and spacing', () => {
+    expect(activePlayerNamed(players, ' raj ')?.id).toBe('p_1');
+  });
+  it('skips removed names', () => {
+    expect(activePlayerNamed(players, 'Old')).toBeUndefined();
   });
 });

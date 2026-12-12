@@ -4,6 +4,7 @@ import { Plus, Users } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
+import { myMembershipsQuery } from '@/data/club-members';
 import { myClubsQuery } from '@/data/clubs';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
@@ -15,17 +16,27 @@ const playerCount = (count: number) =>
   `${count} ${count === 1 ? 'player' : 'players'}`;
 
 /**
- * /clubs: the clubs you keep (signed in) and the ones this device opened.
- * Signed out it says what a club is; only an owner needs an account.
+ * /clubs: the clubs you keep or linked your name in (signed in) and the ones
+ * this device opened. Signed out it says what a club is; only an owner
+ * needs an account.
  */
 export function ClubsScreen() {
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const clubs = useQuery({ ...myClubsQuery(userId ?? ''), enabled: !!userId });
+  const memberships = useQuery({
+    ...myMembershipsQuery(userId ?? ''),
+    enabled: !!userId,
+  });
   const recent = useRecentClubs();
   const [isNewOpen, setNewOpen] = useState(false);
   const owned = clubs.data ?? [];
+  const joined = (memberships.data ?? []).filter(
+    (club) => !owned.some((mine) => mine.id === club.clubId)
+  );
   const visited = recent.clubs.filter(
-    (club) => !owned.some((mine) => mine.id === club.id)
+    (club) =>
+      !owned.some((mine) => mine.id === club.id) &&
+      !joined.some((member) => member.clubId === club.id)
   );
 
   return (
@@ -57,7 +68,7 @@ export function ClubsScreen() {
               </AlertDescription>
             </Alert>
           )}
-          {clubs.isSuccess && owned.length === 0 && (
+          {clubs.isSuccess && owned.length === 0 && joined.length === 0 && (
             <p className="rounded-2xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-fg-muted">
               No clubs yet. Make one for the group you play with, add the names,
               and share its link.
@@ -73,6 +84,17 @@ export function ClubsScreen() {
                 detail={playerCount(
                   club.players.filter((p) => !p.isRemoved).length
                 )}
+              />
+            ))}
+            {joined.map((club) => (
+              <ClubCard
+                key={club.clubId}
+                clubId={club.clubId}
+                name={club.clubName}
+                sports={club.sports}
+                detail={
+                  club.playerName ? `You're ${club.playerName}` : 'Joined'
+                }
               />
             ))}
           </ul>

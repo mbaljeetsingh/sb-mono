@@ -49,7 +49,7 @@ export const FORM_GAMES = 5;
 
 /** Who won each of a result's games, in order. Without the scores, the
  *  games won come first: the count is right, the order a guess. */
-const gameWinners = (result: ClubResult): SideId[] => {
+export const gameWinners = (result: ClubResult): SideId[] => {
   const { a, b } = result.gamesWon;
   const games = result.games;
   if (games && games.length === a + b) {
@@ -58,7 +58,7 @@ const gameWinners = (result: ClubResult): SideId[] => {
   return [...Array<SideId>(a).fill('A'), ...Array<SideId>(b).fill('B')];
 };
 
-const SIDE_OF: Record<ClubSlot, SideId> = {
+export const SIDE_OF: Record<ClubSlot, SideId> = {
   a1: 'A',
   a2: 'A',
   b1: 'B',
@@ -85,7 +85,7 @@ export function isLeftOnCourt(startedAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(startedAt) > LEFT_ON_COURT_MS;
 }
 
-type TableOptions = {
+export type TableOptions = {
   sport: SportId;
   isDoubles: boolean;
   since?: Date;
@@ -95,7 +95,7 @@ type TableOptions = {
 
 /** In the table these options make: the sport, singles or doubles, and
  *  the period. */
-function isCounted(result: ClubResult, options: TableOptions): boolean {
+export function isCounted(result: ClubResult, options: TableOptions): boolean {
   if (result.sport !== options.sport) return false;
   if (result.isDoubles !== options.isDoubles) return false;
   const at = Date.parse(result.endedAt);

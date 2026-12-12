@@ -1,6 +1,6 @@
 import { SportIcon } from '@sb/themes-react';
 import { Link } from '@tanstack/react-router';
-import { Pencil, Play, Plus, Share2, Users } from 'lucide-react';
+import { Pencil, Play, Plus, Share2, UserPlus, Users } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { Club } from '@/data/clubs';
 import { shareLink } from '@/features/match/share-link';
@@ -8,13 +8,16 @@ import { activePlayers } from '@/lib/club-players';
 import { clubUrl } from './club-urls';
 import { SportChips } from './sport-chips';
 
-/** The club's name and sports, and what the owner can do from here. */
+/** The club's name and sports, and what the owner can do from here. The
+ *  owner shares an invite (the link with its join key); everyone else the
+ *  plain link. */
 export function ClubHeader({
   club,
   isOwner,
   hasTypeableSports,
   onAddResult,
   onEdit,
+  onInvite,
 }: {
   club: Club;
   isOwner: boolean;
@@ -22,6 +25,7 @@ export function ClubHeader({
   hasTypeableSports: boolean;
   onAddResult: () => void;
   onEdit: () => void;
+  onInvite: () => void;
 }) {
   const count = activePlayers(club.players).length;
   return (
@@ -76,14 +80,21 @@ export function ClubHeader({
             Score live
           </Button>
         )}
-        <Button
-          variant="secondary"
-          className="h-10"
-          onClick={() => void shareLink(clubUrl(club.id), club.name)}
-        >
-          <Share2 />
-          Share link
-        </Button>
+        {isOwner ? (
+          <Button variant="secondary" className="h-10" onClick={onInvite}>
+            <UserPlus />
+            Invite
+          </Button>
+        ) : (
+          <Button
+            variant="secondary"
+            className="h-10"
+            onClick={() => void shareLink(clubUrl(club.id), club.name)}
+          >
+            <Share2 />
+            Share link
+          </Button>
+        )}
       </div>
     </header>
   );
