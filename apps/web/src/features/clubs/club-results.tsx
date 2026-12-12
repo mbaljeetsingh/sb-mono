@@ -1,19 +1,20 @@
-import { canTypeResult, getPreset, type MatchSummary } from '@sb/engine';
-import { isPresetId, sportIdFromPreset } from '@sb/sync';
+import type { MatchSummary } from '@sb/engine';
+import { sportIdFromPreset } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
+import { groupByPairing, type PairingGroup } from '@/lib/club-results';
 import {
-  groupByPairing,
-  hasClubPlayers,
-  type PairingGroup,
-} from '@/lib/club-results';
-import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
+  firstPeriodWith,
+  localDay,
+  type Period,
+  periodStart,
+} from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
-import { type GamesAction, playedAt, ResultRow, teamName } from './result-row';
+import { playedAt, teamName } from './result-row';
 
 const PAGE = 20;
 
@@ -77,41 +78,26 @@ export function dayLabel(iso: string, now: Date): string {
 }
 
 /** Finished games, newest first under a heading per day; the same pairing's
- *  games on a day share a row. The owner can open one to fix it, or delete
- *  it. */
+ *  games on a day share a row, which opens its games. */
 export function ClubResults({
-  clubId,
   matches,
   summaries,
-  isOwner,
   now,
   period: picked,
   onPeriod,
   onGames,
 }: {
-  clubId: string;
   matches: readonly ClubMatch[];
   summaries: ReadonlyMap<string, MatchSummary>;
-  isOwner: boolean;
   now: Date;
   /** The one picked; none: the shortest period with results, today first
    *  (the session in front of you, and its rematches). */
   period: Period | undefined;
   onPeriod: (period: Period) => void;
-  /** The owner's games dialog for a result's pairing: to add games, or fix
-   *  a typed score. */
-  onGames?: (match: ClubMatch) => void;
+  /** A pairing's games: to see them, and for the owner to add one, fix a
+   *  typed score or delete one. */
+  onGames: (group: PairingGroup<ResultEntry>) => void;
 }) {
-  // One way in for both: games join a pairing on any day (saved on that
-  // day), in a format typed in and with the club's players; a typed score
-  // can be fixed.
-  // Named for what the dialog offers: adding (and fixing), or only fixing.
-  const gamesOf = (entry: ResultEntry): GamesAction | undefined => {
-    if (!onGames) return undefined;
-    const open = () => onGames(entry.match);
-    if (canAddGames(entry.match)) return { open, label: 'Add / edit games' };
-    return entry.summary?.isTyped ? { open, label: 'Edit score' } : undefined;
-  };
   const [shown, setShown] = useState(PAGE);
   const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
   const since = periodStart(period, now)?.getTime();
@@ -145,30 +131,15 @@ export function ClubResults({
                 {day}
               </h3>
               <ul className="flex flex-col divide-y divide-border">
-                {dayGroups.map((group) =>
-                  group.items.length > 1 ? (
-                    <PairingRow
-                      key={group.key}
-                      clubId={clubId}
-                      group={group}
-                      isOwner={isOwner}
-                      gamesOf={gamesOf}
-                      hasSport={hasSports}
-                      now={now}
-                    />
-                  ) : (
-                    <ResultRow
-                      key={group.key}
-                      clubId={clubId}
-                      match={group.items[0]!.match}
-                      summary={group.items[0]!.summary}
-                      isOwner={isOwner}
-                      games={gamesOf(group.items[0]!)}
-                      hasSport={hasSports}
-                      now={now}
-                    />
-                  )
-                )}
+                {dayGroups.map((group) => (
+                  <PairingRow
+                    key={group.key}
+                    group={group}
+                    hasSport={hasSports}
+                    now={now}
+                    onOpen={() => onGames(group)}
+                  />
+                ))}
               </ul>
             </div>
           ))}
@@ -182,12 +153,6 @@ export function ClubResults({
     </section>
   );
 }
-
-/** Whether another game can be typed for a match's pairing. */
-const canAddGames = (match: ClubMatch) =>
-  isPresetId(match.sport_preset) &&
-  canTypeResult(getPreset(match.sport_preset).config) &&
-  hasClubPlayers({ isDoubles: match.is_doubles, slots: match.slots });
 
 /** Results as Results groups them. */
 export const resultEntries = (
@@ -205,20 +170,22 @@ export const resultEntries = (
       gamesWon: summary?.gamesWon ?? { a: 0, b: 0 },
       games: summary?.games ?? [],
       day: dayLabel(playedAt(match), now),
+      dayKey: localDay(new Date(playedAt(match))),
       match,
       summary,
     };
   });
 
-/** The pairing `matchId` is in, on its day, among `matches`. */
-export const pairingOf = (
+/** The pairing with this key (its day, sport and players) among
+ *  `matches`: found again as games are added or deleted. */
+export const pairingByKey = (
   matches: readonly ClubMatch[],
   summaries: ReadonlyMap<string, MatchSummary>,
   now: Date,
-  matchId: string
+  key: string
 ) =>
-  groupByPairing(resultEntries(matches, summaries, now)).find((group) =>
-    group.items.some((item) => item.id === matchId)
+  groupByPairing(resultEntries(matches, summaries, now)).find(
+    (group) => group.key === key
   );
 
 /** Rows in runs of one day each, newest first as given. */

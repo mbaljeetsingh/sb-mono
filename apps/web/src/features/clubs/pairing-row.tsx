@@ -1,18 +1,10 @@
 import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportLabel } from '@sb/sync';
-import { ChevronDown, Pencil } from 'lucide-react';
-import { useState } from 'react';
-import { Button } from '@/components/ui/button';
+import { gameUnit } from '@/lib/club-table';
+import { ChevronRight } from 'lucide-react';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
-import {
-  GameLine,
-  type GamesAction,
-  playedAt,
-  ResultRow,
-  SideName,
-  teamName,
-} from './result-row';
+import { GameLine, playedAt, teamName } from './result-row';
 
 export type ResultEntry = ResultItem & {
   match: ClubMatch;
@@ -20,97 +12,47 @@ export type ResultEntry = ResultItem & {
 };
 
 /**
- * The same pairing's games on one day, as one row: every game's score as a
- * pill. Tapping it lists the matches, with their winners, each to open or
- * delete on its own.
+ * A pairing's games on one day, as one row, the same for one game or eight:
+ * the names, then every game's score as a pill. Tapping it opens its games.
  */
 export function PairingRow({
-  clubId,
   group,
-  isOwner,
-  gamesOf,
   hasSport,
   now,
+  onOpen,
 }: {
-  clubId: string;
   group: PairingGroup<ResultEntry>;
-  isOwner: boolean;
-  gamesOf?: (entry: ResultEntry) => GamesAction | undefined;
   hasSport: boolean;
   now: Date;
+  onOpen: () => void;
 }) {
-  const [isOpen, setOpen] = useState(false);
   const newest = group.items[0]!;
-  // Adding where any of its games allows it; else fixing, where one can.
-  const actions = group.items.flatMap((item) => gamesOf?.(item) ?? []);
-  const games =
-    actions.find((a) => a.label === 'Add / edit games') ?? actions[0];
+  const count = group.games.length;
+  const when = formatRelativeTime(playedAt(newest.match), now);
   return (
-    <li className="flex flex-col py-1">
-      {/* The whole row is the tap target. */}
+    <li>
       <button
         type="button"
-        aria-expanded={isOpen}
-        onClick={() => setOpen((open) => !open)}
-        className="group flex min-w-0 items-center gap-3 rounded-xl px-1 py-2 text-left"
+        onClick={onOpen}
+        className="flex w-full min-w-0 items-center gap-3 rounded-xl px-1 py-3 text-left transition hover:bg-muted/50"
       >
         <span className="min-w-0 flex-1">
-          <span className="block text-sm">
-            <SideName
-              name={teamName(newest.match, 'A')}
-              winner={null}
-              side="A"
-            />
-            <span className="text-fg-subtle"> v </span>
-            <SideName
-              name={teamName(newest.match, 'B')}
-              winner={null}
-              side="B"
-            />
+          <span className="block text-sm font-medium">
+            {teamName(newest.match, 'A')}
+            <span className="font-normal text-fg-subtle"> v </span>
+            {teamName(newest.match, 'B')}
           </span>
-          {/* Who's ahead shows once it's opened: the row is the games, not
-              a match result. */}
           <GameLine
             sport={hasSport ? sportLabel(newest.sport) : undefined}
             games={group.games}
-            when={formatRelativeTime(playedAt(newest.match), now)}
+            fallback={newest.summary?.scoreline}
+            when={
+              count > 1 ? `${count} ${gameUnit(newest.sport)}s · ${when}` : when
+            }
           />
         </span>
-        {/* In the column single rows keep for their menu; -mr-1 undoes the
-            row's padding, so it centres on their menu buttons. */}
-        <span className="-mr-1 flex size-7 shrink-0 items-center justify-center text-fg-muted">
-          <ChevronDown className="size-4 transition-transform group-aria-expanded:rotate-180" />
-        </span>
+        <ChevronRight className="size-4 shrink-0 text-fg-subtle" />
       </button>
-      {isOpen && (
-        <ul className="ml-2 flex flex-col divide-y divide-border border-l border-border pl-3">
-          {group.items.map((item) => (
-            <ResultRow
-              key={item.id}
-              clubId={clubId}
-              match={item.match}
-              summary={item.summary}
-              isOwner={isOwner}
-              games={gamesOf?.(item)}
-              hasSport={false}
-              now={now}
-            />
-          ))}
-          {games && (
-            <li className="py-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-fg-muted"
-                onClick={games.open}
-              >
-                <Pencil />
-                {games.label === 'Edit score' ? 'Edit scores' : games.label}
-              </Button>
-            </li>
-          )}
-        </ul>
-      )}
     </li>
   );
 }

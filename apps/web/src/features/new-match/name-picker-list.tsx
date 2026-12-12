@@ -73,7 +73,8 @@ export function NamePickerList({
       value={highlight}
       onValueChange={(next: string | null) => setHighlight(next)}
       onAction={run}
-      className="rounded-none bg-transparent p-0"
+      // Shrinks with a popover held to the screen; the list gives way.
+      className="min-h-0 rounded-none bg-transparent p-0"
     >
       <CommandInput
         autoFocus
@@ -96,7 +97,7 @@ export function NamePickerList({
           }
         }}
       />
-      <CommandList className="max-h-[min(18rem,40dvh)] px-1 pt-1">
+      <CommandList className="max-h-[min(18rem,40dvh)] min-h-0 px-1 pt-1">
         {typed && !isTypedListed && typed !== initialName && (
           <CommandItem value={TYPED} label={typed} className="min-h-11">
             <UserPlus />

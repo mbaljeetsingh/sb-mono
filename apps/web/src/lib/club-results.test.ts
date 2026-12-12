@@ -19,6 +19,7 @@ const result = (
       b: scores.filter((g) => g.b > g.a).length,
     },
     day,
+    dayKey: day,
   };
 };
 

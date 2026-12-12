@@ -3,6 +3,11 @@ import { SportMenu } from '@/features/new-match/sport-menu';
 import { Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from '@/components/ui/tooltip';
+import {
   Table,
   TableBody,
   TableCell,
@@ -14,7 +19,8 @@ import type { Club } from '@/data/clubs';
 import {
   type ClubResult,
   clubTable,
-  type Count,
+  FORM_GAMES,
+  rankMoves,
   type Period,
   periodDates,
   firstPeriodWith,
@@ -24,11 +30,11 @@ import {
   localDay,
   PERIOD_NAMES,
   periodText,
-  countNoun,
   gameUnit,
   tableShareText,
 } from '@/lib/club-table';
 import { cn } from '@/lib/utils';
+import { dayLabel } from './club-results';
 import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
@@ -62,9 +68,6 @@ export function ClubTableCard({
   const hasDoubles = ofSport.some((r) => r.isDoubles);
   const hasSingles = ofSport.some((r) => !r.isDoubles);
   const picked = view.players;
-  // Games or matches tell apart only where some were best of 3 or more.
-  const hasMatches = ofSport.some((r) => r.isMultiGame);
-  const count: Count = hasMatches ? (view.count ?? 'games') : 'games';
   // Doubles first: casual club play mostly is. A choice made on another sport
   // stands only where this one has results of that kind.
   const kind: Kind =
@@ -91,13 +94,19 @@ export function ClubTableCard({
     periodStart(period, sharedOn)?.getTime() !==
       periodStart(period, now)?.getTime();
   const asOf = isPast && sharedOn ? sharedOn : now;
-  const rows = clubTable(ofSport, club.players, {
+  const tableOptions = {
     sport,
     isDoubles: kind === 'doubles',
     since: periodStart(period, asOf),
     until: isPast ? periodEnd(period, asOf) : undefined,
-    count,
-  });
+  };
+  const rows = clubTable(ofSport, club.players, tableOptions);
+  const { day: movedOn, moves } = rankMoves(
+    rows,
+    ofSport,
+    club.players,
+    tableOptions
+  );
   const heading = [
     periodText(period, asOf),
     played.length > 1 ? sportLabel(sport) : null,
@@ -129,15 +138,13 @@ export function ClubTableCard({
                 club.name,
                 heading,
                 rows,
-                // Opens on this table: its period, sport, kind and count.
+                // Opens on this table: its period, sport and kind.
                 clubUrl(club.id, {
                   period,
                   on: period === 'all' ? undefined : localDay(asOf),
                   sport: played.length > 1 ? sport : undefined,
                   players: kind === 'singles' ? kind : undefined,
-                  count: count === 'matches' ? count : undefined,
-                }),
-                count
+                })
               ),
               'Leaderboard'
             )
@@ -162,14 +169,15 @@ export function ClubTableCard({
             onPeriod={(next) => onView({ period: next, on: undefined })}
             kind={hasDoubles && hasSingles ? kind : null}
             onKind={(next) => onView({ players: next })}
-            count={hasMatches ? count : undefined}
-            onCount={(next) => onView({ count: next })}
-            unit={gameUnit(sport)}
           />
         </span>
       </div>
       <p className="-mt-1 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
-        {[periodDates(period, asOf), `Counted by ${countNoun(sport, count)}`]
+        {[
+          periodDates(period, asOf),
+          `Counted by ${gameUnit(sport)}s`,
+          movedOn && `▲▼ ${movesNote(movedOn, now)}`,
+        ]
           .filter(Boolean)
           .join(' · ')}
         {isPast && (
@@ -189,6 +197,16 @@ export function ClubTableCard({
             <TableRow className="hover:bg-transparent">
               <TableHead className="h-8 w-8 px-0 text-fg-muted">#</TableHead>
               <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
+              <TableHead className="h-8 w-16 px-0 text-fg-muted">
+                <Tooltip>
+                  <TooltipTrigger render={<span className="cursor-default" />}>
+                    Form
+                  </TooltipTrigger>
+                  <TooltipContent>
+                    Last {FORM_GAMES} {gameUnit(sport)}s, latest on the right
+                  </TooltipContent>
+                </Tooltip>
+              </TableHead>
               <TableHead className="h-8 w-14 px-0 text-right text-fg-muted">
                 Won
               </TableHead>
@@ -201,21 +219,22 @@ export function ClubTableCard({
             </TableRow>
           </TableHeader>
           <TableBody className="tabular-nums">
-            {rows.map((row, index) => (
+            {rows.map((row) => (
               <TableRow
                 key={row.playerId}
                 className="border-t border-b-0 border-border hover:bg-transparent"
               >
-                <TableCell
-                  className={cn(
-                    'px-0 py-2 font-mono text-fg-muted',
-                    index === 0 && 'font-bold text-brand'
-                  )}
-                >
-                  {index + 1}
+                <TableCell className="px-0 py-2">
+                  <RankMark rank={row.rank} />
                 </TableCell>
-                <TableCell className="max-w-0 truncate px-0 py-2 font-medium">
-                  {row.name}
+                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
+                  <span className="flex min-w-0 items-center gap-1.5">
+                    <span className="truncate">{row.name}</span>
+                    {movedOn && <RankMove move={moves.get(row.playerId)} />}
+                  </span>
+                </TableCell>
+                <TableCell className="px-0 py-2">
+                  <FormDots form={row.form} />
                 </TableCell>
                 <TableCell className="px-0 py-2 text-right font-mono font-semibold">
                   {row.won}
@@ -236,5 +255,85 @@ export function ClubTableCard({
         </p>
       )}
     </section>
+  );
+}
+
+/** Gold, silver and bronze for the top three; a plain number after. */
+const MEDAL_CLASSES: Record<number, string> = {
+  1: 'bg-yellow-400/20 text-yellow-700 dark:text-yellow-300',
+  2: 'bg-zinc-400/25 text-zinc-600 dark:text-zinc-200',
+  3: 'bg-orange-700/20 text-orange-800 dark:text-orange-300',
+};
+
+function RankMark({ rank }: { rank: number }) {
+  const medal = MEDAL_CLASSES[rank];
+  return (
+    <span
+      className={cn(
+        'inline-flex size-6 items-center justify-center rounded-full font-mono text-xs',
+        medal ? cn('font-bold', medal) : 'text-fg-muted'
+      )}
+    >
+      {rank}
+    </span>
+  );
+}
+
+/** A player's last games as dots, oldest first: filled for a win. */
+function FormDots({ form }: { form: readonly boolean[] }) {
+  return (
+    <span
+      className="flex items-center gap-[3px]"
+      aria-label={`Last ${form.length}: ${form.map((won) => (won ? 'won' : 'lost')).join(', ')}`}
+    >
+      {form.map((won, index) => (
+        <span
+          // Index as key: positions in a short fixed run
+          key={index}
+          className={cn(
+            'size-2 rounded-full',
+            won ? 'bg-success' : 'bg-fg-muted/30'
+          )}
+        />
+      ))}
+    </span>
+  );
+}
+
+/** What the arrows compare: "from today's games", "from the games on
+ *  Thu 10 Dec". */
+function movesNote(day: Date, now: Date): string {
+  const label = dayLabel(day.toISOString(), now);
+  return label === 'Today' || label === 'Yesterday'
+    ? `from ${label.toLowerCase()}'s games`
+    : `from the games on ${label}`;
+}
+
+/** A player's move in rank: ▲2, ▼1, or a dash when it held. Nothing for a
+ *  player new that day. */
+function RankMove({ move }: { move: number | undefined }) {
+  if (move === undefined) return null;
+  if (move === 0) {
+    return (
+      <span
+        className="font-mono text-[10px] text-fg-subtle"
+        aria-label="Same place"
+      >
+        –
+      </span>
+    );
+  }
+  const isUp = move > 0;
+  return (
+    <span
+      className={cn(
+        'shrink-0 font-mono text-[10px] font-bold',
+        isUp ? 'text-success' : 'text-destructive'
+      )}
+      aria-label={`${isUp ? 'Up' : 'Down'} ${Math.abs(move)}`}
+    >
+      {isUp ? '▲' : '▼'}
+      {Math.abs(move)}
+    </span>
   );
 }

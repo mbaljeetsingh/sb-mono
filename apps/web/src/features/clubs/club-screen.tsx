@@ -14,7 +14,7 @@ import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { AddResultDialog } from './add-result-dialog';
 import { ClubHeader } from './club-header';
-import { ClubResults, LiveNow, pairingOf } from './club-results';
+import { ClubResults, LiveNow, pairingByKey } from './club-results';
 import { ClubTableCard } from './club-table-card';
 import type { ClubView, SetClubView } from './club-view';
 import { EditClubDialog } from './edit-club-dialog';
@@ -99,14 +99,19 @@ function ClubPage({
     setAddOpen(true);
   };
   const [isEditOpen, setEditOpen] = useState(false);
-  // A pairing's games, from a result's Add / edit games. Found again in each
-  // render, so a game saved there shows in the list.
-  const [games, setGames] = useState<{ matchId: string; key: number } | null>(
-    null
-  );
-  const gamesGroup = games
-    ? pairingOf(matches.finished, matches.byId, now, games.matchId)
+  // A pairing's games, from its row in Results, open while the URL names
+  // the pairing. Found again in each render, so a game saved or deleted
+  // shows in the list.
+  const gamesGroup = view.games
+    ? pairingByKey(matches.finished, matches.byId, now, view.games)
     : undefined;
+  // A pairing that's gone (its last game deleted) closes its sheet for
+  // good, so it can't open by itself when a game brings it back.
+  const isGamesGone =
+    !!view.games && !matches.isLoading && !matches.error && !gamesGroup;
+  useEffect(() => {
+    if (isGamesGone) onView({ games: undefined });
+  }, [isGamesGone, onView]);
   const startOfToday = periodStart('today', now)?.getTime() ?? 0;
   const { remember } = useRecentClubs();
   // So whoever came from the group's link finds the club again on /clubs.
@@ -153,28 +158,18 @@ function ClubPage({
           <ClubResults
             // A new period starts from its first page.
             key={view.results ?? 'auto'}
-            clubId={club.id}
             matches={matches.finished}
             summaries={matches.byId}
-            isOwner={!!ownerId}
             now={now}
             period={view.results}
             onPeriod={(results) => onView({ results })}
-            onGames={
-              ownerId
-                ? (match) =>
-                    setGames((current) => ({
-                      matchId: match.id,
-                      key: (current?.key ?? 0) + 1,
-                    }))
-                : undefined
-            }
+            onGames={(group) => onView({ games: group.key })}
           />
         </div>
       )}
-      {ownerId && games && gamesGroup && (
+      {gamesGroup && (
         <PairingGamesDialog
-          key={games.key}
+          key={gamesGroup.key}
           club={club}
           ownerId={ownerId}
           group={gamesGroup}
@@ -183,7 +178,7 @@ function ClubPage({
           }
           open
           onOpenChange={(isOpen) => {
-            if (!isOpen) setGames(null);
+            if (!isOpen) onView({ games: undefined });
           }}
         />
       )}

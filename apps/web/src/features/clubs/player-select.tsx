@@ -52,7 +52,12 @@ export function PlayerSelect({
         <span className="truncate">{value || label}</span>
         <ChevronDown className="text-muted-foreground" />
       </PopoverTrigger>
-      <PopoverContent side="bottom" align="start" className="w-72 p-2">
+      {/* No taller than the room beside its box: the list scrolls inside. */}
+      <PopoverContent
+        side="bottom"
+        align="start"
+        className="max-h-(--available-height) w-72 overflow-hidden p-2"
+      >
         <NamePickerList
           key={value}
           initialName={value}

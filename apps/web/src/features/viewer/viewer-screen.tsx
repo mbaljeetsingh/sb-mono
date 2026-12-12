@@ -84,6 +84,7 @@ export function ViewerScreen({
           unit={unit}
           names={{ A: who.team('A'), B: who.team('B') }}
           current={{ A: view.scores.a, B: view.scores.b }}
+          isSingleGame={config.gamesToWin === 1}
         />
         <ViewerCourt view={view} state={state} />
         {hasStarted && (

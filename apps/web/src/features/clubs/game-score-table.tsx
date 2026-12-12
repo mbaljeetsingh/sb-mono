@@ -31,7 +31,11 @@ export function ScoreHead({
   );
   return (
     <div
-      className={cn(SCORE_ROW, 'min-h-0 border-b border-border px-1 pb-2')}
+      // Stays in view over a long list of games, at its own height.
+      className={cn(
+        SCORE_ROW,
+        'sticky top-0 z-10 min-h-0 shrink-0 border-b border-border bg-popover px-1 pt-1 pb-2'
+      )}
       aria-hidden
     >
       <span />
@@ -89,10 +93,13 @@ export function ScoreInputs({
   draft,
   max,
   isBad,
+  isPlain,
+  disabled,
   autoFocus,
   firstRef,
   onChange,
   onEnter,
+  onEscape,
 }: {
   n: number;
   /** The sides, for the boxes' labels. */
@@ -101,11 +108,19 @@ export function ScoreInputs({
   /** The highest score a game allows. */
   max: number;
   isBad?: boolean;
+  /** A saved score: reads as figures (the winner's green) until tapped. */
+  isPlain?: boolean;
+  /** Locked while it saves. */
+  disabled?: boolean;
   autoFocus?: boolean;
   firstRef?: React.Ref<HTMLInputElement>;
   onChange: (draft: ScoreDraft) => void;
   onEnter?: () => void;
+  onEscape?: () => void;
 }) {
+  const other = (side: 'a' | 'b') => (side === 'a' ? 'b' : 'a');
+  const isAhead = (side: 'a' | 'b') =>
+    Number(draft[side]) > Number(draft[other(side)]);
   const box = (side: 'a' | 'b') => (
     <Input
       inputMode="numeric"
@@ -115,6 +130,7 @@ export function ScoreInputs({
       autoFocus={autoFocus && side === 'a'}
       aria-label={`Game ${n}, ${names[side]}`}
       value={draft[side]}
+      disabled={disabled}
       aria-invalid={isBad || undefined}
       onChange={(event) => {
         const digits = event.target.value.replace(/\D/g, '').slice(0, 2);
@@ -123,8 +139,18 @@ export function ScoreInputs({
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') onEnter?.();
+        if (event.key === 'Escape' && onEscape) {
+          // Undo the change, not close the sheet.
+          event.stopPropagation();
+          onEscape();
+        }
       }}
-      className="h-10 text-center font-mono text-base"
+      className={cn(
+        'h-10 text-center font-mono text-base',
+        isPlain &&
+          'border-transparent bg-transparent font-semibold shadow-none hover:bg-muted/60 focus-visible:bg-muted dark:bg-transparent',
+        isPlain && isAhead(side) && 'text-success'
+      )}
     />
   );
   return (

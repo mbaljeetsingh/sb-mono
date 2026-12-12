@@ -10,6 +10,7 @@ import { useMatchRow } from '@sb/sync/react';
 import { Link } from '@tanstack/react-router';
 import {
   ListPlus,
+  Play,
   Plus,
   Repeat2,
   Settings2,
@@ -22,11 +23,13 @@ import { toast } from '@/components/ui/toast';
 import { SheetCard } from '@/features/control/rally-sheet-card';
 import { MatchBackButton } from '@/features/match/match-back-button';
 import { MatchSheet } from '@/features/match/match-sheet';
+import { useMatchClub } from '@/features/match/use-match-club';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@sb/app';
 import { ResultTitle } from './result-title';
 import { publicOrigin } from '@/lib/native';
+import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
 
 const isSameDay = (a: Date, b: Date) =>
@@ -36,7 +39,9 @@ const isSameDay = (a: Date, b: Date) =>
 
 /**
  * /m/$id once the match is over (it was /saved): who won, the games, the
- * score sheet of every game from the event log, then Rematch and Share.
+ * score sheet of every game from the event log, then Rematch and Share. In
+ * a club, Rematch is Next game: one more game for the same four, which joins
+ * their row in the club's results.
  */
 export function ResultScreen({
   matchId,
@@ -54,7 +59,11 @@ export function ResultScreen({
     () => gameSheets(events, preset.reducer, config, who),
     [events, preset.reducer, config, who]
   );
-  const { format, updateFormat, isEnded } = useMatchRow(matchId);
+  const { format, updateFormat, isEnded, access } = useMatchRow(matchId);
+  const isAdmin = useAuthStore((s) => s.role === 'admin');
+  // A finished match's sheet holds names, Delete and (admins) Render: none
+  // of them a viewer's, so they get no button for it.
+  const hasSheet = access.canEditMatch || (isAdmin && state.matchOver);
   // Stopped before anyone won (ended, not over): no game is still in play.
   const finalState =
     isEnded && !state.matchOver ? { ...state, matchOver: true } : state;
@@ -66,9 +75,24 @@ export function ResultScreen({
   // A typed result has no rallies to go back to; an early end (retirement,
   // walkover) stays the end.
   const backToCourt = isTyped ? undefined : onBackToCourt;
+  // Rematch and playing on are for the same session: a match from another
+  // day offers New match instead.
+  const [today] = useState(() => new Date());
+  const lastPlayed = events.reduce(
+    (latest, event) => Math.max(latest, event.ts),
+    0
+  );
+  const isToday = !lastPlayed || isSameDay(new Date(lastPlayed), today);
+  // A club counts games: its next one is Next game, a game of its own.
+  // Longer matches are chosen before they start.
+  const clubId = useMatchClub(matchId);
   const isPlayOnAllowed =
+    clubId === null &&
+    isToday &&
     !!backToCourt &&
-    state.endReason === 'normal' &&
+    // Won on points (no end reason) or by the score; not a retirement,
+    // walkover or default.
+    (state.endReason ?? 'normal') === 'normal' &&
     format.gamesToWin < MAX_GAMES_TO_WIN;
   const playOn = async () => {
     try {
@@ -79,14 +103,6 @@ export function ResultScreen({
       toast.error("Couldn't change the match length");
     }
   };
-  // Rematch is for the same session: a match from another day offers New
-  // match instead.
-  const [today] = useState(() => new Date());
-  const lastPlayed = events.reduce(
-    (latest, event) => Math.max(latest, event.ts),
-    0
-  );
-  const isToday = !lastPlayed || isSameDay(new Date(lastPlayed), today);
   const hub = matchUrls(publicOrigin(), matchId).hub;
   const title = `${who.team('A')} v ${who.team('B')}`;
 
@@ -100,15 +116,17 @@ export function ResultScreen({
               Final
             </span>
           </span>
-          <Button
-            variant="ghost"
-            size="icon-lg"
-            className="size-11 rounded-full"
-            aria-label="Match settings and links"
-            onClick={() => setSheetOpen(true)}
-          >
-            <Settings2 />
-          </Button>
+          {hasSheet && (
+            <Button
+              variant="ghost"
+              size="icon-lg"
+              className="size-11 rounded-full"
+              aria-label="Match settings"
+              onClick={() => setSheetOpen(true)}
+            >
+              <Settings2 />
+            </Button>
+          )}
         </header>
         <ResultTitle view={view} state={state} />
         <ScoreCard
@@ -117,6 +135,7 @@ export function ResultScreen({
           unit={unitNoun(config)}
           names={{ A: who.team('A'), B: who.team('B') }}
           current={{ A: view.scores.a, B: view.scores.b }}
+          isSingleGame={config.gamesToWin === 1}
         />
         <div className={cn('grid gap-3', isToday && 'grid-cols-2')}>
           {isToday && (
@@ -124,8 +143,17 @@ export function ResultScreen({
               className="h-14 gap-2 rounded-2xl text-base"
               render={<Link to="/new" search={{ rematch: matchId }} />}
             >
-              <Repeat2 className="size-5" />
-              Rematch
+              {clubId ? (
+                <>
+                  <Play className="size-5" />
+                  Next game
+                </>
+              ) : (
+                <>
+                  <Repeat2 className="size-5" />
+                  Rematch
+                </>
+              )}
             </Button>
           )}
           <Button

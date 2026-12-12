@@ -63,7 +63,15 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   if (!isScorer && isLandscape) {
     return <WatchTv matchId={matchId} onScoreHere={onScoreHere} />;
   }
-  if (loaded && isOver && (!isScorer || isResultOpen)) {
+  // Nothing until the log and row are read: the court or the board would
+  // show for a moment before a finished match's result. Not on the device
+  // that scored here, whose court mustn't wait for the network.
+  if (!loaded && !isScoredHere) {
+    return <div className="fixed inset-0 bg-background" aria-busy="true" />;
+  }
+  // Until it's settled (the row may still be on its way), the result shows
+  // when the match is over.
+  if (isOver && (!isScorer || (isResultOpen ?? true))) {
     return (
       <ResultScreen
         matchId={matchId}

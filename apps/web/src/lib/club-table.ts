@@ -23,14 +23,10 @@ export type ClubResult = {
   slots: Partial<Record<ClubSlot, string>>;
   /** Finished games each side won. */
   gamesWon: { a: number; b: number };
-  /** Over or ended: it counts as a match. */
-  isFinished: boolean;
-  /** The match's winner; null when it stopped level or is still on. */
-  winner: SideId | null;
+  /** Those games' scores, in order, when known: who won each, for form. */
+  games?: readonly { a: number; b: number }[];
   /** When it was played (ISO); "this week" counts from Monday. */
   endedAt: string;
-  /** Played as a best of 3 or more (live): a match apart from its games. */
-  isMultiGame?: boolean;
 };
 
 export type TableRow = {
@@ -41,6 +37,25 @@ export type TableRow = {
   won: number;
   /** 0–100, rounded. */
   winPercent: number;
+  /** 1 for the top; players level on wins and win rate share one, and the
+   *  next is one lower (1, 1, 2). */
+  rank: number;
+  /** The last games, oldest first: true for a win. At most FORM_GAMES. */
+  form: boolean[];
+};
+
+/** Games a player's form shows. */
+export const FORM_GAMES = 5;
+
+/** Who won each of a result's games, in order. Without the scores, the
+ *  games won come first: the count is right, the order a guess. */
+const gameWinners = (result: ClubResult): SideId[] => {
+  const { a, b } = result.gamesWon;
+  const games = result.games;
+  if (games && games.length === a + b) {
+    return games.map((g) => (g.a > g.b ? 'A' : 'B'));
+  }
+  return [...Array<SideId>(a).fill('A'), ...Array<SideId>(b).fill('B')];
 };
 
 const SIDE_OF: Record<ClubSlot, SideId> = {
@@ -70,42 +85,43 @@ export function isLeftOnCourt(startedAt: string, now: Date): boolean {
   return now.getTime() - Date.parse(startedAt) > LEFT_ON_COURT_MS;
 }
 
-/** What the table counts: every game played (the default), or matches. */
-export type Count = 'games' | 'matches';
-
-/** Who a match counts as won by: its winner, or for one stopped early, the
- *  side ahead on games; level is nobody's. */
-const matchWinner = (result: ClubResult): SideId | null => {
-  if (result.winner) return result.winner;
-  const { a, b } = result.gamesWon;
-  return a > b ? 'A' : b > a ? 'B' : null;
+type TableOptions = {
+  sport: SportId;
+  isDoubles: boolean;
+  since?: Date;
+  /** Exclusive: a past period's end. */
+  until?: Date;
 };
+
+/** In the table these options make: the sport, singles or doubles, and
+ *  the period. */
+function isCounted(result: ClubResult, options: TableOptions): boolean {
+  if (result.sport !== options.sport) return false;
+  if (result.isDoubles !== options.isDoubles) return false;
+  const at = Date.parse(result.endedAt);
+  if (options.since && at < options.since.getTime()) return false;
+  if (options.until && at >= options.until.getTime()) return false;
+  return true;
+}
 
 export function clubTable(
   results: readonly ClubResult[],
   players: readonly ClubPlayer[],
-  options: {
-    sport: SportId;
-    isDoubles: boolean;
-    since?: Date;
-    /** Exclusive: a past period's end. */
-    until?: Date;
-    count?: Count;
-  }
+  options: TableOptions
 ): TableRow[] {
-  const byMatch = options.count === 'matches';
   const listed = new Map(
     players.filter((p) => !p.isRemoved).map((p) => [p.id, p.name])
   );
-  const tally = new Map<string, { played: number; won: number }>();
-  const since = options.since?.getTime();
-  const until = options.until?.getTime();
-  for (const result of results) {
-    if (result.sport !== options.sport) continue;
-    if (result.isDoubles !== options.isDoubles) continue;
-    const at = Date.parse(result.endedAt);
-    if (since !== undefined && at < since) continue;
-    if (until !== undefined && at >= until) continue;
+  const tally = new Map<
+    string,
+    { played: number; won: number; form: boolean[] }
+  >();
+  // Oldest first, so each player's form ends on their latest game.
+  const inOrder = [...results].sort(
+    (x, y) => Date.parse(x.endedAt) - Date.parse(y.endedAt)
+  );
+  for (const result of inOrder) {
+    if (!isCounted(result, options)) continue;
     for (const [slot, playerId] of Object.entries(result.slots) as [
       ClubSlot,
       string | undefined,
@@ -113,25 +129,24 @@ export function clubTable(
       if (!playerId || !listed.has(playerId)) continue;
       const { a, b } = result.gamesWon;
       if (a + b === 0) continue;
-      if (byMatch && !result.isFinished) continue;
-      const row = tally.get(playerId) ?? { played: 0, won: 0 };
-      if (byMatch) {
-        row.played += 1;
-        if (SIDE_OF[slot] === matchWinner(result)) row.won += 1;
-      } else {
-        row.played += a + b;
-        row.won += SIDE_OF[slot] === 'A' ? a : b;
+      const row = tally.get(playerId) ?? { played: 0, won: 0, form: [] };
+      row.played += a + b;
+      row.won += SIDE_OF[slot] === 'A' ? a : b;
+      for (const winner of gameWinners(result)) {
+        row.form.push(winner === SIDE_OF[slot]);
       }
+      row.form = row.form.slice(-FORM_GAMES);
       tally.set(playerId, row);
     }
   }
-  return [...tally]
-    .map(([playerId, { played, won }]) => ({
+  const sorted = [...tally]
+    .map(([playerId, { played, won, form }]) => ({
       playerId,
       name: listed.get(playerId) ?? '',
       played,
       won,
       winPercent: Math.round((won / played) * 100),
+      form,
     }))
     .sort(
       (a, b) =>
@@ -139,7 +154,56 @@ export function clubTable(
         b.won / b.played - a.won / a.played ||
         a.name.localeCompare(b.name)
     );
+  // Level players share a rank, and the next one is one lower: 1, 1, 2.
+  // Partners are always level, so skipping (1, 1, 3) would leave no 2nd.
+  let rank = 0;
+  return sorted.map((row, index) => {
+    const above = sorted[index - 1];
+    const isLevel =
+      !!above &&
+      above.won === row.won &&
+      above.won * row.played === row.won * above.played;
+    if (!isLevel) rank += 1;
+    return { ...row, rank };
+  });
 }
+
+/**
+ * How each player's rank moved with the latest day's games: the table
+ * before that day against `rows`, the table now. Up is positive. `day` is
+ * null, and there are no moves, when there is nothing to compare: the
+ * period's first day of games. A player new that day has no move.
+ */
+export function rankMoves(
+  rows: readonly TableRow[],
+  results: readonly ClubResult[],
+  players: readonly ClubPlayer[],
+  options: TableOptions
+): { day: Date | null; moves: Map<string, number> } {
+  const none = { day: null, moves: new Map<string, number>() };
+  const times = results
+    .filter((r) => isCounted(r, options))
+    .map((r) => Date.parse(r.endedAt));
+  if (!times.length) return none;
+  const latest = new Date(Math.max(...times));
+  const day = new Date(
+    latest.getFullYear(),
+    latest.getMonth(),
+    latest.getDate()
+  );
+  const before = clubTable(results, players, { ...options, until: day });
+  if (!before.length) return none;
+  const rankBefore = new Map(before.map((r) => [r.playerId, r.rank]));
+  const moves = new Map<string, number>();
+  for (const row of rows) {
+    const was = rankBefore.get(row.playerId);
+    if (was !== undefined) moves.set(row.playerId, was - row.rank);
+  }
+  return { day, moves };
+}
+
+/** The podium's mark in a shared table. */
+const MEDALS: Record<number, string> = { 1: '🥇', 2: '🥈', 3: '🥉' };
 
 const SPORT_EMOJI: Partial<Record<SportId, string>> = {
   badminton: '🏸',
@@ -267,10 +331,6 @@ export function periodText(period: Period, now: Date, locale?: string): string {
 export const gameUnit = (sport: SportId): 'game' | 'set' =>
   unitNoun(getPreset(defaultPresetBySport[sport]).config);
 
-/** The word for what a table counts: "games" (or "sets"), or "matches". */
-export const countNoun = (sport: SportId, count: Count): string =>
-  count === 'matches' ? 'matches' : `${gameUnit(sport)}s`;
-
 /** The table as WhatsApp text: the club, what it covers, one line per
  *  player, the link. */
 export function tableShareText(
@@ -278,12 +338,11 @@ export function tableShareText(
   clubName: string,
   heading: string,
   rows: readonly TableRow[],
-  url: string,
-  count: Count = 'games'
+  url: string
 ): string {
   const lines = rows.map(
-    (row, index) =>
-      `${index + 1}. ${row.name} — ${row.won}/${row.played} ${countNoun(sport, count)} won (${row.winPercent}%)`
+    (row) =>
+      `${MEDALS[row.rank] ?? `${row.rank}.`} ${row.name} — ${row.won}/${row.played} ${gameUnit(sport)}s won (${row.winPercent}%)`
   );
   const emoji = SPORT_EMOJI[sport] ?? '🏆';
   return [`${emoji} ${clubName}`, heading, '', ...lines, '', url].join('\n');

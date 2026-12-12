@@ -9,7 +9,7 @@ import {
 import { isPresetId, type PlayerNames, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Check, Loader2, Pencil, Play, X } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -49,8 +49,9 @@ type GameItem = {
   matchGames: GameScore[];
   /** Its place in its match. */
   index: number;
-  /** From the group's side A. */
-  score: GameScore;
+  /** From the group's side A; null for a match that ended before any game
+   *  did (a walkover, one stopped in game 1), listed to be opened. */
+  score: GameScore | null;
   isFlipped: boolean;
   isTyped: boolean;
 };
@@ -64,12 +65,14 @@ const isBadDraft = (draft: Draft, cfg: RacquetConfig | null) => {
 };
 
 /** A second after `iso`, on the same day: an earlier day's game added now
- *  joins that day's row, even after a game played just before midnight. */
+ *  joins that day's row. Near midnight, halfway to it instead, so games
+ *  added together still follow one another. */
 const justAfter = (iso: string) => {
   const at = Date.parse(iso);
   const nextDay = new Date(at);
   nextDay.setHours(24, 0, 0, 0);
-  return new Date(Math.min(at + 1000, nextDay.getTime() - 1)).toISOString();
+  const left = nextDay.getTime() - at;
+  return new Date(at + Math.min(1000, Math.floor(left / 2))).toISOString();
 };
 
 /** The match's names in the club's spelling now: a player renamed since
@@ -88,9 +91,11 @@ const scoreOf = (draft: Draft): GameScore | null =>
   draft.a && draft.b ? { a: Number(draft.a), b: Number(draft.b) } : null;
 
 /**
- * A pairing's games on a day, from a result's Add / edit games: each one
- * listed, a typed one fixed by tapping it, and the next game's score, saved
- * as its own one-game result. Stays open for several.
+ * A pairing's games on a day, from its row in Results: each one listed and
+ * opening its match page (where it's deleted, as in History). The owner
+ * changes a typed score in place (saved on leaving its row) and types new
+ * games, each saved as its own one-game result. Anyone else just reads it.
+ * Scoring live starts from setup (Score live, or a result's Next game).
  */
 export function PairingGamesDialog({
   club,
@@ -101,7 +106,8 @@ export function PairingGamesDialog({
   onOpenChange,
 }: {
   club: Club;
-  ownerId: string;
+  /** The club's owner, signed in here; none: read only. */
+  ownerId: string | null;
   group: PairingGroup<ResultEntry>;
   /** Today's: a game added now is played now. An earlier day's gets that
    *  day, just after its last game, so it joins the same row. */
@@ -110,19 +116,25 @@ export function PairingGamesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
+  const isOwner = !!ownerId;
   const newest = group.items[0]!;
-  const items: GameItem[] = [...group.items].reverse().flatMap((entry) => {
+  const items = [...group.items].reverse().flatMap((entry): GameItem[] => {
     const isFlipped = isFlippedFrom(entry, newest);
     const matchGames = entry.summary?.games ?? [];
-    return matchGames.map((game, index) => ({
+    const base = {
       match: entry.match,
       matchGames,
-      index,
-      score: isFlipped ? flip(game) : game,
       isFlipped,
       isTyped: !!entry.summary?.isTyped,
+    };
+    if (!matchGames.length) return [{ ...base, index: -1, score: null }];
+    return matchGames.map((game, index) => ({
+      ...base,
+      index,
+      score: isFlipped ? flip(game) : game,
     }));
   });
+  const gameCount = items.filter((item) => item.score).length;
   const names = {
     a: teamName(newest.match, 'A'),
     b: teamName(newest.match, 'B'),
@@ -132,70 +144,138 @@ export function PairingGamesDialog({
   const keyOf = (item: Pick<GameItem, 'match' | 'index'>) =>
     `${item.match.id}:${item.index}`;
 
-  const [editing, setEditing] = useState<{
-    key: string;
-    draft: Draft;
-  } | null>(null);
-  const [next, setNext] = useState(NO_DRAFT);
-  const [saving, setSaving] = useState<'next' | 'edit' | null>(null);
-  const close = () => onOpenChange(false);
-  // The dialog focuses its first button on opening; the next game's score
-  // is what's typed here, so the cursor goes there (again after each save).
-  const nextBox = useRef<HTMLInputElement>(null);
-  const isEditing = !!editing;
+  // A saved typed score changed in place, per game, until it's saved.
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
+  // New games, typed one under another: filling one opens the next.
+  const [nexts, setNexts] = useState<Draft[]>([NO_DRAFT]);
+  // The fixes being saved, by game, and whether new games are.
+  const [fixing, setFixing] = useState<ReadonlySet<string>>(new Set());
+  const [isSavingNew, setSavingNew] = useState(false);
+  // The next game's score is what's typed here, so the cursor goes there
+  // after each save. On opening only with a mouse: the sheet opens to look
+  // at a pairing's games too, and a phone's keyboard would cover them.
+  const newBoxes = useRef<(HTMLInputElement | null)[]>([]);
+  const hasOpened = useRef(false);
+  // Set by this sheet's own save: a game arriving from elsewhere moves
+  // nobody's cursor.
+  const isAfterSave = useRef(false);
   useEffect(() => {
-    if (isEditing) return;
-    const timer = setTimeout(() => nextBox.current?.focus(), 50);
+    const isOpening = !hasOpened.current;
+    hasOpened.current = true;
+    if (isOpening) {
+      if (!window.matchMedia('(pointer: fine)').matches) return;
+    } else if (!isAfterSave.current) return;
+    isAfterSave.current = false;
+    const timer = setTimeout(() => {
+      // Not away from a score being changed.
+      const active = document.activeElement;
+      const box = newBoxes.current[0];
+      if (active instanceof HTMLInputElement && active !== box) {
+        if (!newBoxes.current.includes(active)) return;
+      }
+      box?.focus();
+    }, 50);
     return () => clearTimeout(timer);
-  }, [isEditing, items.length]);
+  }, [items.length]);
 
   const nextCfg = typedResultConfig(newest.match.sport_preset, 1);
-  const nextScore = scoreOf(next);
-  const nextCheck = nextScore ? checkTypedResult([nextScore], nextCfg) : null;
+  const checkNew = (draft: Draft) => {
+    const score = scoreOf(draft);
+    return score ? checkTypedResult([score], nextCfg) : null;
+  };
+  const typedNew = nexts.filter((draft) => draft.a !== '' || draft.b !== '');
+  /** A row with one side's score: what's missing, as Add result says it. */
+  const halfTyped = (draft: Draft, n: number) =>
+    (draft.a === '') !== (draft.b === '')
+      ? `Enter both scores for game ${n}.`
+      : null;
+  const canSaveNew =
+    typedNew.length > 0 && typedNew.every((draft) => checkNew(draft)?.ok);
+  const changeNew = (index: number, draft: Draft) =>
+    setNexts((current) => {
+      const next = current.map((d, i) => (i === index ? draft : d));
+      // Once the last game is a score a game can finish on.
+      if (index === next.length - 1 && checkNew(draft)?.ok) {
+        next.push(NO_DRAFT);
+      }
+      return next;
+    });
+  // Enter goes to the next game's boxes (a finished score opens them); on
+  // the empty last row, saves.
+  const enterNew = (index: number) => {
+    const below = newBoxes.current[index + 1];
+    if (below) below.focus();
+    else void saveNew();
+  };
   const preset = newest.match.sport_preset;
   // A game whose players aren't all the club's would sit apart from this
   // pairing, not join the list.
   const isAddable =
-    isPresetId(preset) && canTypeResult(nextCfg) && hasClubPlayers(newest);
+    isOwner &&
+    isPresetId(preset) &&
+    canTypeResult(nextCfg) &&
+    hasClubPlayers(newest);
 
-  const editItem = items.find((item) => keyOf(item) === editing?.key);
-  const editCfg = editItem
-    ? typedResultConfig(editItem.match.sport_preset, editItem.match.gamesToWin)
-    : null;
-  const editScore = editing ? scoreOf(editing.draft) : null;
-  const editCheck =
-    editItem && editCfg && editScore
-      ? checkTypedResult(
-          editItem.matchGames.map((game, index) =>
-            index === editItem.index
-              ? editItem.isFlipped
-                ? flip(editScore)
-                : editScore
-              : game
-          ),
-          editCfg,
-          { isStopAllowed: true }
-        )
-      : null;
+  /** A changed score checked with the rest of its match's games. */
+  const checkFix = (item: GameItem, draft: Draft) => {
+    const score = scoreOf(draft);
+    if (!score || item.index < 0) return null;
+    const cfg = typedResultConfig(
+      item.match.sport_preset,
+      item.match.gamesToWin
+    );
+    return checkTypedResult(
+      item.matchGames.map((game, index) =>
+        index === item.index ? (item.isFlipped ? flip(score) : score) : game
+      ),
+      cfg,
+      { isStopAllowed: true }
+    );
+  };
+  const forget = (key: string) =>
+    setDrafts(({ [key]: _gone, ...rest }) => rest);
+  const setFixingKey = (key: string, isOn: boolean) =>
+    setFixing((current) => {
+      const next = new Set(current);
+      if (isOn) next.add(key);
+      else next.delete(key);
+      return next;
+    });
 
-  const isLiveOff = !!saving || !!next.a || !!next.b;
-
-  const saveNext = async () => {
-    if (!nextCheck?.ok || !isPresetId(preset) || saving) return;
-    setSaving('next');
+  // Each game is its own one-game result, saved in order. One saved leaves
+  // the list as it goes, so a retry after a failure doesn't save it twice.
+  const saveNew = async () => {
+    if (!canSaveNew || !isPresetId(preset) || !ownerId || isSavingNew) return;
+    setSavingNew(true);
+    // An earlier day's games go just after its last, in the order typed.
+    let at = isToday ? undefined : playedAt(newest.match);
     try {
-      await saveTypedResult({
-        club,
-        ownerId,
-        format: { preset, bestOf: 1 },
-        isDoubles: newest.match.is_doubles,
-        names: currentNames(club, newest.match),
-        slots: newest.match.slots,
-        games: nextCheck.games,
-        gamesWon: nextCheck.gamesWon,
-        playedAt: isToday ? undefined : justAfter(playedAt(newest.match)),
-      });
-      setNext(NO_DRAFT);
+      for (const draft of typedNew) {
+        const check = checkNew(draft);
+        if (!check?.ok) continue;
+        if (at) at = justAfter(at);
+        await saveTypedResult({
+          club,
+          ownerId,
+          format: { preset, bestOf: 1 },
+          isDoubles: newest.match.is_doubles,
+          names: currentNames(club, newest.match),
+          slots: newest.match.slots,
+          games: check.games,
+          gamesWon: check.gamesWon,
+          playedAt: at,
+        });
+        // The boxes are locked while saving, so this draft is the one typed.
+        setNexts((current) => {
+          const left = current.filter((d) => d !== draft);
+          return left.some((d) => !d.a && !d.b) ? left : [...left, NO_DRAFT];
+        });
+        isAfterSave.current = true;
+      }
+    } catch (error: unknown) {
+      toast.error(errorMessage(error, "Couldn't save the game"));
+    } finally {
+      setSavingNew(false);
       void queryClient.invalidateQueries({
         queryKey: queryKeys.matches.ownedAll(ownerId),
       });
@@ -205,40 +285,55 @@ export function PairingGamesDialog({
       await queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.matches(club.id),
       });
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "Couldn't save the game"));
-    } finally {
-      setSaving(null);
     }
   };
 
-  const saveEdit = async () => {
-    if (!editItem || !editCheck?.ok || saving) return;
-    const matchId = editItem.match.id;
-    setSaving('edit');
+  // Leaving a changed score's row saves it, when it's a score; one that
+  // isn't stays to be fixed, its reason under it.
+  const saveFix = async (item: GameItem) => {
+    const key = keyOf(item);
+    const draft = drafts[key];
+    const score = item.score;
+    if (!draft || !score || fixing.has(key)) return;
+    const isSame = draft.a === String(score.a) && draft.b === String(score.b);
+    if (isSame) return forget(key);
+    const check = checkFix(item, draft);
+    if (!check?.ok) return;
+    const matchId = item.match.id;
+    setFixingKey(key, true);
     try {
-      await correctTypedResult(matchId, editCheck.games, editCheck.gamesWon);
+      await correctTypedResult(matchId, check.games, check.gamesWon);
       await queryClient.invalidateQueries({
         queryKey: [...queryKeys.matches.all, 'summaries'],
         predicate: (query) => query.queryKey.includes(matchId),
       });
-      setEditing(null);
+      // Its boxes were locked while saving: the draft is the one saved.
+      forget(key);
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't fix the score"));
     } finally {
-      setSaving(null);
+      setFixingKey(key, false);
     }
+  };
+  /** Closing, or leaving for a game's page, keeps changed scores. */
+  const saveFixes = () => {
+    for (const item of items) {
+      if (drafts[keyOf(item)]) void saveFix(item);
+    }
+  };
+  const close = () => {
+    saveFixes();
+    onOpenChange(false);
   };
 
   return (
     <ResponsiveDialog
       open={open}
+      // Saves carry on after it closes.
       onOpenChange={(isOpen) => {
-        if (saving) return;
         if (isOpen) onOpenChange(true);
         else close();
       }}
-      dismissible={!saving}
       title="Games"
       description={`${group.day} · ${sportLabel(newest.sport)}`}
       className="sm:max-w-md"
@@ -246,16 +341,18 @@ export function PairingGamesDialog({
       bodyClassName="-mx-6 flex max-h-[60dvh] flex-col overflow-y-auto px-6"
       footer={
         <>
-          <Button variant="outline" disabled={!!saving} onClick={close}>
+          <Button variant="outline" onClick={close}>
             Done
           </Button>
           {isAddable && (
             <Button
-              disabled={!nextCheck?.ok || !!saving}
-              onClick={() => void saveNext()}
+              disabled={!canSaveNew || isSavingNew}
+              onClick={() => void saveNew()}
             >
-              {saving === 'next' && <Loader2 className="animate-spin" />}
-              Save game
+              {isSavingNew && <Loader2 className="animate-spin" />}
+              {typedNew.length > 1
+                ? `Save ${typedNew.length} games`
+                : 'Save game'}
             </Button>
           )}
         </>
@@ -263,129 +360,129 @@ export function PairingGamesDialog({
     >
       <ScoreHead a={sideA} b={sideB} />
       <ul className="flex flex-col divide-y divide-border">
-        {items.map((item, n) =>
-          editing && keyOf(item) === editing.key ? (
-            <li key={keyOf(item)} className="flex flex-col">
-              <div className={cn(SCORE_ROW, 'rounded-xl bg-muted/50 px-1')}>
-                <GameLabel n={n + 1} isCurrent />
-                <ScoreInputs
-                  n={n + 1}
-                  names={names}
-                  draft={editing.draft}
-                  max={editCfg?.cap ?? 99}
-                  isBad={isBadDraft(editing.draft, editCfg)}
-                  autoFocus
-                  onChange={(draft) => setEditing({ ...editing, draft })}
-                  onEnter={() => void saveEdit()}
-                />
-                <span className="flex justify-end gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Cancel"
-                    disabled={!!saving}
-                    onClick={() => setEditing(null)}
-                  >
-                    <X />
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    aria-label="Save score"
-                    disabled={!editCheck?.ok || !!saving}
-                    onClick={() => void saveEdit()}
-                  >
-                    {saving === 'edit' ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Check />
-                    )}
-                  </Button>
+        {items.map((item, at) => {
+          const key = keyOf(item);
+          const draft = drafts[key];
+          const check = draft ? checkFix(item, draft) : null;
+          const score = item.score;
+          // Its number among the games, past any match without one.
+          const n = items.slice(0, at + 1).filter((i) => i.score).length;
+          const isFixable = item.isTyped && isOwner && !!score;
+          const isFixing = fixing.has(key);
+          return (
+            <li key={key} className="flex flex-col">
+              <div
+                className={cn(SCORE_ROW, 'px-1')}
+                // Leaving the row (not moving between its two boxes) saves.
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    void saveFix(item);
+                  }
+                }}
+              >
+                {score ? (
+                  <GameLabel n={n} isCurrent={!!draft} />
+                ) : (
+                  <span className="text-sm text-fg-muted">–</span>
+                )}
+                {!score ? (
+                  <span className="col-span-3 text-center text-xs text-fg-muted">
+                    No game finished
+                  </span>
+                ) : isFixable ? (
+                  <ScoreInputs
+                    n={n}
+                    names={names}
+                    draft={draft ?? { a: String(score.a), b: String(score.b) }}
+                    max={
+                      typedResultConfig(
+                        item.match.sport_preset,
+                        item.match.gamesToWin
+                      ).cap ?? 99
+                    }
+                    isBad={!!check && !check.ok}
+                    isPlain
+                    disabled={isFixing}
+                    onChange={(next) =>
+                      setDrafts((current) => ({ ...current, [key]: next }))
+                    }
+                    onEnter={() => void saveFix(item)}
+                    // Only a change to undo; otherwise Escape closes.
+                    onEscape={draft ? () => forget(key) : undefined}
+                  />
+                ) : (
+                  <ScoreFigures a={score.a} b={score.b} />
+                )}
+                <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
+                  {isFixing ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      {!item.isTyped && 'live'}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={score ? `Open game ${n}` : 'Open match'}
+                        className="rounded-full text-fg-subtle"
+                        // Its row keeps focus, so its change saves here.
+                        onClick={() => void saveFix(item)}
+                        render={
+                          <Link
+                            to="/m/$id"
+                            params={{ id: item.match.id }}
+                            state={{ fromClub: club.id }}
+                          />
+                        }
+                      >
+                        <ChevronRight />
+                      </Button>
+                    </>
+                  )}
                 </span>
               </div>
               <Problem
-                reason={editCheck && !editCheck.ok ? editCheck.reason : null}
+                reason={
+                  check && !check.ok
+                    ? check.reason
+                    : draft
+                      ? halfTyped(draft, n)
+                      : null
+                }
               />
             </li>
-          ) : (
-            <li key={keyOf(item)}>
-              {item.isTyped ? (
-                <button
-                  type="button"
-                  aria-label={`Fix game ${n + 1}, ${item.score.a}–${item.score.b}`}
-                  disabled={!!saving}
-                  onClick={() =>
-                    setEditing({
-                      key: keyOf(item),
-                      draft: {
-                        a: String(item.score.a),
-                        b: String(item.score.b),
-                      },
-                    })
-                  }
-                  className={cn(
-                    SCORE_ROW,
-                    'w-full rounded-xl px-1 text-left transition hover:bg-muted'
-                  )}
-                >
-                  <GameLabel n={n + 1} />
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <Pencil className="size-4 justify-self-end text-fg-subtle" />
-                </button>
-              ) : (
+          );
+        })}
+        {isAddable &&
+          nexts.map((draft, index) => {
+            const check = checkNew(draft);
+            const n = gameCount + index + 1;
+            return (
+              <li key={index} className="flex flex-col">
                 <div className={cn(SCORE_ROW, 'px-1')}>
-                  <GameLabel n={n + 1} />
-                  <ScoreFigures a={item.score.a} b={item.score.b} />
-                  <span className="text-right text-xs text-fg-muted">live</span>
+                  <GameLabel n={n} isCurrent />
+                  <ScoreInputs
+                    n={n}
+                    names={names}
+                    draft={draft}
+                    max={nextCfg.cap ?? 99}
+                    isBad={isBadDraft(draft, nextCfg)}
+                    disabled={isSavingNew}
+                    firstRef={(box) => {
+                      newBoxes.current[index] = box;
+                    }}
+                    onChange={(next) => changeNew(index, next)}
+                    onEnter={() => enterNew(index)}
+                  />
+                  <span />
                 </div>
-              )}
-            </li>
-          )
-        )}
-        {isAddable && (
-          <li className="flex flex-col">
-            <div className={cn(SCORE_ROW, 'px-1')}>
-              <GameLabel n={items.length + 1} isCurrent />
-              <ScoreInputs
-                // A new box each game, so the cursor starts in it again.
-                key={items.length}
-                n={items.length + 1}
-                names={names}
-                draft={next}
-                max={nextCfg.cap ?? 99}
-                isBad={isBadDraft(next, nextCfg)}
-                firstRef={nextBox}
-                onChange={setNext}
-                onEnter={() => void saveNext()}
-              />
-              {/* Or play it on the court: the same four, and the game joins
-                  this row when it ends. Today's only: it's played now. */}
-              {isToday ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  // Not mid-save, nor over a score typed here: it would be
-                  // left behind.
-                  disabled={isLiveOff}
-                  aria-label={`Score game ${items.length + 1} live`}
-                  className="justify-self-end px-2.5"
-                  render={
-                    isLiveOff ? undefined : (
-                      <Link to="/new" search={{ rematch: newest.match.id }} />
-                    )
+                <Problem
+                  reason={
+                    check && !check.ok ? check.reason : halfTyped(draft, n)
                   }
-                >
-                  <Play />
-                  Live
-                </Button>
-              ) : (
-                <span />
-              )}
-            </div>
-            <Problem
-              reason={nextCheck && !nextCheck.ok ? nextCheck.reason : null}
-            />
-          </li>
-        )}
+                />
+              </li>
+            );
+          })}
       </ul>
     </ResponsiveDialog>
   );

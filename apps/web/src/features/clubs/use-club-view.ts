@@ -5,7 +5,6 @@ import { type ClubView, type SetClubView, saveClubView } from './club-view';
 // with results, so a choice of Today has to stay in the URL.
 const DEFAULTS: ClubView = {
   players: 'doubles',
-  count: 'games',
 };
 
 /** Change what the club page shows: into its URL (defaults left out) and
@@ -15,6 +14,8 @@ export function useSetClubView(clubId: string): SetClubView {
   return (patch) =>
     void navigate({
       replace: true,
+      // A filter or the games sheet changes the view, not the page: stay put.
+      resetScroll: false,
       search: (prev) => {
         const next: ClubView = { ...prev, ...patch };
         for (const key of Object.keys(DEFAULTS) as (keyof ClubView)[]) {
