@@ -105,7 +105,6 @@ describe('playerStats', () => {
       false,
       false,
     ]);
-    expect(stats.streak).toEqual({ isWin: false, length: 2 });
     const long = Array.from({ length: 12 }, (_, i) =>
       doubles(
         ['raj', 'amit'],
@@ -116,7 +115,7 @@ describe('playerStats', () => {
     );
     const stats12 = playerStats(long, players, 'raj', all);
     expect(stats12.form).toHaveLength(10);
-    expect(stats12.streak).toEqual({ isWin: true, length: 12 });
+    expect(stats12.played).toBe(12);
   });
 
   it('finds close games and the biggest win from the scores', () => {

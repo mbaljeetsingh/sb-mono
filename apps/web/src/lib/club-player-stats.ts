@@ -47,8 +47,6 @@ export type BiggestWin = {
 export type PlayerStats = Tally & {
   /** The last games, oldest first: true for a win. */
   form: boolean[];
-  /** The run they're on, up to their latest game. */
-  streak: { isWin: boolean; length: number } | null;
   /** The different days they played on. */
   days: number;
   /** Games decided by two or fewer; null when no game's score was kept. */
@@ -188,17 +186,12 @@ export function playerStats(
       }
     }
   }
-  const last = outcomes.at(-1);
-  let run = 0;
-  while (run < outcomes.length && outcomes.at(-1 - run) === last) run += 1;
-  const streak = last === undefined ? null : { isWin: last, length: run };
   const partnerList = [...partners.values()].sort(byGames);
   const opponentList = [...opponents.values()].sort(byGames);
   return {
     played: outcomes.length,
     won: outcomes.filter(Boolean).length,
     form: outcomes.slice(-PLAYER_FORM_GAMES),
-    streak,
     days: days.size,
     close: hasScores ? close : null,
     biggestWin,

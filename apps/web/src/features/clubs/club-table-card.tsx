@@ -40,7 +40,7 @@ import { cn } from '@/lib/utils';
 import { dayLabel } from './club-results';
 import { clubUrl } from './club-urls';
 import type { ClubView, SetClubView } from './club-view';
-import { FormDots, RankMark } from './leaderboard-marks';
+import { FormLetters, RankMark } from './leaderboard-marks';
 import { EMPTY, KINDS, type Kind, PeriodFilter } from './period-filter';
 import { PlayerLinkRow } from './player-link-row';
 import { PlayerStatsDialog } from './player-stats-dialog';
@@ -277,7 +277,7 @@ export function ClubTableCard({
                   />
                 </TableCell>
                 <TableCell className="px-0 py-2">
-                  <FormDots form={row.form} />
+                  <FormLetters form={row.form} />
                 </TableCell>
                 <TableCell className="px-0 py-2 text-right font-mono font-semibold">
                   {row.won}

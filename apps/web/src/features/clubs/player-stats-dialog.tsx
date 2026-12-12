@@ -15,9 +15,8 @@ import {
   type PlayerTally,
 } from '@/lib/club-player-stats';
 import { gameUnit, type TableRow as LeaderboardRow } from '@/lib/club-table';
-import { cn } from '@/lib/utils';
 import { dayLabel } from './club-results';
-import { FormDots } from './leaderboard-marks';
+import { FormLetters } from './leaderboard-marks';
 
 const many = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 
@@ -55,7 +54,7 @@ export function PlayerStatsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const unit = gameUnit(sport);
-  const { streak, close, biggestWin, best, hardest } = stats;
+  const { close, biggestWin, best, hardest } = stats;
   const people = isDoubles ? stats.partners : stats.opponents;
   return (
     <ResponsiveDialog
@@ -68,22 +67,13 @@ export function PlayerStatsDialog({
       bodyClassName="-mx-6 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-6"
     >
       {linkRow}
-      <div className="flex flex-col gap-2">
-        <div className="grid grid-cols-3 gap-2">
-          <Figure value={record(stats)} label="Won–lost" />
-          <Figure value={`${row.winPercent}%`} label="Win %" />
-          <Figure
-            value={streak ? `${streak.isWin ? 'W' : 'L'}${streak.length}` : '–'}
-            label="Streak"
-            className={
-              streak ? (streak.isWin ? 'text-success' : 'text-destructive') : ''
-            }
-          />
-        </div>
-        <p className="text-sm text-fg-muted">
-          {many(stats.played, unit)}
-          {stats.days > 1 && ` on ${stats.days} days`}
-        </p>
+      <div className="grid grid-cols-3 gap-2">
+        <Figure value={record(stats)} label="Won–lost" />
+        <Figure value={`${row.winPercent}%`} label="Win %" />
+        <Figure
+          value={String(stats.days)}
+          label={stats.days === 1 ? 'Day played' : 'Days played'}
+        />
       </div>
 
       <section aria-labelledby="player-form" className="flex flex-col gap-2">
@@ -95,7 +85,7 @@ export function PlayerStatsDialog({
             Last {many(stats.form.length, unit)}, latest on the right
           </span>
         </div>
-        <FormDots form={stats.form} size="md" />
+        <FormLetters form={stats.form} size="md" />
       </section>
 
       {(close?.played || biggestWin || best || hardest) && (
@@ -144,23 +134,10 @@ export function PlayerStatsDialog({
   );
 }
 
-function Figure({
-  value,
-  label,
-  className,
-}: {
-  value: string;
-  label: string;
-  className?: string;
-}) {
+function Figure({ value, label }: { value: string; label: string }) {
   return (
     <div className="flex flex-col items-center gap-0.5 rounded-2xl bg-muted/60 px-2 py-3">
-      <span
-        className={cn(
-          'font-mono text-xl font-semibold tabular-nums',
-          className
-        )}
-      >
+      <span className="font-mono text-xl font-semibold tabular-nums">
         {value}
       </span>
       <span className="text-xs text-fg-muted">{label}</span>
