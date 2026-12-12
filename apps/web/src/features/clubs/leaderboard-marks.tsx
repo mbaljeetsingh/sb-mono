@@ -24,6 +24,25 @@ export function RankMark({ rank }: { rank: number }) {
   );
 }
 
+/** A move in rank: ▲2 or ▼1; nothing for a player in the same place or
+ *  new that day. */
+export function RankMove({ move }: { move: number | undefined }) {
+  if (!move) return null;
+  const isUp = move > 0;
+  return (
+    <span
+      className={cn(
+        'shrink-0 font-mono text-[10px] font-bold',
+        isUp ? 'text-success' : 'text-destructive'
+      )}
+      aria-label={`${isUp ? 'Up' : 'Down'} ${Math.abs(move)}`}
+    >
+      {isUp ? '▲' : '▼'}
+      {Math.abs(move)}
+    </span>
+  );
+}
+
 /** sm: plain letters for the table's narrow column; md: chips. */
 const FORM_SIZES = {
   sm: {
