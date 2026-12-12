@@ -61,9 +61,9 @@ export function ResultScreen({
   );
   const { format, updateFormat, isEnded, access } = useMatchRow(matchId);
   const isAdmin = useAuthStore((s) => s.role === 'admin');
-  // A finished match's sheet holds names, Delete and (admins) Render: none
-  // of them a viewer's, so they get no button for it.
-  const hasSheet = access.canEditMatch || (isAdmin && state.matchOver);
+  // A finished match's sheet holds names and Delete, none of them a
+  // viewer's, so they get no button for it. An admin's holds every option.
+  const hasSheet = access.canEditMatch || isAdmin;
   // Stopped before anyone won (ended, not over): no game is still in play.
   const finalState =
     isEnded && !state.matchOver ? { ...state, matchOver: true } : state;

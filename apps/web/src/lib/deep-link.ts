@@ -3,15 +3,18 @@
  * public/.well-known/apple-app-site-association and the `autoVerify`
  * intent-filter in AndroidManifest.xml — change all three together. The
  * match page (`/m/{id}`, where `?wt=` hands over scoring) and the old
- * control link, which the router redirects there with its token. Overlay
- * links (OBS) and `/auth/*` (PKCE must finish in the browser that started
- * it) are deliberately not claimed. A club's page (`/c/{id}`), shared to
- * its WhatsApp group, opens in the app too.
+ * control and saved links, which the router redirects there with their
+ * query; a club's page (`/c/{id}`, shared to its WhatsApp group); and the
+ * app's own pages. Not claimed: the landing page (claiming it would leave
+ * the website unreachable on a phone with the app), overlay links (OBS),
+ * render, the legal pages and `/auth/*` (PKCE must finish in the browser
+ * that started it).
  */
 const DEEP_LINK_PATHS = [
   /^\/m\/[^/]+\/?$/,
-  /^\/m\/[^/]+\/control\/?$/,
+  /^\/m\/[^/]+\/(control|saved)\/?$/,
   /^\/c\/[^/]+\/?$/,
+  /^\/(new|clubs|history|profile)\/?$/,
 ];
 
 /**
@@ -31,4 +34,38 @@ export function deepLinkRoute(raw: string, appUrl: string): string | null {
   if (url.host !== app.host) return null;
   if (!DEEP_LINK_PATHS.some((re) => re.test(url.pathname))) return null;
   return url.pathname + url.search + url.hash;
+}
+
+/**
+ * Content of Safari's Smart App Banner (`apple-itunes-app`). A link pasted
+ * into the address bar never opens the app, so on a page the app would open
+ * the banner's Open hands it the page's URL (`app-argument`, delivered as
+ * `appUrlOpen`) and the app lands there; elsewhere Open just starts the app.
+ * `search` is the router's parsed query: only plain values carry over.
+ */
+export function smartAppBanner(
+  appId: string,
+  appUrl: string,
+  pathname: string,
+  search: unknown
+): string {
+  const banner = `app-id=${appId}`;
+  const query = new URLSearchParams();
+  if (search && typeof search === 'object') {
+    for (const [key, value] of Object.entries(search)) {
+      if (['string', 'number', 'boolean'].includes(typeof value)) {
+        query.set(key, String(value));
+      }
+    }
+  }
+  const qs = query.size ? `?${query}` : '';
+  let url: string;
+  try {
+    // Index routes report `/m/{id}/`: give the app the URL as it's shared.
+    const path = pathname.length > 1 ? pathname.replace(/\/+$/, '') : pathname;
+    url = new URL(path + qs, appUrl).href;
+  } catch {
+    return banner;
+  }
+  return deepLinkRoute(url, appUrl) ? `${banner}, app-argument=${url}` : banner;
 }

@@ -11,25 +11,50 @@ export const useWakeLock: (enabled?: boolean) => void = isNative
 
 /**
  * Capacitor shell: the OS idle-timer flag (`isIdleTimerDisabled` on iOS,
- * `FLAG_KEEP_SCREEN_ON` on Android). It holds until released.
+ * `FLAG_KEEP_SCREEN_ON` on Android). The flag is app-wide, so it is
+ * counted: on while any screen holds it, off when the last one lets go.
+ * Every change sets the flag from the count at the time it runs, one after
+ * another, so a screen swapped for another can't leave it off (or on). The
+ * flag is set again each time the app comes back to the foreground: iOS can
+ * drop it while the app is in the background, and the scorer's phone would
+ * then sleep mid-match.
  */
+let nativeHolders = 0;
+let nativeQueue: Promise<void> = Promise.resolve();
+let isResumeWatched = false;
+
+function applyNativeKeepAwake() {
+  nativeQueue = nativeQueue
+    .then(async () => {
+      const { KeepAwake } = await import('@capacitor-community/keep-awake');
+      await (nativeHolders > 0
+        ? KeepAwake.keepAwake()
+        : KeepAwake.allowSleep());
+    })
+    .catch((error: unknown) => console.warn('keep-awake:', error));
+}
+
+function watchNativeResume() {
+  if (isResumeWatched) return;
+  isResumeWatched = true;
+  import('@capacitor/app')
+    .then(({ App }) =>
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive && nativeHolders > 0) applyNativeKeepAwake();
+      })
+    )
+    .catch((error: unknown) => console.warn('keep-awake:', error));
+}
+
 function useNativeKeepAwake(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
-    // Both sides await an import, so a screen left before the first import
-    // resolves would otherwise release first and then hold the screen on
-    // app-wide.
-    let isActive = true;
-    void import('@capacitor-community/keep-awake')
-      .then(({ KeepAwake }) => (isActive ? KeepAwake.keepAwake() : undefined))
-      .catch((error: unknown) => console.warn('keep-awake:', error));
+    watchNativeResume();
+    nativeHolders += 1;
+    if (nativeHolders === 1) applyNativeKeepAwake();
     return () => {
-      isActive = false;
-      void import('@capacitor-community/keep-awake')
-        .then(({ KeepAwake }) => KeepAwake.allowSleep())
-        .catch(() => {
-          // Plugin absent: nothing was held.
-        });
+      nativeHolders -= 1;
+      if (nativeHolders === 0) applyNativeKeepAwake();
     };
   }, [enabled]);
 }

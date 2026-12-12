@@ -20,11 +20,13 @@
             </intent-filter>
 
             <!-- App Links: the match page (/m/{id}, watch and co-scorer links),
-                 the old /m/{id}/control link and a club's page (/c/{id}) open
-                 here when installed.
+                 the old /m/{id}/control and /m/{id}/saved links, a club's page
+                 (/c/{id}) and the app's own pages (setup, clubs, history,
+                 profile) open here when installed.
                  Verified against https://usescoreboard.app/.well-known/assetlinks.json;
                  keep the paths in sync with apple-app-site-association and
-                 apps/web/src/lib/deep-link.ts. Overlay and /auth links stay in the browser.
+                 apps/web/src/lib/deep-link.ts. The landing page, overlay, render,
+                 legal and /auth links stay in the browser.
                  pathAdvancedPattern needs Android 12 (API 31): older phones open
                  these links in the browser, where they work as on the web. -->
             <intent-filter android:autoVerify="true">
@@ -33,8 +35,13 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="https" android:host="usescoreboard.app" />
                 <data android:pathAdvancedPattern="/m/[^/]+/control" />
+                <data android:pathAdvancedPattern="/m/[^/]+/saved" />
                 <data android:pathAdvancedPattern="/m/[^/]+" />
                 <data android:pathAdvancedPattern="/c/[^/]+" />
+                <data android:path="/new" />
+                <data android:path="/clubs" />
+                <data android:path="/history" />
+                <data android:path="/profile" />
             </intent-filter>
         </activity>
 
