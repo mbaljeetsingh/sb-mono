@@ -101,7 +101,7 @@ export function ClubTableCard({
     until: isPast ? periodEnd(period, asOf) : undefined,
   };
   const rows = clubTable(ofSport, club.players, tableOptions);
-  const { day: movedOn, moves } = rankMoves(
+  const { since: movedSince, moves } = rankMoves(
     rows,
     ofSport,
     club.players,
@@ -176,7 +176,7 @@ export function ClubTableCard({
         {[
           periodDates(period, asOf),
           `Counted by ${gameUnit(sport)}s`,
-          movedOn && `▲▼ ${movesNote(movedOn, now)}`,
+          movedSince && `▲▼ ${movesNote(movedSince, now)}`,
         ]
           .filter(Boolean)
           .join(' · ')}
@@ -230,7 +230,7 @@ export function ClubTableCard({
                 <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
                   <span className="flex min-w-0 items-center gap-1.5">
                     <span className="truncate">{row.name}</span>
-                    {movedOn && <RankMove move={moves.get(row.playerId)} />}
+                    {movedSince && <RankMove move={moves.get(row.playerId)} />}
                   </span>
                 </TableCell>
                 <TableCell className="px-0 py-2">
@@ -300,10 +300,11 @@ function FormDots({ form }: { form: readonly boolean[] }) {
   );
 }
 
-/** What the arrows compare: "from today's games", "from the games on
- *  Thu 10 Dec". */
-function movesNote(day: Date, now: Date): string {
-  const label = dayLabel(day.toISOString(), now);
+/** What the arrows compare: "from the last game", "from today's games",
+ *  "from the games on Thu 10 Dec". */
+function movesNote(since: { day: Date } | 'last game', now: Date): string {
+  if (since === 'last game') return 'from the last game';
+  const label = dayLabel(since.day.toISOString(), now);
   return label === 'Today' || label === 'Yesterday'
     ? `from ${label.toLowerCase()}'s games`
     : `from the games on ${label}`;
