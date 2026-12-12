@@ -1,5 +1,6 @@
 import { isNative } from '@/lib/native';
 import { useAuthStore } from '@/stores/auth';
+import { ChangeEmailCard } from './change-email-card';
 import { ChangePasswordCard } from './change-password-card';
 import { DeleteAccountCard } from './delete-account-card';
 import { LegalLinks } from './legal-links';
@@ -26,6 +27,7 @@ export function ProfileScreen() {
       <div className="flex min-w-0 flex-col gap-10">
         <ObsLinksSection />
         {isNative && <LegalLinks />}
+        <ChangeEmailCard />
         <ChangePasswordCard />
         <DeleteAccountCard />
       </div>

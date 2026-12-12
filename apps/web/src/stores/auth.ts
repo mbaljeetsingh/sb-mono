@@ -149,7 +149,13 @@ function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
 async function readSession(): Promise<Session | null> {
   const { data, error } = await supabase.auth.getSession();
   if (error) console.warn('[auth] session read', error);
-  return data.session;
+  // The stored session keeps the user as it was at sign-in, so while an
+  // email change waits, refresh it: the change may have been confirmed in a
+  // mail app or on another device.
+  if (!data.session?.user.new_email) return data.session;
+  const refreshed = await supabase.auth.refreshSession();
+  if (refreshed.error) console.warn('[auth] session refresh', refreshed.error);
+  return refreshed.data.session ?? data.session;
 }
 
 let initialized: Promise<void> | null = null;
@@ -241,6 +247,23 @@ export async function resetPassword(email: string) {
 
 export async function updatePassword(password: string) {
   const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw error;
+}
+
+/**
+ * Move the account to a new address. With secure email change on, the old
+ * and the new address each get a link, and the change applies once both are
+ * opened; until then `user.new_email` holds it. Asking again for the same
+ * address sends both links again.
+ */
+export async function changeEmail(email: string) {
+  const { error } = await supabase.auth.updateUser(
+    { email },
+    { emailRedirectTo: `${publicOrigin()}/auth/callback?next=/profile` }
+  );
+  if (error?.code === 'email_exists') {
+    throw new Error('That email already has an account');
+  }
   if (error) throw error;
 }
 
