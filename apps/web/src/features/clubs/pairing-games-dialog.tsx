@@ -7,11 +7,9 @@ import {
   typedResultConfig,
 } from '@sb/engine';
 import { isPresetId, type PlayerNames, sportLabel } from '@sb/sync';
-import { forgetMatchPrefs } from '@sb/app';
-import { useSyncClient } from '@sb/sync/react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { Check, ChevronRight, Loader2, Pencil, Trash2, X } from 'lucide-react';
+import { ChevronRight, Loader2 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
@@ -23,7 +21,6 @@ import {
   saveTypedResult,
 } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
-import { webPrefs } from '@/hooks/use-local-storage';
 import {
   hasClubPlayers,
   isFlippedFrom,
@@ -92,10 +89,10 @@ const scoreOf = (draft: Draft): GameScore | null =>
 
 /**
  * A pairing's games on a day, from its row in Results: each one listed and
- * opening its match page. The owner fixes or deletes a typed one with its
- * pencil and types the next game, saved as its own one-game result; stays
- * open for several. Anyone else just reads it. Scoring live starts from
- * setup (Score live, or a result's Next game), not here.
+ * opening its match page (where it's deleted, as in History). The owner
+ * fixes a typed score with its pencil and types the next game, saved as its
+ * own one-game result; stays open for several. Anyone else just reads it.
+ * Scoring live starts from setup (Score live, or a result's Next game).
  */
 export function PairingGamesDialog({
   club,
@@ -104,7 +101,6 @@ export function PairingGamesDialog({
   isToday,
   open,
   onOpenChange,
-  onDeleted,
 }: {
   club: Club;
   /** The club's owner, signed in here; none: read only. */
@@ -115,11 +111,8 @@ export function PairingGamesDialog({
   isToday: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** A game deleted here, before the list refreshes. */
-  onDeleted?: (matchId: string) => void;
 }) {
   const queryClient = useQueryClient();
-  const syncClient = useSyncClient();
   const isOwner = !!ownerId;
   const newest = group.items[0]!;
   const items: GameItem[] = [...group.items].reverse().flatMap((entry) => {
@@ -143,29 +136,23 @@ export function PairingGamesDialog({
   const keyOf = (item: Pick<GameItem, 'match' | 'index'>) =>
     `${item.match.id}:${item.index}`;
 
-  const [editing, setEditing] = useState<{
-    key: string;
-    draft: Draft;
-    /** Asked to delete it: one more tap confirms. */
-    isDeleting?: boolean;
-  } | null>(null);
+  // A saved typed score changed in place, per game, until it's saved.
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [next, setNext] = useState(NO_DRAFT);
-  const [saving, setSaving] = useState<'next' | 'edit' | 'delete' | null>(null);
+  const [saving, setSaving] = useState<string | null>(null);
   const close = () => onOpenChange(false);
   // The next game's score is what's typed here, so the cursor goes there
   // after each save. On opening only with a mouse: the sheet opens to look
   // at a pairing's games too, and a phone's keyboard would cover them.
   const nextBox = useRef<HTMLInputElement>(null);
-  const isEditing = !!editing;
   const hasOpened = useRef(false);
   useEffect(() => {
-    if (isEditing) return;
     const isOpening = !hasOpened.current;
     hasOpened.current = true;
     if (isOpening && !window.matchMedia('(pointer: fine)').matches) return;
     const timer = setTimeout(() => nextBox.current?.focus(), 50);
     return () => clearTimeout(timer);
-  }, [isEditing, items.length]);
+  }, [items.length]);
 
   const nextCfg = typedResultConfig(newest.match.sport_preset, 1);
   const nextScore = scoreOf(next);
@@ -179,25 +166,24 @@ export function PairingGamesDialog({
     canTypeResult(nextCfg) &&
     hasClubPlayers(newest);
 
-  const editItem = items.find((item) => keyOf(item) === editing?.key);
-  const editCfg = editItem
-    ? typedResultConfig(editItem.match.sport_preset, editItem.match.gamesToWin)
-    : null;
-  const editScore = editing ? scoreOf(editing.draft) : null;
-  const editCheck =
-    editItem && editCfg && editScore
-      ? checkTypedResult(
-          editItem.matchGames.map((game, index) =>
-            index === editItem.index
-              ? editItem.isFlipped
-                ? flip(editScore)
-                : editScore
-              : game
-          ),
-          editCfg,
-          { isStopAllowed: true }
-        )
-      : null;
+  /** A changed score checked with the rest of its match's games. */
+  const checkFix = (item: GameItem, draft: Draft) => {
+    const score = scoreOf(draft);
+    if (!score) return null;
+    const cfg = typedResultConfig(
+      item.match.sport_preset,
+      item.match.gamesToWin
+    );
+    return checkTypedResult(
+      item.matchGames.map((game, index) =>
+        index === item.index ? (item.isFlipped ? flip(score) : score) : game
+      ),
+      cfg,
+      { isStopAllowed: true }
+    );
+  };
+  const forget = (key: string) =>
+    setDrafts(({ [key]: _gone, ...rest }) => rest);
 
   const saveNext = async () => {
     if (!nextCheck?.ok || !isPresetId(preset) || !ownerId || saving) return;
@@ -231,40 +217,26 @@ export function PairingGamesDialog({
     }
   };
 
-  // A game is its match: deleting a typed best of 3's game deletes the
-  // whole result, and the confirmation says so.
-  const deleteEdited = async () => {
-    if (!editItem || saving) return;
-    const matchId = editItem.match.id;
-    setSaving('delete');
+  // Leaving a changed score's row saves it, when it's a score; one that
+  // isn't stays to be fixed, its reason under it.
+  const saveFix = async (item: GameItem) => {
+    const key = keyOf(item);
+    const draft = drafts[key];
+    if (!draft || saving) return;
+    const isSame =
+      draft.a === String(item.score.a) && draft.b === String(item.score.b);
+    if (isSame) return forget(key);
+    const check = checkFix(item, draft);
+    if (!check?.ok) return;
+    const matchId = item.match.id;
+    setSaving(key);
     try {
-      await syncClient.deleteMatch(matchId);
-      forgetMatchPrefs(webPrefs, matchId);
-      setEditing(null);
-      onDeleted?.(matchId);
-      toast.success(
-        editItem.matchGames.length > 1 ? 'Result deleted' : 'Game deleted'
-      );
-      void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
-      await queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });
-    } catch (error: unknown) {
-      toast.error(errorMessage(error, "Couldn't delete the game"));
-    } finally {
-      setSaving(null);
-    }
-  };
-
-  const saveEdit = async () => {
-    if (!editItem || !editCheck?.ok || saving) return;
-    const matchId = editItem.match.id;
-    setSaving('edit');
-    try {
-      await correctTypedResult(matchId, editCheck.games, editCheck.gamesWon);
+      await correctTypedResult(matchId, check.games, check.gamesWon);
       await queryClient.invalidateQueries({
         queryKey: [...queryKeys.matches.all, 'summaries'],
         predicate: (query) => query.queryKey.includes(matchId),
       });
-      setEditing(null);
+      forget(key);
     } catch (error: unknown) {
       toast.error(errorMessage(error, "Couldn't fix the score"));
     } finally {
@@ -305,138 +277,79 @@ export function PairingGamesDialog({
     >
       <ScoreHead a={sideA} b={sideB} />
       <ul className="flex flex-col divide-y divide-border">
-        {items.map((item, n) =>
-          editing && keyOf(item) === editing.key ? (
-            <li key={keyOf(item)} className="flex flex-col">
-              <div className={cn(SCORE_ROW, 'rounded-xl bg-muted/50 px-1')}>
-                <GameLabel n={n + 1} isCurrent />
-                <ScoreInputs
-                  n={n + 1}
-                  names={names}
-                  draft={editing.draft}
-                  max={editCfg?.cap ?? 99}
-                  isBad={isBadDraft(editing.draft, editCfg)}
-                  autoFocus
-                  onChange={(draft) => setEditing({ ...editing, draft })}
-                  onEnter={() => void saveEdit()}
-                />
-                <span className="flex justify-end gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon-sm"
-                    aria-label="Cancel"
-                    disabled={!!saving}
-                    onClick={() => setEditing(null)}
-                  >
-                    <X />
-                  </Button>
-                  <Button
-                    size="icon-sm"
-                    aria-label="Save score"
-                    disabled={!editCheck?.ok || !!saving}
-                    onClick={() => void saveEdit()}
-                  >
-                    {saving === 'edit' ? (
-                      <Loader2 className="animate-spin" />
-                    ) : (
-                      <Check />
-                    )}
-                  </Button>
-                </span>
-              </div>
-              <Problem
-                reason={editCheck && !editCheck.ok ? editCheck.reason : null}
-              />
-              <div className="flex items-center gap-2 px-1 pb-2">
-                {editing.isDeleting ? (
-                  <>
-                    <span className="text-xs text-fg-muted">
-                      {item.matchGames.length > 1
-                        ? `Delete its whole result (${item.matchGames.length} games)?`
-                        : 'Delete this game?'}
-                    </span>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!!saving}
-                      onClick={() =>
-                        setEditing({ ...editing, isDeleting: false })
-                      }
-                    >
-                      Keep
-                    </Button>
-                    <Button
-                      variant="destructive"
-                      size="sm"
-                      disabled={!!saving}
-                      onClick={() => void deleteEdited()}
-                    >
-                      {saving === 'delete' && (
-                        <Loader2 className="animate-spin" />
-                      )}
-                      Delete
-                    </Button>
-                  </>
-                ) : (
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="text-destructive"
-                    disabled={!!saving}
-                    onClick={() => setEditing({ ...editing, isDeleting: true })}
-                  >
-                    <Trash2 />
-                    {item.matchGames.length > 1
-                      ? 'Delete result'
-                      : 'Delete game'}
-                  </Button>
-                )}
-              </div>
-            </li>
-          ) : (
-            <li key={keyOf(item)} className="relative">
-              {/* Every game opens its match page; the owner fixes a typed
-                  score with the pencil beside it. */}
-              <Link
-                to="/m/$id"
-                params={{ id: item.match.id }}
-                state={{ fromClub: club.id }}
-                aria-label={`Game ${n + 1}, ${item.score.a}–${item.score.b}${item.isTyped ? '' : ', scored live'}: open it`}
-                className={cn(
-                  SCORE_ROW,
-                  'rounded-xl px-1 transition hover:bg-muted'
-                )}
+        {items.map((item, n) => {
+          const key = keyOf(item);
+          const draft = drafts[key];
+          const check = draft ? checkFix(item, draft) : null;
+          const isFixable = item.isTyped && isOwner;
+          return (
+            <li key={key} className="flex flex-col">
+              <div
+                className={cn(SCORE_ROW, 'px-1')}
+                // Leaving the row (not moving between its two boxes) saves.
+                onBlur={(event) => {
+                  if (!event.currentTarget.contains(event.relatedTarget)) {
+                    void saveFix(item);
+                  }
+                }}
               >
-                <GameLabel n={n + 1} />
-                <ScoreFigures a={item.score.a} b={item.score.b} />
-                <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
-                  {!item.isTyped && 'live'}
-                  <ChevronRight className="size-4 text-fg-subtle" />
-                </span>
-              </Link>
-              {item.isTyped && isOwner && (
-                <Button
-                  variant="ghost"
-                  size="icon-sm"
-                  aria-label={`Fix game ${n + 1}, ${item.score.a}–${item.score.b}`}
-                  disabled={!!saving}
-                  onClick={() =>
-                    setEditing({
-                      key: keyOf(item),
-                      draft: {
+                <GameLabel n={n + 1} isCurrent={!!draft} />
+                {isFixable ? (
+                  <ScoreInputs
+                    n={n + 1}
+                    names={names}
+                    draft={
+                      draft ?? {
                         a: String(item.score.a),
                         b: String(item.score.b),
-                      },
-                    })
-                  }
-                  className="absolute top-1/2 right-6 -translate-y-1/2 rounded-full text-fg-subtle"
-                >
-                  <Pencil />
-                </Button>
-              )}
+                      }
+                    }
+                    max={
+                      typedResultConfig(
+                        item.match.sport_preset,
+                        item.match.gamesToWin
+                      ).cap ?? 99
+                    }
+                    isBad={!!check && !check.ok}
+                    isPlain
+                    onChange={(next) =>
+                      setDrafts((current) => ({ ...current, [key]: next }))
+                    }
+                    onEnter={() => void saveFix(item)}
+                    onEscape={() => forget(key)}
+                  />
+                ) : (
+                  <ScoreFigures a={item.score.a} b={item.score.b} />
+                )}
+                <span className="flex items-center justify-end gap-0.5 text-xs text-fg-muted">
+                  {saving === key ? (
+                    <Loader2 className="size-4 animate-spin" />
+                  ) : (
+                    <>
+                      {!item.isTyped && 'live'}
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={`Open game ${n + 1}`}
+                        className="rounded-full text-fg-subtle"
+                        render={
+                          <Link
+                            to="/m/$id"
+                            params={{ id: item.match.id }}
+                            state={{ fromClub: club.id }}
+                          />
+                        }
+                      >
+                        <ChevronRight />
+                      </Button>
+                    </>
+                  )}
+                </span>
+              </div>
+              <Problem reason={check && !check.ok ? check.reason : null} />
             </li>
-          )
-        )}
+          );
+        })}
         {isAddable && (
           <li className="flex flex-col">
             <div className={cn(SCORE_ROW, 'px-1')}>

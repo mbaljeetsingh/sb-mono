@@ -2,7 +2,12 @@ import { isTypedLog, matchDescription } from '@sb/engine';
 import { matchUrls } from '@sb/sync';
 import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
-import { useNavigate } from '@tanstack/react-router';
+import {
+  useCanGoBack,
+  useLocation,
+  useNavigate,
+  useRouter,
+} from '@tanstack/react-router';
 import {
   ArrowLeftRight,
   Film,
@@ -76,6 +81,19 @@ export function MatchPanel({
   const clubId = useMatchClub(matchId);
   const { state, config, events } = useMatchState(matchId);
   const userId = useAuthStore((s) => s.user?.id ?? null);
+  const fromClub = useLocation({
+    select: (location) => location.state.fromClub,
+  });
+  const canGoBack = useCanGoBack();
+  const router = useRouter();
+  // Deleted: a club match goes back to its club (to the sheet it was opened
+  // from, when it was), any other to History.
+  const afterDelete = () => {
+    if (clubId && fromClub === clubId && canGoBack) router.history.back();
+    else if (clubId) {
+      void navigate({ to: '/c/$id', params: { id: clubId }, replace: true });
+    } else void navigate({ to: userId ? '/history' : '/new', replace: true });
+  };
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   const [dialog, setDialog] = useState<Dialog>(null);
   const [qr, setQr] = useState<QrTarget | null>(null);
@@ -288,12 +306,7 @@ export function MatchPanel({
         }
         open={dialog === 'delete'}
         onOpenChange={close}
-        onDeleted={() =>
-          void navigate({
-            to: userId ? '/history' : '/new',
-            replace: true,
-          })
-        }
+        onDeleted={afterDelete}
       />
     </div>
   );

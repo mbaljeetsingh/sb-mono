@@ -89,10 +89,12 @@ export function ScoreInputs({
   draft,
   max,
   isBad,
+  isPlain,
   autoFocus,
   firstRef,
   onChange,
   onEnter,
+  onEscape,
 }: {
   n: number;
   /** The sides, for the boxes' labels. */
@@ -101,11 +103,17 @@ export function ScoreInputs({
   /** The highest score a game allows. */
   max: number;
   isBad?: boolean;
+  /** A saved score: reads as figures (the winner's green) until tapped. */
+  isPlain?: boolean;
   autoFocus?: boolean;
   firstRef?: React.Ref<HTMLInputElement>;
   onChange: (draft: ScoreDraft) => void;
   onEnter?: () => void;
+  onEscape?: () => void;
 }) {
+  const other = (side: 'a' | 'b') => (side === 'a' ? 'b' : 'a');
+  const isAhead = (side: 'a' | 'b') =>
+    Number(draft[side]) > Number(draft[other(side)]);
   const box = (side: 'a' | 'b') => (
     <Input
       inputMode="numeric"
@@ -123,8 +131,18 @@ export function ScoreInputs({
       }}
       onKeyDown={(event) => {
         if (event.key === 'Enter') onEnter?.();
+        if (event.key === 'Escape' && onEscape) {
+          // Undo the change, not close the sheet.
+          event.stopPropagation();
+          onEscape();
+        }
       }}
-      className="h-10 text-center font-mono text-base"
+      className={cn(
+        'h-10 text-center font-mono text-base',
+        isPlain &&
+          'border-transparent bg-transparent font-semibold shadow-none hover:bg-muted/60 focus-visible:bg-muted dark:bg-transparent',
+        isPlain && isAhead(side) && 'text-success'
+      )}
     />
   );
   return (

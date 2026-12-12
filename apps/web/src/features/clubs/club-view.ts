@@ -12,9 +12,9 @@ export const clubViewSearch = z.object({
   sport: z.string().min(1).optional().catch(undefined),
   players: z.enum(['doubles', 'singles']).optional().catch(undefined),
   results: period.optional().catch(undefined),
-  /** The games sheet open on the club page: a game of its pairing (a match
-   *  id), so Back from that game's page finds it open again. Not kept for
-   *  the tab's next visit. */
+  /** The games sheet open on the club page: its pairing's key (day, sport,
+   *  players), so Back from one of its games finds it open again, whichever
+   *  game was deleted. Not kept for the tab's next visit. */
   games: z.string().min(1).optional().catch(undefined),
   /** The day a shared leaderboard was shared (`2026-12-11`): its period is
    *  that day's, so "Today" opened tomorrow still shows that day. */
