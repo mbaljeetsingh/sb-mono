@@ -2,7 +2,7 @@ import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportIdFromPreset, sportLabel } from '@sb/sync';
 import { useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
-import { MoreVertical, Trash2, Trophy } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, Trophy } from 'lucide-react';
 import { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -20,6 +20,9 @@ import { cn } from '@/lib/utils';
 export const teamName = (match: ClubMatch, side: 'A' | 'B') =>
   (side === 'A' ? match.team_name_a : match.team_name_b)?.trim() ||
   `Team ${side}`;
+
+/** Opens a result's pairing games, named for what it offers there. */
+export type GamesAction = { open: () => void; label: string };
 
 export const playedAt = (match: ClubMatch) =>
   match.ended_at ?? match.updated_at;
@@ -88,6 +91,7 @@ export function ResultRow({
   match,
   summary,
   isOwner,
+  games,
   hasSport,
   now,
 }: {
@@ -95,6 +99,8 @@ export function ResultRow({
   match: ClubMatch;
   summary: MatchSummary | undefined;
   isOwner: boolean;
+  /** Its pairing's games: add more, or fix a typed score. */
+  games?: GamesAction;
   /** Name the sport on the row. */
   hasSport: boolean;
   now: Date;
@@ -148,6 +154,12 @@ export function ResultRow({
               <MoreVertical />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-44">
+              {games && (
+                <DropdownMenuItem onSelect={games.open}>
+                  <Pencil />
+                  {games.label}
+                </DropdownMenuItem>
+              )}
               <DropdownMenuItem
                 variant="destructive"
                 onSelect={() => setDeleteOpen(true)}

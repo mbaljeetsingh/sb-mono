@@ -1,12 +1,17 @@
+import type { HistoryScope } from '@sb/sync';
+import { useQuery } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { Trophy } from 'lucide-react';
-import { type RefObject, useRef } from 'react';
+import { type RefObject, useMemo, useRef, useState } from 'react';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useNow } from '@sb/app';
 import { useOnVisible } from '@/hooks/use-on-visible';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { myClubsQuery } from '@/data/clubs';
 import { errorMessage } from '@/lib/errors';
+import { useAuthStore } from '@/stores/auth';
+import { HistoryScopeFilter } from './history-scope-filter';
 import { MatchListItem } from './match-list-item';
 import { PullIndicator } from './pull-indicator';
 import { useMatchList } from './use-match-list';
@@ -14,7 +19,7 @@ import { useMatchList } from './use-match-list';
 const SignInLink = () => (
   <Link
     to="/auth/signin"
-    search={{ redirect: '/?history=1' }}
+    search={{ redirect: '/history' }}
     className="underline"
   >
     Sign in
@@ -22,7 +27,7 @@ const SignInLink = () => (
 );
 
 /** Past matches: this device's and, when signed in, the account's, merged.
- *  The history sheet's content; pulling its scroller down refreshes. */
+ *  The History page's content; pulling its scroller down refreshes. */
 export function MatchHistory({
   onStartNew,
   scrollRef,
@@ -30,7 +35,21 @@ export function MatchHistory({
   onStartNew: () => void;
   scrollRef: RefObject<HTMLElement | null>;
 }) {
-  const list = useMatchList();
+  const [picked, setScope] = useState<HistoryScope>('all');
+  // Club matches carry their club's name; with clubs, a filter for them.
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const clubs = useQuery({
+    ...myClubsQuery(userId ?? ''),
+    enabled: userId !== null,
+  });
+  const clubNames = useMemo(
+    () => new Map((clubs.data ?? []).map((club) => [club.id, club.name])),
+    [clubs.data]
+  );
+  const hasClubs = clubNames.size > 0;
+  // The filter applies only while it's shown.
+  const scope = hasClubs ? picked : 'all';
+  const list = useMatchList(scope);
   const pull = usePullToRefresh(scrollRef, list.refresh);
   const now = new Date(useNow(60_000));
   const sentinel = useRef<HTMLDivElement>(null);
@@ -42,6 +61,11 @@ export function MatchHistory({
   return (
     <div className="w-full">
       <PullIndicator {...pull} />
+      {hasClubs && (
+        <div className="mb-3">
+          <HistoryScopeFilter scope={scope} onScope={setScope} />
+        </div>
+      )}
       {!list.isSignedIn && list.rows.length > 0 && (
         <div className="mb-4 rounded-md border border-dashed border-border-strong bg-surface px-3 py-2 text-xs text-fg-muted">
           <p>
@@ -68,6 +92,9 @@ export function MatchHistory({
           <MatchListItem
             key={match.id}
             match={match}
+            clubName={
+              match.club_id ? (clubNames.get(match.club_id) ?? 'Club') : null
+            }
             summary={list.summaries.get(match.id)}
             onAir={list.onAirName(match.id)}
             showOnAirName={list.hasSeveralStreams}
@@ -76,9 +103,16 @@ export function MatchHistory({
         ))}
       </ul>
 
-      {isEmpty && (
-        <EmptyState isSignedIn={list.isSignedIn} onStartNew={onStartNew} />
-      )}
+      {isEmpty &&
+        (scope === 'all' ? (
+          <EmptyState isSignedIn={list.isSignedIn} onStartNew={onStartNew} />
+        ) : (
+          <p className="py-10 text-center text-sm text-fg-muted">
+            {scope === 'clubs'
+              ? 'No club matches yet.'
+              : 'No matches outside your clubs yet.'}
+          </p>
+        ))}
 
       <div ref={sentinel} className="py-4 text-center text-xs text-fg-subtle">
         {list.isLoading || list.isFetchingNextPage

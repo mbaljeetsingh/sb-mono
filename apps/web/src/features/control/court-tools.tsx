@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Repeat, RotateCwSquare } from 'lucide-react';
+import { ArrowLeftRight, Eraser, Repeat, RotateCwSquare } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Keycap } from './keycap';
@@ -19,6 +19,8 @@ export type CourtToolsProps = {
   onSwitchServer?: () => void;
   /** Named in the tooltip: who would serve after switching. */
   nextServer?: string;
+  /** Setup: take every player off the court. */
+  onClear?: () => void;
   /** Desktop only: the court seen from the side or from behind. */
   turn?: { isFromBehind: boolean; onTurn: () => void };
   /** Desktop: show the E key on Change ends. */
@@ -32,6 +34,7 @@ export function CourtTools({
   isEndsDue = false,
   onSwitchServer,
   nextServer,
+  onClear,
   turn,
   hasKeys = false,
   isDisabled = false,
@@ -64,6 +67,20 @@ export function CourtTools({
         >
           <Repeat />
           <Label>Switch server</Label>
+        </Button>
+      )}
+      {onClear && (
+        <Button
+          type="button"
+          variant="outline"
+          className={TOOL}
+          aria-label="Clear players"
+          title="Take every player off the court"
+          disabled={isDisabled}
+          onClick={onClear}
+        >
+          <Eraser />
+          <Label>Clear</Label>
         </Button>
       )}
       {turn && (

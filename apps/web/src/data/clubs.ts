@@ -4,12 +4,14 @@ import {
   type FormatChoice,
   LIST_COLUMNS,
   type PlayerNames,
+  REMATCH_COLUMNS,
+  type RematchSource,
   type SportId,
   toMatchInsert,
 } from '@sb/sync';
 import { queryOptions, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
-import { monotonicFactory, ulid } from 'ulid';
+import { decodeTime, monotonicFactory, ulid } from 'ulid';
 import { getDeviceId } from '@/lib/device-id';
 import {
   addPlayers,
@@ -17,6 +19,7 @@ import {
   CLUB_PLAYERS_MAX,
   type ClubPlayer,
   findPlayer,
+  latestPlayed,
   readClubPlayers,
   readSlots,
 } from '@/lib/club-players';
@@ -123,6 +126,44 @@ export const clubMatchesQuery = (clubId: string) =>
         players: readNames(players),
         slots: readSlots(club_players),
       }));
+    },
+  });
+
+export type ClubLatestMatch = RematchSource & {
+  id: string;
+  ended_at: string | null;
+  updated_at: string;
+};
+
+/** The club's latest match, if any: setup in the club starts with its
+ *  players, as Add result does. */
+export const clubLatestMatchQuery = (clubId: string) =>
+  queryOptions({
+    queryKey: queryKeys.clubs.latest(clubId),
+    queryFn: async (): Promise<ClubLatestMatch | null> => {
+      // Played last: the latest to end, or a match still on (it counts at
+      // its last change). Asked for apart: a game added later to an earlier
+      // day is changed now but played then.
+      const columns = `id, ${REMATCH_COLUMNS}, ended_at, updated_at` as const;
+      const [ended, open] = await Promise.all([
+        supabase
+          .from('matches')
+          .select(columns)
+          .eq('club_id', clubId)
+          .not('ended_at', 'is', null)
+          .order('ended_at', { ascending: false })
+          .limit(1),
+        supabase
+          .from('matches')
+          .select(columns)
+          .eq('club_id', clubId)
+          .is('ended_at', null)
+          .order('updated_at', { ascending: false })
+          .limit(1),
+      ]);
+      if (ended.error) throw ended.error;
+      if (open.error) throw open.error;
+      return latestPlayed([...ended.data, ...open.data]);
     },
   });
 
@@ -294,6 +335,39 @@ export async function addClubPlayer(club: Club, name: string): Promise<Club> {
   return (await clubSlotsFor(club, false, names)).club;
 }
 
+/**
+ * Fix a typed result's score: one more typed correction, which a replay
+ * applies last (its id is newer). The row stays as it was: same players,
+ * same day. Online only, as saving one is.
+ */
+export async function correctTypedResult(
+  matchId: string,
+  games: GameScore[],
+  gamesWon: GameScore
+) {
+  // Its id sorts after the log's newest, even when the device that saved
+  // the score had its clock ahead of this one.
+  const { data: newest, error: readError } = await supabase
+    .from('events')
+    .select('id')
+    .eq('match_id', matchId)
+    .order('id', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (readError) throw readError;
+  const now = Date.now();
+  const after = newest ? decodeTime(newest.id) + 1 : 0;
+  const { error } = await supabase.from('events').insert({
+    id: ulid(Math.max(now, after)),
+    match_id: matchId,
+    device_id: getDeviceId(),
+    ts: new Date(now).toISOString(),
+    type: 'score.correct',
+    payload: { games, gamesWon, reason: 'typed' },
+  });
+  if (error) throw error;
+}
+
 /** The club's columns on a match setup creates. */
 export const clubColumns = (
   clubId: string,
@@ -317,6 +391,9 @@ export async function saveTypedResult(input: {
   slots: Partial<Record<ClubSlot, string>>;
   games: GameScore[];
   gamesWon: GameScore;
+  /** When it was played, if not now: a game added to an earlier day's
+   *  pairing stays on that day. */
+  playedAt?: string;
 }): Promise<string> {
   const { club, format, isDoubles, names, games, gamesWon } = input;
   const id = ulid();
@@ -365,7 +442,7 @@ export async function saveTypedResult(input: {
       );
     throw eventsError;
   }
-  const at = new Date(now + 1).toISOString();
+  const at = input.playedAt ?? new Date(now + 1).toISOString();
   const { error } = await supabase.rpc('update_match', {
     p_match_id: id,
     p_patch: { started_at: at, ended_at: at },

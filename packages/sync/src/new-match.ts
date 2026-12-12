@@ -128,7 +128,7 @@ export const summaryConfig = (
   return gamesToWin === undefined ? {} : { gamesToWin };
 };
 
-const REMATCH_COLUMNS =
+export const REMATCH_COLUMNS =
   'sport_preset, config, is_doubles, players, team_name_a, team_name_b, overlay_theme_id, event_name, round, court_label, club_id, club_players';
 
 export type RematchSource = Pick<

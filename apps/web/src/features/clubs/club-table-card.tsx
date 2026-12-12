@@ -62,7 +62,9 @@ export function ClubTableCard({
   const hasDoubles = ofSport.some((r) => r.isDoubles);
   const hasSingles = ofSport.some((r) => !r.isDoubles);
   const picked = view.players;
-  const count: Count = view.count ?? 'games';
+  // Games or matches tell apart only where some were best of 3 or more.
+  const hasMatches = ofSport.some((r) => r.isMultiGame);
+  const count: Count = hasMatches ? (view.count ?? 'games') : 'games';
   // Doubles first: casual club play mostly is. A choice made on another sport
   // stands only where this one has results of that kind.
   const kind: Kind =
@@ -160,7 +162,7 @@ export function ClubTableCard({
             onPeriod={(next) => onView({ period: next, on: undefined })}
             kind={hasDoubles && hasSingles ? kind : null}
             onKind={(next) => onView({ players: next })}
-            count={count}
+            count={hasMatches ? count : undefined}
             onCount={(next) => onView({ count: next })}
             unit={gameUnit(sport)}
           />

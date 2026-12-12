@@ -10,6 +10,7 @@ import {
   rematchSetup,
   type Slot,
   type SportId,
+  sportIdFromPreset,
 } from '@sb/sync';
 import { z } from 'zod';
 import type { Club } from '@/data/clubs';
@@ -74,13 +75,21 @@ export const blankMatch = (format: FormatChoice): NewMatchValues => ({
   ...NO_DETAILS,
 });
 
-/** The club's first sport on an empty court (setup's `?club=`), in
- *  doubles where the sport has it: what groups mostly play. */
-export function clubValues(club: {
-  sports: readonly SportId[];
-}): NewMatchValues {
+/** Setup in a club (`?club=`): one game, with the latest match's sport,
+ *  points and players when there is one (usually the people still playing),
+ *  else the club's first sport on an empty court, in doubles where the
+ *  sport has it: what groups mostly play. */
+export function clubValues(
+  club: Pick<Club, 'sports' | 'players'>,
+  latest: RematchSource | null = null
+): NewMatchValues {
   // One game, as Add result: a group plays one and changes teams. The
   // result page makes it a best of 3 if they play on.
+  const sport = latest ? sportIdFromPreset(latest.sport_preset) : null;
+  if (latest && sport && club.sports.includes(sport)) {
+    // Its names and format; one game, and no event details.
+    return { ...rematchValues(latest, club), bestOf: 1, ...NO_DETAILS };
+  }
   return blankMatch({
     ...formatForSport(club.sports[0] ?? 'badminton', true),
     bestOf: 1,
@@ -98,8 +107,14 @@ export function rematchValues(
   const players = { ...names };
   if (club) {
     for (const [slot, id] of Object.entries(readSlots(row.club_players))) {
-      const name = club.players.find((player) => player.id === id)?.name;
-      if (name) players[slot as keyof typeof players] = name;
+      const player = club.players.find((p) => p.id === id);
+      // A player removed since stays off the court: starting with their
+      // name would bring them back into the club.
+      if (player) {
+        players[slot as keyof typeof players] = player.isRemoved
+          ? ''
+          : player.name;
+      }
     }
   }
   return { ...format, players, firstServer: 'A', ...details };

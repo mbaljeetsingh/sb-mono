@@ -13,8 +13,11 @@ export const queryKeys = {
     /** Most recent match: this device's or, signed in, the account's. */
     recent: (userId: string | null) =>
       [...matches, 'recent', userId ?? 'device'] as const,
-    /** The history list (`/?history=1`): the account's matches, paged. */
-    owned: (userId: string) => [...matches, 'owned', userId] as const,
+    /** The history list (`/history`): the account's matches, paged. */
+    owned: (userId: string, scope: string = 'all') =>
+      [...matches, 'owned', userId, scope] as const,
+    /** The history list in every scope: a new match refreshes them all. */
+    ownedAll: (userId: string) => [...matches, 'owned', userId] as const,
     /** The history list: the still-unowned matches scored on this device. */
     device: () => [...matches, 'device'] as const,
     /** Status + scoreline for one page of the history list, or a club's
@@ -38,6 +41,8 @@ export const queryKeys = {
     detail: (clubId: string) => [...clubs, 'detail', clubId] as const,
     /** The club's matches, newest first. */
     matches: (clubId: string) => [...clubs, 'matches', clubId] as const,
+    /** The club's latest match: setup starts with its players. */
+    latest: (clubId: string) => [...clubs, 'latest', clubId] as const,
   },
   render: {
     all: render,

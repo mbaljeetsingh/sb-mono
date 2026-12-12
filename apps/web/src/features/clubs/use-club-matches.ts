@@ -116,6 +116,7 @@ export function useClubMatches(clubId: string) {
           isFinished: isDone(row),
           winner: summary.winner,
           endedAt: finishedAt(row),
+          isMultiGame: row.gamesToWin > 1,
         },
       ];
     });

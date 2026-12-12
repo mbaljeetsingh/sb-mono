@@ -20,6 +20,8 @@ type DeleteMatchDialogProps = {
   matchId: string;
   /** "A vs B", named in the confirmation when known. */
   matchLabel?: string;
+  /** The club it was played in: its results lose it too. */
+  clubName?: string | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Runs after a successful delete, e.g. to navigate away. */
@@ -30,6 +32,7 @@ type DeleteMatchDialogProps = {
 export function DeleteMatchDialog({
   matchId,
   matchLabel,
+  clubName,
   open,
   onOpenChange,
   onDeleted,
@@ -76,9 +79,9 @@ export function DeleteMatchDialog({
                 —{' '}
               </>
             )}
-            This permanently removes the match and all its scoring history.
-            Anyone watching the overlay will lose their view. This can't be
-            undone.
+            This permanently removes the match and all its scoring history
+            {clubName ? `, and its result from ${clubName}` : ''}. Anyone
+            watching the overlay will lose their view. This can't be undone.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

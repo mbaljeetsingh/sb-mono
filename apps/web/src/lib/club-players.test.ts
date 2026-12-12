@@ -5,6 +5,7 @@ import {
   cleanPlayerName,
   type ClubPlayer,
   findPlayer,
+  latestPlayed,
   parseNameList,
   pickerPlayers,
   readClubPlayers,
@@ -103,13 +104,18 @@ describe('pickerPlayers', () => {
     { id: 'p6', name: 'Zoya' },
   ];
   const names = (list: ClubPlayer[]) => list.map((p) => p.name);
+  const played = (at: string, slots: Record<string, string>) => ({
+    ended_at: at,
+    updated_at: at,
+    slots,
+  });
 
   it('puts the latest match’s players first, then A to Z', () => {
     const matches = [
-      { created_at: '2026-12-10T18:00:00Z', slots: { a1: 'p2', b1: 'p1' } },
-      { created_at: '2026-12-11T18:00:00Z', slots: { a1: 'p4', b1: 'p3' } },
+      played('2026-12-10T18:00:00Z', { a1: 'p2', b1: 'p1' }),
+      played('2026-12-11T18:00:00Z', { a1: 'p4', b1: 'p3' }),
       // A removed player's old match doesn't bring them back.
-      { created_at: '2026-12-11T19:00:00Z', slots: { a1: 'p5', b1: 'p3' } },
+      played('2026-12-11T19:00:00Z', { a1: 'p5', b1: 'p3' }),
     ];
     expect(names(pickerPlayers(players, matches))).toEqual([
       'Raj',
@@ -118,6 +124,34 @@ describe('pickerPlayers', () => {
       'Amit',
       'Zoya',
     ]);
+  });
+
+  it('goes by when a game was played, not when it was saved', () => {
+    const matches = [
+      played('2026-12-11T18:00:00Z', { a1: 'p4', b1: 'p3' }),
+      // Added today to Thursday's pairing: still Thursday's.
+      {
+        ...played('2026-12-10T18:00:00Z', { a1: 'p2', b1: 'p1' }),
+        updated_at: '2026-12-12T09:00:00Z',
+      },
+    ];
+    expect(names(pickerPlayers(players, matches)).slice(0, 2)).toEqual([
+      'Simran',
+      'Raj',
+    ]);
+    expect(latestPlayed(matches)?.slots).toEqual({ a1: 'p4', b1: 'p3' });
+  });
+
+  it('counts a match still on as played at its last change', () => {
+    const matches = [
+      played('2026-12-11T18:00:00Z', { a1: 'p4', b1: 'p3' }),
+      {
+        ended_at: null,
+        updated_at: '2026-12-12T09:00:00Z',
+        slots: { a1: 'p2' },
+      },
+    ];
+    expect(latestPlayed(matches)?.slots).toEqual({ a1: 'p2' });
   });
 
   it('is A to Z before anyone has played', () => {

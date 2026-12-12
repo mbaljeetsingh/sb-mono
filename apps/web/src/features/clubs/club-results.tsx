@@ -1,15 +1,19 @@
-import type { MatchSummary } from '@sb/engine';
-import { sportIdFromPreset } from '@sb/sync';
+import { canTypeResult, getPreset, type MatchSummary } from '@sb/engine';
+import { isPresetId, sportIdFromPreset } from '@sb/sync';
 import { Link } from '@tanstack/react-router';
 import { Radio } from 'lucide-react';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
-import { groupByPairing, type PairingGroup } from '@/lib/club-results';
+import {
+  groupByPairing,
+  hasClubPlayers,
+  type PairingGroup,
+} from '@/lib/club-results';
 import { firstPeriodWith, type Period, periodStart } from '@/lib/club-table';
 import { PairingRow, type ResultEntry } from './pairing-row';
 import { EMPTY, PeriodFilter } from './period-filter';
-import { playedAt, ResultRow, teamName } from './result-row';
+import { type GamesAction, playedAt, ResultRow, teamName } from './result-row';
 
 const PAGE = 20;
 
@@ -58,7 +62,7 @@ export function LiveNow({
 }
 
 /** "Today", "Yesterday" or "Mon 7 Dec": a day's heading in Results. */
-function dayLabel(iso: string, now: Date): string {
+export function dayLabel(iso: string, now: Date): string {
   const day = new Date(iso);
   const start = (d: Date) =>
     new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
@@ -83,6 +87,7 @@ export function ClubResults({
   now,
   period: picked,
   onPeriod,
+  onGames,
 }: {
   clubId: string;
   matches: readonly ClubMatch[];
@@ -93,7 +98,20 @@ export function ClubResults({
    *  (the session in front of you, and its rematches). */
   period: Period | undefined;
   onPeriod: (period: Period) => void;
+  /** The owner's games dialog for a result's pairing: to add games, or fix
+   *  a typed score. */
+  onGames?: (match: ClubMatch) => void;
 }) {
+  // One way in for both: games join a pairing on any day (saved on that
+  // day), in a format typed in and with the club's players; a typed score
+  // can be fixed.
+  // Named for what the dialog offers: adding (and fixing), or only fixing.
+  const gamesOf = (entry: ResultEntry): GamesAction | undefined => {
+    if (!onGames) return undefined;
+    const open = () => onGames(entry.match);
+    if (canAddGames(entry.match)) return { open, label: 'Add / edit games' };
+    return entry.summary?.isTyped ? { open, label: 'Edit score' } : undefined;
+  };
   const [shown, setShown] = useState(PAGE);
   const period = picked ?? firstPeriodWith(matches.map(playedAt), now);
   const since = periodStart(period, now)?.getTime();
@@ -103,22 +121,7 @@ export function ClubResults({
   // A club playing more than one sport says which each result was.
   const hasSports =
     new Set(matches.map((m) => sportIdFromPreset(m.sport_preset))).size > 1;
-  const groups = groupByPairing(
-    inPeriod.map((match): ResultEntry => {
-      const summary = summaries.get(match.id);
-      return {
-        id: match.id,
-        sport: sportIdFromPreset(match.sport_preset),
-        isDoubles: match.is_doubles,
-        slots: match.slots,
-        gamesWon: summary?.gamesWon ?? { a: 0, b: 0 },
-        games: summary?.games ?? [],
-        day: dayLabel(playedAt(match), now),
-        match,
-        summary,
-      };
-    })
-  );
+  const groups = groupByPairing(resultEntries(inPeriod, summaries, now));
   return (
     <section
       aria-labelledby="club-results"
@@ -149,6 +152,7 @@ export function ClubResults({
                       clubId={clubId}
                       group={group}
                       isOwner={isOwner}
+                      gamesOf={gamesOf}
                       hasSport={hasSports}
                       now={now}
                     />
@@ -159,6 +163,7 @@ export function ClubResults({
                       match={group.items[0]!.match}
                       summary={group.items[0]!.summary}
                       isOwner={isOwner}
+                      games={gamesOf(group.items[0]!)}
                       hasSport={hasSports}
                       now={now}
                     />
@@ -177,6 +182,44 @@ export function ClubResults({
     </section>
   );
 }
+
+/** Whether another game can be typed for a match's pairing. */
+const canAddGames = (match: ClubMatch) =>
+  isPresetId(match.sport_preset) &&
+  canTypeResult(getPreset(match.sport_preset).config) &&
+  hasClubPlayers({ isDoubles: match.is_doubles, slots: match.slots });
+
+/** Results as Results groups them. */
+export const resultEntries = (
+  matches: readonly ClubMatch[],
+  summaries: ReadonlyMap<string, MatchSummary>,
+  now: Date
+) =>
+  matches.map((match): ResultEntry => {
+    const summary = summaries.get(match.id);
+    return {
+      id: match.id,
+      sport: sportIdFromPreset(match.sport_preset),
+      isDoubles: match.is_doubles,
+      slots: match.slots,
+      gamesWon: summary?.gamesWon ?? { a: 0, b: 0 },
+      games: summary?.games ?? [],
+      day: dayLabel(playedAt(match), now),
+      match,
+      summary,
+    };
+  });
+
+/** The pairing `matchId` is in, on its day, among `matches`. */
+export const pairingOf = (
+  matches: readonly ClubMatch[],
+  summaries: ReadonlyMap<string, MatchSummary>,
+  now: Date,
+  matchId: string
+) =>
+  groupByPairing(resultEntries(matches, summaries, now)).find((group) =>
+    group.items.some((item) => item.id === matchId)
+  );
 
 /** Rows in runs of one day each, newest first as given. */
 function byDay(

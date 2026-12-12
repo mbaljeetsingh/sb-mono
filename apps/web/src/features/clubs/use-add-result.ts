@@ -4,13 +4,15 @@ import {
   type GameScore,
   getPreset,
   legalDoubles,
+  type SportPresetId,
   typedResultConfig,
 } from '@sb/engine';
 import {
   formatForSport,
-  gamesToWinOf,
+  isPresetId,
   NO_PLAYERS,
   type SportId,
+  sportIdFromPreset,
 } from '@sb/sync';
 import { useState } from 'react';
 import type { Club, ClubMatch } from '@/data/clubs';
@@ -23,7 +25,8 @@ import type { ClubSlot } from '@/lib/club-table';
 // typed in) and the game scores, checked against the sport's format as they
 // are typed.
 
-export type ScoreDraft = { a: string; b: string };
+import { isClearedFor, markClubCleared } from './club-cleared';
+import type { ScoreDraft } from './game-score-table';
 
 const ALL: ClubSlot[] = ['a1', 'a2', 'b1', 'b2'];
 const FIRSTS: ClubSlot[] = ['a1', 'b1'];
@@ -47,34 +50,65 @@ function draftProblem(rows: readonly ScoreDraft[]): string | null {
 const blankGames = (bestOf: number): ScoreDraft[] =>
   Array.from({ length: bestOf }, () => ({ a: '', b: '' }));
 
-export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
+/** The players of a match, by slot, in the club's current spelling. A
+ *  player removed since stays out: saving their name would bring them back
+ *  into the club. */
+function picksFrom(club: Club, match: ClubMatch): Record<ClubSlot, string> {
+  const picks = { ...NO_PICKS };
+  for (const slot of match.is_doubles ? ALL : FIRSTS) {
+    const id = match.slots[slot];
+    const player = id ? club.players.find((p) => p.id === id) : undefined;
+    picks[slot] = player
+      ? player.isRemoved
+        ? ''
+        : player.name
+      : match.players[slot] || '';
+  }
+  return picks;
+}
+
+/**
+ * The form, starting from `from` when given: its sport, points, singles or
+ * doubles and players, with empty scores. Add result passes the club's
+ * latest match (usually the people still playing).
+ */
+export function useAddResult(
+  club: Club,
+  matches: readonly ClubMatch[],
+  from: ClubMatch | null = null
+) {
   const sports = typeableSports(club.sports);
-  const [chosen, setChosen] = useState<SportId>(sports[0] ?? 'badminton');
+  const fromSport = from ? sportIdFromPreset(from.sport_preset) : null;
+  const startsFrom = fromSport && sports.includes(fromSport) ? from : null;
+  const [chosen, setChosen] = useState<SportId>(
+    (startsFrom && fromSport) || sports[0] || 'badminton'
+  );
   // The club's sports changed since this form was opened.
   const sport = sports.includes(chosen) ? chosen : (sports[0] ?? 'badminton');
-  // One game by default: casual groups play one and change teams.
-  const [bestOf, setBestOf] = useState(1);
-  const [chosenPreset, setPreset] = useState(
-    () => formatForSport(sport, true).preset
+  const [chosenPreset, setPreset] = useState((): SportPresetId =>
+    startsFrom && isPresetId(startsFrom.sport_preset)
+      ? startsFrom.sport_preset
+      : formatForSport(sport, true).preset
   );
   const preset =
     getPreset(chosenPreset).sport === sport
       ? chosenPreset
       : formatForSport(sport, true).preset;
-  const format = { preset, bestOf };
-  const [picks, setPicks] = useState(NO_PICKS);
+  // Every game is its own one-game result: a club plays as many as it
+  // likes, and Results puts a pairing's games on a day in one row.
+  const format = { preset, bestOf: 1 };
+  // Its players, unless they were cleared here (Add result or the setup
+  // court) since it was played.
+  const [picks, setPicks] = useState(() =>
+    startsFrom && !isClearedFor(club.id, startsFrom.id)
+      ? picksFrom(club, startsFrom)
+      : NO_PICKS
+  );
   // Singles or doubles as chosen, within the sport's rules (squash:
   // singles, padel: doubles).
-  const [wantsDoubles, setDoubles] = useState(true);
+  const [wantsDoubles, setDoubles] = useState(startsFrom?.is_doubles ?? true);
   const isDoubles = legalDoubles(sport, wantsDoubles);
-  const [games, setGames] = useState<ScoreDraft[]>(() =>
-    blankGames(format.bestOf)
-  );
-  /** Keep what's typed in the games that stay. */
-  const resize = (bestOf: number) =>
-    setGames((current) =>
-      blankGames(bestOf).map((blank, i) => current[i] ?? blank)
-    );
+  const [games, setGames] = useState<ScoreDraft[]>(() => blankGames(1));
 
   const slots = isDoubles ? ALL : FIRSTS;
   // Whoever played last first: usually the people still at the court.
@@ -95,9 +129,17 @@ export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
     a: Number(g.a),
     b: Number(g.b),
   }));
-  const cfg = typedResultConfig(format.preset, gamesToWinOf(format.bestOf));
-  // The games played count, even when they stopped short of the best of.
-  const check = checkTypedResult(scores, cfg, { isStopAllowed: true });
+  const cfg = typedResultConfig(format.preset, 1);
+  // Each game on its own: a one-game result.
+  const checks = scores.map((score) => checkTypedResult([score], cfg));
+  const badIndex = checks.findIndex((c) => !c.ok);
+  const bad = checks[badIndex];
+  const checkProblem =
+    bad && !bad.ok
+      ? scores.length > 1
+        ? `Game ${badIndex + 1}: ${bad.reason}`
+        : bad.reason
+      : null;
   // No game goes past the cap (30 in badminton's 21); without one, two digits.
   const maxPoints = cfg.cap ?? 99;
   /** A game with both scores in that can't be how it finished. */
@@ -109,25 +151,21 @@ export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
 
   const problem = hasRepeat
     ? 'Each player can only play once.'
-    : (incomplete ?? (typed.length && !check.ok ? check.reason : null));
+    : (incomplete ?? checkProblem);
 
   return {
     sport,
     sports,
-    /** Another sport: its own doubles rule and number of games. */
+    /** Another sport: its own doubles rule and points. */
     setSport: (next: SportId) => {
       if (next === sport) return;
       setChosen(next);
       setPreset(formatForSport(next, true).preset);
     },
     format,
-    /** Points and match length, as on setup. */
+    /** Points, as on setup. */
     setFormat: (patch: FormatPatch) => {
       if (patch.preset) setPreset(patch.preset);
-      if (patch.bestOf) {
-        setBestOf(patch.bestOf);
-        resize(patch.bestOf);
-      }
     },
     isDoubles,
     /** The players in this match. */
@@ -144,23 +182,48 @@ export function useAddResult(club: Club, matches: readonly ClubMatch[]) {
     setGame: (index: number, side: 'a' | 'b', value: string) => {
       const digits = value.replace(/\D/g, '').slice(0, 2);
       if (digits && Number(digits) > maxPoints) return;
-      setGames((current) =>
-        current.map((g, i) => (i === index ? { ...g, [side]: digits } : g))
-      );
+      setGames((current) => {
+        const next = current.map((g, i) =>
+          i === index ? { ...g, [side]: digits } : g
+        );
+        // A score in the last row opens the next game's.
+        const last = next.at(-1)!;
+        return isBlank(last.a) && isBlank(last.b)
+          ? next
+          : [...next, { a: '', b: '' }];
+      });
     },
     isGameBad,
+    /** Take the first `count` games off the form once they are saved, so
+     *  a retry after a failure saves only the rest. */
+    dropGames: (count: number) =>
+      setGames((current) => {
+        const rest = current.slice(count);
+        return rest.length ? rest : blankGames(1);
+      }),
+    /** The highest score a game allows. */
+    maxPoints,
     problem,
-    result:
-      hasAllPlayers && !hasRepeat && !incomplete && check.ok ? check : null,
+    /** Each game's result, ready to save; null until all are. */
+    results:
+      hasAllPlayers &&
+      !hasRepeat &&
+      !incomplete &&
+      checks.length > 0 &&
+      badIndex < 0
+        ? checks.flatMap((c) => (c.ok ? [c] : []))
+        : null,
     /** The picked names, by slot. */
     names: () => {
       const names = { ...NO_PLAYERS };
       for (const slot of slots) names[slot] = picks[slot];
       return names;
     },
-    reset: () => {
+    hasPicks: slots.some((slot) => picks[slot]),
+    /** Start the players over: others are playing now. */
+    clearPlayers: () => {
       setPicks(NO_PICKS);
-      setGames(blankGames(format.bestOf));
+      markClubCleared(club.id, from?.id);
     },
   };
 }

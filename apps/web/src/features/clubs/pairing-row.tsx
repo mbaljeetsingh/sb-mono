@@ -1,11 +1,13 @@
 import type { MatchSummary } from '@sb/engine';
 import { formatRelativeTime, sportLabel } from '@sb/sync';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pencil } from 'lucide-react';
 import { useState } from 'react';
+import { Button } from '@/components/ui/button';
 import type { ClubMatch } from '@/data/clubs';
 import type { PairingGroup, ResultItem } from '@/lib/club-results';
 import {
   GameLine,
+  type GamesAction,
   playedAt,
   ResultRow,
   SideName,
@@ -26,17 +28,23 @@ export function PairingRow({
   clubId,
   group,
   isOwner,
+  gamesOf,
   hasSport,
   now,
 }: {
   clubId: string;
   group: PairingGroup<ResultEntry>;
   isOwner: boolean;
+  gamesOf?: (entry: ResultEntry) => GamesAction | undefined;
   hasSport: boolean;
   now: Date;
 }) {
   const [isOpen, setOpen] = useState(false);
   const newest = group.items[0]!;
+  // Adding where any of its games allows it; else fixing, where one can.
+  const actions = group.items.flatMap((item) => gamesOf?.(item) ?? []);
+  const games =
+    actions.find((a) => a.label === 'Add / edit games') ?? actions[0];
   return (
     <li className="flex flex-col py-1">
       {/* The whole row is the tap target. */}
@@ -83,10 +91,24 @@ export function PairingRow({
               match={item.match}
               summary={item.summary}
               isOwner={isOwner}
+              games={gamesOf?.(item)}
               hasSport={false}
               now={now}
             />
           ))}
+          {games && (
+            <li className="py-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-fg-muted"
+                onClick={games.open}
+              >
+                <Pencil />
+                {games.label === 'Edit score' ? 'Edit scores' : games.label}
+              </Button>
+            </li>
+          )}
         </ul>
       )}
     </li>

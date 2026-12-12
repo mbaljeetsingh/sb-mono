@@ -1,4 +1,5 @@
 import { getPreset } from '../registry';
+import { isTypedLog } from './typed-result';
 import type {
   RacquetConfig,
   RacquetEvent,
@@ -23,6 +24,9 @@ export type MatchSummary = {
   gamesWon: { a: number; b: number };
   /** The finished games' scores, in order (sets' games in tennis). */
   games: { a: number; b: number }[];
+  /** Typed in after the game (Add result): its score can be fixed by typing
+   *  it again, as no rallies make it. */
+  isTyped?: true;
 };
 
 /** The scores of the games already won: the first ones, as many as were
@@ -156,5 +160,10 @@ export function summarizeMatch(
     doubles: match.is_doubles ?? false,
   };
   const sorted = [...events].sort(byId);
-  return summarize(preset.reducer(sorted, config), config, match.ended_at);
+  const summary = summarize(
+    preset.reducer(sorted, config),
+    config,
+    match.ended_at
+  );
+  return isTypedLog(sorted) ? { ...summary, isTyped: true } : summary;
 }

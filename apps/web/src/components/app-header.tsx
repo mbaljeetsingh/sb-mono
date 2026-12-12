@@ -41,7 +41,6 @@ export function AppHeader() {
         <nav aria-label="Main" className="flex items-center gap-1">
           <Link
             to={HISTORY.to}
-            search={HISTORY.search}
             aria-current={isHistory ? 'page' : undefined}
             className={NAV_LINK}
           >

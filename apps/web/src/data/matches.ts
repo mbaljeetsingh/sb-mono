@@ -2,6 +2,7 @@ import { getPreset } from '@sb/engine';
 import {
   fetchDeviceMatches,
   fetchOwnMatchPage,
+  type HistoryScope,
   MATCH_PAGE_SIZE,
   type MatchListRow as SharedRow,
 } from '@sb/sync';
@@ -52,11 +53,13 @@ export const deviceMatchesQuery = () =>
   });
 
 /** The signed-in account's matches, paged. */
-export const ownMatchesQuery = (userId: string) =>
+export const ownMatchesQuery = (userId: string, scope: HistoryScope = 'all') =>
   infiniteQueryOptions({
-    queryKey: queryKeys.matches.owned(userId),
+    queryKey: queryKeys.matches.owned(userId, scope),
     queryFn: async ({ pageParam }) =>
-      (await fetchOwnMatchPage(supabase, userId, pageParam)).map(toListRow),
+      (await fetchOwnMatchPage(supabase, userId, pageParam, scope)).map(
+        toListRow
+      ),
     initialPageParam: 0,
     getNextPageParam: (lastPage, pages) =>
       lastPage.length === MATCH_PAGE_SIZE

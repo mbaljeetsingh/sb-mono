@@ -31,12 +31,15 @@ const SPORT_CHIP: Record<SportId, string> = {
 
 export function MatchListItem({
   match,
+  clubName,
   summary,
   onAir,
   showOnAirName,
   now,
 }: {
   match: MatchListRow;
+  /** The club it was played in, if any. */
+  clubName?: string | null;
   summary?: MatchSummary;
   /** Name of the permanent OBS URL showing this match, if any. */
   onAir: string | null;
@@ -108,6 +111,7 @@ export function MatchListItem({
                   is the last thing to truncate. */}
               {[
                 formatRelativeTime(match.updated_at, now),
+                clubName,
                 presetDisplayName(match.sport_preset),
                 match.event_name,
                 match.court_label,
@@ -150,6 +154,7 @@ export function MatchListItem({
         <DeleteMatchDialog
           matchId={match.id}
           matchLabel={`${nameA} vs ${nameB}`}
+          clubName={clubName}
           open={isDeleteOpen}
           onOpenChange={setIsDeleteOpen}
         />

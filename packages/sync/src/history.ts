@@ -19,13 +19,14 @@ export type MatchListRow = Pick<
   | 'updated_at'
   | 'ended_at'
   | 'owner_id'
+  | 'club_id'
 >;
 
 /** Page size for the account's list. */
 export const MATCH_PAGE_SIZE = 20;
 
 export const LIST_COLUMNS =
-  'id, sport_preset, config, team_name_a, team_name_b, is_doubles, event_name, court_label, updated_at, ended_at, owner_id';
+  'id, sport_preset, config, team_name_a, team_name_b, is_doubles, event_name, court_label, updated_at, ended_at, owner_id, club_id';
 
 /** Rows for the given ids (the matches scored on this device), most recently
  *  played first. Still unowned only: a co-scorer's match, or one claimed
@@ -45,18 +46,24 @@ export const fetchDeviceMatches = async (
   return data ?? [];
 };
 
-/** One page of the signed-in account's matches, most recently played first.
- *  Club matches stay on their club's page, not in personal history. */
+/** Which of the account's matches History lists. */
+export type HistoryScope = 'all' | 'clubs' | 'personal';
+
+/** One page of the signed-in account's matches, most recently played first:
+ *  all of them, only club matches, or only those in no club. */
 export const fetchOwnMatchPage = async (
   client: SyncSupabaseClient,
   ownerId: string,
-  offset: number
+  offset: number,
+  scope: HistoryScope = 'all'
 ): Promise<MatchListRow[]> => {
-  const { data, error } = await client
+  let query = client
     .from('matches')
     .select(LIST_COLUMNS)
-    .eq('owner_id', ownerId)
-    .is('club_id', null)
+    .eq('owner_id', ownerId);
+  if (scope === 'clubs') query = query.not('club_id', 'is', null);
+  if (scope === 'personal') query = query.is('club_id', null);
+  const { data, error } = await query
     .order('updated_at', { ascending: false })
     .range(offset, offset + MATCH_PAGE_SIZE - 1);
   if (error) throw error;

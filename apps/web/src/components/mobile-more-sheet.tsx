@@ -64,13 +64,14 @@ export function LinkRow({
   icon: LucideIcon;
   to:
     | '/new'
+    | '/history'
     | '/clubs'
     | '/profile'
     | '/auth/signin'
     | '/auth/signup'
     | '/privacy'
     | '/terms';
-  search?: { history: 1 } | { redirect: string };
+  search?: { redirect: string };
   onClick?: () => void;
   children: ReactNode;
 }) {
@@ -143,12 +144,7 @@ export function MobileMoreSheet({
                 </LinkRow>
               </>
             )}
-            <LinkRow
-              icon={History}
-              to={HISTORY.to}
-              search={HISTORY.search}
-              onClick={close}
-            >
+            <LinkRow icon={History} to={HISTORY.to} onClick={close}>
               Match history
             </LinkRow>
             <LinkRow icon={Users} to="/clubs" onClick={close}>
