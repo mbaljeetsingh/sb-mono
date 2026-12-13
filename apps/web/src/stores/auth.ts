@@ -9,7 +9,7 @@ import {
 } from '@/data/profile';
 import { queryClient } from '@/data/query-client';
 import { queryKeys } from '@/data/query-keys';
-import { supabase } from '@/data/supabase';
+import { forgetStoredSession, supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
 import { isGranted, safeRedirect } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
@@ -178,10 +178,20 @@ const deviceClaims = watchDeviceClaims(syncClient, {
   },
 });
 
+// A sign-out the server couldn't be told of. The session has left this
+// device, but a token refresh that was already on its way puts it back if
+// the connection returns in time: that one is signed out again.
+let isSignOutOwed = false;
+
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
   // The stored session as read at start: initAuth reads it itself, and here
   // "none" can also mean it couldn't be checked.
   if (event === 'INITIAL_SESSION') return;
+  if (isSignOutOwed && session && event === 'TOKEN_REFRESHED') {
+    void signOut();
+    return;
+  }
+  if (event === 'SIGNED_IN') isSignOutOwed = false;
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) void deviceClaims.claimNow();
   // A claim that failed on an expired token goes through once it's fresh.
@@ -295,6 +305,7 @@ export async function signInWithPassword(email: string, password: string) {
     password,
   });
   if (error) throw error;
+  isSignOutOwed = false;
   await applySession(data.session, { reload: true });
 }
 
@@ -398,11 +409,24 @@ export async function updateProfile(
 /**
  * Sign out and clear local state. `scope: 'local'` only drops this device's
  * session, for when the server-side one is already gone (account deletion).
+ *
+ * Signed out here means out, with or without a connection. When the server
+ * can't be told, the session is removed from this device all the same (the
+ * server's copy then lasts until it expires): on a shared tablet the account
+ * must not come back with the next reload.
  */
 export async function signOut({
   scope = 'global',
 }: { scope?: 'global' | 'local' } = {}) {
-  const { error } = await supabase.auth.signOut({ scope });
-  if (error) console.warn('[auth] sign-out', error);
+  // Offline the call can't reach the server, and with an expired token it
+  // would first spend half a minute trying to refresh it.
+  const error = syncClient.connectivity.isOnline()
+    ? (await supabase.auth.signOut({ scope })).error
+    : new Error('offline');
+  isSignOutOwed = error !== null;
+  if (error) {
+    console.warn('[auth] sign-out', error);
+    forgetStoredSession();
+  }
   await applySession(null);
 }

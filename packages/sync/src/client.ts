@@ -199,6 +199,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         // asked): points it refused can never land, so stop showing them.
         // A failed check, or nothing to ask, keeps them.
         onNoRole: () => eventLogs.peek(matchId)?.dropRefused(),
+        amendQueued: (patch) => creator.amend(matchId, patch),
       }),
     {
       lingerMs,

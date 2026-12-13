@@ -177,7 +177,74 @@ describe('starting a match offline', () => {
   it('queues nothing for a caller that needs the row now', async () => {
     const { client, store } = setup();
     await expect(client.createMatch(ROW)).rejects.toThrow();
+    // Not the row, and not the key made for it.
+    expect(await store.keys()).toEqual([]);
+    client.dispose();
+  });
+
+  it('takes back a match reported as not saved whose call landed', async () => {
+    const { client, fake, store } = setup(true);
+    fake.loseAnswers('create_match');
+    await expect(client.createMatch(ROW)).rejects.toThrow();
+    await settle();
+    expect(fake.count({ kind: 'rpc', rpc: 'delete_match' })).toBe(1);
+    expect(fake.tables.matches.has('m1')).toBe(false);
+    expect(await store.keys()).toEqual([]);
+    client.dispose();
+  });
+
+  it('sends an edit made before the row went up with the row', async () => {
+    const { client, fake, store, goOnline } = setup();
+    await client.createMatch(ROW, { canQueue: true });
+    const row = client.matchRows.acquire('m1');
+    await settle();
+    await row.instance.updateMeta({ teamNames: { a: 'Ravi', b: 'Simran' } });
+    await row.instance.updateFormat({ gamesToWin: 2 });
+    expect(row.instance.getSnapshot().meta.teamNames.a).toBe('Ravi');
+    const edited = { team_name_a: 'Ravi', config: { gamesToWin: 2 } };
+    expect(await store.get(storageKeys.pendingCreate('m1'))).toMatchObject(
+      edited
+    );
+    // A reload offline shows the edit too.
+    expect(await store.get(storageKeys.matchRow('m1'))).toMatchObject(edited);
+    expect(fake.count({ kind: 'rpc', rpc: 'update_match' })).toBe(0);
+
+    await goOnline();
+    expect(fake.tables.matches.get('m1')).toMatchObject(edited);
+    expect(fake.count({ kind: 'rpc', rpc: 'update_match' })).toBe(0);
+    const snapshot = row.instance.getSnapshot();
+    expect(snapshot.meta.teamNames.a).toBe('Ravi');
+    expect(snapshot.format.gamesToWin).toBe(2);
+    row.release();
+    client.dispose();
+  });
+
+  it('sends an edit made while the row was on its way after it', async () => {
+    vi.useFakeTimers();
+    const { client, fake, store } = setup(true);
+    fake.pause();
+    const outcome = client.createMatch(ROW, { canQueue: true });
+    await vi.advanceTimersByTimeAsync(6_000);
+    expect(await outcome).toBe('queued');
+    const row = client.matchRows.acquire('m1');
+    await settle();
+    const edit = row.instance.updateMeta({
+      teamNames: { a: 'Ravi', b: 'Simran' },
+    });
+    await settle();
+    // Shown at once; the call that is out carries the old name.
+    expect(row.instance.getSnapshot().meta.teamNames.a).toBe('Ravi');
+
+    fake.resume();
+    await edit;
+    await settle(20);
+    expect(fake.count({ kind: 'rpc', rpc: 'update_match' })).toBe(1);
+    expect(fake.tables.matches.get('m1')).toMatchObject({
+      team_name_a: 'Ravi',
+    });
     expect(await store.get(storageKeys.pendingCreate('m1'))).toBeUndefined();
+    expect(row.instance.getSnapshot().meta.teamNames.a).toBe('Ravi');
+    row.release();
     client.dispose();
   });
 
