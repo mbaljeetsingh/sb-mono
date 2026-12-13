@@ -9,6 +9,7 @@ export const Route = createFileRoute('/m/$id/')({
   validateSearch: z.object({
     wt: z.string().min(1).optional().catch(undefined),
   }),
+  staticData: { hidesUpdateToast: true },
   head: () => ({ meta: [{ title: 'Match · Scoreboard' }] }),
   component: MatchRoute,
 });

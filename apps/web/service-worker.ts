@@ -30,7 +30,7 @@ export function serviceWorker(): Plugin {
           globIgnores: ['sw.js'],
           swDest: join(dir, 'sw.js'),
           navigateFallback: '/_shell.html',
-          // A new deploy takes over open tabs at once (the page reloads;
+          // A new deploy takes over open tabs at once (they offer a reload;
           // client-services.ts). Points are in IndexedDB, so none are lost.
           skipWaiting: true,
           clientsClaim: true,

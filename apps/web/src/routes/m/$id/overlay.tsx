@@ -4,7 +4,7 @@ import { themeSearchSchema } from '@/features/broadcast/theme-search';
 
 export const Route = createFileRoute('/m/$id/overlay')({
   validateSearch: themeSearchSchema,
-  staticData: { forceLightTheme: true },
+  staticData: { forceLightTheme: true, hidesUpdateToast: true },
   head: () => ({ meta: [{ title: 'Overlay · Scoreboard' }] }),
   component: OverlayRoute,
 });

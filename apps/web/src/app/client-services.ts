@@ -1,4 +1,5 @@
 import type { AnyRouter } from '@tanstack/react-router';
+import { toast } from '@/components/ui/toast';
 import { initAnalytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { isNative } from '@/lib/native';
@@ -47,27 +48,81 @@ export function startClientServices(router: AnyRouter): () => void {
   };
 }
 
+/** How often an open tab asks whether a new deploy is out. */
+const UPDATE_CHECK_MS = 30 * 60 * 1000;
+
 /**
  * A new deploy's worker takes over at once (skipWaiting), but an open page is
- * never reloaded under its user: an OBS overlay on air, a TV board or a court
- * mid-correction keep running. The page reloads onto the new files at its
- * next in-app navigation, which might otherwise ask for a file that deploy
- * removed.
+ * never reloaded under its user: it offers a reload in a toast and otherwise
+ * reloads onto the new files at its next in-app navigation, which might
+ * otherwise ask for a file that deploy removed. Pages whose route sets
+ * `staticData.hidesUpdateToast` (the match page, overlays, render) show no
+ * toast: the court is being tapped and the TV board and overlays are on show,
+ * so they only take the navigation reload.
+ *
+ * The browser looks for a new worker only when a page loads, so an open tab
+ * or an installed app brought back from the background asks again when it is
+ * shown and every half hour.
  */
 async function registerServiceWorker(router: AnyRouter) {
   const { Workbox } = await import('workbox-window');
   const worker = new Workbox('/sw.js');
+  const container = navigator.serviceWorker;
+  // A worker already installed means the next change of worker is an update,
+  // even on a page a hard reload left uncontrolled. Only a change with none
+  // before is the first install taking the page. The browser's own event, not
+  // Workbox's: it also fires when another tab of the app found the update.
+  const registration = await container.getRegistration();
+  let hasWorker =
+    container.controller !== null || Boolean(registration?.active);
   let isUpdated = false;
-  const onControlling = (event: { isUpdate?: boolean }) => {
-    if (event.isUpdate) isUpdated = true;
+  const onControllerChange = () => {
+    const isFirstInstall = !hasWorker;
+    hasWorker = true;
+    if (isFirstInstall || isUpdated) return;
+    isUpdated = true;
+    const hidesToast = router.state.matches.some(
+      (match) => match.staticData.hidesUpdateToast
+    );
+    if (!hidesToast) offerReload();
   };
-  worker.addEventListener('controlling', onControlling);
+  container.addEventListener('controllerchange', onControllerChange);
   const unsubscribe = router.subscribe('onBeforeNavigate', ({ toLocation }) => {
     if (isUpdated) window.location.assign(toLocation.href);
   });
-  await worker.register();
-  return () => {
-    worker.removeEventListener('controlling', onControlling);
+
+  const checkForUpdate = () => {
+    if (isUpdated || !navigator.onLine) return;
+    worker
+      .update()
+      .catch((error: unknown) => console.warn('service worker update:', error));
+  };
+  const onVisibilityChange = () => {
+    if (document.visibilityState === 'visible') checkForUpdate();
+  };
+  document.addEventListener('visibilitychange', onVisibilityChange);
+  const interval = window.setInterval(checkForUpdate, UPDATE_CHECK_MS);
+
+  const stop = () => {
+    container.removeEventListener('controllerchange', onControllerChange);
+    document.removeEventListener('visibilitychange', onVisibilityChange);
+    window.clearInterval(interval);
     unsubscribe();
   };
+  try {
+    await worker.register();
+  } catch (error: unknown) {
+    stop();
+    throw error;
+  }
+  return stop;
+}
+
+function offerReload() {
+  toast('New version available', {
+    id: 'app-update',
+    description: 'Reload to get the latest Scoreboard.',
+    duration: Infinity,
+    action: { label: 'Reload', onAction: () => window.location.reload() },
+  });
 }

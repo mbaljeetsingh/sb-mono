@@ -34,6 +34,12 @@ declare module '@tanstack/react-router' {
      * lib/theme-script.ts applies the same rule before React mounts.
      */
     forceLightTheme?: boolean;
+    /**
+     * A new deploy is never offered in a toast here (client-services.ts): the
+     * court is tapped mid-rally, the TV board and the overlays are on show with
+     * no one at them. The page takes the new files at its next navigation.
+     */
+    hidesUpdateToast?: boolean;
     /** The app's (isNative) header title for this page; NativeHeader reads it. */
     title?: string;
   }
