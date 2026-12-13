@@ -1,4 +1,9 @@
-import { handOpeningServe, LAST_FORMAT_KEY, toStoredFormat } from '@sb/sync';
+import {
+  type CreateOutcome,
+  handOpeningServe,
+  LAST_FORMAT_KEY,
+  toStoredFormat,
+} from '@sb/sync';
 import { toast } from '@/components/ui/toast';
 import { type Club, clubColumns, clubSlotsFor } from '@/data/clubs';
 import { cleanPlayerName } from '@/lib/club-players';
@@ -18,6 +23,9 @@ import {
   toMatchInsert,
 } from './new-match-form';
 
+/** A new club player, typed in without a connection. */
+class OfflineNewPlayer extends Error {}
+
 const IN_PLAY = {
   doubles: ['a1', 'a2', 'b1', 'b2'],
   singles: ['a1', 'b1'],
@@ -36,6 +44,7 @@ export function useCreateMatch(
 
   return async (values: NewMatchValues) => {
     const id = ulid();
+    let outcome: CreateOutcome;
     try {
       // Keeps the owner key on this device: it alone scores an anonymous match.
       let row = toMatchInsert(id, values, ownerId);
@@ -52,7 +61,14 @@ export function useCreateMatch(
           toast.error('Each player can only play once.');
           return;
         }
-        const saved = await clubSlotsFor(club, isDoubles, values.players);
+        // A new name joins the club on the server, so it needs a connection;
+        // the club's own players don't.
+        const saved = await clubSlotsFor(club, isDoubles, values.players).catch(
+          (error: unknown) => {
+            if (syncClient.connectivity.isOnline()) throw error;
+            throw new OfflineNewPlayer();
+          }
+        );
         // The club's spelling on the match, as Add result writes it.
         const players = { ...values.players };
         for (const [slot, playerId] of Object.entries(saved.slots)) {
@@ -64,14 +80,24 @@ export function useCreateMatch(
           ...clubColumns(club.id, saved.slots),
         };
       }
-      await syncClient.createMatch(row);
+      // Offline (or no answer in time) the row waits on this device and the
+      // court opens anyway; it's sent before any point once back online.
+      outcome = await syncClient.createMatch(row, { canQueue: true });
     } catch (error: unknown) {
-      // No row means nothing could sync: stay here and let them retry.
+      // The server refused the match: stay here and say so.
       console.warn('[new-match] insert failed', error);
       toast.error(
-        "Couldn't create match. Check your connection and try again."
+        error instanceof OfflineNewPlayer
+          ? "New players join the club once you're online. Pick players from the club's list, or connect and try again."
+          : "Couldn't create match. Check your connection and try again."
       );
       return;
+    }
+    if (outcome === 'queued') {
+      toast('No connection', {
+        description:
+          "Score as usual. The match goes online when you're back online.",
+      });
     }
     writeStorage(LAST_FORMAT_KEY, toStoredFormat(values));
     writeStorage(prefKeys.lastClub, club?.id ?? null);
@@ -84,8 +110,8 @@ export function useCreateMatch(
     // the match, and lists it in history before the first point.
     await claimMatchHere(syncClient, id);
     // Puts a never-used OBS URL on this match. Not awaited: nothing here
-    // depends on it.
-    if (ownerId) {
+    // depends on it. Not for a queued match, which the server doesn't have.
+    if (ownerId && outcome === 'created') {
       autoBindOnCreate(ownerId, id).catch((error: unknown) =>
         console.warn('[new-match] auto-bind failed', error)
       );

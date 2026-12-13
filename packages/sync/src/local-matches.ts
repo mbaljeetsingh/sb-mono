@@ -1,30 +1,8 @@
 // Matches this device created or scored, and handing them to an account.
 
-import type { MatchRowInsert, SyncSupabaseClient } from './remote/client';
+import type { SyncSupabaseClient } from './remote/client';
 import { SCORED_PREFIX, idsWithPrefix, storageKeys } from './storage/keys';
 import type { KeyValueStore } from './types';
-import type { Json } from '@sb/shared';
-
-/**
- * Create the match (create_match: the only way a row is made) and keep the
- * owner key it returns on this device. The row is owned when signed in,
- * anonymous otherwise; the server decides, not `row.owner_id`.
- */
-export const createMatch = async (
-  supabase: SyncSupabaseClient,
-  store: KeyValueStore,
-  row: MatchRowInsert
-) => {
-  const { data, error } = await supabase.rpc('create_match', {
-    p_match: row as unknown as Json,
-  });
-  if (error) throw error;
-  if (typeof data !== 'string') throw new Error('create_match gave no key');
-  await Promise.all([
-    store.set(storageKeys.ownerKey(row.id), data),
-    markCreated(store, row.id),
-  ]);
-};
 
 /** This device's owner key for a match, if it created it. */
 export const readOwnerKey = async (
@@ -89,6 +67,7 @@ export const clearLocalMatch = async (
     store.del(storageKeys.confirmed(matchId)),
     store.del(storageKeys.ownerKey(matchId)),
     store.del(storageKeys.matchRow(matchId)),
+    store.del(storageKeys.pendingCreate(matchId)),
   ]);
 };
 
@@ -103,6 +82,11 @@ export const deleteMatch = async (
   matchId: string
 ) => {
   if (!matchId) throw new Error('matchId required');
+  // Started offline and never sent: there is nothing on the server.
+  if ((await store.get(storageKeys.pendingCreate(matchId))) != null) {
+    await clearLocalMatch(store, matchId);
+    return;
+  }
   const { error } = await supabase.rpc('delete_match', {
     p_match_id: matchId,
     p_key: (await readOwnerKey(store, matchId)) ?? undefined,

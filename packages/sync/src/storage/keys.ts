@@ -20,6 +20,9 @@ const OWNER_KEY = 'sb:owner-key:';
 // offline; this keeps the names, format and theme, so a reload without a
 // connection doesn't fall back to "Team A / Team B".
 const MATCH_ROW = 'sb:match-row:';
+// The row of a match started here without a connection, waiting for
+// create_match. Its events wait with it: the server takes none before it.
+const PENDING_CREATE = 'sb:pending-create:';
 
 export const storageKeys = {
   events: (matchId: string) => `${EVENTS}${matchId}`,
@@ -28,6 +31,7 @@ export const storageKeys = {
   scored: (matchId: string) => `${SCORED}${matchId}`,
   ownerKey: (matchId: string) => `${OWNER_KEY}${matchId}`,
   matchRow: (matchId: string) => `${MATCH_ROW}${matchId}`,
+  pendingCreate: (matchId: string) => `${PENDING_CREATE}${matchId}`,
 } as const;
 
 /** Match ids for every key with the given prefix. */
@@ -35,3 +39,4 @@ export const idsWithPrefix = (keys: string[], prefix: string): string[] =>
   keys.filter((k) => k.startsWith(prefix)).map((k) => k.slice(prefix.length));
 
 export const SCORED_PREFIX = SCORED;
+export const PENDING_CREATE_PREFIX = PENDING_CREATE;

@@ -73,11 +73,16 @@ export { eventsAt, loadReplayEvents, replayStateAt } from './replay';
 export {
   claimAnonymousMatches,
   clearLocalMatch,
-  createMatch,
   deleteMatch,
   listScoredMatchIds,
   markCreated,
 } from './local-matches';
+export {
+  type CreateOutcome,
+  createMatchCreator,
+  isCreatePending,
+  rowFromInsert,
+} from './pending-create';
 export { createRegistry, type Lifecycle, type Registry } from './registry';
 export { createMemoryStore } from './storage/memory';
 export { storageKeys } from './storage/keys';

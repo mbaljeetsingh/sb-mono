@@ -20,7 +20,9 @@
 //     never pushed, and drops the first instead of pushing it back.
 //
 // Match rows are created only by /new. If the row is missing, pushes fail
-// with an FK violation (terminal) instead of backfilling a stub row.
+// with an FK violation (terminal) instead of backfilling a stub row. A row
+// /new queued offline is sent first (`whenRowSent`); until then the events
+// wait here as pending.
 
 import { monotonicFactory } from 'ulid';
 import { createObservable } from './internal/observable';
@@ -31,6 +33,7 @@ import {
   eventFromRow,
   fetchEvents,
   fetchExistingIds,
+  type PushResult,
   pushEvent,
 } from './remote/events';
 import { storageKeys } from './storage/keys';
@@ -117,6 +120,10 @@ export type EventLogOptions = {
    *  caller may ask again what this device may do, and `dropRefused()` if
    *  the answer is nothing. */
   onRefused?: () => void;
+  /** Resolves true once the server has the match's row: sends the row first
+   *  when it waits on this device (started offline), false while it can't.
+   *  Asked before pushing until it says true. */
+  whenRowSent?: () => Promise<boolean>;
   /** Clock, for tests. */
   now?: () => number;
   /** Event id generator; defaults to a monotonic ULID so same-ms appends keep order. */
@@ -320,7 +327,14 @@ export const createEventLog = (options: EventLogOptions): EventLog => {
   // id -> when a sibling said its push went out. Trusted for a few retry
   // ticks only: a tab that dies without disposing never says it's done.
   const siblingPushing = new Map<string, number>();
-  const push = async (event: MatchEvent) => {
+  let isRowSent = !options.whenRowSent;
+  const push = async (event: MatchEvent): Promise<PushResult> => {
+    // Pushed before the row, a point is refused, and a refusal can let it go.
+    if (!isRowSent) {
+      if (!(await options.whenRowSent?.())) return 'retryable';
+      isRowSent = true;
+      if (disposed) return 'retryable';
+    }
     const { id } = event;
     pushing.add(id);
     if (!disposed)

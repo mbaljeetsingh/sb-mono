@@ -15,6 +15,7 @@ import type { SportPresetId } from '@sb/engine';
 import type { Json } from '@sb/shared';
 import { createObservable } from '../internal/observable';
 import { readOwnerKey } from '../local-matches';
+import { isCreatePending } from '../pending-create';
 import { storageKeys } from '../storage/keys';
 import {
   type MatchRowRecord,
@@ -186,6 +187,9 @@ export const createMatchRowStore = ({
   // rights. A presented scorer key is asked about too.
   let ownerKey: string | null = null;
   let isOwnerKeyLoaded = false;
+  // Started here offline, its row still queued: this device made the match
+  // and is its owner, though the server can't say so yet.
+  let isPendingCreate = false;
   let presentedKey: string | null = null;
   let serverRole: MatchRole | null = null;
   let isServerRoleChecked = true;
@@ -216,7 +220,7 @@ export const createMatchRowStore = ({
     const isSignedInOwner = !!authUid && row?.owner_id === authUid;
     const isKeyOwner = !isClubMatch && !!ownerKey;
     const role: MatchRole | null =
-      isSignedInOwner || isKeyOwner ? 'owner' : serverRole;
+      isSignedInOwner || isKeyOwner || isPendingCreate ? 'owner' : serverRole;
     const next: MatchRowSnapshot = {
       status,
       loaded: status !== 'loading',
@@ -233,7 +237,10 @@ export const createMatchRowStore = ({
       isRoleKnown:
         status !== 'loading' &&
         isOwnerKeyLoaded &&
-        (isSignedInOwner || isKeyOwner || isServerRoleChecked),
+        (isSignedInOwner ||
+          isKeyOwner ||
+          isPendingCreate ||
+          isServerRoleChecked),
       key: isClubMatch
         ? isSignedInOwner
           ? null
@@ -256,7 +263,7 @@ export const createMatchRowStore = ({
    *  admin?) or holding a scorer key; another match only for a scorer key
    *  without the owner key. */
   const roleQuestion = (): string | null => {
-    if (!serverRow) return null;
+    if (!serverRow || isPendingCreate) return null;
     if (serverRow.club_id) {
       if (authUid && serverRow.owner_id === authUid) return null;
       if (!authUid && !presentedKey) return null;
@@ -381,11 +388,32 @@ export const createMatchRowStore = ({
     return true;
   };
 
+  /** This device's owner key, and whether the row still waits here. Read
+   *  again on every refresh: a queued row sent since brings its key. */
+  const readLocal = async () => {
+    const [key, isPending] = await Promise.all([
+      readOwnerKey(store, matchId),
+      isCreatePending(store, matchId),
+    ]).catch((error: unknown) => {
+      console.warn('[sync] reading the owner key failed', error);
+      return [ownerKey, isPendingCreate] as const;
+    });
+    if (disposed) return;
+    ownerKey = key;
+    isPendingCreate = isPending;
+    isOwnerKeyLoaded = true;
+  };
+
   const refresh = async () => {
     if (disposed) return;
-    if (status === 'loading' && connectivity && !connectivity.isOnline()) {
-      if (await useSavedRow()) emit();
+    await readLocal();
+    if (disposed) return;
+    // Offline, or a row the server doesn't have yet: the saved row now.
+    const isOffline = !!connectivity && !connectivity.isOnline();
+    if (status === 'loading' && (isOffline || isPendingCreate)) {
+      await useSavedRow();
     }
+    emit();
     const [session, result] = await Promise.all([
       supabase.auth.getSession(),
       supabase
@@ -409,7 +437,7 @@ export const createMatchRowStore = ({
       }
     } else if (result.data) {
       applyServerRow(result.data);
-    } else {
+    } else if (!isPendingCreate) {
       void forgetRow();
       if (!serverRow) status = 'missing';
     }
@@ -470,17 +498,6 @@ export const createMatchRowStore = ({
       emit();
     });
     unsubscribeAuth = () => data.subscription.unsubscribe();
-    void readOwnerKey(store, matchId)
-      .catch((error: unknown) => {
-        console.warn('[sync] reading the owner key failed', error);
-        return null;
-      })
-      .then((key) => {
-        if (disposed) return;
-        ownerKey = key;
-        isOwnerKeyLoaded = true;
-        emit();
-      });
     void refresh();
   };
 

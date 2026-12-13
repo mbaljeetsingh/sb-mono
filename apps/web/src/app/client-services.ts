@@ -1,13 +1,16 @@
 import type { AnyRouter } from '@tanstack/react-router';
 import { toast } from '@/components/ui/toast';
+import { syncClient } from '@/data/sync';
 import { initAnalytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { isNative } from '@/lib/native';
 import { initNativeShell } from './native-shell';
 
 /**
- * Analytics and the service worker (offline scoring; built by
- * apps/web/service-worker.ts), started by the root layout's effect. Returns
+ * Matches started offline and not sent yet (once now; the sync client sends
+ * them again whenever the device comes back online), analytics and the
+ * service worker (offline scoring; built by apps/web/service-worker.ts),
+ * started by the root layout's effect. Returns
  * the cleanup: the router listeners and the worker's update listener.
  *
  * The Capacitor shell runs neither: its files are in the app binary (and
@@ -22,6 +25,10 @@ export function startClientServices(router: AnyRouter): () => void {
     if (isStopped) stop();
     else stops.push(stop);
   };
+
+  syncClient
+    .flushQueuedMatches()
+    .catch((error: unknown) => console.warn('queued matches:', error));
 
   if (isNative) {
     initNativeShell(router)
