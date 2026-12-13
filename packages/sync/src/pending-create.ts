@@ -23,6 +23,7 @@ import { clearLocalMatch, markCreated, readOwnerKey } from './local-matches';
 import type {
   MatchRowInsert,
   MatchRowRecord,
+  MatchRowUpdate,
   RemoteError,
   SyncSupabaseClient,
 } from './remote/client';
@@ -141,6 +142,10 @@ export type MatchCreator = {
   /** Send every queued row, the stuck ones too: the account signed in on
    *  this device has changed. */
   retryAll(): Promise<void>;
+  /** Change a row that still waits here (its names, format or look): the
+   *  edit goes up with the row. Resolves false when the server has the row
+   *  by now, so the edit is the caller's to send there. */
+  amend(matchId: string, patch: MatchRowUpdate): Promise<boolean>;
   /** Drop a match that waits here (it was deleted): from this device, and
    *  from the server if a call for it lands after all. Resolves false when
    *  the match isn't queued. */
@@ -180,6 +185,8 @@ export const createMatchCreator = ({
   const seenQueued = new Set<string>();
   // Deleted while a call for them was out.
   const discarded = new Set<string>();
+  // Ids a call from this tab put on the server.
+  const created = new Set<string>();
 
   /** Who is signed in here. Throws when the session couldn't be read (its
    *  refresh failed): that is not the same as nobody. */
@@ -241,6 +248,7 @@ export const createMatchCreator = ({
     if (running) return running;
     const next = call(row).then(async (result) => {
       if (result.kind === 'created') {
+        created.add(row.id);
         await store
           .del(storageKeys.pendingCreate(row.id))
           .catch((error: unknown) =>
@@ -309,6 +317,18 @@ export const createMatchCreator = ({
     return settle(matchId, await attempt(row));
   };
 
+  /** Take a match off the server, if it is there: one this device gave up
+   *  on (deleted, or reported as not saved) whose call may have landed all
+   *  the same. Best effort; the usual answer is that there is no such match. */
+  const takeBack = async (matchId: string, key: string | null) => {
+    await supabase.rpc('delete_match', {
+      p_match_id: matchId,
+      p_key: key ?? undefined,
+    });
+  };
+  const warnTakeBack = (error: unknown) =>
+    console.warn('[sync] removing an unsaved match failed', error);
+
   const create = async (
     row: MatchRowInsert,
     { canQueue = false } = {}
@@ -319,10 +339,15 @@ export const createMatchCreator = ({
         await markCreated(store, row.id);
         return 'created';
       }
-      if (result.kind === 'refused') {
-        await store.del(storageKeys.ownerKey(row.id)).catch(() => undefined);
-        throw result.error;
-      }
+      // The caller is told it wasn't saved and starts again under a new id,
+      // so the key made for this one has no use here.
+      const key = await readOwnerKey(store, row.id).catch(() => null);
+      await store.del(storageKeys.ownerKey(row.id)).catch(() => undefined);
+      if (result.kind === 'refused') throw result.error;
+      // No answer isn't a no: the call may have landed. An empty match must
+      // not stay behind (in a club it would count as one never played).
+      if (result.kind === 'retryable' && connectivity.isOnline())
+        void takeBack(row.id, key).catch(warnTakeBack);
       throw new Error(
         result.kind === 'held'
           ? 'Sign in again to save this match'
@@ -370,27 +395,40 @@ export const createMatchCreator = ({
     stuck.delete(matchId);
     await clearLocalMatch(store, matchId);
     // The server may have the row all the same: a call still out lands, or
-    // one landed and its answer was lost. Best effort, and its usual answer
-    // is that there is no such match.
+    // one landed and its answer was lost.
     const removeFromServer = async () => {
-      const latest = (await readOwnerKey(store, matchId)) ?? key;
-      await supabase.rpc('delete_match', {
-        p_match_id: matchId,
-        p_key: latest ?? undefined,
-      });
+      await takeBack(matchId, (await readOwnerKey(store, matchId)) ?? key);
       await clearLocalMatch(store, matchId);
     };
-    const warn = (error: unknown) =>
-      console.warn('[sync] removing a deleted match failed', error);
     if (running) {
       void running
         .then((result) =>
           result.kind === 'created' ? removeFromServer() : undefined
         )
-        .catch(warn)
+        .catch(warnTakeBack)
         .finally(() => discarded.delete(matchId));
     } else if (connectivity.isOnline()) {
-      void removeFromServer().catch(warn);
+      void removeFromServer().catch(warnTakeBack);
+    }
+    return true;
+  };
+
+  const amend = async (
+    matchId: string,
+    patch: MatchRowUpdate
+  ): Promise<boolean> => {
+    // A call that is out carries the row as it was: its answer first.
+    await inFlight.get(matchId);
+    const key = storageKeys.pendingCreate(matchId);
+    const row = await store.get<MatchRowInsert>(key);
+    if (!row) return false;
+    await store.set(key, { ...row, ...patch });
+    // A call that went out while that was written may have read the row
+    // before the edit. If the server took it, nothing waits here any more.
+    const late = await inFlight.get(matchId);
+    if (late?.kind === 'created' || created.has(matchId)) {
+      await store.del(key);
+      return false;
     }
     return true;
   };
@@ -433,6 +471,7 @@ export const createMatchCreator = ({
       stuck.clear();
       return flushAll();
     },
+    amend,
     discard,
     list,
   };

@@ -136,6 +136,10 @@ export type MatchRowStoreOptions = {
   /** The server answered that this device may not write here (no club
    *  role, a dead scorer key): writes it refused can be let go. */
   onNoRole?: () => void;
+  /** Change this match's row while it still waits on the device for the
+   *  server (started offline): the edit goes up with it. Resolves false
+   *  when the row is on the server by now. */
+  amendQueued?: (patch: MatchRowUpdate) => Promise<boolean>;
   now?: () => number;
 };
 
@@ -170,6 +174,7 @@ export const createMatchRowStore = ({
   deviceId,
   connectivity,
   onNoRole,
+  amendQueued,
   now = Date.now,
 }: MatchRowStoreOptions): MatchRowStore => {
   const state = createObservable(INITIAL(deviceId));
@@ -516,6 +521,38 @@ export const createMatchRowStore = ({
     for (const column of columns) overlayOwner.set(column, seq);
     emit();
 
+    /** Settle the columns no newer write has claimed since. */
+    const settleOverlay = () => {
+      const settled = columns.filter((c) => overlayOwner.get(c) === seq);
+      if (!settled.length) return;
+      overlay = { ...overlay };
+      for (const column of settled) {
+        delete overlay[column];
+        overlayOwner.delete(column);
+      }
+    };
+
+    // A row still waiting on this device isn't on the server to update: the
+    // edit joins the row and goes up with it. (Not its end: that isn't part
+    // of a new row, and is set once the points are up.)
+    if (isPendingCreate && amendQueued && !('ended_at' in patch)) {
+      const isAmended = await amendQueued(patch).catch((error: unknown) => {
+        console.warn('[sync] editing a queued match failed', error);
+        return false;
+      });
+      if (isAmended) {
+        settleOverlay();
+        if (disposed) return;
+        if (serverRow) {
+          serverRow = { ...serverRow, ...patch } as MatchRowRecord;
+          void saveRow(serverRow);
+        }
+        emit();
+        return;
+      }
+      // Sent meanwhile: the server has the row, and takes the edit below.
+    }
+
     // update_match: the owner's columns only, checked against the key (or
     // the signed-in owner) on the server.
     const { data, error } = await supabase.rpc('update_match', {
@@ -524,15 +561,7 @@ export const createMatchRowStore = ({
       p_key: writeKey() || undefined,
     });
 
-    // Settle the columns no newer write has claimed since.
-    const settled = columns.filter((c) => overlayOwner.get(c) === seq);
-    if (settled.length) {
-      overlay = { ...overlay };
-      for (const column of settled) {
-        delete overlay[column];
-        overlayOwner.delete(column);
-      }
-    }
+    settleOverlay();
     if (data && !disposed) applyServerRow(data);
     if (!disposed) emit();
     if (error) {
