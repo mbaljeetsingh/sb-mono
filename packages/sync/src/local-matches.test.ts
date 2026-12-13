@@ -56,10 +56,12 @@ describe('local matches', () => {
       id: 'new',
       sport_family: 'racquet',
       sport_preset: 'badminton-21',
-      owner_id: 'forged',
     });
     expect(fake.tables.matches.get('new')?.owner_id).toBeNull();
-    expect(await store.get(storageKeys.ownerKey('new'))).toBe('owner-new');
+    // The key is made here and the server keeps it for the match.
+    const key = await store.get(storageKeys.ownerKey('new'));
+    expect(key).toBe(fake.keys.get('new')?.owner);
+    expect(key).toHaveLength(24);
     expect(await client.listScoredMatchIds()).toEqual(['new']);
   });
 

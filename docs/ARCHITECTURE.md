@@ -165,7 +165,7 @@ This matters for offline-merge: two devices appending events offline can sort th
 RLS supports both **anonymous** and **authenticated** scoring against the same DB (Option A — see BRD #30):
 
 - **Read** — public for matches + events. The match ULID is the access token.
-- **Anonymous match** (`owner_id IS NULL`) *(revised 2026-12-08)*: no direct writes from any client. `create_match(p_match)` inserts the row and returns an **owner key** (144 bits), kept in IndexedDB on the creating device; `update_match`, `delete_match` and the event RPCs check it. Keys live in `match_keys`, which no client role can read; `claim_matches` hands keyed matches to a user who signs in.
+- **Anonymous match** (`owner_id IS NULL`) *(revised 2026-12-08)*: no direct writes from any client. `create_match(p_match)` inserts the row and returns its **owner key** (144 bits), kept in IndexedDB on the creating device. The device makes the key and sends it in the payload (`owner_key`), so a create whose answer was lost, or one queued offline, can be sent again: the same id with the same key is the same match *(2026-12-13)*; `update_match`, `delete_match` and the event RPCs check it. Keys live in `match_keys`, which no client role can read; `claim_matches` hands keyed matches to a user who signs in.
 - **Owned match** (`owner_id = auth.uid()`):
   - Only the owner can `INSERT` / `UPDATE` / `DELETE` the match row.
   - Only the owner can `INSERT` events into their match.

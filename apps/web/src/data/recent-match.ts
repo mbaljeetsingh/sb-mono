@@ -1,4 +1,4 @@
-import type { MatchSummary } from '@sb/engine';
+import { type MatchSummary, summarizeMatch } from '@sb/engine';
 import { queryOptions } from '@tanstack/react-query';
 import { fetchMatchSummaries, readMatchConfig } from './match-summaries';
 import { queryKeys } from './query-keys';
@@ -20,9 +20,32 @@ const ULID = /^[0-9A-HJKMNP-TV-Z]{26}$/;
 const COLUMNS =
   'id, sport_preset, config, is_doubles, team_name_a, team_name_b, ended_at';
 
+/** The latest match started offline that still waits on this device. The
+ *  server doesn't have it, and it was started after anything it does have. */
+async function queuedRecentMatch(): Promise<RecentMatch | null> {
+  const [queued] = await syncClient.listQueuedMatches();
+  if (!queued) return null;
+  const match = { ...queued, config: readMatchConfig(queued.config) };
+  const events = await syncClient.readLocalEvents(queued.id);
+  return {
+    id: queued.id,
+    sport_preset: queued.sport_preset,
+    is_doubles: queued.is_doubles,
+    team_name_a: queued.team_name_a,
+    team_name_b: queued.team_name_b,
+    ended_at: queued.ended_at,
+    summary: summarizeMatch(match, events),
+  };
+}
+
 async function fetchRecentMatch(
   userId: string | null
 ): Promise<RecentMatch | null> {
+  const queued = await queuedRecentMatch().catch((error: unknown) => {
+    console.warn('[recent] queued matches', error);
+    return null;
+  });
+  if (queued) return queued;
   let query = supabase
     .from('matches')
     .select(COLUMNS)
@@ -67,4 +90,10 @@ export const recentMatchQuery = (userId: string | null) =>
   queryOptions({
     queryKey: queryKeys.matches.recent(userId),
     queryFn: () => fetchRecentMatch(userId),
+    // Runs offline too, for a match that waits on this device; the read of
+    // the server then waits for the connection.
+    networkMode: 'offlineFirst',
+    // Read again each time setup opens: a snapshot from before the match
+    // was scored would call it not started.
+    staleTime: 0,
   });

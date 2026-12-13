@@ -56,7 +56,8 @@ export function MatchHistory({
   const canLoadMore = list.hasNextPage && !list.isFetchingNextPage;
   useOnVisible(sentinel, list.fetchNextPage, { enabled: canLoadMore });
 
-  const isEmpty = !list.isLoading && !list.error && list.rows.length === 0;
+  const isEmpty =
+    !list.isLoading && !list.isOffline && !list.error && list.rows.length === 0;
 
   return (
     <div className="w-full">
@@ -96,6 +97,7 @@ export function MatchHistory({
               match.club_id ? (clubNames.get(match.club_id) ?? 'Club') : null
             }
             summary={list.summaries.get(match.id)}
+            isQueued={list.queuedIds.has(match.id)}
             onAir={list.onAirName(match.id)}
             showOnAirName={list.hasSeveralStreams}
             now={now}
@@ -115,11 +117,13 @@ export function MatchHistory({
         ))}
 
       <div ref={sentinel} className="py-4 text-center text-xs text-fg-subtle">
-        {list.isLoading || list.isFetchingNextPage
-          ? 'Loading…'
-          : list.isSignedIn && list.rows.length > 0 && !list.hasNextPage
-            ? 'End of list'
-            : null}
+        {list.isOffline
+          ? "You're offline. Earlier matches show here when you're back online."
+          : list.isLoading || list.isFetchingNextPage
+            ? 'Loading…'
+            : list.isSignedIn && list.rows.length > 0 && !list.hasNextPage
+              ? 'End of list'
+              : null}
       </div>
       {canLoadMore && (
         <Button

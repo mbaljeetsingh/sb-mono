@@ -13,9 +13,15 @@ import { supabase } from '@/data/supabase';
 import { syncClient } from '@/data/sync';
 import { isGranted, safeRedirect } from '@/lib/access';
 import { type AppRole, readRoleFromJwt } from '@/lib/jwt';
-import type { AuthChangeEvent, Session, User } from '@supabase/supabase-js';
+import {
+  type AuthChangeEvent,
+  isAuthRetryableFetchError,
+  type Session,
+  type User,
+} from '@supabase/supabase-js';
 import { create } from 'zustand';
 import { publicOrigin } from '@/lib/native';
+import { forgetAccount, readSavedAccount, saveAccount } from './saved-account';
 
 // Signed-in state for the whole app. Signing in is optional (anonymous
 // scoring is the product), so `user === null` is a normal, complete state.
@@ -24,6 +30,11 @@ import { publicOrigin } from '@/lib/native';
 // as the stored session has been read, which is local and fast; the profile
 // row and the permission list load after it over the network. Route guards
 // only wait for what they need.
+//
+// Offline the stored session often can't be read (its token lasts an hour
+// and refreshing it needs the network). The account last signed in on this
+// device shows then (saved-account.ts), with its saved pages; only the
+// server's word that the session is gone signs the device out.
 
 export type { AppPermission, AppRole, UserProfile };
 
@@ -49,6 +60,12 @@ export const useAuthStore = create<AuthState>()(() => ({
   ...signedOut,
 }));
 
+// Kept for a start without a connection. Only a signed-in state is written;
+// signing out forgets it (applySession).
+useAuthStore.subscribe(({ user, profile, role, permissions }) => {
+  if (user) saveAccount({ user, profile, role, permissions });
+});
+
 export const useIsAuthenticated = () =>
   useAuthStore((state) => state.user !== null);
 
@@ -63,6 +80,9 @@ export const useIsPro = () =>
 
 let generation = 0;
 let detailsLoaded: Promise<void> = Promise.resolve();
+// The account shown is the saved one, its session not read yet: its profile
+// and permissions are as last saved, and load again when the session is in.
+let isShowingSaved = false;
 
 async function loadDetails(
   userId: string,
@@ -98,8 +118,12 @@ function applySession(
 
   if (!user) {
     generation += 1;
+    isShowingSaved = false;
     useAuthStore.setState({ status: 'ready', ...signedOut });
-    // Cached server data was fetched as the previous user.
+    forgetAccount();
+    // Cached server data was fetched as the previous user. (The copy kept
+    // on the device follows the cache, and is dropped on the next start if
+    // this tab closes first: query-persist.)
     if (previous.user) queryClient.clear();
     detailsLoaded = Promise.resolve();
     return detailsLoaded;
@@ -107,17 +131,32 @@ function applySession(
 
   const role = readRoleFromJwt(session?.access_token);
   const isNewUser = previous.user?.id !== user.id;
+  // Another account's pages aren't this one's to see.
+  if (previous.user && isNewUser) queryClient.clear();
   useAuthStore.setState({
     status: 'ready',
     user,
     role,
     ...(isNewUser ? { profile: null, permissions: [] } : {}),
   });
-  if (isNewUser || reload || role !== previous.role) {
+  if (isNewUser || reload || role !== previous.role || isShowingSaved) {
+    isShowingSaved = false;
     generation += 1;
     detailsLoaded = loadDetails(user.id, role, generation);
   }
   return detailsLoaded;
+}
+
+/**
+ * The session can't be checked for now (offline, or its refresh isn't
+ * getting through): whoever is shown stays, else the account last signed in
+ * here. Nothing is forgotten; that takes the server's word.
+ */
+function showSavedAccount(): void {
+  if (useAuthStore.getState().user) return;
+  const saved = readSavedAccount();
+  isShowingSaved = saved !== null;
+  useAuthStore.setState({ status: 'ready', ...(saved ?? signedOut) });
 }
 
 // Give the account the anonymous matches created on this device (it holds
@@ -140,23 +179,46 @@ const deviceClaims = watchDeviceClaims(syncClient, {
 });
 
 function onAuthStateChange(event: AuthChangeEvent, session: Session | null) {
+  // The stored session as read at start: initAuth reads it itself, and here
+  // "none" can also mean it couldn't be checked.
+  if (event === 'INITIAL_SESSION') return;
   void applySession(session, { reload: event === 'USER_UPDATED' });
   if (event === 'SIGNED_IN' && session) void deviceClaims.claimNow();
   // A claim that failed on an expired token goes through once it's fresh.
   if (event === 'TOKEN_REFRESHED') void deviceClaims.retryIfFailed();
 }
 
-async function readSession(): Promise<Session | null> {
-  const { data, error } = await supabase.auth.getSession();
-  if (error) console.warn('[auth] session read', error);
-  // The stored session keeps the user as it was at sign-in, so while an
-  // email change waits, refresh it: the change may have been confirmed in a
-  // mail app or on another device.
-  if (!data.session?.user.new_email) return data.session;
-  const refreshed = await supabase.auth.refreshSession();
-  if (refreshed.error) console.warn('[auth] session refresh', refreshed.error);
-  return refreshed.data.session ?? data.session;
+/**
+ * The stored session, or null when there is none. `undefined` when it
+ * couldn't be checked: its token has expired and the refresh didn't reach
+ * the server. That is not signed out: the session is still stored, and is
+ * refreshed when the device is back online.
+ */
+async function readSession(): Promise<Session | null | undefined> {
+  try {
+    const { data, error } = await supabase.auth.getSession();
+    if (error) {
+      console.warn('[auth] session read', error);
+      if (isAuthRetryableFetchError(error)) return undefined;
+    }
+    // The stored session keeps the user as it was at sign-in, so while an
+    // email change waits, refresh it: the change may have been confirmed in
+    // a mail app or on another device.
+    if (!data.session?.user.new_email) return data.session;
+    const refreshed = await supabase.auth.refreshSession();
+    if (refreshed.error)
+      console.warn('[auth] session refresh', refreshed.error);
+    return refreshed.data.session ?? data.session;
+  } catch (error: unknown) {
+    console.warn('[auth] session read', error);
+    return undefined;
+  }
 }
+
+/** How long a start waits for the stored session before it shows the
+ *  account last signed in here meanwhile. */
+const SESSION_WAIT_MS = 3_000;
+const SLOW = Symbol('slow');
 
 let initialized: Promise<void> | null = null;
 
@@ -181,8 +243,35 @@ export function initAuth(): Promise<void> {
         void refreshAuth();
       }
     });
-    await applySession(await readSession());
-    if (useAuthStore.getState().user) void deviceClaims.claimNow();
+    const claim = () => {
+      if (useAuthStore.getState().user) void deviceClaims.claimNow();
+    };
+    const reading = readSession();
+    // With an account saved here, don't hold the app for the session:
+    // offline it shows at once, and online after a short wait (an expired
+    // token on a bad connection takes half a minute to give up). The
+    // session's answer follows either way.
+    const hasSaved = readSavedAccount() !== null;
+    const wait = syncClient.connectivity.isOnline() ? SESSION_WAIT_MS : 0;
+    const first = hasSaved
+      ? await Promise.race([
+          reading,
+          new Promise<typeof SLOW>((resolve) => {
+            window.setTimeout(() => resolve(SLOW), wait);
+          }),
+        ])
+      : await reading;
+    if (first === SLOW) {
+      showSavedAccount();
+      void reading.then(async (session) => {
+        if (session !== undefined) await applySession(session);
+        claim();
+      });
+      return;
+    }
+    if (first === undefined) showSavedAccount();
+    else await applySession(first);
+    claim();
   })();
   return initialized;
 }
@@ -192,7 +281,10 @@ export const authDetailsLoaded = (): Promise<void> => detailsLoaded;
 
 /** Re-read the session, profile and permissions. */
 export async function refreshAuth(): Promise<void> {
-  await applySession(await readSession(), { reload: true });
+  const session = await readSession();
+  // Couldn't be checked: as it is, until it can.
+  if (session === undefined) return;
+  await applySession(session, { reload: true });
 }
 
 // --- Actions -----------------------------------------------------------------

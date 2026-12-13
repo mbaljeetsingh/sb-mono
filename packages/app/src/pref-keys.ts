@@ -6,6 +6,9 @@ import { LAST_FORMAT_KEY } from '@sb/sync';
 export const prefKeys = {
   deviceId: 'sb:device-id',
   theme: 'sb:theme',
+  /** The account last signed in on this device, shown while its session
+   *  can't be checked (offline). */
+  account: 'sb:account',
   lastFormat: LAST_FORMAT_KEY,
   recentPlayers: 'sb:recent-players',
   /** Clubs this device opened (`{ id, name }`), for /clubs. */
@@ -32,6 +35,7 @@ export const matchPrefKeys = (matchId: string): string[] => [
  *  id, theme, court colours and desktop layout are settings of the device
  *  and stay. */
 export const OPERATOR_PREFIXES = [
+  prefKeys.account,
   prefKeys.recentPlayers,
   prefKeys.recentClubs,
   prefKeys.lastClub,

@@ -372,7 +372,13 @@ export class FakeSupabase {
       error: { message, code: 'P0001' },
     });
     const match = this.tables.matches.get(String(args.p_match_id));
-    const ok = (data: unknown = null): Result => ({ data, error: null });
+    const ok = (data: unknown = null): Result => {
+      // The call ran; its answer never arrived.
+      const lost = this.lostAnswers.get(name) ?? 0;
+      if (lost === 0) return { data, error: null };
+      this.lostAnswers.set(name, lost - 1);
+      return { data: null, error: networkError };
+    };
     const denied = (message: string): Result => ({
       data: null,
       error: { message, code: '42501' },
@@ -394,13 +400,18 @@ export class FakeSupabase {
       case 'match_role':
         return ok(role);
       case 'create_match': {
-        const row = args.p_match as Row;
-        if (this.tables.matches.has(row.id))
+        const { owner_key: given, ...row } = args.p_match as Row & {
+          owner_key?: string;
+        };
+        if (this.tables.matches.has(row.id)) {
+          // The same id with the same key: this call, sent again.
+          if (given && this.keys.get(row.id)?.owner === given) return ok(given);
           return {
             data: null,
             error: { message: 'duplicate key', code: '23505' },
           };
-        const key = `owner-${row.id}`;
+        }
+        const key = given ?? `owner-${row.id}`;
         this.seedMatch(
           { ...(row as { id: string }), owner_id: this.uid },
           { owner: key }
@@ -494,6 +505,13 @@ export class FakeSupabase {
   }
 
   // ─── Test controls ──────────────────────────────────────────────────────
+
+  /** Run the next `times` calls of an RPC, then lose their answers: the
+   *  caller sees a network error for a call that landed. */
+  loseAnswers(rpc: string, times = 1) {
+    this.lostAnswers.set(rpc, times);
+  }
+  private lostAnswers = new Map<string, number>();
 
   /** Fail the next `times` operations matching `match`. */
   fail(match: Failure['match'], error: FakeError = networkError, times = 1) {

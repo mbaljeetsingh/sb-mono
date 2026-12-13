@@ -9,6 +9,7 @@ import {
   useClubMatchesLive,
 } from '@/data/clubs';
 import { matchSummariesQuery, useLiveMatchSummaries } from '@/data/matches';
+import { isOfflineUnloaded } from '@/data/query-client';
 import { type ClubResult, isLeftOnCourt } from '@/lib/club-table';
 
 const NO_MATCHES: ClubMatch[] = [];
@@ -43,6 +44,7 @@ function mergeBatches(
     dataUpdatedAt: number;
     error: Error | null;
     isPending: boolean;
+    fetchStatus: 'fetching' | 'paused' | 'idle';
   }[]
 ) {
   const data = new Map<string, MatchSummary>();
@@ -53,6 +55,7 @@ function mergeBatches(
     updatedAt: Math.max(0, ...results.map((result) => result.dataUpdatedAt)),
     error: results.find((result) => result.error)?.error ?? null,
     isPending: results.some((result) => result.isPending),
+    isOffline: results.some(isOfflineUnloaded),
   };
 }
 
@@ -130,5 +133,10 @@ export function useClubMatches(clubId: string) {
     isLoading:
       query.isPending ||
       (rows.length > 0 && summaries.isPending && kept.at === 0),
+    /** The results aren't on this device and there's no connection to
+     *  load them with: they can't come until it's back online. */
+    isOffline:
+      isOfflineUnloaded(query) ||
+      (rows.length > 0 && summaries.isOffline && kept.at === 0),
   };
 }

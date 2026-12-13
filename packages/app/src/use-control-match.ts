@@ -1,7 +1,10 @@
 import { matchStartEvent } from '@sb/engine';
 import { takeOpeningServe } from '@sb/sync';
-import { useMatchRow, useMatchState } from '@sb/sync/react';
-import { useEffect, useRef } from 'react';
+import { useMatchRow, useMatchState, useOnline } from '@sb/sync/react';
+import { useEffect, useRef, useState } from 'react';
+
+/** The pause between two tries of the same `ended_at` write. */
+const END_RETRY_MS = 10_000;
 
 /**
  * The scorer's view of a match: the row (access, names, active scorer) and
@@ -42,19 +45,38 @@ export function useControlMatch(
   ]);
 
   // Token RPCs refuse co-scorer writes once ended_at is set, and a correction
-  // that un-finishes the match must reopen them. Once per transition, so a
-  // failed write offline doesn't loop.
+  // that un-finishes the match must reopen them. The write waits for a
+  // connection (a match finished offline, its row perhaps still queued) and
+  // is sent again while it fails. One try per pause for the same value: a
+  // failed write puts `isEnded` back, which would send the next at once.
   const isOver = state.matchOver;
-  const synced = useRef<boolean | null>(null);
+  const isOnline = useOnline();
+  const lastTry = useRef<{ isOver: boolean; at: number } | null>(null);
+  const [retries, setRetries] = useState(0);
   useEffect(() => {
     if (!loaded || status !== 'ready' || !access.canEditMatch) return;
-    if (synced.current === isOver) return;
-    synced.current = isOver;
-    if (isOver === isEnded) return;
+    if (isOver === isEnded || !isOnline) return;
+    const last = lastTry.current;
+    const wait =
+      last?.isOver === isOver ? last.at + END_RETRY_MS - Date.now() : 0;
+    if (wait > 0) {
+      const timer = setTimeout(() => setRetries((n) => n + 1), wait);
+      return () => clearTimeout(timer);
+    }
+    lastTry.current = { isOver, at: Date.now() };
     setEnded(isOver).catch((error: unknown) =>
       console.warn('[control] could not sync ended_at', error)
     );
-  }, [loaded, status, access.canEditMatch, isOver, isEnded, setEnded]);
+  }, [
+    loaded,
+    status,
+    access.canEditMatch,
+    isOver,
+    isEnded,
+    isOnline,
+    retries,
+    setEnded,
+  ]);
 
   return { row, match };
 }

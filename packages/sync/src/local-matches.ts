@@ -1,30 +1,8 @@
 // Matches this device created or scored, and handing them to an account.
 
-import type { MatchRowInsert, SyncSupabaseClient } from './remote/client';
+import type { SyncSupabaseClient } from './remote/client';
 import { SCORED_PREFIX, idsWithPrefix, storageKeys } from './storage/keys';
 import type { KeyValueStore } from './types';
-import type { Json } from '@sb/shared';
-
-/**
- * Create the match (create_match: the only way a row is made) and keep the
- * owner key it returns on this device. The row is owned when signed in,
- * anonymous otherwise; the server decides, not `row.owner_id`.
- */
-export const createMatch = async (
-  supabase: SyncSupabaseClient,
-  store: KeyValueStore,
-  row: MatchRowInsert
-) => {
-  const { data, error } = await supabase.rpc('create_match', {
-    p_match: row as unknown as Json,
-  });
-  if (error) throw error;
-  if (typeof data !== 'string') throw new Error('create_match gave no key');
-  await Promise.all([
-    store.set(storageKeys.ownerKey(row.id), data),
-    markCreated(store, row.id),
-  ]);
-};
 
 /** This device's owner key for a match, if it created it. */
 export const readOwnerKey = async (
@@ -89,13 +67,17 @@ export const clearLocalMatch = async (
     store.del(storageKeys.confirmed(matchId)),
     store.del(storageKeys.ownerKey(matchId)),
     store.del(storageKeys.matchRow(matchId)),
+    store.del(storageKeys.pendingCreate(matchId)),
   ]);
 };
 
 /**
  * Delete a match (owner only: signed in, or this device's owner key): the
- * row in Supabase (events cascade), then this device's copy. Throws the PostgREST error if the row delete fails, leaving local data
- * intact. App-level device prefs (control layout…) are the caller's to clear.
+ * row in Supabase (events cascade), then this device's copy. Throws the
+ * PostgREST error if the row delete fails, leaving local data intact.
+ * App-level device prefs (control layout…) are the caller's to clear. A
+ * match started offline and still queued is the queue's to drop
+ * (`MatchCreator.discard`, as `SyncClient.deleteMatch` does).
  */
 export const deleteMatch = async (
   supabase: SyncSupabaseClient,

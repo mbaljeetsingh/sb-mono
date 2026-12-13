@@ -7,6 +7,7 @@ import { StatusScreen } from '@/components/status-screen';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { type Club, type ClubMatch, clubQuery } from '@/data/clubs';
+import { isOfflineUnloaded } from '@/data/query-client';
 import { latestPlayed } from '@/lib/club-players';
 import { typeableSports } from '@/lib/club-sports';
 import { periodStart } from '@/lib/club-table';
@@ -41,6 +42,18 @@ export function ClubScreen({
   const club = useQuery(clubQuery(clubId));
   const userId = useAuthStore((state) => state.user?.id ?? null);
 
+  // Offline with no copy of the club on this device: it can't load, and a
+  // spinner would never end.
+  if (isOfflineUnloaded(club)) {
+    return (
+      <Alert className="mx-auto mt-10 max-w-lg">
+        <AlertDescription>
+          You're offline, and this club hasn't been opened on this device
+          before. It shows when you're back online.
+        </AlertDescription>
+      </Alert>
+    );
+  }
   if (club.isPending) {
     return (
       <div className="flex flex-1 items-center justify-center py-24">
@@ -48,7 +61,9 @@ export function ClubScreen({
       </div>
     );
   }
-  if (club.error) {
+  // A failed refresh keeps the club as last loaded (offline, from the
+  // device's copy); only a club never loaded is an error.
+  if (club.error && !club.data) {
     return (
       <Alert variant="destructive" className="mx-auto mt-10 max-w-lg">
         <AlertDescription>
@@ -158,7 +173,13 @@ function ClubPage({
           summaries={matches.byId}
         />
       )}
-      {matches.isLoading ? (
+      {matches.isOffline ? (
+        <Alert>
+          <AlertDescription>
+            You're offline. The table and results show when you're back online.
+          </AlertDescription>
+        </Alert>
+      ) : matches.isLoading ? (
         <div className="flex justify-center py-16">
           <Loader2 className="size-6 animate-spin text-fg-muted" />
         </div>

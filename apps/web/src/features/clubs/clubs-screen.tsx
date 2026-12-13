@@ -6,6 +6,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { myMembershipsQuery } from '@/data/club-members';
 import { myClubsQuery } from '@/data/clubs';
+import { isOfflineUnloaded } from '@/data/query-client';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
 import { ClubCard } from './club-card';
@@ -67,6 +68,11 @@ export function ClubsScreen() {
                 {errorMessage(clubs.error, "Couldn't load your clubs.")}
               </AlertDescription>
             </Alert>
+          )}
+          {isOfflineUnloaded(clubs) && (
+            <p className="rounded-2xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-fg-muted">
+              You're offline. Your clubs show here when you're back online.
+            </p>
           )}
           {clubs.isSuccess && owned.length === 0 && joined.length === 0 && (
             <p className="rounded-2xl border border-dashed border-border-strong px-4 py-6 text-center text-sm text-fg-muted">
