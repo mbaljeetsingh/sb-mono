@@ -36,7 +36,7 @@ import { smartAppBanner } from '@/lib/deep-link';
 import { APP_STORE_ID } from '@/lib/stores';
 import { isNative } from '@/lib/native';
 import { themeScript } from '@/lib/theme-script';
-import { initAuth } from '@/stores/auth';
+import { initAuth, useAuthStore } from '@/stores/auth';
 import { guardAccess } from './-access';
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
@@ -152,7 +152,12 @@ function AppProviders({
   // The loaded pages kept on the device, so they show offline. Not on the
   // server, which only sends the shell.
   const [persister] = useState(() =>
-    typeof window === 'undefined' ? null : createQueryPersister()
+    typeof window === 'undefined'
+      ? null
+      : createQueryPersister({
+          whenKnown: initAuth,
+          userId: () => useAuthStore.getState().user?.id ?? null,
+        })
   );
   const app = (
     <SyncProvider client={syncClient}>

@@ -33,6 +33,7 @@ export function MatchListItem({
   match,
   clubName,
   summary,
+  isQueued = false,
   onAir,
   showOnAirName,
   now,
@@ -41,6 +42,8 @@ export function MatchListItem({
   /** The club it was played in, if any. */
   clubName?: string | null;
   summary?: MatchSummary;
+  /** Started offline and still waiting on this device for a connection. */
+  isQueued?: boolean;
   /** Name of the permanent OBS URL showing this match, if any. */
   onAir: string | null;
   /** Name the stream in the badge; only useful with more than one. */
@@ -111,6 +114,7 @@ export function MatchListItem({
                   is the last thing to truncate. */}
               {[
                 formatRelativeTime(match.updated_at, now),
+                isQueued ? 'Not synced yet' : null,
                 clubName,
                 presetDisplayName(match.sport_preset),
                 match.event_name,

@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(58);
+select plan(64);
 
 -- ── Create, as an anonymous client ─────────────────────────────────────────
 set local role anon;
@@ -27,6 +27,22 @@ select is((select owner_id from public.matches where id = 'pgtap-anon-a'), null,
 select throws_ok(
     $$select public.create_match('{"id":"pgtap-anon-a","sport_family":"racquet","sport_preset":"badminton-21"}'::jsonb)$$,
     '23505', null, 'create_match cannot take over an existing match id (no second owner key)');
+
+-- ── A device may bring the owner key, and send the same call again ────────
+select is(
+    public.create_match('{"id":"pgtap-anon-c","sport_family":"racquet","sport_preset":"badminton-21","owner_key":"device-key-0123456789abcd"}'::jsonb),
+    'device-key-0123456789abcd', 'create_match keeps the owner key the device brings');
+select is(public.match_role('pgtap-anon-c', 'device-key-0123456789abcd'), 'owner', 'the device''s key gives the owner role');
+select is(
+    public.create_match('{"id":"pgtap-anon-c","sport_family":"racquet","sport_preset":"badminton-21","owner_key":"device-key-0123456789abcd"}'::jsonb),
+    'device-key-0123456789abcd', 'the same id and key again is the same match (an answer lost, the call sent again)');
+select is((select count(*)::int from public.matches where id = 'pgtap-anon-c'), 1, 'sent twice, created once');
+select throws_ok(
+    $$select public.create_match('{"id":"pgtap-anon-c","sport_family":"racquet","sport_preset":"badminton-21","owner_key":"another-key-0123456789abc"}'::jsonb)$$,
+    '23505', null, 'the same id with another key is refused');
+select throws_ok(
+    $$select public.create_match('{"id":"pgtap-anon-d","sport_family":"racquet","sport_preset":"badminton-21","owner_key":"short"}'::jsonb)$$,
+    '22023', null, 'an owner key shorter than the server''s own is refused');
 
 -- ── match_role ─────────────────────────────────────────────────────────────
 select is(public.match_role('pgtap-anon-a', current_setting('t.owner_a')), 'owner', 'the owner key gives the owner role');

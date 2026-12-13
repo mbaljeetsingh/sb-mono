@@ -1,3 +1,4 @@
+import type { KeyValueStore } from '@sb/sync';
 import { createIdbStore } from '@sb/sync/idb';
 import type { Query } from '@tanstack/react-query';
 import type {
@@ -33,29 +34,102 @@ export const isKeptQuery = (queryKey: readonly unknown[]): boolean => {
   return kept === 'all' || (typeof kind === 'string' && kept.includes(kind));
 };
 
+/** The key prefixes of the kept queries. They stay in memory as long as
+ *  their copy is kept (`query-client.ts`): one dropped from memory sooner
+ *  would be dropped from the copy too. */
+export const keptKeyPrefixes = (): string[][] =>
+  Object.entries(KEPT).flatMap(([area, kinds]) =>
+    kinds === 'all' ? [[area]] : kinds.map((kind) => [area, kind])
+  );
+
+/**
+ * Whether a query goes into the saved copy: a kept one that has data,
+ * loaded within the max age. A refresh that failed still has the data it
+ * loaded before (the copy is what such a page falls back on). And every
+ * save restamps the copy as a whole, so without the age here a page loaded
+ * once would be kept for as long as the app is opened every week.
+ */
+export const isSavedQuery = (
+  query: Pick<Query, 'queryKey' | 'state'>,
+  now = Date.now()
+): boolean =>
+  isKeptQuery(query.queryKey) &&
+  query.state.data !== undefined &&
+  now - query.state.dataUpdatedAt < PERSIST_MAX_AGE_MS;
+
+/** A query whose refresh failed is saved as the data it has: restored, it
+ *  shows as loaded and is read again when it can be. */
+export const asLoaded = (client: PersistedClient): PersistedClient => ({
+  ...client,
+  clientState: {
+    ...client.clientState,
+    queries: client.clientState.queries.map((query) =>
+      query.state.status === 'error'
+        ? {
+            ...query,
+            state: {
+              ...query.state,
+              status: 'success' as const,
+              error: null,
+              fetchFailureCount: 0,
+              fetchFailureReason: null,
+            },
+          }
+        : query
+    ),
+  },
+});
+
+/** Whose pages the copy holds. An account's history and clubs must not show
+ *  once it is signed out, here or (the session revoked while the app was
+ *  closed) from another device. */
+export type CacheOwner = {
+  /** Resolves once it is known who is signed in on this device. */
+  whenKnown: () => Promise<void>;
+  userId: () => string | null;
+};
+
+/** The copy as stored: the cache, and the account it was loaded as. */
+type SavedCache = { userId: string | null; client: PersistedClient };
+
 /** The persister, on IndexedDB (its own database, beside @sb/sync's). Made
  *  when the app starts, never on import: the server renders the shell. */
-export const createQueryPersister = (): Persister => {
-  const store = createIdbStore('sb-query-cache');
-  let latest: PersistedClient | null = null;
+export const createQueryPersister = (
+  owner: CacheOwner,
+  store: KeyValueStore = createIdbStore('sb-query-cache')
+): Persister => {
+  let latest: SavedCache | null = null;
   let timer: ReturnType<typeof setTimeout> | null = null;
   const save = () => {
     timer = null;
-    const client = latest;
+    const saved = latest;
     latest = null;
-    if (!client) return;
+    if (!saved) return;
     store
-      .set(CACHE_KEY, client)
+      .set(CACHE_KEY, { ...saved, client: asLoaded(saved.client) })
       .catch((error: unknown) =>
         console.warn('[query-cache] saving failed', error)
       );
   };
   return {
     persistClient: (client) => {
-      latest = client;
+      latest = { userId: owner.userId(), client };
       timer ??= setTimeout(save, SAVE_EVERY_MS);
     },
-    restoreClient: () => store.get<PersistedClient>(CACHE_KEY),
+    restoreClient: async () => {
+      const [saved] = await Promise.all([
+        store.get<Partial<SavedCache>>(CACHE_KEY),
+        owner.whenKnown(),
+      ]);
+      if (!saved) return undefined;
+      // Another account's pages, or a copy from before copies had an owner:
+      // not shown, and not kept.
+      if (!saved.client || saved.userId !== owner.userId()) {
+        await store.del(CACHE_KEY);
+        return undefined;
+      }
+      return saved.client;
+    },
     removeClient: async () => {
       latest = null;
       if (timer) clearTimeout(timer);
@@ -73,7 +147,6 @@ export const persistOptions = (
   // A new release may read the data differently: it starts from the server.
   buster: __APP_VERSION__,
   dehydrateOptions: {
-    shouldDehydrateQuery: (query: Query) =>
-      query.state.status === 'success' && isKeptQuery(query.queryKey),
+    shouldDehydrateQuery: (query: Query) => isSavedQuery(query),
   },
 });

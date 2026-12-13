@@ -48,6 +48,9 @@ export function DeleteMatchDialog({
       // This device's screen prefs for the match go with it.
       forgetMatchPrefs(webPrefs, matchId);
       void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.device.queuedMatches(),
+      });
       // Realtime can't tell a club page about a delete (it can't filter
       // them by club): its list refreshes from here.
       void queryClient.invalidateQueries({ queryKey: queryKeys.clubs.all });

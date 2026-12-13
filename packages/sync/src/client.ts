@@ -1,6 +1,7 @@
 // The composition root: one SyncClient per app, holding the injected
 // dependencies and the shared, ref-counted per-match instances.
 
+import { getPreset } from '@sb/engine';
 import {
   type DynamicBindingStore,
   createDynamicBinding,
@@ -12,11 +13,28 @@ import {
   listScoredMatchIds,
   markCreated,
 } from './local-matches';
-import { type MatchRowStore, createMatchRowStore } from './match-row/store';
-import { type CreateOutcome, createMatchCreator } from './pending-create';
+import { resolveWriteAccess } from './match-row/access';
+import { matchConfig } from './match-row/derive';
+import {
+  type MatchRowSnapshot,
+  type MatchRowStore,
+  createMatchRowStore,
+} from './match-row/store';
+import {
+  type CreateOutcome,
+  type QueuedMatchProblem,
+  createMatchCreator,
+  rowFromInsert,
+} from './pending-create';
 import { type Registry, createRegistry } from './registry';
-import type { MatchRowInsert, SyncSupabaseClient } from './remote/client';
+import type {
+  MatchRowInsert,
+  MatchRowRecord,
+  SyncSupabaseClient,
+} from './remote/client';
+import { byId } from './remote/events';
 import { loadReplayEvents } from './replay';
+import { storageKeys } from './storage/keys';
 import { type SyncStatusStore, createSyncStatus } from './sync-status';
 import type {
   Connectivity,
@@ -36,6 +54,13 @@ export type SyncClientOptions = {
   connectivity?: Connectivity;
   /** How long an unused per-match instance survives before disposal (default 1 s). */
   lingerMs?: number;
+  /** A match started offline has reached the server: lists read from the
+   *  server can be read again. */
+  onMatchSent?: (matchId: string) => void;
+  /** A match started offline can't be sent as things stand (its account
+   *  isn't signed in here, or the server refused it). It stays on this
+   *  device with its points. Once per match and reason. */
+  onMatchStuck?: (matchId: string, problem: QueuedMatchProblem) => void;
 };
 
 export interface SyncClient {
@@ -56,9 +81,19 @@ export interface SyncClient {
     row: MatchRowInsert,
     options?: { canQueue?: boolean }
   ): Promise<CreateOutcome>;
-  /** Send every row queued by an offline start. Runs on its own when the
-   *  device comes back online; call it once when the app starts. */
+  /** Send every row queued by an offline start, and the points scored on
+   *  them. Runs on its own when the device comes back online and when the
+   *  account signed in changes; call it once when the app starts. */
   flushQueuedMatches(): Promise<void>;
+  /** The matches started offline that still wait on this device, as rows,
+   *  latest first (`updated_at`: when each was last scored here). */
+  listQueuedMatches(): Promise<MatchRowRecord[]>;
+  /** A match's events as this device holds them, in replay order: all there
+   *  is of a match the server doesn't have yet. */
+  readLocalEvents(matchId: string): Promise<MatchEvent[]>;
+  /** The `matches` row this device holds for a match (queued, or last
+   *  seen), if any. */
+  readLocalRow(matchId: string): Promise<MatchRowRecord | null>;
   markCreated(matchId: string): Promise<void>;
   listScoredMatchIds(): Promise<string[]>;
   /** After sign-in: the anonymous matches this device holds owner keys for. */
@@ -74,6 +109,33 @@ const alwaysOnline: Connectivity = {
   subscribe: () => () => undefined,
 };
 
+/** How long a background send waits for a match's row and role. */
+const ROW_WAIT_MS = 30_000;
+
+/** The row once it is loaded and this device's role in it is known; null
+ *  when it can't be read (or isn't in time). */
+const whenRoleKnown = (
+  store: MatchRowStore
+): Promise<MatchRowSnapshot | null> =>
+  new Promise((resolve) => {
+    let unsubscribe = () => {};
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const done = (snapshot: MatchRowSnapshot | null) => {
+      clearTimeout(timer);
+      unsubscribe();
+      resolve(snapshot);
+    };
+    const check = () => {
+      const snapshot = store.getSnapshot();
+      if (!snapshot.loaded) return;
+      if (snapshot.status !== 'ready') done(null);
+      else if (snapshot.isRoleKnown) done(snapshot);
+    };
+    unsubscribe = store.subscribe(check);
+    timer = setTimeout(() => done(null), ROW_WAIT_MS);
+    check();
+  });
+
 export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const {
     supabase,
@@ -82,18 +144,26 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     channelFactory,
     connectivity,
     lingerMs = 1000,
+    onMatchSent,
+    onMatchStuck,
   } = options;
   const syncStatus = createSyncStatus();
   const online = connectivity ?? alwaysOnline;
+  let isDisposed = false;
   const creator = createMatchCreator({
     supabase,
     store,
     connectivity: online,
-    // The server has the row now: the court's store learns its owner key
-    // and the server's row, and the points scored meanwhile go up.
+    onStuck: onMatchStuck,
+    // The server has the row now: the court's store learns the server's
+    // row, and the points scored meanwhile go up. With no court open they
+    // go up all the same.
     onCreated: (matchId) => {
+      onMatchSent?.(matchId);
       void matchRows.peek(matchId)?.refresh();
-      void eventLogs.peek(matchId)?.reconcile();
+      const log = eventLogs.peek(matchId);
+      if (log) void log.reconcile();
+      else sendInBackground(matchId);
     },
   });
 
@@ -141,9 +211,88 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     }
   );
 
+  // A match started offline whose court isn't open when its row goes up
+  // (the app was closed after the game, and opens online on another page):
+  // its points follow the row, and its end follows them. Otherwise the
+  // server would show an empty live match until the court is opened here
+  // again. Resolves false while something still waits.
+  const sendWaitingEvents = async (matchId: string): Promise<boolean> => {
+    if (isDisposed) return true;
+    const row = matchRows.acquire(matchId);
+    try {
+      const snapshot = await whenRoleKnown(row.instance);
+      if (!snapshot || isDisposed) return false;
+      const access = resolveWriteAccess(snapshot);
+      // Before the log starts: its first pass pushes with this key.
+      eventLogs.get(matchId).setWriteToken(access.writeToken);
+      const log = eventLogs.acquire(matchId);
+      try {
+        await log.instance.whenLoaded();
+        await log.instance.reconcile();
+        const { events, pendingCount } = log.instance.getSnapshot();
+        if (pendingCount > 0) return false;
+        const { format, meta, isEnded } = row.instance.getSnapshot();
+        if (isEnded || !access.canEditMatch) return true;
+        const state = getPreset(format.preset).reducer(
+          [...events],
+          matchConfig(format, meta.isDoubles)
+        );
+        if (state.matchOver) await row.instance.setEnded(true);
+        return true;
+      } finally {
+        log.release();
+      }
+    } finally {
+      row.release();
+    }
+  };
+
+  // One match at a time; one that couldn't finish goes again when the
+  // device is next back online.
+  let background: Promise<void> = Promise.resolve();
+  const unsent = new Set<string>();
+  const sendInBackground = (matchId: string) => {
+    background = background
+      .then(() => sendWaitingEvents(matchId))
+      .catch((error: unknown) => {
+        console.warn('[sync] sending a queued match failed', error);
+        return false;
+      })
+      .then((isDone) => {
+        if (isDone) unsent.delete(matchId);
+        else unsent.add(matchId);
+      });
+  };
+
   const unsubscribeOnline = online.subscribe((isOnline) => {
-    if (isOnline) void creator.flushAll();
+    if (!isOnline) return;
+    void creator.flushAll();
+    // (Each send takes itself off the list later, never while it's read.)
+    for (const matchId of unsent) sendInBackground(matchId);
   });
+
+  // A queued row waits for the account that started it. Listened for from
+  // the first send, not on creation: the server builds this client too, and
+  // it has no session.
+  let unsubscribeAuth: (() => void) | null = null;
+  let lastUid: string | null | undefined;
+  const watchAccount = () => {
+    if (unsubscribeAuth || isDisposed) return;
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const uid = session?.user?.id ?? null;
+      const isChange = uid !== lastUid;
+      lastUid = uid;
+      // The stored session at start (the app's own first send covers it),
+      // the same account again, or nobody: nothing new to send as.
+      if (event === 'INITIAL_SESSION' || !isChange || !uid) return;
+      // After the listeners: Supabase holds its auth lock while they run,
+      // and create_match waits for that lock to read the session.
+      setTimeout(() => {
+        if (!isDisposed) void creator.retryAll();
+      }, 0);
+    });
+    unsubscribeAuth = () => data.subscription.unsubscribe();
+  };
 
   return {
     supabase,
@@ -154,15 +303,40 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     eventLogs,
     matchRows,
     dynamicBindings,
-    createMatch: (row, options) => creator.create(row, options),
-    flushQueuedMatches: () => creator.flushAll(),
+    createMatch: (row, createOptions) => {
+      watchAccount();
+      return creator.create(row, createOptions);
+    },
+    flushQueuedMatches: () => {
+      watchAccount();
+      return creator.flushAll();
+    },
+    listQueuedMatches: async () =>
+      (await creator.list()).map(({ row, at }) => ({
+        ...rowFromInsert(row, at),
+        updated_at: new Date(at).toISOString(),
+      })),
+    readLocalEvents: async (matchId) =>
+      [
+        ...((await store.get<MatchEvent[]>(storageKeys.events(matchId))) ?? []),
+      ].sort(byId),
+    readLocalRow: async (matchId) =>
+      (await store.get<MatchRowRecord>(storageKeys.matchRow(matchId))) ?? null,
     markCreated: (matchId) => markCreated(store, matchId),
     listScoredMatchIds: () => listScoredMatchIds(store),
     claimAnonymousMatches: () => claimAnonymousMatches(supabase, store),
-    deleteMatch: (matchId) => deleteMatch(supabase, store, matchId),
+    // A match still queued is dropped by the queue, which also takes it off
+    // the server if a call for it lands after all.
+    deleteMatch: async (matchId) => {
+      if (!matchId) throw new Error('matchId required');
+      if (await creator.discard(matchId)) return;
+      await deleteMatch(supabase, store, matchId);
+    },
     loadReplayEvents: (matchId) => loadReplayEvents(supabase, store, matchId),
     dispose() {
+      isDisposed = true;
       unsubscribeOnline();
+      unsubscribeAuth?.();
       eventLogs.clear();
       matchRows.clear();
       dynamicBindings.clear();

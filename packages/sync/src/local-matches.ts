@@ -73,8 +73,11 @@ export const clearLocalMatch = async (
 
 /**
  * Delete a match (owner only: signed in, or this device's owner key): the
- * row in Supabase (events cascade), then this device's copy. Throws the PostgREST error if the row delete fails, leaving local data
- * intact. App-level device prefs (control layout…) are the caller's to clear.
+ * row in Supabase (events cascade), then this device's copy. Throws the
+ * PostgREST error if the row delete fails, leaving local data intact.
+ * App-level device prefs (control layout…) are the caller's to clear. A
+ * match started offline and still queued is the queue's to drop
+ * (`MatchCreator.discard`, as `SyncClient.deleteMatch` does).
  */
 export const deleteMatch = async (
   supabase: SyncSupabaseClient,
@@ -82,11 +85,6 @@ export const deleteMatch = async (
   matchId: string
 ) => {
   if (!matchId) throw new Error('matchId required');
-  // Started offline and never sent: there is nothing on the server.
-  if ((await store.get(storageKeys.pendingCreate(matchId))) != null) {
-    await clearLocalMatch(store, matchId);
-    return;
-  }
   const { error } = await supabase.rpc('delete_match', {
     p_match_id: matchId,
     p_key: (await readOwnerKey(store, matchId)) ?? undefined,

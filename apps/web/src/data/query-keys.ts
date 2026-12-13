@@ -68,6 +68,8 @@ export const queryKeys = {
     /** Whether this device created or scored a match (`sb:scored`, IDB). */
     scoredHere: (matchId: string) =>
       ['device', 'scored-here', matchId] as const,
+    /** The matches started offline that wait on this device (IDB). */
+    queuedMatches: () => ['device', 'queued-matches'] as const,
   },
   newMatch: {
     /** A finished match's settings, prefilling /?rematch=. */

@@ -99,6 +99,12 @@ export function useCreateMatch(
           "Score as usual. The match goes online when you're back online.",
       });
     }
+    // History and the Continue link have a new match to show: on the server,
+    // or waiting on this device.
+    void queryClient.invalidateQueries({ queryKey: queryKeys.matches.all });
+    void queryClient.invalidateQueries({
+      queryKey: queryKeys.device.queuedMatches(),
+    });
     writeStorage(LAST_FORMAT_KEY, toStoredFormat(values));
     writeStorage(prefKeys.lastClub, club?.id ?? null);
     // After the insert, so a failed create can't seed the suggestions. A

@@ -1,4 +1,4 @@
-import { getPreset } from '@sb/engine';
+import { getPreset, summarizeMatch } from '@sb/engine';
 import {
   fetchDeviceMatches,
   fetchOwnMatchPage,
@@ -50,6 +50,31 @@ export const deviceMatchesQuery = () =>
           await syncClient.listScoredMatchIds()
         )
       ).map(toListRow),
+  });
+
+/** A match started offline that the server doesn't have yet: its row and
+ *  its score, both from this device. */
+export type QueuedMatch = { row: MatchListRow; summary: MatchSummary };
+
+/** The matches started offline that still wait on this device, latest
+ *  first. History and the Continue link read the server, which has none of
+ *  them: without this a scorer who leaves such a court can't find it again. */
+export const queuedMatchesQuery = () =>
+  queryOptions({
+    queryKey: queryKeys.device.queuedMatches(),
+    queryFn: async (): Promise<QueuedMatch[]> => {
+      const rows = await syncClient.listQueuedMatches();
+      return Promise.all(
+        rows.map(async (queued) => {
+          const row = toListRow(queued);
+          const events = await syncClient.readLocalEvents(queued.id);
+          return { row, summary: summarizeMatch(row, events) };
+        })
+      );
+    },
+    // Reads IndexedDB only: it answers offline too.
+    networkMode: 'always',
+    staleTime: 0,
   });
 
 /** The signed-in account's matches, paged. */

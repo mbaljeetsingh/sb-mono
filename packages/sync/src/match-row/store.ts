@@ -437,6 +437,9 @@ export const createMatchRowStore = ({
       }
     } else if (result.data) {
       applyServerRow(result.data);
+      // Sent since the read above (another tab of the app): not waiting.
+      if (isPendingCreate) await readLocal();
+      if (disposed) return;
     } else if (!isPendingCreate) {
       void forgetRow();
       if (!serverRow) status = 'missing';
@@ -450,6 +453,9 @@ export const createMatchRowStore = ({
       if (disposed) return;
       applyServerRow(payload.new as MatchRowRecord);
       emit();
+      // The server has the row this device queued (another tab of the app
+      // may have sent it): it no longer waits here.
+      if (isPendingCreate) void readLocal().then(() => !disposed && emit());
     };
     realtime = supabase
       .channel(`match:${matchId}:${channelSuffix()}`)
