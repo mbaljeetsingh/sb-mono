@@ -1,3 +1,4 @@
+import { onlineManager } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
 import { toast } from '@/components/ui/toast';
 import { syncClient } from '@/data/sync';
@@ -25,6 +26,14 @@ export function startClientServices(router: AnyRouter): () => void {
     if (isStopped) stop();
     else stops.push(stop);
   };
+
+  // Queries pause offline (showing the device's copy) by the same signal
+  // as sync: the Android WebView's navigator.onLine is wrong in aeroplane mode.
+  const { connectivity } = syncClient;
+  onlineManager.setEventListener((setOnline) => {
+    setOnline(connectivity.isOnline());
+    return connectivity.subscribe(setOnline);
+  });
 
   syncClient
     .flushQueuedMatches()

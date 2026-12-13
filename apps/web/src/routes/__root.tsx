@@ -1,6 +1,7 @@
 import { PlatformProvider } from '@sb/app';
 import { SyncProvider } from '@sb/sync/react';
 import { type QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import {
   createRootRouteWithContext,
   type ErrorComponentProps,
@@ -25,6 +26,7 @@ import { NativeShellEffects } from '@/components/native-shell-effects';
 import { ThemeProvider } from '@/components/theme-provider';
 import { Toaster } from '@/components/ui/toast';
 import { queryClient } from '@/data/query-client';
+import { createQueryPersister, persistOptions } from '@/data/query-persist';
 import { syncClient } from '@/data/sync';
 import appCss from '@/index.css?url';
 import { startClientServices } from '@/app/client-services';
@@ -147,14 +149,27 @@ function AppProviders({
   children: ReactNode;
   forcedTheme?: 'light';
 }) {
-  return (
-    <QueryClientProvider client={queryClient}>
-      <SyncProvider client={syncClient}>
-        <PlatformProvider platform={webPlatform}>
-          <ThemeProvider forcedTheme={forcedTheme}>{children}</ThemeProvider>
-        </PlatformProvider>
-      </SyncProvider>
-    </QueryClientProvider>
+  // The loaded pages kept on the device, so they show offline. Not on the
+  // server, which only sends the shell.
+  const [persister] = useState(() =>
+    typeof window === 'undefined' ? null : createQueryPersister()
+  );
+  const app = (
+    <SyncProvider client={syncClient}>
+      <PlatformProvider platform={webPlatform}>
+        <ThemeProvider forcedTheme={forcedTheme}>{children}</ThemeProvider>
+      </PlatformProvider>
+    </SyncProvider>
+  );
+  return persister ? (
+    <PersistQueryClientProvider
+      client={queryClient}
+      persistOptions={persistOptions(persister)}
+    >
+      {app}
+    </PersistQueryClientProvider>
+  ) : (
+    <QueryClientProvider client={queryClient}>{app}</QueryClientProvider>
   );
 }
 

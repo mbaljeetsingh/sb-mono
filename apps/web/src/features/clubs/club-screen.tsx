@@ -48,7 +48,9 @@ export function ClubScreen({
       </div>
     );
   }
-  if (club.error) {
+  // A failed refresh keeps the club as last loaded (offline, from the
+  // device's copy); only a club never loaded is an error.
+  if (club.error && !club.data) {
     return (
       <Alert variant="destructive" className="mx-auto mt-10 max-w-lg">
         <AlertDescription>
