@@ -5,6 +5,7 @@ import { initAuth, useAuthStore } from '@/stores/auth';
 // Admin-only while in beta (browser-dependent, compute-heavy).
 // /m/ is a public prefix, so the gate lives here rather than in lib/access.
 export const Route = createFileRoute('/_app/m/$id/render')({
+  staticData: { hidesUpdateToast: true },
   head: () => ({ meta: [{ title: 'Render · Scoreboard' }] }),
   beforeLoad: async ({ params, location }) => {
     await initAuth();
