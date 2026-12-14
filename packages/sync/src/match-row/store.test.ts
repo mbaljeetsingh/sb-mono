@@ -153,6 +153,39 @@ describe('reading', () => {
     fake.releaseResponses();
   });
 
+  it('keeps the edits of a row queued while the server was asked', async () => {
+    const keys = createMemoryStore();
+    const times = {
+      started_at: '2026-12-14T09:00:00.000Z',
+      ended_at: '2026-12-14T09:00:00.000Z',
+    };
+    // A result being saved: its times are written, its row not queued yet.
+    await keys.set(storageKeys.pendingUpdate(MATCH), times);
+    fake.holdResponses({ kind: 'select', table: 'matches' });
+    const s = createMatchRowStore({
+      matchId: MATCH,
+      supabase: fake.client,
+      store: keys,
+      deviceId: 'dev-1',
+    });
+    stores.push(s);
+    s.start();
+    await settle();
+    // The row is queued before the server's answer (none) arrives.
+    const row = {
+      id: MATCH,
+      sport_family: 'racquet',
+      sport_preset: 'badminton-21',
+    };
+    await keys.set(storageKeys.pendingCreate(MATCH), row);
+    await keys.set(storageKeys.matchRow(MATCH), row);
+    fake.releaseResponses();
+    await s.whenLoaded();
+    await settle();
+    expect(await keys.get(storageKeys.pendingUpdate(MATCH))).toEqual(times);
+    expect(s.getSnapshot().status).toBe('ready');
+  });
+
   it('forgets the saved row once the server says it is gone', async () => {
     const keys = createMemoryStore();
     await keys.set(storageKeys.matchRow(MATCH), { id: MATCH });

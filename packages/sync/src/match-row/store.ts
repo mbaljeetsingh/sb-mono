@@ -463,10 +463,19 @@ export const createMatchRowStore = ({
       // Sent since the read above (another tab of the app): not waiting.
       if (isPendingCreate) await readLocal();
       if (disposed) return;
-    } else if (!isPendingCreate) {
-      void forgetRow();
-      forgetEdits();
-      if (!serverRow) status = 'missing';
+    } else {
+      // Queued while the server was asked (a result being saved now): it
+      // waits here, and its edits with it.
+      if (!isPendingCreate) await readLocal();
+      if (disposed) return;
+      if (isPendingCreate) {
+        await useSavedRow();
+        if (disposed) return;
+      } else {
+        void forgetRow();
+        forgetEdits();
+        if (!serverRow) status = 'missing';
+      }
     }
     emit();
     void flushEdits();
