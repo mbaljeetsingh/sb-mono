@@ -6,7 +6,11 @@ import {
   type DynamicBindingStore,
   createDynamicBinding,
 } from './dynamic-binding';
-import { type EventLog, createEventLog } from './event-log';
+import {
+  type EventLog,
+  SYNC_RETRY_INTERVAL_MS,
+  createEventLog,
+} from './event-log';
 import {
   claimAnonymousMatches,
   deleteMatch,
@@ -30,6 +34,7 @@ import { type Registry, createRegistry } from './registry';
 import type {
   MatchRowInsert,
   MatchRowRecord,
+  MatchRowUpdate,
   SyncSupabaseClient,
 } from './remote/client';
 import { byId } from './remote/events';
@@ -85,13 +90,23 @@ export interface SyncClient {
     row: MatchRowInsert,
     options?: { canQueue?: boolean }
   ): Promise<CreateOutcome>;
+  /** A finished match entered after it was played (a club's Add result):
+   *  its row, its whole log and when it was played. Without a connection it
+   *  waits on this device like a match started offline; with one, all of it
+   *  is on the server when this resolves 'created'. */
+  addFinishedMatch(
+    row: MatchRowInsert,
+    events: MatchEvent[],
+    playedAt: string
+  ): Promise<CreateOutcome>;
   /** Send every row queued by an offline start, the points scored on them,
    *  and the edits saved without a connection. Runs on its own when the
    *  device comes back online and when the account signed in changes; call
    *  it once when the app starts. */
   flushQueuedMatches(): Promise<void>;
-  /** The matches started offline that still wait on this device, as rows,
-   *  latest first (`updated_at`: when each was last scored here). */
+  /** The matches started offline that still wait on this device, as rows
+   *  with their edits, latest first (`updated_at`: when each was last
+   *  scored here). */
   listQueuedMatches(): Promise<MatchRowRecord[]>;
   /** A match's events as this device holds them, in replay order: all there
    *  is of a match the server doesn't have yet. */
@@ -168,7 +183,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       void matchRows.peek(matchId)?.refresh();
       const log = eventLogs.peek(matchId);
       if (log) void log.reconcile();
-      else sendInBackground(matchId);
+      else void sendInBackground(matchId);
     },
   });
 
@@ -255,11 +270,20 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     }
   };
 
-  // One match at a time; one that couldn't finish goes again when the
-  // device is next back online.
+  // One match at a time. One that couldn't finish goes again after a pause
+  // and when the device is next back online, as does a queued row: with no
+  // court open, nothing else sends either of them again.
   let background: Promise<void> = Promise.resolve();
   const unsent = new Set<string>();
-  const sendInBackground = (matchId: string) => {
+  let retry: ReturnType<typeof setTimeout> | null = null;
+  const retryLater = () => {
+    if (retry || isDisposed || !online.isOnline()) return;
+    retry = setTimeout(() => {
+      retry = null;
+      void sendQueued();
+    }, SYNC_RETRY_INTERVAL_MS);
+  };
+  const sendInBackground = (matchId: string): Promise<void> => {
     background = background
       .then(() => sendWaitingEvents(matchId))
       .catch((error: unknown) => {
@@ -267,9 +291,19 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         return false;
       })
       .then((isDone) => {
-        if (isDone) unsent.delete(matchId);
-        else unsent.add(matchId);
+        if (isDone) return void unsent.delete(matchId);
+        unsent.add(matchId);
+        retryLater();
       });
+    return background;
+  };
+
+  /** The queued rows, then what couldn't follow them earlier. */
+  const sendQueued = async () => {
+    const isWaiting = await creator.flushAll();
+    // (Each send takes itself off the list later, never while it's read.)
+    for (const matchId of unsent) void sendInBackground(matchId);
+    if (isWaiting) retryLater();
   };
 
   // Edits saved while the server couldn't be reached, on matches whose court
@@ -277,7 +311,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   const sendSavedEdits = async () => {
     try {
       const ids = idsWithPrefix(await store.keys(), PENDING_UPDATE_PREFIX);
-      for (const id of ids) if (!matchRows.peek(id)) sendInBackground(id);
+      for (const id of ids) if (!matchRows.peek(id)) void sendInBackground(id);
     } catch (error: unknown) {
       console.warn('[sync] listing saved edits failed', error);
     }
@@ -285,11 +319,17 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
 
   const unsubscribeOnline = online.subscribe((isOnline) => {
     if (!isOnline) return;
-    void creator.flushAll();
-    // (Each send takes itself off the list later, never while it's read.)
-    for (const matchId of unsent) sendInBackground(matchId);
+    void sendQueued();
     void sendSavedEdits();
   });
+
+  /** Create a row that may wait here; one that does is sent again later. */
+  const createQueued = async (row: MatchRowInsert) => {
+    watchAccount();
+    const outcome = await creator.create(row, { canQueue: true });
+    if (outcome === 'queued') retryLater();
+    return outcome;
+  };
 
   // A queued row waits for the account that started it. Listened for from
   // the first send, not on creation: the server builds this client too, and
@@ -324,19 +364,37 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     matchRows,
     dynamicBindings,
     createMatch: (row, createOptions) => {
+      if (createOptions?.canQueue) return createQueued(row);
       watchAccount();
       return creator.create(row, createOptions);
     },
     flushQueuedMatches: async () => {
       watchAccount();
-      await creator.flushAll();
+      await sendQueued();
       await sendSavedEdits();
     },
+    addFinishedMatch: async (row, events, playedAt) => {
+      // Before the row: whatever sends it finds the log and the times. (A
+      // row the server refuses takes them with it.)
+      await store.set(storageKeys.events(row.id), events);
+      await store.set(storageKeys.pendingUpdate(row.id), {
+        started_at: playedAt,
+        ended_at: playedAt,
+      });
+      const outcome = await createQueued(row);
+      if (outcome === 'created') await sendInBackground(row.id);
+      return outcome;
+    },
     listQueuedMatches: async () =>
-      (await creator.list()).map(({ row, at }) => ({
-        ...rowFromInsert(row, at),
-        updated_at: new Date(at).toISOString(),
-      })),
+      Promise.all(
+        (await creator.list()).map(async ({ row, at }) => ({
+          ...rowFromInsert(row, at),
+          updated_at: new Date(at).toISOString(),
+          ...(await store.get<MatchRowUpdate>(
+            storageKeys.pendingUpdate(row.id)
+          )),
+        }))
+      ),
     readLocalEvents: async (matchId) =>
       [
         ...((await store.get<MatchEvent[]>(storageKeys.events(matchId))) ?? []),
@@ -356,6 +414,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     loadReplayEvents: (matchId) => loadReplayEvents(supabase, store, matchId),
     dispose() {
       isDisposed = true;
+      if (retry) clearTimeout(retry);
       unsubscribeOnline();
       unsubscribeAuth?.();
       eventLogs.clear();

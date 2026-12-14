@@ -137,11 +137,12 @@ export type MatchCreator = {
   /** Send the queued row of a match, if there is one. Resolves true once the
    *  server has it (or nothing is queued), false while it still waits. */
   flush(matchId: string): Promise<boolean>;
-  /** Send every queued row (on start, and when the device is back online). */
-  flushAll(): Promise<void>;
+  /** Send every queued row (on start, and when the device is back online).
+   *  Resolves true while one still waits for the server to answer. */
+  flushAll(): Promise<boolean>;
   /** Send every queued row, the stuck ones too: the account signed in on
    *  this device has changed. */
-  retryAll(): Promise<void>;
+  retryAll(): Promise<boolean>;
   /** Change a row that still waits here (its names, format or look): the
    *  edit goes up with the row. Resolves false when the server has the row
    *  by now, so the edit is the caller's to send there. */
@@ -442,12 +443,13 @@ export const createMatchCreator = ({
       ids = await queuedIds();
     } catch (error: unknown) {
       console.warn('[sync] listing queued matches failed', error);
-      return;
+      return false;
     }
     // One at a time, and none after one that found no connection: a dead
     // network shouldn't fan out a request per match. A stuck one doesn't
     // hold up the rest.
-    for (const id of ids) if ((await send(id)) === 'waiting') return;
+    for (const id of ids) if ((await send(id)) === 'waiting') return true;
+    return false;
   };
 
   const list = async () => {

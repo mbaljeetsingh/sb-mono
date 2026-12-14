@@ -448,13 +448,17 @@ describe('editing without a connection', () => {
     expect(await saved()).toBeUndefined();
   });
 
-  it("doesn't keep a match's end: the court sets it from the points", async () => {
+  it("keeps a match's end with the time it happened", async () => {
     fake.seedMatch({ id: MATCH });
     const { openCourt, setOnline, saved } = await device();
     const store = await openCourt();
     await setOnline(false);
-    await expect(store.setEnded(true)).rejects.toBeInstanceOf(MatchUpdateError);
-    expect(store.getSnapshot().isEnded).toBe(false);
+    await store.setEnded(true);
+    expect(store.getSnapshot().isEnded).toBe(true);
+    const kept = (await saved()) as { ended_at: string };
+    expect(kept.ended_at).toEqual(expect.any(String));
+    await setOnline(true);
+    expect(fake.tables.matches.get(MATCH)?.ended_at).toBe(kept.ended_at);
     expect(await saved()).toBeUndefined();
   });
 });

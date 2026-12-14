@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { createSyncClient } from './client';
+import { SYNC_RETRY_INTERVAL_MS } from './event-log';
 import { storageKeys } from './storage/keys';
 import { createMemoryStore } from './storage/memory';
 import { FakeSupabase } from './testing/fake-supabase';
@@ -62,6 +63,89 @@ describe('sync client', () => {
     expect(client.matchRows.size()).toBe(0);
     expect(client.eventLogs.size()).toBe(0);
     client.dispose();
+  });
+
+  describe('a result typed in after the game', () => {
+    const AT = '2026-12-12T18:00:00.000Z';
+    const ROW = {
+      id: 'm1',
+      sport_family: 'racquet',
+      sport_preset: 'badminton-21',
+      config: { gamesToWin: 1 },
+    } as const;
+    const LOG = [
+      { id: 'e-1', ts: 1_000, type: 'match.start', serverSide: 'A' },
+      {
+        id: 'e-2',
+        ts: 1_001,
+        type: 'score.correct',
+        games: [{ a: 21, b: 15 }],
+        gamesWon: { a: 1, b: 0 },
+        reason: 'typed',
+      },
+    ] as never;
+    const device = (isOnline: boolean) => {
+      const fake = new FakeSupabase();
+      fake.offline = !isOnline;
+      const store = createMemoryStore();
+      const connectivity = createTestConnectivity(isOnline);
+      const client = createSyncClient({
+        supabase: fake.client,
+        store,
+        deviceId: 'd',
+        connectivity,
+        lingerMs: 0,
+      });
+      return { fake, store, connectivity, client };
+    };
+
+    it('is all on the server once saved with a connection', async () => {
+      const { fake, client } = device(true);
+      expect(await client.addFinishedMatch(ROW, LOG, AT)).toBe('created');
+      expect(fake.eventIds('m1')).toHaveLength(2);
+      expect(fake.tables.matches.get('m1')).toMatchObject({
+        started_at: AT,
+        ended_at: AT,
+      });
+      client.dispose();
+    });
+
+    it('is sent again after a pause when the server gives no answer', async () => {
+      vi.useFakeTimers();
+      // The device believes it is online; the server can't be reached.
+      const { fake, client } = device(true);
+      fake.offline = true;
+      expect(await client.addFinishedMatch(ROW, LOG, AT)).toBe('queued');
+      fake.offline = false;
+      await vi.advanceTimersByTimeAsync(SYNC_RETRY_INTERVAL_MS);
+      await settle(40);
+      expect(fake.eventIds('m1')).toHaveLength(2);
+      expect(fake.tables.matches.get('m1')).toMatchObject({ ended_at: AT });
+      client.dispose();
+      vi.useRealTimers();
+    });
+
+    it('waits on the device without one, and goes up whole later', async () => {
+      const { fake, store, connectivity, client } = device(false);
+      expect(await client.addFinishedMatch(ROW, LOG, AT)).toBe('queued');
+      // Listed as played then, not as still on court.
+      expect(await client.listQueuedMatches()).toMatchObject([
+        { id: 'm1', ended_at: AT },
+      ]);
+      expect(await client.readLocalEvents('m1')).toHaveLength(2);
+
+      fake.offline = false;
+      connectivity.set(true);
+      await settle(40);
+      expect(fake.eventIds('m1')).toHaveLength(2);
+      expect(fake.tables.matches.get('m1')).toMatchObject({
+        started_at: AT,
+        ended_at: AT,
+      });
+      expect(await store.get(storageKeys.pendingUpdate('m1'))).toBeUndefined();
+      expect(await client.listQueuedMatches()).toEqual([]);
+      client.dispose();
+    });
   });
 
   it("drops a co-scorer's refused points once the owner resets the link", async () => {

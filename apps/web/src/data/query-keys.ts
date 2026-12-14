@@ -70,6 +70,10 @@ export const queryKeys = {
       ['device', 'scored-here', matchId] as const,
     /** The matches started offline that wait on this device (IDB). */
     queuedMatches: () => ['device', 'queued-matches'] as const,
+    /** Those of one club, for its page. Under the key above, so one
+     *  invalidation reads both again. */
+    clubQueuedMatches: (clubId: string) =>
+      ['device', 'queued-matches', clubId] as const,
   },
   newMatch: {
     /** A finished match's settings, prefilling /?rematch=. */

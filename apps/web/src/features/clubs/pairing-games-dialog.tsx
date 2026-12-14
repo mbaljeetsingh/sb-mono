@@ -283,6 +283,10 @@ export function PairingGamesDialog({
       void queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.latest(club.id),
       });
+      // A game saved without a connection shows from this device meanwhile.
+      void queryClient.invalidateQueries({
+        queryKey: queryKeys.device.queuedMatches(),
+      });
       await queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.matches(club.id),
       });

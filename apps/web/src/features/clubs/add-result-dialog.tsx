@@ -7,7 +7,7 @@ import { toast } from '@/components/ui/toast';
 import {
   type Club,
   type ClubMatch,
-  clubSlotsFor,
+  clubSlotsOrLater,
   saveTypedResult,
 } from '@/data/clubs';
 import { queryKeys } from '@/data/query-keys';
@@ -56,10 +56,12 @@ export function AddResultDialog({
     if (!results) return;
     setIsSaving(true);
     let savedCount = 0;
+    let hasQueued = false;
     let hasNewNames = false;
     try {
-      // A typed name the club doesn't have joins it here.
-      const { club: saved, slots } = await clubSlotsFor(
+      // A typed name the club doesn't have joins it here, or with the
+      // result when the server can't be reached.
+      const { club: saved, slots } = await clubSlotsOrLater(
         club,
         form.isDoubles,
         form.names()
@@ -78,7 +80,7 @@ export function AddResultDialog({
       // One result per game, in the order typed. A saved game leaves the
       // form, so a retry after a failure doesn't save it twice.
       for (const result of results) {
-        await saveTypedResult({
+        const outcome = await saveTypedResult({
           club: saved,
           ownerId,
           format: form.format,
@@ -88,11 +90,18 @@ export function AddResultDialog({
           games: result.games,
           gamesWon: result.gamesWon,
         });
+        if (outcome === 'queued') hasQueued = true;
         savedCount += 1;
         form.dropGames(1);
       }
       toast.success(
-        results.length > 1 ? `${results.length} games saved` : 'Game saved'
+        results.length > 1 ? `${results.length} games saved` : 'Game saved',
+        hasQueued
+          ? {
+              description:
+                "On this device. It goes online when you're back online.",
+            }
+          : undefined
       );
       close();
     } catch (error: unknown) {
@@ -117,6 +126,10 @@ export function AddResultDialog({
       if (savedCount) {
         void queryClient.invalidateQueries({
           queryKey: queryKeys.matches.ownedAll(ownerId),
+        });
+        // One saved without a connection shows from this device meanwhile.
+        void queryClient.invalidateQueries({
+          queryKey: queryKeys.device.queuedMatches(),
         });
       }
       setIsSaving(false);

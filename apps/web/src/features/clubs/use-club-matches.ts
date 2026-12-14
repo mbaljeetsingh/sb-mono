@@ -6,6 +6,7 @@ import { useMemo, useState } from 'react';
 import {
   type ClubMatch,
   clubMatchesQuery,
+  clubQueuedMatchesQuery,
   useClubMatchesLive,
 } from '@/data/clubs';
 import { matchSummariesQuery, useLiveMatchSummaries } from '@/data/matches';
@@ -62,8 +63,22 @@ function mergeBatches(
 export function useClubMatches(clubId: string) {
   const query = useQuery(clubMatchesQuery(clubId));
   useClubMatchesLive(clubId);
-  const rows = query.data ?? NO_MATCHES;
-  const batches = useMemo(() => batchesOf(rows), [rows]);
+  const serverRows = query.data ?? NO_MATCHES;
+  // Started or typed in without a connection: on this device only, until
+  // the server has them. They lead the list, scored from the device's log.
+  const queued = useQuery(clubQueuedMatchesQuery(clubId)).data;
+  const waiting = useMemo(() => {
+    const onServer = new Set(serverRows.map((row) => row.id));
+    return (queued ?? []).filter(({ match }) => !onServer.has(match.id));
+  }, [queued, serverRows]);
+  const rows = useMemo(
+    () =>
+      waiting.length
+        ? [...waiting.map(({ match }) => match), ...serverRows]
+        : serverRows,
+    [waiting, serverRows]
+  );
+  const batches = useMemo(() => batchesOf(serverRows), [serverRows]);
   const summaries = useQueries({
     queries: batches.map(matchSummariesQuery),
     combine: mergeBatches,
@@ -79,14 +94,17 @@ export function useClubMatches(clubId: string) {
     setKept({ at: summaries.updatedAt, byId: summaries.data });
   }
   const isBatchLoading = summaries.isPending;
-  const shown = useMemo(
-    () =>
-      isBatchLoading
-        ? new Map([...kept.byId, ...summaries.data])
-        : summaries.data,
-    [isBatchLoading, kept.byId, summaries.data]
-  );
-  useLiveMatchSummaries(rows);
+  const shown = useMemo(() => {
+    const loaded = isBatchLoading
+      ? new Map([...kept.byId, ...summaries.data])
+      : summaries.data;
+    if (!waiting.length) return loaded;
+    return new Map([
+      ...loaded,
+      ...waiting.map(({ match, summary }) => [match.id, summary] as const),
+    ]);
+  }, [isBatchLoading, kept.byId, summaries.data, waiting]);
+  useLiveMatchSummaries(serverRows);
   const now = useNow(60_000);
 
   const derived = useMemo(() => {
@@ -132,11 +150,11 @@ export function useClubMatches(clubId: string) {
     error: query.error ?? summaries.error,
     isLoading:
       query.isPending ||
-      (rows.length > 0 && summaries.isPending && kept.at === 0),
+      (serverRows.length > 0 && summaries.isPending && kept.at === 0),
     /** The results aren't on this device and there's no connection to
      *  load them with: they can't come until it's back online. */
     isOffline:
       isOfflineUnloaded(query) ||
-      (rows.length > 0 && summaries.isOffline && kept.at === 0),
+      (serverRows.length > 0 && summaries.isOffline && kept.at === 0),
   };
 }

@@ -571,7 +571,8 @@ export const createMatchRowStore = ({
   const sendUpdate = async (
     patch: MatchRowUpdate
   ): Promise<MatchRowRecord | null> => {
-    if (isOffline()) return null;
+    // A row still queued here isn't on the server to update yet.
+    if (isOffline() || isPendingCreate) return null;
     const { data, error } = await supabase.rpc('update_match', {
       p_match_id: matchId,
       p_patch: patch as Json,
@@ -607,6 +608,10 @@ export const createMatchRowStore = ({
     const columns = Object.keys(patch) as (keyof MatchRowUpdate)[];
     if (!columns.length) return Object.keys(waiting).length === 0;
     if (!serverRow || !isOwnerKeyLoaded) return false;
+    // The row itself still waits (asked again: it may have gone up since).
+    // Its edits follow it; whatever sends it comes back here.
+    if (isPendingCreate) await readLocal();
+    if (isPendingCreate) return false;
     // Refused (the match deleted, a club role gone): no retry changes that,
     // and the server's row shows again.
     const result = await sendUpdate(patch).catch((error: unknown) => {
@@ -689,9 +694,9 @@ export const createMatchRowStore = ({
       throw error;
     }
     const settled = settleOverlay();
-    // No answer: the edit waits here. (Not a match's end: the court sets
-    // that again from the points.)
-    const isKept = !row && !('ended_at' in patch);
+    // No answer: the edit waits here. A match's end too, so it keeps the
+    // time it happened and not the time it was sent.
+    const isKept = !row;
     if (isKept || settled.some((column) => column in waiting)) {
       waiting = { ...waiting };
       for (const column of settled) delete waiting[column];
@@ -704,7 +709,6 @@ export const createMatchRowStore = ({
     }
     if (row && !disposed) applyServerRow(row);
     if (!disposed) emit();
-    if (!row && !isKept) throw new MatchUpdateError('Match update failed');
     // The server answers: whatever else waits can go too.
     if (row) void flushEdits();
   };
