@@ -5,10 +5,16 @@ import {
   toStoredFormat,
 } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
-import { type Club, clubColumns, clubSlotsFor } from '@/data/clubs';
+import {
+  type Club,
+  clubColumns,
+  clubSlotsFor,
+  knownClubSlots,
+} from '@/data/clubs';
 import { cleanPlayerName } from '@/lib/club-players';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { queryKeys } from '@/data/query-keys';
+import { RaisedError } from '@/data/rpc-errors';
 import { claimMatchHere } from '@/data/scored-here';
 import { writeStorage } from '@/hooks/use-local-storage';
 import { useAuthStore } from '@/stores/auth';
@@ -22,9 +28,6 @@ import {
   enteredNames,
   toMatchInsert,
 } from './new-match-form';
-
-/** A new club player, typed in without a connection. */
-class OfflineNewPlayer extends Error {}
 
 const IN_PLAY = {
   doubles: ['a1', 'a2', 'b1', 'b2'],
@@ -61,12 +64,16 @@ export function useCreateMatch(
           toast.error('Each player can only play once.');
           return;
         }
-        // A new name joins the club on the server, so it needs a connection;
-        // the club's own players don't.
+        // A new name joins the club on the server. When it can't be
+        // reached the match brings the name instead, and create_match adds
+        // it as the match arrives. A refusal (a role gone) is still an error.
         const saved = await clubSlotsFor(club, isDoubles, values.players).catch(
           (error: unknown) => {
-            if (syncClient.connectivity.isOnline()) throw error;
-            throw new OfflineNewPlayer();
+            if (error instanceof RaisedError) throw error;
+            return {
+              club,
+              slots: knownClubSlots(club, isDoubles, values.players),
+            };
           }
         );
         // The club's spelling on the match, as Add result writes it.
@@ -87,9 +94,7 @@ export function useCreateMatch(
       // The server refused the match: stay here and say so.
       console.warn('[new-match] insert failed', error);
       toast.error(
-        error instanceof OfflineNewPlayer
-          ? "New players join the club once you're online. Pick players from the club's list, or connect and try again."
-          : "Couldn't create match. Check your connection and try again."
+        "Couldn't create match. Check your connection and try again."
       );
       return;
     }

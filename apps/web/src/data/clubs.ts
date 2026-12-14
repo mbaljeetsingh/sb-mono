@@ -294,6 +294,30 @@ async function addNames(clubId: string, names: string[]): Promise<Club> {
   return toClub(row);
 }
 
+/** A match's names in play, by slot. */
+const namesInPlay = (isDoubles: boolean, names: PlayerNames) =>
+  (isDoubles ? (['a1', 'a2', 'b1', 'b2'] as const) : (['a1', 'b1'] as const))
+    .map((slot) => ({ slot, name: cleanPlayerName(names[slot]) }))
+    .filter(({ name }) => name);
+
+/**
+ * The club ids of the names in a match the club has already. Setup uses it
+ * alone when the server can't be reached: a name left without an id is
+ * added by create_match when the match arrives.
+ */
+export function knownClubSlots(
+  club: Club,
+  isDoubles: boolean,
+  names: PlayerNames
+): Partial<Record<ClubSlot, string>> {
+  const slots: Partial<Record<ClubSlot, string>> = {};
+  for (const { slot, name } of namesInPlay(isDoubles, names)) {
+    const id = findPlayer(club.players, name)?.id;
+    if (id) slots[slot] = id;
+  }
+  return slots;
+}
+
 /**
  * The club ids of a match's names, adding any name the club doesn't have
  * yet (typed new on setup or Add result). Returns the slots and the club
@@ -304,27 +328,18 @@ export async function clubSlotsFor(
   isDoubles: boolean,
   names: PlayerNames
 ): Promise<{ club: Club; slots: Partial<Record<ClubSlot, string>> }> {
-  const inPlay: ClubSlot[] = isDoubles
-    ? ['a1', 'a2', 'b1', 'b2']
-    : ['a1', 'b1'];
-  const wanted = inPlay.flatMap((slot) => {
-    const name = cleanPlayerName(names[slot]);
-    return name ? [{ slot, name }] : [];
-  });
+  const wanted = namesInPlay(isDoubles, names);
   const missing = wanted
     .map(({ name }) => name)
     .filter((name) => !findPlayer(club.players, name));
   // The server adds them to the list as saved, whoever else is adding.
   const saved = missing.length ? await addNames(club.id, missing) : club;
-  const slots: Partial<Record<ClubSlot, string>> = {};
-  for (const { slot, name } of wanted) {
-    const id = findPlayer(saved.players, name)?.id;
-    if (!id) {
-      throw new Error(
-        `${name} can't join the club: it has ${CLUB_PLAYERS_MAX} players.`
-      );
-    }
-    slots[slot] = id;
+  const slots = knownClubSlots(saved, isDoubles, names);
+  const left = wanted.find(({ slot }) => !slots[slot]);
+  if (left) {
+    throw new Error(
+      `${left.name} can't join the club: it has ${CLUB_PLAYERS_MAX} players.`
+    );
   }
   return { club: saved, slots };
 }
