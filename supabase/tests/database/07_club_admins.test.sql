@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(52);
+select plan(60);
 
 insert into auth.users (id, email, aud, role) values
     ('aaaaaaaa-0000-4000-8000-0000000000e1', 'owner-admins@pgtap.test',    'authenticated', 'authenticated'),
@@ -78,6 +78,29 @@ with u as (update public.clubs set name = 'Taken over' where id = 'pgtap-admins'
 select is(count(*)::int, 0, 'an admin cannot change the club itself') from u;
 select throws_ok($$select public.club_join_key('pgtap-admins')$$, '42501', null, 'an admin cannot read the invite key');
 select throws_ok($$select public.unlink_club_player('pgtap-admins', 'p_amit')$$, '42501', null, 'an admin cannot unlink others');
+
+-- ── A match started offline brings a name the club lacks ─────────────────
+select lives_ok($$select public.create_match('{"id":"pgtap-adm-m3","sport_family":"racquet","sport_preset":"badminton-21","club_id":"pgtap-admins","players":{"a1":"Raj","a2":"","b1":"Guest New","b2":""},"club_players":{"a1":"p_raj"}}'::jsonb)$$,
+    'an admin''s match arrives with a name the club does not have');
+select is((select club_players->>'b1' from public.matches where id = 'pgtap-adm-m3'),
+    (select p->>'id' from public.get_club('pgtap-admins') c, jsonb_array_elements(c.players) p where p->>'name' = 'Guest New'),
+    'the name joins the club and the match gets its id');
+select is((select club_players->>'a1' from public.matches where id = 'pgtap-adm-m3'), 'p_raj', 'an id the match came with is kept');
+select lives_ok($$select public.create_match('{"id":"pgtap-adm-m4","sport_family":"racquet","sport_preset":"badminton-21","club_id":"pgtap-admins","players":{"a1":"AMIT","a2":"","b1":"guest  new","b2":""}}'::jsonb)$$,
+    'the next match spells the names differently');
+select is((select club_players->>'a1' from public.matches where id = 'pgtap-adm-m4'), 'p_amit', 'a name the club has is that player');
+select is((select count(*)::int from public.get_club('pgtap-admins') c, jsonb_array_elements(c.players) p where lower(p->>'name') = 'guest new'), 1,
+    'and is not added twice');
+-- A full club: the match is kept, the name stays on it alone.
+set local request.jwt.claims to '{"sub":"aaaaaaaa-0000-4000-8000-0000000000e1","role":"authenticated","user_role":"free"}';
+insert into public.clubs (id, owner_id, name, sports, players)
+select 'pgtap-full', auth.uid(), 'Full house', '{badminton}',
+       jsonb_agg(jsonb_build_object('id', 'p_' || n, 'name', 'Player ' || n))
+from generate_series(1, 300) as n;
+select lives_ok($$select public.create_match('{"id":"pgtap-full-m1","sport_family":"racquet","sport_preset":"badminton-21","club_id":"pgtap-full","players":{"a1":"Player 1","a2":"","b1":"One Too Many","b2":""},"club_players":{"a1":"p_1"}}'::jsonb)$$,
+    'a match for a full club is still saved');
+select is((select club_players from public.matches where id = 'pgtap-full-m1'), '{"a1":"p_1"}'::jsonb, 'without an id for the name the club could not take');
+set local request.jwt.claims to '{"sub":"bbbbbbbb-0000-4000-8000-0000000000e2","role":"authenticated","user_role":"free"}';
 
 -- ── A player can do none of it ───────────────────────────────────────────
 set local request.jwt.claims to '{"sub":"cccccccc-0000-4000-8000-0000000000e3","role":"authenticated","user_role":"free"}';

@@ -68,6 +68,7 @@ export const clearLocalMatch = async (
     store.del(storageKeys.ownerKey(matchId)),
     store.del(storageKeys.matchRow(matchId)),
     store.del(storageKeys.pendingCreate(matchId)),
+    store.del(storageKeys.pendingUpdate(matchId)),
   ]);
 };
 

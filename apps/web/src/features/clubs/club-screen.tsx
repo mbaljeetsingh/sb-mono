@@ -127,8 +127,18 @@ function ClubPage({
     : clubLinks.me?.role === 'admin'
       ? 'admin'
       : null;
-  // The account results and matches are saved under: the club's owner's.
-  const runnerOwnerId = role ? club.owner_id : null;
+  // The account that adds results: the one signed in, when it runs the
+  // club. The server saves them under the club's owner.
+  const userId = useAuthStore((state) => state.user?.id ?? null);
+  const runnerId = role ? userId : null;
+  // Offline, the results this device saved still show; the rest wait.
+  const results = matches.isOffline
+    ? matches.rows.length
+      ? 'list'
+      : 'none'
+    : matches.isLoading
+      ? 'loading'
+      : 'list';
   // A pairing's games, from its row in Results, open while the URL names
   // the pairing. Found again in each render, so a game saved or deleted
   // shows in the list.
@@ -173,13 +183,16 @@ function ClubPage({
           summaries={matches.byId}
         />
       )}
-      {matches.isOffline ? (
+      {matches.isOffline && (
         <Alert>
           <AlertDescription>
-            You're offline. The table and results show when you're back online.
+            {matches.rows.length
+              ? "You're offline. Results saved on this device show here, the rest when you're back online."
+              : "You're offline. The table and results show when you're back online."}
           </AlertDescription>
         </Alert>
-      ) : matches.isLoading ? (
+      )}
+      {results === 'none' ? null : results === 'loading' ? (
         <div className="flex justify-center py-16">
           <Loader2 className="size-6 animate-spin text-fg-muted" />
         </div>
@@ -210,7 +223,7 @@ function ClubPage({
         <PairingGamesDialog
           key={gamesGroup.key}
           club={club}
-          ownerId={runnerOwnerId}
+          accountId={runnerId}
           group={gamesGroup}
           isToday={
             Date.parse(playedAt(gamesGroup.items[0]!.match)) >= startOfToday
@@ -221,13 +234,13 @@ function ClubPage({
           }}
         />
       )}
-      {runnerOwnerId && (
+      {runnerId && (
         <AddResultDialog
           key={`${club.id}:${add.key}`}
           from={add.from}
           club={club}
           matches={matches.rows}
-          ownerId={runnerOwnerId}
+          accountId={runnerId}
           open={isAddOpen}
           onOpenChange={setAddOpen}
         />

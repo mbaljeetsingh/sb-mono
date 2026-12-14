@@ -1,6 +1,7 @@
-import type { GameScore } from '@sb/engine';
+import { type GameScore, type MatchSummary, summarizeMatch } from '@sb/engine';
 import type { Json } from '@sb/shared';
 import {
+  type CreateOutcome,
   type FormatChoice,
   LIST_COLUMNS,
   type PlayerNames,
@@ -27,7 +28,7 @@ import { readClubSports } from '@/lib/club-sports';
 import type { ClubSlot } from '@/lib/club-table';
 import { type MatchListRow, toListRow } from './matches';
 import { queryKeys } from './query-keys';
-import { readable } from './rpc-errors';
+import { RaisedError, readable } from './rpc-errors';
 import { type Tables, supabase } from './supabase';
 import { syncClient } from './sync';
 
@@ -48,6 +49,8 @@ export type ClubMatch = MatchListRow & {
   created_at: string;
   players: PlayerNames;
   slots: Partial<Record<ClubSlot, string>>;
+  /** Saved on this device only: the server doesn't have it yet. */
+  isOnDevice?: true;
 };
 
 const CLUB_COLUMNS =
@@ -140,6 +143,38 @@ export const clubMatchesQuery = (clubId: string) =>
         slots: readSlots(club_players),
       }));
     },
+  });
+
+/** The club's matches that wait on this device (started or typed in
+ *  without a connection), with their scores from the device's own log. The
+ *  server has none of them yet, so the club's list can't show them. */
+export const clubQueuedMatchesQuery = (clubId: string) =>
+  queryOptions({
+    queryKey: queryKeys.device.clubQueuedMatches(clubId),
+    queryFn: async (): Promise<{ match: ClubMatch; summary: MatchSummary }[]> =>
+      Promise.all(
+        (await syncClient.listQueuedMatches())
+          .filter((queued) => queued.club_id === clubId)
+          .map(async ({ players, club_players, ...queued }) => {
+            const row = toListRow(queued);
+            return {
+              match: {
+                ...row,
+                created_at: queued.created_at,
+                players: readNames(players),
+                slots: readSlots(club_players),
+                isOnDevice: true,
+              },
+              summary: summarizeMatch(
+                row,
+                await syncClient.readLocalEvents(queued.id)
+              ),
+            };
+          })
+      ),
+    // Reads IndexedDB only: it answers offline too.
+    networkMode: 'always',
+    staleTime: 0,
   });
 
 export type ClubLatestMatch = RematchSource & {
@@ -294,6 +329,26 @@ async function addNames(clubId: string, names: string[]): Promise<Club> {
   return toClub(row);
 }
 
+/** A match's names in play, by slot. */
+const namesInPlay = (isDoubles: boolean, names: PlayerNames) =>
+  (isDoubles ? (['a1', 'a2', 'b1', 'b2'] as const) : (['a1', 'b1'] as const))
+    .map((slot) => ({ slot, name: cleanPlayerName(names[slot]) }))
+    .filter(({ name }) => name);
+
+/** The club ids of the names in a match the club has already. */
+function knownClubSlots(
+  club: Club,
+  isDoubles: boolean,
+  names: PlayerNames
+): Partial<Record<ClubSlot, string>> {
+  const slots: Partial<Record<ClubSlot, string>> = {};
+  for (const { slot, name } of namesInPlay(isDoubles, names)) {
+    const id = findPlayer(club.players, name)?.id;
+    if (id) slots[slot] = id;
+  }
+  return slots;
+}
+
 /**
  * The club ids of a match's names, adding any name the club doesn't have
  * yet (typed new on setup or Add result). Returns the slots and the club
@@ -304,30 +359,37 @@ export async function clubSlotsFor(
   isDoubles: boolean,
   names: PlayerNames
 ): Promise<{ club: Club; slots: Partial<Record<ClubSlot, string>> }> {
-  const inPlay: ClubSlot[] = isDoubles
-    ? ['a1', 'a2', 'b1', 'b2']
-    : ['a1', 'b1'];
-  const wanted = inPlay.flatMap((slot) => {
-    const name = cleanPlayerName(names[slot]);
-    return name ? [{ slot, name }] : [];
-  });
+  const wanted = namesInPlay(isDoubles, names);
   const missing = wanted
     .map(({ name }) => name)
     .filter((name) => !findPlayer(club.players, name));
   // The server adds them to the list as saved, whoever else is adding.
   const saved = missing.length ? await addNames(club.id, missing) : club;
-  const slots: Partial<Record<ClubSlot, string>> = {};
-  for (const { slot, name } of wanted) {
-    const id = findPlayer(saved.players, name)?.id;
-    if (!id) {
-      throw new Error(
-        `${name} can't join the club: it has ${CLUB_PLAYERS_MAX} players.`
-      );
-    }
-    slots[slot] = id;
+  const slots = knownClubSlots(saved, isDoubles, names);
+  const left = wanted.find(({ slot }) => !slots[slot]);
+  if (left) {
+    throw new Error(
+      `${left.name} can't join the club: it has ${CLUB_PLAYERS_MAX} players.`
+    );
   }
   return { club: saved, slots };
 }
+
+/**
+ * `clubSlotsFor` for a match that can wait on the device (setup, Add
+ * result). When the server can't be reached, a name the club lacks goes
+ * without an id and create_match adds it as the match arrives. A refusal
+ * (a role gone) still throws.
+ */
+export const clubSlotsOrLater = (
+  club: Club,
+  isDoubles: boolean,
+  names: PlayerNames
+): Promise<{ club: Club; slots: Partial<Record<ClubSlot, string>> }> =>
+  clubSlotsFor(club, isDoubles, names).catch((error: unknown) => {
+    if (error instanceof RaisedError) throw error;
+    return { club, slots: knownClubSlots(club, isDoubles, names) };
+  });
 
 /** Add one name to the club (typed in a name picker); the club as saved.
  *  A name it has already is left as it is. */
@@ -396,13 +458,14 @@ export const clubColumns = (
 /**
  * Save a result typed in after the game: a finished match in the club, its
  * log the opening serve and the final score. The score was checked with
- * `checkTypedResult`. Returns the new match id. Online only: the events go
- * straight to Supabase, not through the device's event log, so the dialog
- * shows the error and keeps the form when there's no connection.
+ * `checkTypedResult`. Without a connection it waits on this device
+ * ('queued') and goes up later, like a match started offline.
  */
-export async function saveTypedResult(input: {
+export function saveTypedResult(input: {
   club: Club;
-  ownerId: string;
+  /** The signed-in account. The server makes the club's owner the match's
+   *  owner; the queue sends the match only while this account is signed in. */
+  accountId: string;
   /** The sport's format: its preset and match length. */
   format: Pick<FormatChoice, 'preset' | 'bestOf'>;
   isDoubles: boolean;
@@ -413,66 +476,44 @@ export async function saveTypedResult(input: {
   /** When it was played, if not now: a game added to an earlier day's
    *  pairing stays on that day. */
   playedAt?: string;
-}): Promise<string> {
+}): Promise<CreateOutcome> {
   const { club, format, isDoubles, names, games, gamesWon } = input;
-  const id = ulid();
-  await syncClient.createMatch({
-    ...toMatchInsert(
-      id,
-      {
-        preset: format.preset,
-        isDoubles,
-        bestOf: format.bestOf,
-        players: names,
-      },
-      input.ownerId
-    ),
-    ...clubColumns(club.id, input.slots),
-  });
   // Ids in order: a replay sorts by id, and two ulid()s in one millisecond
   // aren't ordered.
   const nextId = monotonicFactory();
   const now = Date.now();
-  let eventsError: unknown = null;
-  try {
-    await appendEvent(id, {
-      id: nextId(now),
-      ts: new Date(now).toISOString(),
-      type: 'match.start',
-      payload: { serverSide: 'A', serverCourt: 'right', isDoubles },
-    });
-    await appendEvent(id, {
-      id: nextId(now),
-      ts: new Date(now + 1).toISOString(),
-      type: 'score.correct',
-      payload: { games, gamesWon, reason: 'typed' },
-    });
-  } catch (error: unknown) {
-    eventsError = error;
-  }
-  if (eventsError) {
-    // A row without its score would count as a match never played.
-    await syncClient
-      .deleteMatch(id)
-      .catch((error: unknown) =>
-        console.warn('[clubs] removing the unsaved result failed', error)
-      );
-    throw eventsError;
-  }
-  const at = input.playedAt ?? new Date(now + 1).toISOString();
-  const { error } = await supabase.rpc('update_match', {
-    p_match_id: id,
-    p_patch: { started_at: at, ended_at: at },
-  });
-  if (error) {
-    // Without ended_at a result stopped short of a winner reads as still on
-    // court; take it back and let the owner save again.
-    await syncClient
-      .deleteMatch(id)
-      .catch((deleteError: unknown) =>
-        console.warn('[clubs] removing the unsaved result failed', deleteError)
-      );
-    throw error;
-  }
-  return id;
+  return syncClient.addFinishedMatch(
+    {
+      ...toMatchInsert(
+        ulid(),
+        {
+          preset: format.preset,
+          isDoubles,
+          bestOf: format.bestOf,
+          players: names,
+        },
+        input.accountId
+      ),
+      ...clubColumns(club.id, input.slots),
+    },
+    [
+      {
+        id: nextId(now),
+        ts: now,
+        type: 'match.start',
+        serverSide: 'A',
+        serverCourt: 'right',
+        isDoubles,
+      },
+      {
+        id: nextId(now),
+        ts: now + 1,
+        type: 'score.correct',
+        games,
+        gamesWon,
+        reason: 'typed',
+      },
+    ],
+    input.playedAt ?? new Date(now + 1).toISOString()
+  );
 }

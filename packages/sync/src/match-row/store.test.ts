@@ -8,8 +8,9 @@ import {
 } from 'vite-plus/test';
 import { storageKeys } from '../storage/keys';
 import { createMemoryStore } from '../storage/memory';
-import { FakeSupabase } from '../testing/fake-supabase';
-import { settle } from '../testing/helpers';
+import { SYNC_RETRY_INTERVAL_MS } from '../event-log';
+import { FakeSupabase, rlsError } from '../testing/fake-supabase';
+import { createTestConnectivity, settle } from '../testing/helpers';
 import { resolveWriteAccess } from './access';
 import {
   type MatchRowStore,
@@ -50,6 +51,7 @@ beforeEach(() => {
 afterEach(() => {
   for (const s of stores.splice(0)) s.dispose();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 
 describe('reading', () => {
@@ -322,10 +324,10 @@ describe('writing', () => {
     expect(fake.tables.matches.get(MATCH)?.overlay_theme_id).toBe('neon');
   });
 
-  it('rolls back and throws when the write fails', async () => {
+  it('rolls back and throws when the server refuses the write', async () => {
     fake.seedMatch({ id: MATCH });
     const store = await open();
-    fake.fail({ kind: 'rpc', rpc: 'update_match' });
+    fake.fail({ kind: 'rpc', rpc: 'update_match' }, rlsError);
     await expect(store.updateTheme({ overlay: 'neon' })).rejects.toBeInstanceOf(
       MatchUpdateError
     );
@@ -339,6 +341,125 @@ describe('writing', () => {
       MatchUpdateError
     );
     expect(store.getSnapshot().meta.round).toBe('');
+  });
+});
+
+describe('editing without a connection', () => {
+  const updates = () =>
+    fake.operations
+      .filter((o) => o.rpc === 'update_match')
+      .map((o) => o.args?.p_patch);
+
+  /** One device: its storage outlives the stores opened on it. */
+  const device = async () => {
+    const keys = createMemoryStore();
+    await keys.set(storageKeys.ownerKey(MATCH), `owner-${MATCH}`);
+    const connectivity = createTestConnectivity(true);
+    const openCourt = async () => {
+      const store = createMatchRowStore({
+        matchId: MATCH,
+        supabase: fake.client,
+        store: keys,
+        deviceId: 'dev-1',
+        connectivity,
+      });
+      stores.push(store);
+      store.start();
+      await store.whenLoaded();
+      await settle();
+      return store;
+    };
+    const setOnline = async (isOnline: boolean) => {
+      fake.offline = !isOnline;
+      connectivity.set(isOnline);
+      await settle();
+    };
+    const saved = () => keys.get(storageKeys.pendingUpdate(MATCH));
+    return { openCourt, setOnline, saved };
+  };
+
+  it('keeps an edit through a reload and sends it once back online', async () => {
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, setOnline, saved } = await device();
+    const store = await openCourt();
+    await setOnline(false);
+    await store.updateMeta({ round: 'SF' });
+    await store.updateMeta({ round: 'Final', courtLabel: '2' });
+    expect(store.getSnapshot().meta).toMatchObject({
+      round: 'Final',
+      courtLabel: '2',
+    });
+    expect(await saved()).toEqual({ round: 'Final', court_label: '2' });
+    store.dispose();
+
+    const reopened = await openCourt();
+    expect(reopened.getSnapshot().meta.round).toBe('Final');
+    await setOnline(true);
+    // One call, with the latest value of each field.
+    expect(updates()).toEqual([{ round: 'Final', court_label: '2' }]);
+    expect(fake.tables.matches.get(MATCH)).toMatchObject({
+      round: 'Final',
+      court_label: '2',
+    });
+    expect(await saved()).toBeUndefined();
+    expect(reopened.getSnapshot().meta.round).toBe('Final');
+  });
+
+  it('tries again after a pause when the server gives no answer', async () => {
+    vi.useFakeTimers();
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, saved } = await device();
+    const store = await openCourt();
+    fake.fail({ kind: 'rpc', rpc: 'update_match' });
+    await store.updateTheme({ overlay: 'neon' });
+    expect(store.getSnapshot().theme.overlay).toBe('neon');
+    expect(await saved()).toEqual({ overlay_theme_id: 'neon' });
+    await vi.advanceTimersByTimeAsync(SYNC_RETRY_INTERVAL_MS);
+    await settle();
+    expect(fake.tables.matches.get(MATCH)?.overlay_theme_id).toBe('neon');
+    expect(await saved()).toBeUndefined();
+  });
+
+  it('lets an edit that lands replace the one waiting for the same field', async () => {
+    vi.useFakeTimers();
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, saved } = await device();
+    const store = await openCourt();
+    fake.fail({ kind: 'rpc', rpc: 'update_match' });
+    await store.updateMeta({ round: 'SF' });
+    await store.updateMeta({ round: 'Final' });
+    await settle();
+    expect(await saved()).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(SYNC_RETRY_INTERVAL_MS);
+    expect(fake.tables.matches.get(MATCH)?.round).toBe('Final');
+    // The call that got no answer, then the one that landed: no third.
+    expect(updates()).toEqual([{ round: 'SF' }, { round: 'Final' }]);
+  });
+
+  it('lets go of a saved edit the server refuses', async () => {
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, setOnline, saved } = await device();
+    const store = await openCourt();
+    await setOnline(false);
+    await store.updateMeta({ round: 'SF' });
+    fake.fail({ kind: 'rpc', rpc: 'update_match' }, rlsError);
+    await setOnline(true);
+    expect(store.getSnapshot().meta.round).toBe('');
+    expect(await saved()).toBeUndefined();
+  });
+
+  it("keeps a match's end with the time it happened", async () => {
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, setOnline, saved } = await device();
+    const store = await openCourt();
+    await setOnline(false);
+    await store.setEnded(true);
+    expect(store.getSnapshot().isEnded).toBe(true);
+    const kept = (await saved()) as { ended_at: string };
+    expect(kept.ended_at).toEqual(expect.any(String));
+    await setOnline(true);
+    expect(fake.tables.matches.get(MATCH)?.ended_at).toBe(kept.ended_at);
+    expect(await saved()).toBeUndefined();
   });
 });
 

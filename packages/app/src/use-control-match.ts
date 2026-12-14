@@ -1,6 +1,6 @@
 import { matchStartEvent } from '@sb/engine';
 import { takeOpeningServe } from '@sb/sync';
-import { useMatchRow, useMatchState, useOnline } from '@sb/sync/react';
+import { useMatchRow, useMatchState } from '@sb/sync/react';
 import { useEffect, useRef, useState } from 'react';
 
 /** The pause between two tries of the same `ended_at` write. */
@@ -45,17 +45,16 @@ export function useControlMatch(
   ]);
 
   // Token RPCs refuse co-scorer writes once ended_at is set, and a correction
-  // that un-finishes the match must reopen them. The write waits for a
-  // connection (a match finished offline, its row perhaps still queued) and
-  // is sent again while it fails. One try per pause for the same value: a
-  // failed write puts `isEnded` back, which would send the next at once.
+  // that un-finishes the match must reopen them. Without a connection the
+  // row keeps the write, with the time it happened, and sends it later. One
+  // try per pause for the same value: a refused write puts `isEnded` back,
+  // which would send the next at once.
   const isOver = state.matchOver;
-  const isOnline = useOnline();
   const lastTry = useRef<{ isOver: boolean; at: number } | null>(null);
   const [retries, setRetries] = useState(0);
   useEffect(() => {
     if (!loaded || status !== 'ready' || !access.canEditMatch) return;
-    if (isOver === isEnded || !isOnline) return;
+    if (isOver === isEnded) return;
     const last = lastTry.current;
     const wait =
       last?.isOver === isOver ? last.at + END_RETRY_MS - Date.now() : 0;
@@ -67,16 +66,7 @@ export function useControlMatch(
     setEnded(isOver).catch((error: unknown) =>
       console.warn('[control] could not sync ended_at', error)
     );
-  }, [
-    loaded,
-    status,
-    access.canEditMatch,
-    isOver,
-    isEnded,
-    isOnline,
-    retries,
-    setEnded,
-  ]);
+  }, [loaded, status, access.canEditMatch, isOver, isEnded, retries, setEnded]);
 
   return { row, match };
 }

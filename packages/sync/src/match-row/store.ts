@@ -10,12 +10,18 @@
 // theme change) carrying the old value can't flicker an edit back. Rows older
 // than the one held (by the trigger-maintained `updated_at`) are ignored, so
 // a slow fetch can't overwrite a newer realtime row.
+//
+// An edit the server couldn't be reached for waits on the device
+// (`sb:pending-update:{id}`), shown over the server's row, and is sent when
+// the device is back online. It holds one value per column, the latest, so
+// sending it twice changes nothing.
 
 import type { SportPresetId } from '@sb/engine';
 import type { Json } from '@sb/shared';
+import { SYNC_RETRY_INTERVAL_MS } from '../event-log';
 import { createObservable } from '../internal/observable';
 import { readOwnerKey } from '../local-matches';
-import { isCreatePending } from '../pending-create';
+import { isCreatePending, isFinalError } from '../pending-create';
 import { storageKeys } from '../storage/keys';
 import {
   type MatchRowRecord,
@@ -98,7 +104,9 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
   /** Re-read the row (also runs on every realtime (re)join). */
   refresh(): Promise<void>;
   /** Names, players, doubles, tournament fields — only the keys given. Text is
-   *  trimmed, blanks stored as null. Never writes sport columns. */
+   *  trimmed, blanks stored as null. Never writes sport columns. Like the
+   *  format and the theme, it resolves once the server has the edit or it
+   *  waits on this device for a connection, and rejects when refused. */
   updateMeta(patch: Partial<MatchMeta>): Promise<void>;
   /** `sport_preset` and/or `config` ({ gamesToWin }). */
   updateFormat(patch: Partial<MatchFormat>): Promise<void>;
@@ -121,6 +129,9 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
    *  for no role, or undefined when it couldn't be asked (offline, signed
    *  out, nothing to ask, overtaken by a newer check). */
   recheckRole(): Promise<MatchRole | null | undefined>;
+  /** Send the edits that wait on this device. Resolves true when none wait
+   *  any more, false while the server still can't be reached. */
+  flushEdits(): Promise<boolean>;
   dispose(): void;
 }
 
@@ -183,6 +194,11 @@ export const createMatchRowStore = ({
   let overlay: MatchRowUpdate = {};
   const overlayOwner = new Map<keyof MatchRowUpdate, number>();
   let writeSeq = 0;
+  // Edits the server hasn't taken yet (see the top of the file).
+  let waiting: MatchRowUpdate = {};
+  let loadingEdits: Promise<void> | null = null;
+  let flushing: Promise<boolean> | null = null;
+  let editRetry: ReturnType<typeof setTimeout> | null = null;
   let authUid: string | null = null;
   let deleted = false;
   // Keys: outside a club the owner key is trusted as is (create_match gave
@@ -210,6 +226,7 @@ export const createMatchRowStore = ({
   let disposed = false;
   let realtime: ReturnType<SyncSupabaseClient['channel']> | null = null;
   let unsubscribeAuth: (() => void) | null = null;
+  let unsubscribeOnline: (() => void) | null = null;
   let markLoaded: () => void = () => {};
   const loadedPromise = new Promise<void>((resolve) => {
     markLoaded = resolve;
@@ -218,7 +235,7 @@ export const createMatchRowStore = ({
   const emit = () => {
     const prev = state.getSnapshot();
     const row = serverRow
-      ? ({ ...serverRow, ...overlay } as MatchRowRecord)
+      ? ({ ...serverRow, ...waiting, ...overlay } as MatchRowRecord)
       : null;
     const format = row ? formatFromRow(row, prev.format) : prev.format;
     const isClubMatch = !!row?.club_id;
@@ -403,6 +420,7 @@ export const createMatchRowStore = ({
       console.warn('[sync] reading the owner key failed', error);
       return [ownerKey, isPendingCreate] as const;
     });
+    await loadEdits();
     if (disposed) return;
     ownerKey = key;
     isPendingCreate = isPending;
@@ -447,9 +465,11 @@ export const createMatchRowStore = ({
       if (disposed) return;
     } else if (!isPendingCreate) {
       void forgetRow();
+      forgetEdits();
       if (!serverRow) status = 'missing';
     }
     emit();
+    void flushEdits();
   };
 
   const subscribeRealtime = () => {
@@ -488,6 +508,7 @@ export const createMatchRowStore = ({
             return;
           deleted = true;
           void forgetRow();
+          forgetEdits();
           emit();
         }
       )
@@ -509,10 +530,115 @@ export const createMatchRowStore = ({
       emit();
     });
     unsubscribeAuth = () => data.subscription.unsubscribe();
+    unsubscribeOnline =
+      connectivity?.subscribe((isOnline) => {
+        if (isOnline) void flushEdits();
+      }) ?? null;
     void refresh();
   };
 
-  /** Optimistically apply `patch`, UPDATE those columns, settle the overlay. */
+  const isOffline = () => !!connectivity && !connectivity.isOnline();
+
+  // The edits that wait, read once: every change to them comes after.
+  const editsKey = storageKeys.pendingUpdate(matchId);
+  const loadEdits = () => {
+    loadingEdits ??= store.get<MatchRowUpdate>(editsKey).then(
+      (saved) => {
+        if (saved) waiting = saved;
+      },
+      (error: unknown) =>
+        console.warn('[sync] reading the saved edits failed', error)
+    );
+    return loadingEdits;
+  };
+  const saveEdits = () =>
+    (Object.keys(waiting).length
+      ? store.set(editsKey, waiting)
+      : store.del(editsKey)
+    ).catch((error: unknown) =>
+      console.warn('[sync] saving an edit failed', error)
+    );
+  /** The match is gone: nothing is left to edit. */
+  const forgetEdits = () => {
+    waiting = {};
+    void saveEdits();
+  };
+
+  /** update_match: the owner's columns only, checked against the key (or the
+   *  signed-in owner) on the server. Resolves with the server's row, or null
+   *  when there was no answer (offline, a dropped connection, a fault on the
+   *  server) and the same patch can be sent again. Throws when refused. */
+  const sendUpdate = async (
+    patch: MatchRowUpdate
+  ): Promise<MatchRowRecord | null> => {
+    // A row still queued here isn't on the server to update yet.
+    if (isOffline() || isPendingCreate) return null;
+    const { data, error } = await supabase.rpc('update_match', {
+      p_match_id: matchId,
+      p_patch: patch as Json,
+      p_key: writeKey() || undefined,
+    });
+    if (error) {
+      console.warn('[sync] match update failed', error);
+      if (!isFinalError(error)) return null;
+      throw new MatchUpdateError(error.message ?? 'Match update failed', error);
+    }
+    // No error but no row: the row is gone. Surface it rather than pretend
+    // the edit landed.
+    if (!data?.id) throw new MatchUpdateError('Match update was not applied');
+    return data;
+  };
+
+  /** The server gave no answer: try the waiting edits again after a pause.
+   *  Not without a connection, where coming back online sends them. */
+  const retryEditsLater = () => {
+    if (editRetry || disposed || isOffline()) return;
+    editRetry = setTimeout(() => {
+      editRetry = null;
+      void flushEdits();
+    }, SYNC_RETRY_INTERVAL_MS);
+  };
+
+  const sendWaiting = async (): Promise<boolean> => {
+    await loadEdits();
+    // Not a column an edit is on its way for: its answer decides that one.
+    const patch = Object.fromEntries(
+      Object.entries(waiting).filter(([column]) => !(column in overlay))
+    ) as MatchRowUpdate;
+    const columns = Object.keys(patch) as (keyof MatchRowUpdate)[];
+    if (!columns.length) return Object.keys(waiting).length === 0;
+    if (!serverRow || !isOwnerKeyLoaded) return false;
+    // The row itself still waits (asked again: it may have gone up since).
+    // Its edits follow it; whatever sends it comes back here.
+    if (isPendingCreate) await readLocal();
+    if (isPendingCreate) return false;
+    // Refused (the match deleted, a club role gone): no retry changes that,
+    // and the server's row shows again.
+    const result = await sendUpdate(patch).catch((error: unknown) => {
+      console.warn('[sync] the server refused a saved edit', error);
+      return 'refused' as const;
+    });
+    if (!result) {
+      retryEditsLater();
+      return false;
+    }
+    waiting = { ...waiting };
+    for (const column of columns) delete waiting[column];
+    await saveEdits();
+    if (result !== 'refused' && !disposed) applyServerRow(result);
+    if (!disposed) emit();
+    return Object.keys(waiting).length === 0;
+  };
+
+  // One send at a time: a second caller shares the answer.
+  const flushEdits = () => {
+    flushing ??= sendWaiting().finally(() => {
+      flushing = null;
+    });
+    return flushing;
+  };
+
+  /** Optimistically apply `patch`, send those columns, settle the overlay. */
   const write = async (patch: MatchRowUpdate) => {
     const seq = ++writeSeq;
     const columns = Object.keys(patch) as (keyof MatchRowUpdate)[];
@@ -521,15 +647,16 @@ export const createMatchRowStore = ({
     for (const column of columns) overlayOwner.set(column, seq);
     emit();
 
-    /** Settle the columns no newer write has claimed since. */
+    /** Take the columns no newer write has claimed since out of the overlay. */
     const settleOverlay = () => {
       const settled = columns.filter((c) => overlayOwner.get(c) === seq);
-      if (!settled.length) return;
+      if (!settled.length) return settled;
       overlay = { ...overlay };
       for (const column of settled) {
         delete overlay[column];
         overlayOwner.delete(column);
       }
+      return settled;
     };
 
     // A row still waiting on this device isn't on the server to update: the
@@ -553,24 +680,37 @@ export const createMatchRowStore = ({
       // Sent meanwhile: the server has the row, and takes the edit below.
     }
 
-    // update_match: the owner's columns only, checked against the key (or
-    // the signed-in owner) on the server.
-    const { data, error } = await supabase.rpc('update_match', {
-      p_match_id: matchId,
-      p_patch: patch as Json,
-      p_key: writeKey() || undefined,
-    });
+    // After any edits on their way from an earlier time: landing after this
+    // one, their older values would win.
+    await loadEdits();
+    await flushing;
 
-    settleOverlay();
-    if (data && !disposed) applyServerRow(data);
-    if (!disposed) emit();
-    if (error) {
-      console.warn('[sync] match update failed', error);
-      throw new MatchUpdateError(error.message ?? 'Match update failed', error);
+    let row: MatchRowRecord | null;
+    try {
+      row = await sendUpdate(patch);
+    } catch (error: unknown) {
+      settleOverlay();
+      if (!disposed) emit();
+      throw error;
     }
-    // No error but no row: the row is gone. Surface it rather than pretend
-    // the edit landed.
-    if (!data?.id) throw new MatchUpdateError('Match update was not applied');
+    const settled = settleOverlay();
+    // No answer: the edit waits here. A match's end too, so it keeps the
+    // time it happened and not the time it was sent.
+    const isKept = !row;
+    if (isKept || settled.some((column) => column in waiting)) {
+      waiting = { ...waiting };
+      for (const column of settled) delete waiting[column];
+      if (isKept) {
+        const kept = settled.map((column) => [column, patch[column]]);
+        waiting = { ...waiting, ...Object.fromEntries(kept) };
+        retryEditsLater();
+      }
+      void saveEdits();
+    }
+    if (row && !disposed) applyServerRow(row);
+    if (!disposed) emit();
+    // The server answers: whatever else waits can go too.
+    if (row) void flushEdits();
   };
 
   const current = () => state.getSnapshot();
@@ -677,10 +817,13 @@ export const createMatchRowStore = ({
     scorerKey,
     presentKey,
     recheckRole,
+    flushEdits,
     dispose() {
       if (disposed) return;
       disposed = true;
       if (roleRetry) clearTimeout(roleRetry);
+      if (editRetry) clearTimeout(editRetry);
+      unsubscribeOnline?.();
       if (realtime) void supabase.removeChannel(realtime);
       unsubscribeAuth?.();
     },

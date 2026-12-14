@@ -5,7 +5,7 @@ import {
   toStoredFormat,
 } from '@sb/sync';
 import { toast } from '@/components/ui/toast';
-import { type Club, clubColumns, clubSlotsFor } from '@/data/clubs';
+import { type Club, clubColumns, clubSlotsOrLater } from '@/data/clubs';
 import { cleanPlayerName } from '@/lib/club-players';
 import { autoBindOnCreate } from '@/data/dynamic-urls';
 import { queryKeys } from '@/data/query-keys';
@@ -22,9 +22,6 @@ import {
   enteredNames,
   toMatchInsert,
 } from './new-match-form';
-
-/** A new club player, typed in without a connection. */
-class OfflineNewPlayer extends Error {}
 
 const IN_PLAY = {
   doubles: ['a1', 'a2', 'b1', 'b2'],
@@ -61,14 +58,9 @@ export function useCreateMatch(
           toast.error('Each player can only play once.');
           return;
         }
-        // A new name joins the club on the server, so it needs a connection;
-        // the club's own players don't.
-        const saved = await clubSlotsFor(club, isDoubles, values.players).catch(
-          (error: unknown) => {
-            if (syncClient.connectivity.isOnline()) throw error;
-            throw new OfflineNewPlayer();
-          }
-        );
+        // A new name joins the club on the server; when it can't be reached
+        // the match brings the name and create_match adds it on arrival.
+        const saved = await clubSlotsOrLater(club, isDoubles, values.players);
         // The club's spelling on the match, as Add result writes it.
         const players = { ...values.players };
         for (const [slot, playerId] of Object.entries(saved.slots)) {
@@ -87,9 +79,7 @@ export function useCreateMatch(
       // The server refused the match: stay here and say so.
       console.warn('[new-match] insert failed', error);
       toast.error(
-        error instanceof OfflineNewPlayer
-          ? "New players join the club once you're online. Pick players from the club's list, or connect and try again."
-          : "Couldn't create match. Check your connection and try again."
+        "Couldn't create match. Check your connection and try again."
       );
       return;
     }
