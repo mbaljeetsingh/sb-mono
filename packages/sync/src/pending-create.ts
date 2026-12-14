@@ -62,13 +62,13 @@ type Attempt =
 type Sent = 'sent' | 'waiting' | 'stuck';
 
 /**
- * create_match answers that sending the same row again can't change: not
+ * Answers from the server that sending the same row again can't change: not
  * allowed (42501), a row the table won't take (classes 22 and 23: a bad
  * value, a club that is gone) and an exception the function raised (P0001).
  * Every other code (a statement timeout, a restart, a function mid-deploy)
  * is tried again: dropping a played match for one of those loses it.
  */
-const isFinalError = (error: RemoteError): boolean => {
+export const isFinalError = (error: RemoteError): boolean => {
   const code = error.code ?? '';
   return (
     code === '42501' || code === 'P0001' || /^2[23][0-9A-Z]{3}$/.test(code)

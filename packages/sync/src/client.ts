@@ -34,7 +34,11 @@ import type {
 } from './remote/client';
 import { byId } from './remote/events';
 import { loadReplayEvents } from './replay';
-import { storageKeys } from './storage/keys';
+import {
+  PENDING_UPDATE_PREFIX,
+  idsWithPrefix,
+  storageKeys,
+} from './storage/keys';
 import { type SyncStatusStore, createSyncStatus } from './sync-status';
 import type {
   Connectivity,
@@ -81,9 +85,10 @@ export interface SyncClient {
     row: MatchRowInsert,
     options?: { canQueue?: boolean }
   ): Promise<CreateOutcome>;
-  /** Send every row queued by an offline start, and the points scored on
-   *  them. Runs on its own when the device comes back online and when the
-   *  account signed in changes; call it once when the app starts. */
+  /** Send every row queued by an offline start, the points scored on them,
+   *  and the edits saved without a connection. Runs on its own when the
+   *  device comes back online and when the account signed in changes; call
+   *  it once when the app starts. */
   flushQueuedMatches(): Promise<void>;
   /** The matches started offline that still wait on this device, as rows,
    *  latest first (`updated_at`: when each was last scored here). */
@@ -216,7 +221,8 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
   // (the app was closed after the game, and opens online on another page):
   // its points follow the row, and its end follows them. Otherwise the
   // server would show an empty live match until the court is opened here
-  // again. Resolves false while something still waits.
+  // again. Edits saved without a connection go up the same way. Resolves
+  // false while something still waits.
   const sendWaitingEvents = async (matchId: string): Promise<boolean> => {
     if (isDisposed) return true;
     const row = matchRows.acquire(matchId);
@@ -224,6 +230,7 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       const snapshot = await whenRoleKnown(row.instance);
       if (!snapshot || isDisposed) return false;
       const access = resolveWriteAccess(snapshot);
+      const isEdited = await row.instance.flushEdits();
       // Before the log starts: its first pass pushes with this key.
       eventLogs.get(matchId).setWriteToken(access.writeToken);
       const log = eventLogs.acquire(matchId);
@@ -233,13 +240,13 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         const { events, pendingCount } = log.instance.getSnapshot();
         if (pendingCount > 0) return false;
         const { format, meta, isEnded } = row.instance.getSnapshot();
-        if (isEnded || !access.canEditMatch) return true;
+        if (isEnded || !access.canEditMatch) return isEdited;
         const state = getPreset(format.preset).reducer(
           [...events],
           matchConfig(format, meta.isDoubles)
         );
         if (state.matchOver) await row.instance.setEnded(true);
-        return true;
+        return isEdited;
       } finally {
         log.release();
       }
@@ -265,11 +272,23 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       });
   };
 
+  // Edits saved while the server couldn't be reached, on matches whose court
+  // isn't open here (an open one sends its own).
+  const sendSavedEdits = async () => {
+    try {
+      const ids = idsWithPrefix(await store.keys(), PENDING_UPDATE_PREFIX);
+      for (const id of ids) if (!matchRows.peek(id)) sendInBackground(id);
+    } catch (error: unknown) {
+      console.warn('[sync] listing saved edits failed', error);
+    }
+  };
+
   const unsubscribeOnline = online.subscribe((isOnline) => {
     if (!isOnline) return;
     void creator.flushAll();
     // (Each send takes itself off the list later, never while it's read.)
     for (const matchId of unsent) sendInBackground(matchId);
+    void sendSavedEdits();
   });
 
   // A queued row waits for the account that started it. Listened for from
@@ -308,9 +327,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       watchAccount();
       return creator.create(row, createOptions);
     },
-    flushQueuedMatches: () => {
+    flushQueuedMatches: async () => {
       watchAccount();
-      return creator.flushAll();
+      await creator.flushAll();
+      await sendSavedEdits();
     },
     listQueuedMatches: async () =>
       (await creator.list()).map(({ row, at }) => ({

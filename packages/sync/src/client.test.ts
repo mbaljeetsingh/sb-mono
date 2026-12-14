@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { createSyncClient } from './client';
+import { storageKeys } from './storage/keys';
 import { createMemoryStore } from './storage/memory';
 import { FakeSupabase } from './testing/fake-supabase';
-import { settle } from './testing/helpers';
+import { createTestConnectivity, settle } from './testing/helpers';
 
 describe('sync client', () => {
   it('shares one log and one row (one realtime channel each) per match', async () => {
@@ -27,6 +28,40 @@ describe('sync client', () => {
     await vi.advanceTimersByTimeAsync(50);
     expect(fake.channels.size).toBe(0);
     vi.useRealTimers();
+  });
+
+  it('sends an edit saved without a connection, its court closed since', async () => {
+    const fake = new FakeSupabase();
+    fake.seedMatch({ id: 'm1' });
+    const store = createMemoryStore();
+    await store.set(storageKeys.ownerKey('m1'), 'owner-m1');
+    const connectivity = createTestConnectivity(true);
+    const client = createSyncClient({
+      supabase: fake.client,
+      store,
+      deviceId: 'd',
+      connectivity,
+      lingerMs: 0,
+    });
+    const court = client.matchRows.acquire('m1');
+    await court.instance.whenLoaded();
+    await settle();
+    fake.offline = true;
+    connectivity.set(false);
+    await court.instance.updateMeta({ round: 'Final' });
+    court.release();
+    await settle();
+    expect(client.matchRows.size()).toBe(0);
+
+    fake.offline = false;
+    connectivity.set(true);
+    await settle(40);
+    expect(fake.tables.matches.get('m1')?.round).toBe('Final');
+    expect(await store.get(storageKeys.pendingUpdate('m1'))).toBeUndefined();
+    // Nothing is left open for it.
+    expect(client.matchRows.size()).toBe(0);
+    expect(client.eventLogs.size()).toBe(0);
+    client.dispose();
   });
 
   it("drops a co-scorer's refused points once the owner resets the link", async () => {

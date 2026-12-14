@@ -23,6 +23,9 @@ const MATCH_ROW = 'sb:match-row:';
 // The row of a match started here without a connection, waiting for
 // create_match. Its events wait with it: the server takes none before it.
 const PENDING_CREATE = 'sb:pending-create:';
+// Edits to a match's row (names, format, look) the server hasn't taken yet:
+// one value per column, the latest. Sent when the device is back online.
+const PENDING_UPDATE = 'sb:pending-update:';
 
 export const storageKeys = {
   events: (matchId: string) => `${EVENTS}${matchId}`,
@@ -32,6 +35,7 @@ export const storageKeys = {
   ownerKey: (matchId: string) => `${OWNER_KEY}${matchId}`,
   matchRow: (matchId: string) => `${MATCH_ROW}${matchId}`,
   pendingCreate: (matchId: string) => `${PENDING_CREATE}${matchId}`,
+  pendingUpdate: (matchId: string) => `${PENDING_UPDATE}${matchId}`,
 } as const;
 
 /** Match ids for every key with the given prefix. */
@@ -40,3 +44,4 @@ export const idsWithPrefix = (keys: string[], prefix: string): string[] =>
 
 export const SCORED_PREFIX = SCORED;
 export const PENDING_CREATE_PREFIX = PENDING_CREATE;
+export const PENDING_UPDATE_PREFIX = PENDING_UPDATE;
