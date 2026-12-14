@@ -99,16 +99,17 @@ const scoreOf = (draft: Draft): GameScore | null =>
  */
 export function PairingGamesDialog({
   club,
-  ownerId,
+  accountId,
   group,
   isToday,
   open,
   onOpenChange,
 }: {
   club: Club;
-  /** The club's owner's id when the signed-in account runs the club (its
-   *  owner or an admin): results are saved under it. Null: read only. */
-  ownerId: string | null;
+  /** The signed-in account when it runs the club (its owner or an admin):
+   *  it sends results, and the server saves them under the club's owner.
+   *  Null: read only. */
+  accountId: string | null;
   group: PairingGroup<ResultEntry>;
   /** Today's: a game added now is played now. An earlier day's gets that
    *  day, just after its last game, so it joins the same row. */
@@ -117,7 +118,7 @@ export function PairingGamesDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const queryClient = useQueryClient();
-  const canRun = !!ownerId;
+  const canRun = !!accountId;
   const newest = group.items[0]!;
   const items = [...group.items].reverse().flatMap((entry): GameItem[] => {
     const isFlipped = isFlippedFrom(entry, newest);
@@ -246,7 +247,7 @@ export function PairingGamesDialog({
   // Each game is its own one-game result, saved in order. One saved leaves
   // the list as it goes, so a retry after a failure doesn't save it twice.
   const saveNew = async () => {
-    if (!canSaveNew || !isPresetId(preset) || !ownerId || isSavingNew) return;
+    if (!canSaveNew || !isPresetId(preset) || !accountId || isSavingNew) return;
     setSavingNew(true);
     // An earlier day's games go just after its last, in the order typed.
     let at = isToday ? undefined : playedAt(newest.match);
@@ -257,7 +258,7 @@ export function PairingGamesDialog({
         if (at) at = justAfter(at);
         await saveTypedResult({
           club,
-          ownerId,
+          accountId,
           format: { preset, bestOf: 1 },
           isDoubles: newest.match.is_doubles,
           names: currentNames(club, newest.match),
@@ -278,7 +279,7 @@ export function PairingGamesDialog({
     } finally {
       setSavingNew(false);
       void queryClient.invalidateQueries({
-        queryKey: queryKeys.matches.ownedAll(ownerId),
+        queryKey: queryKeys.matches.ownedAll(accountId),
       });
       void queryClient.invalidateQueries({
         queryKey: queryKeys.clubs.latest(club.id),
@@ -372,7 +373,9 @@ export function PairingGamesDialog({
           const score = item.score;
           // Its number among the games, past any match without one.
           const n = items.slice(0, at + 1).filter((i) => i.score).length;
-          const isFixable = item.isTyped && canRun && !!score;
+          // One still on this device is fixed once the server has it.
+          const isFixable =
+            item.isTyped && canRun && !!score && !item.match.isOnDevice;
           const isFixing = fixing.has(key);
           return (
             <li key={key} className="flex flex-col">

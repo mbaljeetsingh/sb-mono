@@ -3,7 +3,7 @@ import { createSyncClient } from './client';
 import { SYNC_RETRY_INTERVAL_MS } from './event-log';
 import { storageKeys } from './storage/keys';
 import { createMemoryStore } from './storage/memory';
-import { FakeSupabase } from './testing/fake-supabase';
+import { FakeSupabase, networkError } from './testing/fake-supabase';
 import { createTestConnectivity, settle } from './testing/helpers';
 
 describe('sync client', () => {
@@ -65,6 +65,32 @@ describe('sync client', () => {
     client.dispose();
   });
 
+  it('drops an edit saved for a match deleted since, and stops trying', async () => {
+    vi.useFakeTimers();
+    const fake = new FakeSupabase();
+    const store = createMemoryStore();
+    await store.set(storageKeys.pendingUpdate('gone'), { round: 'Final' });
+    const client = createSyncClient({
+      supabase: fake.client,
+      store,
+      deviceId: 'd',
+      connectivity: createTestConnectivity(true),
+      lingerMs: 0,
+    });
+    await client.flushQueuedMatches();
+    await settle(40);
+    expect(await store.get(storageKeys.pendingUpdate('gone'))).toBeUndefined();
+    const reads = () =>
+      fake.operations.filter(
+        (op) => op.kind === 'select' && op.table === 'matches'
+      ).length;
+    const before = reads();
+    await vi.advanceTimersByTimeAsync(SYNC_RETRY_INTERVAL_MS * 3);
+    expect(reads()).toBe(before);
+    client.dispose();
+    vi.useRealTimers();
+  });
+
   describe('a result typed in after the game', () => {
     const AT = '2026-12-12T18:00:00.000Z';
     const ROW = {
@@ -123,6 +149,15 @@ describe('sync client', () => {
       expect(fake.tables.matches.get('m1')).toMatchObject({ ended_at: AT });
       client.dispose();
       vi.useRealTimers();
+    });
+
+    it('says it waits on the device when its points get no answer', async () => {
+      const { fake, client } = device(true);
+      fake.fail({ kind: 'upsert', table: 'events' }, networkError, 100);
+      fake.fail({ rpc: 'append_event_with_token' }, networkError, 100);
+      expect(await client.addFinishedMatch(ROW, LOG, AT)).toBe('queued');
+      expect(fake.tables.matches.has('m1')).toBe(true);
+      client.dispose();
     });
 
     it('waits on the device without one, and goes up whole later', async () => {

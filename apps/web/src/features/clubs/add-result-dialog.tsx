@@ -30,7 +30,7 @@ import { type AddResult, useAddResult } from './use-add-result';
 export function AddResultDialog({
   club,
   matches,
-  ownerId,
+  accountId,
   from,
   open,
   onOpenChange,
@@ -38,7 +38,9 @@ export function AddResultDialog({
   club: Club;
   /** The club's matches: who played most recently comes first. */
   matches: readonly ClubMatch[];
-  ownerId: string;
+  /** The signed-in account (the club's owner or an admin): it sends the
+   *  result, and the server saves it under the club's owner. */
+  accountId: string;
   /** The match whose players and format it starts with. Opened again, the
    *  dialog is remounted (keyed), so it starts from the new one. */
   from: ClubMatch | null;
@@ -82,7 +84,7 @@ export function AddResultDialog({
       for (const result of results) {
         const outcome = await saveTypedResult({
           club: saved,
-          ownerId,
+          accountId,
           format: form.format,
           isDoubles: form.isDoubles,
           names,
@@ -125,7 +127,7 @@ export function AddResultDialog({
       }
       if (savedCount) {
         void queryClient.invalidateQueries({
-          queryKey: queryKeys.matches.ownedAll(ownerId),
+          queryKey: queryKeys.matches.ownedAll(accountId),
         });
         // One saved without a connection shows from this device meanwhile.
         void queryClient.invalidateQueries({

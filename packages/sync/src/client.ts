@@ -243,7 +243,11 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
     const row = matchRows.acquire(matchId);
     try {
       const snapshot = await whenRoleKnown(row.instance);
-      if (!snapshot || isDisposed) return false;
+      if (isDisposed) return false;
+      // Not on the server and not waiting here (deleted, or out of this
+      // account's reach): nothing is left to send, so it isn't tried again.
+      // A failed read or no answer in time is tried again.
+      if (!snapshot) return row.instance.getSnapshot().status === 'missing';
       const access = resolveWriteAccess(snapshot);
       const isEdited = await row.instance.flushEdits();
       // Before the log starts: its first pass pushes with this key.
@@ -283,18 +287,32 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       void sendQueued();
     }, SYNC_RETRY_INTERVAL_MS);
   };
-  const sendInBackground = (matchId: string): Promise<void> => {
-    background = background
-      .then(() => sendWaitingEvents(matchId))
+  // One send per match at a time: a second caller shares its answer.
+  const sending = new Map<string, Promise<boolean>>();
+  const sendNow = (matchId: string): Promise<boolean> => {
+    const running = sending.get(matchId);
+    if (running) return running;
+    const next = sendWaitingEvents(matchId)
       .catch((error: unknown) => {
         console.warn('[sync] sending a queued match failed', error);
         return false;
       })
       .then((isDone) => {
-        if (isDone) return void unsent.delete(matchId);
-        unsent.add(matchId);
-        retryLater();
+        if (isDone) unsent.delete(matchId);
+        else {
+          unsent.add(matchId);
+          retryLater();
+        }
+        return isDone;
       });
+    sending.set(matchId, next);
+    void next.finally(() => sending.delete(matchId));
+    return next;
+  };
+  const sendInBackground = (matchId: string): Promise<void> => {
+    background = background.then(async () => {
+      await sendNow(matchId);
+    });
     return background;
   };
 
@@ -382,8 +400,10 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
         ended_at: playedAt,
       });
       const outcome = await createQueued(row);
-      if (outcome === 'created') await sendInBackground(row.id);
-      return outcome;
+      if (outcome === 'queued') return outcome;
+      // Sent now, not behind other matches' sends (each can wait for its
+      // row). What didn't land waits here and is sent again later.
+      return (await sendNow(row.id)) ? 'created' : 'queued';
     },
     listQueuedMatches: async () =>
       Promise.all(

@@ -49,6 +49,8 @@ export type ClubMatch = MatchListRow & {
   created_at: string;
   players: PlayerNames;
   slots: Partial<Record<ClubSlot, string>>;
+  /** Saved on this device only: the server doesn't have it yet. */
+  isOnDevice?: true;
 };
 
 const CLUB_COLUMNS =
@@ -161,6 +163,7 @@ export const clubQueuedMatchesQuery = (clubId: string) =>
                 created_at: queued.created_at,
                 players: readNames(players),
                 slots: readSlots(club_players),
+                isOnDevice: true,
               },
               summary: summarizeMatch(
                 row,
@@ -460,7 +463,9 @@ export const clubColumns = (
  */
 export function saveTypedResult(input: {
   club: Club;
-  ownerId: string;
+  /** The signed-in account. The server makes the club's owner the match's
+   *  owner; the queue sends the match only while this account is signed in. */
+  accountId: string;
   /** The sport's format: its preset and match length. */
   format: Pick<FormatChoice, 'preset' | 'bestOf'>;
   isDoubles: boolean;
@@ -487,7 +492,7 @@ export function saveTypedResult(input: {
           bestOf: format.bestOf,
           players: names,
         },
-        input.ownerId
+        input.accountId
       ),
       ...clubColumns(club.id, input.slots),
     },
