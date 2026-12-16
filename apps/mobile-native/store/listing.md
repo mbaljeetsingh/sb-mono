@@ -71,13 +71,12 @@ and the live listing shows the previous app (1.1.x). Retake from the 1.2.0 build
 6.9", iPad 13", Android phone; sizes in that folder's README) before the
 update goes out.
 
-## What's new (1.2.2)
+## What's new (1.2.3)
 
 Used for the App Store "What's New" and the Play release notes (500 chars).
 
-> Score without a signal: start a match, add a club result or fix a name
-> offline, and it all syncs once you're back online. Club owners can make
-> admins who start matches and add results, players link their account to
-> their name from an invite, and a tap on the leaderboard opens anyone's
-> stats. The screen stays on while you score, and match and club links open
-> in the app.
+> The app now looks and works like the mobile site: tabs for Home, History,
+> Clubs and More on every screen, setup included. A link that opened in your
+> browser instead? Tap the link button on setup and paste it to score or
+> watch here. Your OBS links have a page of their own in More, and Profile
+> keeps just your account.
