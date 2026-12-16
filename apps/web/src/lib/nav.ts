@@ -32,12 +32,22 @@ export const signInSearch = (location: {
     ? undefined
     : { redirect: location.href };
 
-export const navTargets = (isAuthenticated: boolean): NavTarget[] => [
-  HOME,
-  HISTORY,
-  CLUBS,
-  accountTarget(isAuthenticated),
+/** The tab bar's tabs; More (the account, OBS links, settings) follows. */
+export const navTargets: readonly NavTarget[] = [HOME, HISTORY, CLUBS];
+
+// Pages the More sheet leads to: More lights up on them.
+const MORE_PAGES = [
+  '/profile',
+  '/obs',
+  '/privacy',
+  '/terms',
+  '/delete-account',
 ];
+
+export const isMorePage = ({ pathname }: { pathname: string }): boolean =>
+  MORE_PAGES.some(
+    (page) => pathname === page || pathname.startsWith(`${page}/`)
+  );
 
 type Location = { pathname: string };
 

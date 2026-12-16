@@ -2,7 +2,6 @@ import { useAuthStore } from '@/stores/auth';
 import { ChangeEmailCard } from './change-email-card';
 import { ChangePasswordCard } from './change-password-card';
 import { DeleteAccountCard } from './delete-account-card';
-import { ObsLinksSection } from './obs-links-section';
 import { ProfileCard } from './profile-card';
 
 /**
@@ -19,7 +18,6 @@ export function ProfileScreen() {
         {profile && <ProfileCard key={profile.id} profile={profile} />}
       </aside>
       <div className="flex min-w-0 flex-col gap-10">
-        <ObsLinksSection />
         <ChangeEmailCard />
         <ChangePasswordCard />
         <DeleteAccountCard />

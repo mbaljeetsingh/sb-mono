@@ -22,9 +22,18 @@ export function publicOrigin(): string {
   return window.location.origin;
 }
 
-/** In-app route for a link pasted into the app, or null. */
+/**
+ * In-app route for a pasted link, or null: one to the public app (the shell's
+ * native.env), or to wherever this page is served (the web, a self-hosted
+ * copy, a dev server).
+ */
 export function pastedRoute(text: string): string | null {
-  return env.publicAppUrl ? pastedLinkRoute(text, env.publicAppUrl) : null;
+  const origins = [env.publicAppUrl, window.location.origin];
+  for (const origin of origins) {
+    const route = origin ? pastedLinkRoute(text, origin) : null;
+    if (route) return route;
+  }
+  return null;
 }
 
 /** In-app route for an incoming Universal Link / App Link, or null. */

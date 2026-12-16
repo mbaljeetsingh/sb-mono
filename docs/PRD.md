@@ -301,11 +301,14 @@ Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` l
 /history                      # Past matches: this device's, and the account's when signed in
 /m/[id]                       # The match: the court on a device that created or scored it (or presents ?wt=), the read-only live score elsewhere, the result once over. Share, QR, OBS (incl. put on air), TV, look and settings sit in its match sheet (desktop: console panel)
 /m/[id]?wt=TOKEN              # Hands scoring to another phone (?score=1 on an open, anonymous match)
-/m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /m/[id], /m/[id], /profile, keeping the query
+/m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /m/[id], /m/[id], /obs, keeping the query
 /clubs                        # Your clubs (signed in) and the clubs this device opened; New club
 /c/[id]                       # A club: on court now, the table, results. The owner adds results, scores live (/new?club=) and edits the club
 /c/[id]?join=KEY              # The owner's invite: sign in and link your account to your name in the club
+/obs                          # The account's permanent OBS links (sign-in required); a match goes on air from its match sheet
 ```
+
+On phones the tab bar (Home, History, Clubs, More) is the way around, on setup too; More holds the account, OBS links, appearance and the legal pages.
 
 **The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay, render). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]`, `/m/[id]/control` and `/c/[id]` links when installed; overlay and `/auth/*` links stay in the browser.
 

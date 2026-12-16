@@ -5,20 +5,19 @@ import { ResponsiveDialog } from '@/components/responsive-dialog';
 import { Button } from '@/components/ui/button';
 import { Field, FieldError, FieldLabel } from '@/components/ui/field';
 import { Input } from '@/components/ui/input';
-import { isNative, pastedRoute } from '@/lib/native';
+import { pastedRoute } from '@/lib/native';
 
 const FORM_ID = 'open-link-form';
 
 /**
- * Setup's way in for a link that opened in the browser instead of the app
- * (a WhatsApp in-app browser, a phone that sends the site to Safari): paste
- * the scorer, watch or club link and the app goes there, so the match is
- * scored here, with the screen kept on. The app only: on the web the link
- * already opened where you are.
+ * Setup's way in for a link that didn't open here: in the app, one that
+ * opened in the browser instead (a WhatsApp in-app browser, a phone that
+ * sends the site to Safari); on the web, one copied from another device.
+ * Paste the scorer, watch or club link and setup goes there, so the match is
+ * scored here, with the screen kept on.
  */
 export function OpenLinkButton() {
   const [isOpen, setOpen] = useState(false);
-  if (!isNative) return null;
   return (
     <>
       <Button
