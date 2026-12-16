@@ -5,7 +5,6 @@ import {
 } from '@tanstack/react-router';
 import { decideAccess, isGranted, normalizePath } from '@/lib/access';
 import { AccessDeniedError } from '@/lib/errors';
-import { isNative } from '@/lib/native';
 import { authDetailsLoaded, initAuth, useAuthStore } from '@/stores/auth';
 
 type Match = { pathname: string; staticData?: StaticDataRouteOption };
@@ -36,7 +35,6 @@ export async function guardAccess({
     path: location.pathname,
     href: location.href,
     isAuthenticated: useAuthStore.getState().user !== null,
-    isNative,
   });
   if (decision.kind === 'home') throw redirect({ to: '/new', replace: true });
   if (decision.kind === 'signin') {

@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router';
 import { DeleteAccountScreen } from '@/features/legal/delete-account-screen';
 
 export const Route = createFileRoute('/_app/delete-account')({
-  staticData: { title: 'Delete account' },
   head: () => ({
     meta: [
       { title: 'Delete your account · Scoreboard' },

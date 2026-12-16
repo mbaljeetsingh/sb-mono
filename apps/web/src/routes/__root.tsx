@@ -191,8 +191,8 @@ function RootLayout() {
   return (
     <AppProviders forcedTheme={forcedTheme}>
       {isGuarded && <Outlet />}
-      {/* In the app, clear the home indicator and the court's bottom bar. */}
-      <Toaster className={isNative ? 'bottom-safe-offset-24' : undefined} />
+      {/* Clear the tab bar, the court's bottom bar and the home indicator. */}
+      <Toaster className="bottom-safe-offset-24" />
       {isNative && <NativeShellEffects />}
     </AppProviders>
   );

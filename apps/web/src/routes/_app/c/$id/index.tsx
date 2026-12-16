@@ -21,7 +21,6 @@ export const Route = createFileRoute('/_app/c/$id/')({
       });
     }
   },
-  staticData: { title: 'Club' },
   head: () => ({
     meta: [
       { title: 'Club · Scoreboard' },

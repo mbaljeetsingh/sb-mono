@@ -40,7 +40,5 @@ declare module '@tanstack/react-router' {
      * no one at them. The page takes the new files at its next navigation.
      */
     hidesUpdateToast?: boolean;
-    /** The app's (isNative) header title for this page; NativeHeader reads it. */
-    title?: string;
   }
 }
