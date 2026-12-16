@@ -1,4 +1,4 @@
-import { deepLinkRoute as matchDeepLink } from './deep-link';
+import { deepLinkRoute as matchDeepLink, pastedLinkRoute } from './deep-link';
 import { env } from './env';
 
 /**
@@ -20,6 +20,11 @@ export const isNative: boolean = __NATIVE__;
 export function publicOrigin(): string {
   if (isNative && env.publicAppUrl) return new URL(env.publicAppUrl).origin;
   return window.location.origin;
+}
+
+/** In-app route for a link pasted into the app, or null. */
+export function pastedRoute(text: string): string | null {
+  return env.publicAppUrl ? pastedLinkRoute(text, env.publicAppUrl) : null;
 }
 
 /** In-app route for an incoming Universal Link / App Link, or null. */

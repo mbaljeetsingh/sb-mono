@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { deepLinkRoute, smartAppBanner } from './deep-link';
+import { deepLinkRoute, pastedLinkRoute, smartAppBanner } from './deep-link';
 
 const APP = 'https://usescoreboard.app';
 
@@ -82,5 +82,34 @@ describe('smartAppBanner', () => {
       'app-id=1'
     );
     expect(smartAppBanner('1', APP, '/auth/signin', {})).toBe('app-id=1');
+  });
+});
+
+describe('pastedLinkRoute', () => {
+  it('routes a pasted scorer or watch link', () => {
+    expect(pastedLinkRoute(`  ${APP}/m/01ABC?wt=t+k `, APP)).toBe(
+      '/m/01ABC?wt=t+k'
+    );
+    expect(pastedLinkRoute(`${APP}/c/01ABC`, APP)).toBe('/c/01ABC');
+  });
+
+  it('finds the link in a whole message', () => {
+    expect(
+      pastedLinkRoute(`Score court 2 here: ${APP}/m/01ABC?wt=t. Thanks!`, APP)
+    ).toBe('/m/01ABC?wt=t');
+  });
+
+  it('takes the link without its https://', () => {
+    expect(pastedLinkRoute('usescoreboard.app/m/01ABC', APP)).toBe('/m/01ABC');
+  });
+
+  it('refuses other sites and pages the app does not open', () => {
+    expect(pastedLinkRoute('https://evil.example/m/01ABC', APP)).toBeNull();
+    expect(
+      pastedLinkRoute('evil.example/usescoreboard.app/m/x', APP)
+    ).toBeNull();
+    expect(pastedLinkRoute(`${APP}/m/01ABC/overlay`, APP)).toBeNull();
+    expect(pastedLinkRoute('01ABC', APP)).toBeNull();
+    expect(pastedLinkRoute('', APP)).toBeNull();
   });
 });

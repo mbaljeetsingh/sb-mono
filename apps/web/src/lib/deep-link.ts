@@ -37,6 +37,32 @@ export function deepLinkRoute(raw: string, appUrl: string): string | null {
 }
 
 /**
+ * In-app route for a link pasted into the app, or null. The text may be a
+ * whole WhatsApp message: the first of our links in it counts, with or without
+ * its `https://`, and the punctuation a sentence leaves after it is dropped.
+ */
+export function pastedLinkRoute(text: string, appUrl: string): string | null {
+  let host: string;
+  try {
+    host = new URL(appUrl).host;
+  } catch {
+    return null;
+  }
+  for (const word of text.split(/\s+/)) {
+    const candidate = word.replace(/[.,;:!?)\]}>'"]+$/, '');
+    if (!candidate) continue;
+    const url = /^https?:\/\//i.test(candidate)
+      ? candidate
+      : candidate.toLowerCase().startsWith(`${host}/`)
+        ? `https://${candidate}`
+        : null;
+    const route = url ? deepLinkRoute(url, appUrl) : null;
+    if (route) return route;
+  }
+  return null;
+}
+
+/**
  * Content of Safari's Smart App Banner (`apple-itunes-app`). A link pasted
  * into the address bar never opens the app, so on a page the app would open
  * the banner's Open hands it the page's URL (`app-argument`, delivered as
