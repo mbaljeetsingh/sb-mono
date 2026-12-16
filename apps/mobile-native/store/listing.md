@@ -71,11 +71,13 @@ and the live listing shows the previous app (1.1.x). Retake from the 1.2.0 build
 6.9", iPad 13", Android phone; sizes in that folder's README) before the
 update goes out.
 
-## What's new (1.2.1)
+## What's new (1.2.2)
 
 Used for the App Store "What's New" and the Play release notes (500 chars).
 
-> Clubs: keep your group's players, every result and a leaderboard in one
-> place. Add a result after a game or score it live, see today's, this
-> week's or all-time standings, and share the leaderboard to WhatsApp.
-> Plus fixes across scoring and history.
+> Score without a signal: start a match, add a club result or fix a name
+> offline, and it all syncs once you're back online. Club owners can make
+> admins who start matches and add results, players link their account to
+> their name from an invite, and a tap on the leaderboard opens anyone's
+> stats. The screen stays on while you score, and match and club links open
+> in the app.
