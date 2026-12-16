@@ -36,10 +36,17 @@ export function deepLinkRoute(raw: string, appUrl: string): string | null {
   return url.pathname + url.search + url.hash;
 }
 
+// Never part of a link we share (scorer keys are URL-safe base64), so always
+// the message's, when they close it: sentence punctuation, WhatsApp's *bold*
+// and ~strike~, brackets and quotes.
+const TRAILING = /[.,;:!?\u2026*~)\]}>'"]+$/;
+
 /**
  * In-app route for a link pasted into the app, or null. The text may be a
  * whole WhatsApp message: the first of our links in it counts, with or without
- * its `https://`, and the punctuation a sentence leaves after it is dropped.
+ * its `https://`, wherever it sits in the text, less what the message wraps it
+ * in. A `_` can end a scorer key, so one comes off only when one opens the
+ * link too (WhatsApp's _italics_).
  */
 export function pastedLinkRoute(text: string, appUrl: string): string | null {
   let host: string;
@@ -48,15 +55,18 @@ export function pastedLinkRoute(text: string, appUrl: string): string | null {
   } catch {
     return null;
   }
-  for (const word of text.split(/\s+/)) {
-    const candidate = word.replace(/[.,;:!?)\]}>'"]+$/, '');
-    if (!candidate) continue;
-    const url = /^https?:\/\//i.test(candidate)
-      ? candidate
-      : candidate.toLowerCase().startsWith(`${host}/`)
-        ? `https://${candidate}`
-        : null;
-    const route = url ? deepLinkRoute(url, appUrl) : null;
+  const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const links = new RegExp(`(https?://)?${escaped}/\\S*`, 'gi');
+  for (const match of text.matchAll(links)) {
+    const before = text[match.index - 1] ?? '';
+    // Without a scheme the host must start there: not `evilusescoreboard.app`,
+    // a subdomain, or a path or login on another site.
+    if (!match[1] && /[\w.\-/@]/.test(before)) continue;
+    let link = match[0].replace(TRAILING, '');
+    if (before === '_' && link.endsWith('_')) {
+      link = link.slice(0, -1).replace(TRAILING, '');
+    }
+    const route = deepLinkRoute(match[1] ? link : `https://${link}`, appUrl);
     if (route) return route;
   }
   return null;
