@@ -59,8 +59,8 @@ import { useSetupPlayers } from './use-setup-players';
 // Setup is the Home tab. Below md the tab bar is the way around: a phone
 // upright gives the court the screen above it, with no app header, and a
 // small tablet keeps the header (no links at that width) too. From md up the
-// header's links are. A phone on its side is wider than md but too short to
-// spare the tab bar, so it has a Menu instead. The header and tab bar are
+// header's links are. A screen on its side is too short to spare the tab
+// bar, so it has a Menu instead. The header and tab bar are
 // siblings, never wrappers, so turning the phone doesn't remount the form and
 // lose the names on court. The bottom padding clears the tab bar (h-14 and
 // its gap) with room to spare, so a tap meant for Start never lands on a tab.
@@ -242,14 +242,19 @@ function SetupLayout({
   const [isThemeOpen, setThemeOpen] = useState(false);
   const [isMenuOpen, setMenuOpen] = useState(false);
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
-  // The tab bar shows below md (its own md:hidden).
-  const hasTabBar = useMediaQuery('(max-width: 767px)');
-  const hasMenu = isCompact && !hasTabBar;
-  const screen = cn(
-    isCompact ? SCREEN.compact : SCREEN.wide,
-    hasTabBar ? TAB_BAR_CLEARANCE : isCompact && 'pb-safe-or-2'
-  );
   const isShort = mode === 'compact-landscape';
+  // Below md (the header has no links) the tab bar, on a screen held
+  // upright; one on its side is too short to spare it, so a Menu instead.
+  const isNarrow = useMediaQuery('(max-width: 767px)');
+  const hasTabBar = isNarrow && screenOrientation === 'portrait';
+  const hasMenu = !hasTabBar && (isCompact || isNarrow);
+  const screen = isCompact ? SCREEN.compact : SCREEN.wide;
+  // Last in each layout's classes, so its own py-3 can't drop it (cn merges).
+  const bottom = hasTabBar
+    ? TAB_BAR_CLEARANCE
+    : isCompact
+      ? 'pb-safe-or-2'
+      : undefined;
   // E changes ends here too, as on the match; not while naming a player.
   const canChangeEnds = setup.hasNames && setup.hasEnds;
   useScoringKeys(mode === 'desktop' && canChangeEnds && !setup.editing, {
@@ -333,7 +338,7 @@ function SetupLayout({
     <>
       {!isCompact && <AppHeader />}
       {isPortrait ? (
-        <div className={cn(screen, 'flex flex-col gap-3 pt-3')}>
+        <div className={cn(screen, 'flex flex-col gap-3 pt-3', bottom)}>
           {bar}
           <ClubMenu club={club} onPick={pickClub} />
           <ContinueLink />
@@ -360,7 +365,7 @@ function SetupLayout({
           <StartButton />
         </div>
       ) : (
-        <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8')}>
+        <div className={cn(screen, 'flex gap-4 py-3 lg:gap-8', bottom)}>
           {/* The court's box takes the drawing's shape, so the tools row
               meets its edge. */}
           <div className="flex min-h-0 min-w-0 flex-1 flex-col justify-center gap-3">
