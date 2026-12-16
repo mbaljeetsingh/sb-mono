@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { deepLinkRoute, smartAppBanner } from './deep-link';
+import { deepLinkRoute, pastedLinkRoute, smartAppBanner } from './deep-link';
 
 const APP = 'https://usescoreboard.app';
 
@@ -82,5 +82,64 @@ describe('smartAppBanner', () => {
       'app-id=1'
     );
     expect(smartAppBanner('1', APP, '/auth/signin', {})).toBe('app-id=1');
+  });
+});
+
+describe('pastedLinkRoute', () => {
+  it('routes a pasted scorer or watch link', () => {
+    expect(pastedLinkRoute(`  ${APP}/m/01ABC?wt=t+k `, APP)).toBe(
+      '/m/01ABC?wt=t+k'
+    );
+    expect(pastedLinkRoute(`${APP}/c/01ABC`, APP)).toBe('/c/01ABC');
+  });
+
+  it('finds the link in a whole message', () => {
+    expect(
+      pastedLinkRoute(`Score court 2 here: ${APP}/m/01ABC?wt=t. Thanks!`, APP)
+    ).toBe('/m/01ABC?wt=t');
+  });
+
+  it('takes the link out of what the message wraps it in', () => {
+    const link = `${APP}/m/01ABC?wt=xyz`;
+    for (const text of [
+      `Court 2 scorer: *${link}*`,
+      `(${link})`,
+      `<${link}>`,
+      `"${link}"`,
+      `~${link}~`,
+      `Score here:${link}`,
+      `_${link}_`,
+      `${link}…`,
+    ]) {
+      expect(pastedLinkRoute(text, APP)).toBe('/m/01ABC?wt=xyz');
+    }
+  });
+
+  it("keeps a scorer key's own _ and -", () => {
+    expect(pastedLinkRoute(`${APP}/m/01ABC?wt=a-b_c_`, APP)).toBe(
+      '/m/01ABC?wt=a-b_c_'
+    );
+    expect(pastedLinkRoute(`_${APP}/m/01ABC?wt=a-b_c__`, APP)).toBe(
+      '/m/01ABC?wt=a-b_c_'
+    );
+  });
+
+  it('takes the link without its https://', () => {
+    expect(pastedLinkRoute('usescoreboard.app/m/01ABC', APP)).toBe('/m/01ABC');
+  });
+
+  it('refuses other sites and pages the app does not open', () => {
+    expect(pastedLinkRoute('https://evil.example/m/01ABC', APP)).toBeNull();
+    expect(
+      pastedLinkRoute('evil.example/usescoreboard.app/m/x', APP)
+    ).toBeNull();
+    expect(pastedLinkRoute(`${APP}/m/01ABC/overlay`, APP)).toBeNull();
+    expect(pastedLinkRoute('01ABC', APP)).toBeNull();
+    expect(pastedLinkRoute('evilusescoreboard.app/m/01ABC', APP)).toBeNull();
+    expect(pastedLinkRoute('x.usescoreboard.app/m/01ABC', APP)).toBeNull();
+    expect(
+      pastedLinkRoute('https://usescoreboard.app.evil.example/m/x', APP)
+    ).toBeNull();
+    expect(pastedLinkRoute('', APP)).toBeNull();
   });
 });

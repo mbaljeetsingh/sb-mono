@@ -40,6 +40,7 @@ import { ContinueLink } from './continue-link';
 import { BalanceTeamsButton } from './balance-teams-button';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
+import { OpenLinkButton } from './open-link-button';
 import {
   blankMatch,
   clubValues,
@@ -259,6 +260,7 @@ function SetupLayout({
         onOpenThemes={() => setThemeOpen(true)}
       />
       <div className="flex-1" />
+      <OpenLinkButton />
       {hasMenu && (
         <Button
           variant="secondary"
