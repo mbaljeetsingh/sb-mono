@@ -27,8 +27,8 @@ import { useAuthStore } from '@/stores/auth';
 import { pickerPlayers } from '@/lib/club-players';
 import { ThemePickerDialog } from '@/features/match/theme-picker-dialog';
 import { useLayoutMode } from '@/hooks/use-layout-mode';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { readStorage, writeStorage } from '@/hooks/use-local-storage';
-import { isNative } from '@/lib/native';
 import { prefKeys, type RecentPlayers, useRecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { useScoringKeys } from '@/features/control/use-scoring-keys';
@@ -237,9 +237,10 @@ function SetupLayout({
   const isCompact = mode === 'compact-portrait' || mode === 'compact-landscape';
   const screen = isCompact ? SCREEN.compact : SCREEN.wide;
   const isShort = mode === 'compact-landscape';
-  // The app has no footer or tab bar on any screen size, so the More sheet
-  // (Profile, legal pages, appearance) is always one tap away here.
-  const hasMenu = isCompact || isNative;
+  // Phones have no header here, and below Tailwind's md the header has no
+  // links (a small tablet upright): the More sheet is their way around.
+  const hasNoHeaderLinks = useMediaQuery('(max-width: 767px)');
+  const hasMenu = isCompact || hasNoHeaderLinks;
   // E changes ends here too, as on the match; not while naming a player.
   const canChangeEnds = setup.hasNames && setup.hasEnds;
   useScoringKeys(mode === 'desktop' && canChangeEnds && !setup.editing, {

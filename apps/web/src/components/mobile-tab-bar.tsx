@@ -10,6 +10,7 @@ import {
 import { useEffect, useState } from 'react';
 import { MobileMoreSheet } from '@/components/mobile-more-sheet';
 import { useHideOnScroll } from '@/hooks/use-hide-on-scroll';
+import { useIsTyping } from '@/hooks/use-is-typing';
 import {
   type NavTarget,
   isNavActive,
@@ -44,8 +45,10 @@ export function MobileTabBar() {
   const location = useRouterState({ select: (state) => state.location });
   const isAuthenticated = useIsAuthenticated();
   const [isMoreOpen, setMoreOpen] = useState(false);
-  // Never hidden under an open More sheet.
-  const isHidden = useHideOnScroll(location.pathname) && !isMoreOpen;
+  const isTyping = useIsTyping();
+  const isScrolledAway = useHideOnScroll(location.pathname);
+  // Out of the keyboard's way; never hidden under an open More sheet.
+  const isHidden = (isScrolledAway || isTyping) && !isMoreOpen;
 
   const setHidden = useTabBarStore((state) => state.setHidden);
   useEffect(() => setHidden(isHidden), [isHidden, setHidden]);

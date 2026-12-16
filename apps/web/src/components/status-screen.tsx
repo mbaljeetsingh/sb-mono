@@ -2,10 +2,8 @@ import { Link, useRouter } from '@tanstack/react-router';
 import { History, House, Play, RefreshCcw } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { AppHeader } from '@/components/app-header';
-import { NativeHeader } from '@/components/native-header';
 import { Button } from '@/components/ui/button';
 import { AccessDeniedError } from '@/lib/errors';
-import { isNative } from '@/lib/native';
 import { HISTORY } from '@/lib/nav';
 
 /**
@@ -40,12 +38,11 @@ export function StatusScreen({
   );
 }
 
-/** A status screen as a whole page, with the header (the app's Back bar in
- *  the app), for layoutless errors. */
+/** A status screen as a whole page, with the header, for layoutless errors. */
 export function FullPage({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-svh flex-col bg-background font-sans text-foreground">
-      {isNative ? <NativeHeader /> : <AppHeader />}
+      <AppHeader />
       {children}
     </div>
   );

@@ -90,7 +90,7 @@ export function LinkRow({
  * The phone overflow: account, history, legal pages, the store badges and
  * GitHub. Opened from the tab bar, and from the Menu button on screens that
  * hide the tab bar (setup, scoring), so it carries History and the account
- * row too. The app has no tab bar: setup's Menu is its way in.
+ * row too.
  */
 export function MobileMoreSheet({
   isOpen,
@@ -124,8 +124,7 @@ export function MobileMoreSheet({
         </SheetHeader>
         <nav className="flex flex-col gap-4 px-3">
           <RowGroup>
-            {/* In the app, the signed-out Profile carries Sign in. */}
-            {isAuthenticated || isNative ? (
+            {isAuthenticated ? (
               <LinkRow icon={User} to="/profile" onClick={close}>
                 Profile
               </LinkRow>
