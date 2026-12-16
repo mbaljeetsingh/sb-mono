@@ -1,5 +1,6 @@
 import { Link, useRouterState } from '@tanstack/react-router';
 import {
+  Cast,
   ChevronRight,
   FileText,
   History,
@@ -26,7 +27,7 @@ import {
 } from '@/components/ui/sheet';
 import { useSignOut } from '@/features/auth/use-sign-out';
 import { isNative } from '@/lib/native';
-import { HISTORY, signInSearch } from '@/lib/nav';
+import { CLUBS, HISTORY, signInSearch } from '@/lib/nav';
 import { cn } from '@/lib/utils';
 import { useIsAuthenticated } from '@/stores/auth';
 
@@ -67,6 +68,7 @@ export function LinkRow({
     | '/history'
     | '/clubs'
     | '/profile'
+    | '/obs'
     | '/auth/signin'
     | '/auth/signup'
     | '/privacy'
@@ -87,17 +89,20 @@ export function LinkRow({
 }
 
 /**
- * The phone overflow: account, history, legal pages, the store badges and
- * GitHub. Opened from the tab bar, and from the Menu button on screens that
- * hide the tab bar (setup, scoring), so it carries History and the account
- * row too.
+ * The tab bar's More: the account, OBS links, appearance, the legal pages,
+ * the store badges and GitHub. Everything the tabs don't already reach.
+ * Setup's Menu on a phone on its side, where there's no tab bar, opens it
+ * with the tabs' places too.
  */
 export function MobileMoreSheet({
   isOpen,
   onOpenChange,
+  hasPlaces = false,
 }: {
   isOpen: boolean;
   onOpenChange: (isOpen: boolean) => void;
+  /** History and Clubs too, where no tab bar shows them. */
+  hasPlaces?: boolean;
 }) {
   const isAuthenticated = useIsAuthenticated();
   const location = useRouterState({ select: (state) => state.location });
@@ -119,7 +124,7 @@ export function MobileMoreSheet({
             More
           </SheetTitle>
           <SheetDescription className="sr-only">
-            Account, match history, clubs, app downloads and legal pages
+            Account, OBS links, appearance, app downloads and legal pages
           </SheetDescription>
         </SheetHeader>
         <nav className="flex flex-col gap-4 px-3">
@@ -143,11 +148,18 @@ export function MobileMoreSheet({
                 </LinkRow>
               </>
             )}
-            <LinkRow icon={History} to={HISTORY.to} onClick={close}>
-              Match history
-            </LinkRow>
-            <LinkRow icon={Users} to="/clubs" onClick={close}>
-              Clubs
+            {hasPlaces && (
+              <>
+                <LinkRow icon={History} to={HISTORY.to} onClick={close}>
+                  Match history
+                </LinkRow>
+                <LinkRow icon={Users} to={CLUBS.to} onClick={close}>
+                  Clubs
+                </LinkRow>
+              </>
+            )}
+            <LinkRow icon={Cast} to="/obs" onClick={close}>
+              OBS links
             </LinkRow>
           </RowGroup>
 

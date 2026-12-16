@@ -16,6 +16,7 @@ import { Route as NewRouteImport } from './routes/new'
 import { Route as AppClubsRouteImport } from './routes/_app/clubs'
 import { Route as AppDeleteAccountRouteImport } from './routes/_app/delete-account'
 import { Route as AppHistoryRouteImport } from './routes/_app/history'
+import { Route as AppObsRouteImport } from './routes/_app/obs'
 import { Route as AppPrivacyRouteImport } from './routes/_app/privacy'
 import { Route as AppProfileRouteImport } from './routes/_app/profile'
 import { Route as AppTermsRouteImport } from './routes/_app/terms'
@@ -68,6 +69,11 @@ const AppDeleteAccountRoute = AppDeleteAccountRouteImport.update({
 const AppHistoryRoute = AppHistoryRouteImport.update({
   id: '/history',
   path: '/history',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppObsRoute = AppObsRouteImport.update({
+  id: '/obs',
+  path: '/obs',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPrivacyRoute = AppPrivacyRouteImport.update({
@@ -173,6 +179,7 @@ export interface FileRoutesByFullPath {
   '/clubs': typeof AppClubsRoute
   '/delete-account': typeof AppDeleteAccountRoute
   '/history': typeof AppHistoryRoute
+  '/obs': typeof AppObsRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/terms': typeof AppTermsRoute
@@ -200,6 +207,7 @@ export interface FileRoutesByTo {
   '/clubs': typeof AppClubsRoute
   '/delete-account': typeof AppDeleteAccountRoute
   '/history': typeof AppHistoryRoute
+  '/obs': typeof AppObsRoute
   '/privacy': typeof AppPrivacyRoute
   '/profile': typeof AppProfileRoute
   '/terms': typeof AppTermsRoute
@@ -229,6 +237,7 @@ export interface FileRoutesById {
   '/_app/clubs': typeof AppClubsRoute
   '/_app/delete-account': typeof AppDeleteAccountRoute
   '/_app/history': typeof AppHistoryRoute
+  '/_app/obs': typeof AppObsRoute
   '/_app/privacy': typeof AppPrivacyRoute
   '/_app/profile': typeof AppProfileRoute
   '/_app/terms': typeof AppTermsRoute
@@ -258,6 +267,7 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/delete-account'
     | '/history'
+    | '/obs'
     | '/privacy'
     | '/profile'
     | '/terms'
@@ -285,6 +295,7 @@ export interface FileRouteTypes {
     | '/clubs'
     | '/delete-account'
     | '/history'
+    | '/obs'
     | '/privacy'
     | '/profile'
     | '/terms'
@@ -313,6 +324,7 @@ export interface FileRouteTypes {
     | '/_app/clubs'
     | '/_app/delete-account'
     | '/_app/history'
+    | '/_app/obs'
     | '/_app/privacy'
     | '/_app/profile'
     | '/_app/terms'
@@ -398,6 +410,13 @@ declare module '@tanstack/react-router' {
       path: '/history'
       fullPath: '/history'
       preLoaderRoute: typeof AppHistoryRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/obs': {
+      id: '/_app/obs'
+      path: '/obs'
+      fullPath: '/obs'
+      preLoaderRoute: typeof AppObsRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/privacy': {
@@ -560,6 +579,7 @@ interface AppRouteChildren {
   AppClubsRoute: typeof AppClubsRoute
   AppDeleteAccountRoute: typeof AppDeleteAccountRoute
   AppHistoryRoute: typeof AppHistoryRoute
+  AppObsRoute: typeof AppObsRoute
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
@@ -572,6 +592,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppClubsRoute: AppClubsRoute,
   AppDeleteAccountRoute: AppDeleteAccountRoute,
   AppHistoryRoute: AppHistoryRoute,
+  AppObsRoute: AppObsRoute,
   AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,

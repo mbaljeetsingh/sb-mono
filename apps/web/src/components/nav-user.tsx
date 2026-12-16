@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { LogOut, User } from 'lucide-react';
+import { Cast, LogOut, User } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -53,6 +53,10 @@ export function NavUser() {
         <DropdownMenuItem render={<Link to="/profile" />}>
           <User />
           Profile
+        </DropdownMenuItem>
+        <DropdownMenuItem render={<Link to="/obs" />}>
+          <Cast />
+          OBS links
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={() => void handleSignOut()}>

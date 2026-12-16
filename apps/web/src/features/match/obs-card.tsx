@@ -108,7 +108,7 @@ function OnAirSlot({
             <span className="text-muted-foreground"> · {overlayThemeName}</span>
           </span>
         </span>
-        <Button variant="link" size="sm" render={<Link to="/profile" />}>
+        <Button variant="link" size="sm" render={<Link to="/obs" />}>
           Manage
         </Button>
       </div>
