@@ -7,9 +7,9 @@ import { cn } from '@/lib/utils';
 import { type RailInfo, TeamRail } from './team-rail';
 
 // The court as the scoring surface: <Court> fills the box and its two halves
-// take the taps, the team rails hug the drawing's sides, and the scorer-lock
-// overlay sits over it all. `below` is laid out at the drawing's width, so
-// Undo and Match line up under the court's two ends.
+// take the taps, the team rails hug the drawing's sides (unless the layout
+// shows their read-outs elsewhere), and the scorer-lock overlay sits over it
+// all.
 
 export type ScoringCourtModel = Omit<
   CourtProps,
@@ -27,8 +27,9 @@ export function ScoringCourt({
   rails,
   showPointInRail = false,
   hasKeycaps = false,
+  hasRails = true,
+  isNetOnSidelines = false,
   overlay,
-  below,
   className,
 }: {
   court: ScoringCourtModel;
@@ -37,13 +38,19 @@ export function ScoringCourt({
   showPointInRail?: boolean;
   /** Desktop: F and J on the rails of the two halves they score. */
   hasKeycaps?: boolean;
+  /** Off where the layout carries the rails' read-outs itself (a phone on
+   *  its side): the court takes their room. */
+  hasRails?: boolean;
+  /** Net posts on the sidelines, so the drawing spends no height on them. */
+  isNetOnSidelines?: boolean;
   overlay?: ReactNode;
-  below?: ReactNode;
   className?: string;
 }) {
   const { ref, width, height } = useElementSize<HTMLDivElement>();
-  const layout = courtLayout(court.sport, court.isDoubles, orientation);
-  const pad = PAD[orientation];
+  const layout = courtLayout(court.sport, court.isDoubles, orientation, {
+    isNetOnSidelines,
+  });
+  const pad = hasRails ? PAD[orientation] : 0;
   const fit = fitCourt(layout.view, { width: width - 2 * pad, height });
   // The halves split across the net, except squash's, which split its one
   // court left and right: top/bottom halves put both rails on the left.
@@ -85,9 +92,17 @@ export function ScoringCourt({
           {...court}
           orientation={orientation}
           mode="scoring"
-          className={orientation === 'portrait' ? 'px-9' : 'px-12'}
+          isNetOnSidelines={isNetOnSidelines}
+          className={
+            !hasRails
+              ? undefined
+              : orientation === 'portrait'
+                ? 'px-9'
+                : 'px-12'
+          }
         />
         {fit &&
+          hasRails &&
           ([first, second] as const).map((side, i) => (
             <TeamRail
               key={side}
@@ -100,14 +115,6 @@ export function ScoringCourt({
           ))}
         {overlay}
       </div>
-      {below && (
-        <div
-          className="mx-auto max-w-full"
-          style={{ width: fit?.width || undefined }}
-        >
-          {below}
-        </div>
-      )}
     </div>
   );
 }

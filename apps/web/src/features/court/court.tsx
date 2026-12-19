@@ -52,6 +52,8 @@ export type CourtProps = {
   showServeArrow?: boolean;
   /** Pauses taps and dims the court, e.g. after a game-ending rally. */
   isPaused?: boolean;
+  /** Net posts on the sidelines, not past them: a phone on its side. */
+  isNetOnSidelines?: boolean;
   selectedZone?: CourtZone | null;
   chipLabels?: Partial<ChipLabels>;
   onZone?: (zone: CourtZone) => void;
@@ -85,6 +87,7 @@ export function Court({
   colorId,
   showServeArrow = mode === 'scoring',
   isPaused = false,
+  isNetOnSidelines = false,
   selectedZone,
   chipLabels,
   onZone,
@@ -94,8 +97,8 @@ export function Court({
 }: CourtProps) {
   const { ref, width, height } = useElementSize<HTMLDivElement>();
   const layout = useMemo(
-    () => courtLayout(sport, isDoubles, orientation),
-    [sport, isDoubles, orientation]
+    () => courtLayout(sport, isDoubles, orientation, { isNetOnSidelines }),
+    [sport, isDoubles, orientation, isNetOnSidelines]
   );
   const paint = courtPaint(sport, colorId);
   const fit = fitCourt(layout.view, { width, height });

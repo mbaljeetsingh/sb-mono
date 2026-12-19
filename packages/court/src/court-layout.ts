@@ -37,17 +37,22 @@ const BAND_GAP = 0.0105; // of the court's length: 6 px on a 360 px phone
 const BAND_THICKNESS = 0.009; // 5 px there
 const POST_RADIUS = 0.018; // of the court's width
 
+/** `isNetOnSidelines`: the posts stand on the sidelines instead of past
+ *  them, so the drawing spends no room across the court on the net (a phone
+ *  on its side, where height is short). */
 export function courtLayout(
   sport: CourtSport,
   isDoubles: boolean,
-  orientation: CourtOrientation
+  orientation: CourtOrientation,
+  { isNetOnSidelines = false }: { isNetOnSidelines?: boolean } = {}
 ): CourtLayout {
   const spec = courtSpec(sport, isDoubles);
   const { width: w, length: l } = spec;
   const isSquash = spec.netOverhang === null;
   const postRadius = POST_RADIUS * w;
+  const overhang = isNetOnSidelines ? 0 : (spec.netOverhang ?? 0);
   const margin = {
-    across: isSquash ? 0.02 * w : (spec.netOverhang ?? 0) + postRadius * 1.6,
+    across: isSquash ? 0.02 * w : overhang + postRadius * 1.6,
     along: isSquash ? 0.01 * l : (BAND_GAP + BAND_THICKNESS) * l + 0.004 * l,
   };
   const base = { orientation, spec, margin };
@@ -75,7 +80,6 @@ export function courtLayout(
       };
   const gap = BAND_GAP * l;
   const thick = BAND_THICKNESS * l;
-  const overhang = spec.netOverhang ?? 0;
   return {
     orientation,
     isSquash,

@@ -119,6 +119,21 @@ describe('courtLayout', () => {
     expect(far.y + far.h).toBeLessThan(layout.court.y);
   });
 
+  it('stands the posts on the sidelines when asked, keeping them in view', () => {
+    const past = courtLayout('tennis', false, 'landscape');
+    const on = courtLayout('tennis', false, 'landscape', {
+      isNetOnSidelines: true,
+    });
+    expect(on.view.h).toBeLessThan(past.view.h);
+    expect(on.view.w).toBe(past.view.w);
+    const { from, to } = on.net!.line;
+    expect([from.y, to.y].sort((a, b) => a - b)).toEqual([
+      on.court.y,
+      on.court.y + on.court.h,
+    ]);
+    expect(on.court.y).toBeGreaterThanOrEqual(on.net!.postRadius);
+  });
+
   it('has no net or bands for squash', () => {
     const layout = courtLayout('squash', false, 'portrait');
     expect(layout.net).toBeNull();
