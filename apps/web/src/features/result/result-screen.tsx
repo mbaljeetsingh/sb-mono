@@ -27,6 +27,7 @@ import { useMatchClub } from '@/features/match/use-match-club';
 import { shareLink } from '@/features/match/share-link';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@sb/app';
+import { MatchStatsCard } from './match-stats-card';
 import { ResultTitle } from './result-title';
 import { publicOrigin } from '@/lib/native';
 import { useAuthStore } from '@/stores/auth';
@@ -165,6 +166,12 @@ export function ResultScreen({
             Share result
           </Button>
         </div>
+        <MatchStatsCard
+          events={events}
+          config={config}
+          who={who}
+          isDoubles={state.doubles}
+        />
         {sheets.length > 0 && (
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-bold">Match record</h2>

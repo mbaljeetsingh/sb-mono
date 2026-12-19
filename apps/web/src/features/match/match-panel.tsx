@@ -1,4 +1,4 @@
-import { isTypedLog, matchDescription } from '@sb/engine';
+import { isTypedLog, matchDescription, type SideId } from '@sb/engine';
 import { matchUrls } from '@sb/sync';
 import { getTheme } from '@sb/themes-react';
 import { useMatchRow, useMatchState } from '@sb/sync/react';
@@ -33,6 +33,7 @@ import { ObsCard } from './obs-card';
 import { QrDialog, type QrTarget } from './qr-dialog';
 import { SettingsSheet } from './settings-sheet';
 import { ShareDialog } from './share-dialog';
+import { MatchStatsCard } from '@/features/result/match-stats-card';
 import { useMatchClub } from './use-match-club';
 import { SectionLabel } from './section-label';
 import { ROW_ACTION, SheetRow } from './sheet-row';
@@ -117,6 +118,16 @@ export function MatchPanel({
     place === 'console' ? 'bg-card' : 'bg-background'
   );
   // The look is the owner's to pick; anyone may preview.
+  // Live stats: the result page shows them once it's over.
+  const hasStats = !isTrimmed && events.some((e) => e.type === 'point');
+  const { teamNames, players } = row.names;
+  const team = (side: SideId) =>
+    (side === 'A' ? teamNames.a : teamNames.b)?.trim() || `Team ${side}`;
+  const who = {
+    team,
+    player: (side: SideId, slot: 1 | 2) =>
+      players[`${side === 'A' ? 'a' : 'b'}${slot}`]?.trim() || team(side),
+  };
   const look = access.canEditMatch
     ? {
         value: getTheme(theme.overlay, 'overlay').manifest.id,
@@ -214,6 +225,19 @@ export function MatchPanel({
               <HandOverRow matchId={matchId} onShowQr={showQr} />
             )}
           </ul>
+        </Group>
+      )}
+
+      {hasStats && (
+        <Group label="Stats">
+          <MatchStatsCard
+            events={events}
+            config={config}
+            who={who}
+            isDoubles={state.doubles}
+            hasTitle={false}
+            className={place === 'console' ? 'bg-card' : 'bg-background'}
+          />
         </Group>
       )}
 
