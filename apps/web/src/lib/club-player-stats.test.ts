@@ -242,6 +242,15 @@ describe('playerStats', () => {
     expect(stats.days).toBe(3);
   });
 
+  it('counts doubles and singles together when the kind is left out', () => {
+    const results = [...rajGames, singles('raj', 'sim', [[21, 15]])];
+    const { isDoubles: _kind, ...both } = all;
+    const stats = playerStats(results, players, 'raj', both);
+    const doublesOnly = playerStats(results, players, 'raj', all);
+    expect(stats.played).toBe(doublesOnly.played + 1);
+    expect(stats.opponents.some((o) => o.ids.length === 1)).toBe(true);
+  });
+
   it('sees a set decided by two as close', () => {
     const sets: ClubResult = {
       ...singles('raj', 'sim', [

@@ -87,7 +87,8 @@ export function isLeftOnCourt(startedAt: string, now: Date): boolean {
 
 export type TableOptions = {
   sport: SportId;
-  isDoubles: boolean;
+  /** Left out: both (a player's sheet showing all their games). */
+  isDoubles?: boolean;
   since?: Date;
   /** Exclusive: a past period's end. */
   until?: Date;
@@ -97,7 +98,8 @@ export type TableOptions = {
  *  the period. */
 export function isCounted(result: ClubResult, options: TableOptions): boolean {
   if (result.sport !== options.sport) return false;
-  if (result.isDoubles !== options.isDoubles) return false;
+  if (options.isDoubles !== undefined && result.isDoubles !== options.isDoubles)
+    return false;
   const at = Date.parse(result.endedAt);
   if (options.since && at < options.since.getTime()) return false;
   if (options.until && at >= options.until.getTime()) return false;
