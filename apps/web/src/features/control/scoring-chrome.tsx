@@ -112,11 +112,14 @@ export function MatchButton({
   className,
   label = 'Match',
   hasShare = true,
+  labelClassName,
 }: {
   onClick: () => void;
   className?: string;
   label?: string;
   hasShare?: boolean;
+  /** E.g. sr-only where the bar is short of room. */
+  labelClassName?: string;
 }) {
   return (
     <Button
@@ -133,7 +136,7 @@ export function MatchButton({
       ) : (
         <Settings2 className="size-5" />
       )}
-      {label}
+      <span className={labelClassName}>{label}</span>
     </Button>
   );
 }

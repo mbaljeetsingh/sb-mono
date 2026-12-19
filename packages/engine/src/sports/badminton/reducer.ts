@@ -50,11 +50,24 @@ export function reduce(
   events: RacquetEvent[],
   cfg: RacquetConfig
 ): RacquetState {
+  return reduceEach(events, cfg);
+}
+
+/** `reduce`, telling `visit` the state before and after each event: one
+ *  pass for whatever needs every step (match stats), where replaying each
+ *  prefix would be quadratic. */
+export function reduceEach(
+  events: readonly RacquetEvent[],
+  cfg: RacquetConfig,
+  visit?: (before: RacquetState, after: RacquetState, ev: RacquetEvent) => void
+): RacquetState {
   let state = derive(openingState(cfg, !!cfg.doubles), cfg);
   const intervalSeen = new Set<number>();
 
   for (const ev of events) {
-    state = derive(applyEvent(state, ev, cfg, intervalSeen), cfg);
+    const next = derive(applyEvent(state, ev, cfg, intervalSeen), cfg);
+    visit?.(state, next, ev);
+    state = next;
   }
   return state;
 }

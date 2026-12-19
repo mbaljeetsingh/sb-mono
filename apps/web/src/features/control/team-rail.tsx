@@ -1,4 +1,4 @@
-import type { RacquetState, SideId } from '@sb/engine';
+import { type RacquetState, type SideId, cardsShown } from '@sb/engine';
 import { PenaltyCards } from '@sb/themes-react';
 import { Flag } from 'lucide-react';
 import type { CSSProperties } from 'react';
@@ -81,5 +81,72 @@ export function TeamRail({
       </span>
       <PenaltyCards cards={rail.cards} size="xs" className="flex-col" />
     </div>
+  );
+}
+
+/** The rails' read-outs in one pill, for a layout that has no rails (a
+ *  phone on its side): each team's games won as pips, its games in the set
+ *  (tennis, padel) and any cards, the teams in the order they stand on the
+ *  court. Nothing while there is nothing to show (a one-game match, no
+ *  cards). */
+export function RailTallies({
+  rails,
+  order,
+  className,
+}: {
+  rails: Record<SideId, RailInfo>;
+  order: readonly [SideId, SideId];
+  className?: string;
+}) {
+  const [first, second] = order;
+  const hasPips = rails.A.gamesToWin > 1;
+  const hasSetGames = rails.A.setGames !== null;
+  const hasCards =
+    cardsShown(rails.A.cards).length + cardsShown(rails.B.cards).length > 0;
+  if (!hasPips && !hasSetGames && !hasCards) return null;
+  const side = (info: RailInfo, isFirst: boolean) => (
+    <span
+      className={cn(
+        'flex items-center gap-1.5',
+        !isFirst && 'flex-row-reverse',
+        info.side === 'A' ? 'text-team-a-text' : 'text-team-b-text'
+      )}
+    >
+      <PenaltyCards cards={info.cards} size="xs" />
+      {hasPips && (
+        <span
+          className={cn('flex gap-1', !isFirst && 'flex-row-reverse')}
+          aria-hidden="true"
+        >
+          {Array.from({ length: info.gamesToWin }, (_, i) => (
+            <span
+              // Index as key: the n-th pip is the n-th game won
+              key={i}
+              className={cn(
+                'size-2 rounded-full border-[1.5px] border-current',
+                i < info.gamesWon && 'bg-current'
+              )}
+            />
+          ))}
+        </span>
+      )}
+      {info.setGames !== null && (
+        <span className="text-[15px] font-extrabold">{info.setGames}</span>
+      )}
+    </span>
+  );
+  return (
+    <span
+      className={cn(
+        'inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-muted px-3 tabular-nums',
+        className
+      )}
+      title={hasSetGames ? 'Games in this set, and sets won' : 'Games won'}
+      aria-label={`${rails[first].name} ${rails[first].gamesWon}, ${rails[second].name} ${rails[second].gamesWon}${hasSetGames ? `; this set ${rails[first].setGames}–${rails[second].setGames}` : ''}`}
+    >
+      {side(rails[first], true)}
+      <span className="text-muted-foreground">–</span>
+      {side(rails[second], false)}
+    </span>
   );
 }

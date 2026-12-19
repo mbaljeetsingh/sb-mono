@@ -1,5 +1,5 @@
 import type { SportId } from '@sb/sync';
-import type { ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { ResponsiveDialog } from '@/components/responsive-dialog';
 import {
   Table,
@@ -9,12 +9,19 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import type { ClubPlayer } from '@/lib/club-players';
 import {
   ordinal,
-  type PlayerStats,
+  playerStats,
   type PlayerTally,
 } from '@/lib/club-player-stats';
-import { gameUnit, type TableRow as LeaderboardRow } from '@/lib/club-table';
+import {
+  type ClubResult,
+  gameUnit,
+  type TableRow as LeaderboardRow,
+  type TableOptions,
+} from '@/lib/club-table';
 import { dayLabel } from './club-results';
 import { FormLetters } from './leaderboard-marks';
 
@@ -23,19 +30,33 @@ const many = (n: number, noun: string) => `${n} ${noun}${n === 1 ? '' : 's'}`;
 const record = (t: { played: number; won: number }) =>
   `${t.won}–${t.played - t.won}`;
 
+const percent = (t: { played: number; won: number }) =>
+  t.played ? Math.round((t.won / t.played) * 100) : 0;
+
+/** What the sheet counts: the table's kind, the other one, or both. */
+type Shown = 'all' | 'doubles' | 'singles';
+const SHOWN: { value: Shown; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'doubles', label: 'Doubles' },
+  { value: 'singles', label: 'Singles' },
+];
+
 /**
  * A leaderboard player's sheet, over the games their row counts: record,
  * win rate and current run; form; close games, biggest win, best partner
  * and the side they find hardest; then each partner (doubles) or opponent
- * (singles).
+ * (singles). Where the sport has both, it can count the other kind, or all
+ * their games (the table itself keeps the two apart: one ladder each).
  */
 export function PlayerStatsDialog({
   row,
   count,
   scope,
   sport,
-  isDoubles,
-  stats,
+  results,
+  players,
+  options,
+  hasBoth,
   now,
   linkRow,
   onOpenChange,
@@ -43,33 +64,129 @@ export function PlayerStatsDialog({
   row: LeaderboardRow;
   /** Players on the leaderboard. */
   count: number;
-  /** What the leaderboard shows: "This week · Doubles". */
+  /** The period and sport the leaderboard shows: "This week · Badminton". */
   scope: string;
   sport: SportId;
-  isDoubles: boolean;
-  stats: PlayerStats;
+  /** The sport's results; `options` picks the games. */
+  results: readonly ClubResult[];
+  players: readonly ClubPlayer[];
+  /** The leaderboard's: its kind is where the sheet opens. */
+  options: TableOptions & { isDoubles: boolean };
+  /** The sport has doubles and singles results: the sheet can switch. */
+  hasBoth: boolean;
   now: Date;
   /** Whose account the name is linked to, when it is or can be. */
   linkRow?: ReactNode;
   onOpenChange: (open: boolean) => void;
 }) {
+  const tableKind: Shown = options.isDoubles ? 'doubles' : 'singles';
+  const [shown, setShown] = useState<Shown>(tableKind);
+  const isAll = shown === 'all';
+  const isDoubles = shown === 'doubles';
+  const statsFor = (kind: Shown) =>
+    playerStats(results, players, row.playerId, {
+      ...options,
+      isDoubles: kind === 'all' ? undefined : kind === 'doubles',
+    });
+  const stats = statsFor(shown);
+  // All: how the games split, each kind's own record.
+  const split = isAll
+    ? { doubles: statsFor('doubles'), singles: statsFor('singles') }
+    : null;
   const unit = gameUnit(sport);
-  const { close, biggestWin, best, hardest } = stats;
-  const people = isDoubles ? stats.partners : stats.opponents;
+  const { close, biggestWin, best } = stats;
+  // All mixes pairs and single opponents: no hardest side, no table.
+  const hardest = isAll ? null : stats.hardest;
+  const people = isAll ? [] : isDoubles ? stats.partners : stats.opponents;
+  const kindLabel = SHOWN.find((k) => k.value === shown)?.label;
+  // The rank is the table's: only for the kind it ranks.
+  const description = [
+    shown === tableKind ? `${ordinal(row.rank)} of ${count}` : null,
+    scope,
+    isAll ? 'All games' : kindLabel,
+  ]
+    .filter(Boolean)
+    .join(' · ');
   return (
     <ResponsiveDialog
       open
       onOpenChange={onOpenChange}
       title={row.name}
-      description={`${ordinal(row.rank)} of ${count} · ${scope}`}
+      description={description}
       className="sm:max-w-md"
       // The scroll area reaches the dialog's edge, its scrollbar with it.
       bodyClassName="-mx-6 flex max-h-[70dvh] flex-col gap-5 overflow-y-auto px-6"
     >
       {linkRow}
+      {hasBoth && (
+        <ToggleGroup
+          aria-label="Games counted"
+          variant="outline"
+          deselectable={false}
+          spacing={0}
+          value={[shown]}
+          onValueChange={(v: string[]) => v[0] && setShown(v[0] as Shown)}
+          className="w-full"
+        >
+          {SHOWN.map((k) => (
+            <ToggleGroupItem key={k.value} value={k.value} className="flex-1">
+              {k.label}
+            </ToggleGroupItem>
+          ))}
+        </ToggleGroup>
+      )}
+      {stats.played === 0 ? (
+        <p className="py-4 text-center text-sm text-fg-muted">
+          No {kindLabel?.toLowerCase()} {unit}s in this period.
+        </p>
+      ) : (
+        <PlayerNumbers
+          stats={stats}
+          split={split}
+          unit={unit}
+          isDoubles={isDoubles}
+          close={close}
+          biggestWin={biggestWin}
+          best={best}
+          hardest={hardest}
+          people={people}
+          now={now}
+        />
+      )}
+    </ResponsiveDialog>
+  );
+}
+
+type Stats = ReturnType<typeof playerStats>;
+
+function PlayerNumbers({
+  stats,
+  split,
+  unit,
+  isDoubles,
+  close,
+  biggestWin,
+  best,
+  hardest,
+  people,
+  now,
+}: {
+  stats: Stats;
+  split: { doubles: Stats; singles: Stats } | null;
+  unit: string;
+  isDoubles: boolean;
+  close: Stats['close'];
+  biggestWin: Stats['biggestWin'];
+  best: Stats['best'];
+  hardest: Stats['hardest'];
+  people: PlayerTally[];
+  now: Date;
+}) {
+  return (
+    <>
       <div className="grid grid-cols-3 gap-2">
         <Figure value={record(stats)} label="Won–lost" />
-        <Figure value={`${row.winPercent}%`} label="Win %" />
+        <Figure value={`${percent(stats)}%`} label="Win %" />
         <Figure
           value={String(stats.days)}
           label={stats.days === 1 ? 'Day played' : 'Days played'}
@@ -88,8 +205,21 @@ export function PlayerStatsDialog({
         <FormLetters form={stats.form} size="md" />
       </section>
 
-      {(close?.played || biggestWin || best || hardest) && (
+      {(split || close?.played || biggestWin || best || hardest) && (
         <dl className="flex flex-col divide-y divide-border border-y border-border">
+          {split &&
+            (['doubles', 'singles'] as const).map(
+              (kind) =>
+                split[kind].played > 0 && (
+                  <Fact
+                    key={kind}
+                    label={kind === 'doubles' ? 'Doubles' : 'Singles'}
+                  >
+                    <span className="font-mono">{record(split[kind])}</span>
+                    {` · ${percent(split[kind])}%`}
+                  </Fact>
+                )
+            )}
           {!!close?.played && (
             <Fact label={`Close ${unit}s`}>
               Won {close.won} of {close.played}
@@ -130,7 +260,7 @@ export function PlayerStatsDialog({
           <PeopleTable people={people} />
         </section>
       )}
-    </ResponsiveDialog>
+    </>
   );
 }
 

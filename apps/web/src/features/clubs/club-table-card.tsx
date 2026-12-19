@@ -19,7 +19,6 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { UserAvatar } from '@/components/user-avatar';
 import type { Club } from '@/data/clubs';
-import { playerStats } from '@/lib/club-player-stats';
 import {
   type ClubResult,
   clubTable,
@@ -359,18 +358,14 @@ export function ClubTableCard({
           scope={[
             isPast ? periodDates(period, asOf) : PERIOD_NAMES[period],
             played.length > 1 ? sportLabel(sport) : null,
-            kindLabel,
           ]
             .filter(Boolean)
             .join(' · ')}
           sport={sport}
-          isDoubles={kind === 'doubles'}
-          stats={playerStats(
-            ofSport,
-            club.players,
-            statsRow.playerId,
-            tableOptions
-          )}
+          results={ofSport}
+          players={club.players}
+          options={tableOptions}
+          hasBoth={hasDoubles && hasSingles}
           now={now}
           linkRow={
             <StatsLinkRow
