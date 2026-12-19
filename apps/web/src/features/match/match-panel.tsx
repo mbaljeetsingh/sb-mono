@@ -119,7 +119,11 @@ export function MatchPanel({
   );
   // The look is the owner's to pick; anyone may preview.
   // Live stats: the result page shows them once it's over.
-  const hasStats = !isTrimmed && events.some((e) => e.type === 'point');
+  const hasStats =
+    !isTrimmed &&
+    events.some(
+      (e) => e.type === 'point' || (e.type === 'penalty' && e.card === 'red')
+    );
   const { teamNames, players } = row.names;
   const team = (side: SideId) =>
     (side === 'A' ? teamNames.a : teamNames.b)?.trim() || `Team ${side}`;
