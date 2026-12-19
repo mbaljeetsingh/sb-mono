@@ -2,6 +2,7 @@ import { getPreset, summarizeMatch } from '@sb/engine';
 import {
   fetchDeviceMatches,
   fetchOwnMatchPage,
+  type HistoryClub,
   type HistoryScope,
   MATCH_PAGE_SIZE,
   type MatchListRow as SharedRow,
@@ -77,12 +78,22 @@ export const queuedMatchesQuery = () =>
     staleTime: 0,
   });
 
-/** The signed-in account's matches, paged. */
-export const ownMatchesQuery = (userId: string, scope: HistoryScope = 'all') =>
-  infiniteQueryOptions({
-    queryKey: queryKeys.matches.owned(userId, scope),
+/** The signed-in account's matches, paged, with its matches in the clubs
+ *  it belongs to (those are owned by the club's owner): every one in a
+ *  club it runs, the ones its name played in elsewhere. */
+export const ownMatchesQuery = (
+  userId: string,
+  scope: HistoryScope = 'all',
+  clubs: readonly HistoryClub[] = []
+) => {
+  const sorted = [...clubs].sort((x, y) => x.clubId.localeCompare(y.clubId));
+  const clubKey = sorted
+    .map((c) => `${c.clubId}:${c.playerId ?? '*'}`)
+    .join(',');
+  return infiniteQueryOptions({
+    queryKey: queryKeys.matches.owned(userId, scope, clubKey),
     queryFn: async ({ pageParam }) =>
-      (await fetchOwnMatchPage(supabase, userId, pageParam, scope)).map(
+      (await fetchOwnMatchPage(supabase, userId, pageParam, scope, sorted)).map(
         toListRow
       ),
     initialPageParam: 0,
@@ -91,6 +102,7 @@ export const ownMatchesQuery = (userId: string, scope: HistoryScope = 'all') =>
         ? pages.length * MATCH_PAGE_SIZE
         : undefined,
   });
+};
 
 export const matchSummariesQuery = (rows: readonly MatchListRow[]) => {
   // In id order, so a list re-sorted by a new point doesn't fetch every log

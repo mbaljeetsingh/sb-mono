@@ -1,6 +1,6 @@
 /**
  * The history list, the same on the web and the phone: the account's
- * matches when signed in (paged) and the still-unowned matches scored on
+ * matches when signed in (paged; with its clubs' matches) and the still-unowned matches scored on
  * this device, each once, most recently played first.
  */
 import type { Database } from '@sb/shared';
@@ -49,22 +49,73 @@ export const fetchDeviceMatches = async (
 /** Which of the account's matches History lists. */
 export type HistoryScope = 'all' | 'clubs' | 'personal';
 
+/** A club the account belongs to, for History: an admin sees every match
+ *  in it (`playerId` null); a player, the matches their name played in. */
+export type HistoryClub = { clubId: string; playerId: string | null };
+
+const SAFE_ID = /^[\w-]+$/;
+const SLOTS = ['a1', 'a2', 'b1', 'b2'] as const;
+
+/** Which matches belong in the account's history, as a PostgREST `or`
+ *  filter: the ones it owns; in the clubs it runs, every match; in the
+ *  clubs it plays in, those with its name in one of the four places
+ *  (`club_players`). Club matches are owned by the club's owner, so a
+ *  member would otherwise see none of them. Null when it owns no more than
+ *  its own (no memberships). Club and player ids are generated, nothing in
+ *  them needs quoting: one that would is dropped. */
+export const historyOwnerFilter = (
+  ownerId: string,
+  clubs: readonly HistoryClub[]
+): string | null => {
+  const safe = clubs.filter(
+    (c) =>
+      SAFE_ID.test(c.clubId) &&
+      (c.playerId === null || SAFE_ID.test(c.playerId))
+  );
+  const runs = [
+    ...new Set(safe.filter((c) => !c.playerId).map((c) => c.clubId)),
+  ].sort();
+  const plays = [
+    ...new Set(
+      safe
+        .filter((c) => c.playerId && !runs.includes(c.clubId))
+        .map((c) => `${c.clubId} ${c.playerId}`)
+    ),
+  ].sort();
+  if (!runs.length && !plays.length) return null;
+  return [
+    `owner_id.eq.${ownerId}`,
+    runs.length ? `club_id.in.(${runs.join(',')})` : null,
+    ...plays.map((key) => {
+      const [clubId, playerId] = key.split(' ');
+      const named = SLOTS.map((s) => `club_players->>${s}.eq.${playerId}`);
+      return `and(club_id.eq.${clubId},or(${named.join(',')}))`;
+    }),
+  ]
+    .filter(Boolean)
+    .join(',');
+};
+
 /** One page of the signed-in account's matches, most recently played first:
- *  all of them, only club matches, or only those in no club. */
+ *  all of them, only club matches, or only those in no club. With `clubs`,
+ *  the account's matches in those clubs count too (see historyOwnerFilter). */
 export const fetchOwnMatchPage = async (
   client: SyncSupabaseClient,
   ownerId: string,
   offset: number,
-  scope: HistoryScope = 'all'
+  scope: HistoryScope = 'all',
+  clubs: readonly HistoryClub[] = []
 ): Promise<MatchListRow[]> => {
-  let query = client
-    .from('matches')
-    .select(LIST_COLUMNS)
-    .eq('owner_id', ownerId);
+  let query = client.from('matches').select(LIST_COLUMNS);
+  // A match in no club is the account's only when it owns it.
+  const either =
+    scope === 'personal' ? null : historyOwnerFilter(ownerId, clubs);
+  query = either ? query.or(either) : query.eq('owner_id', ownerId);
   if (scope === 'clubs') query = query.not('club_id', 'is', null);
   if (scope === 'personal') query = query.is('club_id', null);
   const { data, error } = await query
     .order('updated_at', { ascending: false })
+    .order('id')
     .range(offset, offset + MATCH_PAGE_SIZE - 1);
   if (error) throw error;
   return data ?? [];

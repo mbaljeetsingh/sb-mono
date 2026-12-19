@@ -179,6 +179,7 @@ export {
 export {
   fetchDeviceMatches,
   fetchOwnMatchPage,
+  type HistoryClub,
   type HistoryScope,
   LIST_COLUMNS,
   MATCH_PAGE_SIZE,

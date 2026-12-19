@@ -37,6 +37,8 @@ export type ClubMembership = {
   clubId: string;
   clubName: string;
   sports: SportId[];
+  /** The club's id for their name: the `club_players` value. */
+  playerId: string;
   playerName: string | null;
   role: ClubRole;
 };
@@ -161,6 +163,7 @@ export const myMembershipsQuery = (userId: string) =>
         clubId: row.club_id,
         clubName: row.club_name,
         sports: readClubSports(row.sports),
+        playerId: row.player_id,
         playerName: row.player_name,
         role: readRole(row.role),
       }));

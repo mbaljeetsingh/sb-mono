@@ -6,6 +6,7 @@ import {
   useQueryClient,
 } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import { myMembershipsQuery } from '@/data/club-members';
 import { useDynamicUrls } from '@/data/dynamic-urls';
 import {
   deviceMatchesQuery,
@@ -21,7 +22,7 @@ import { useAuthStore } from '@/stores/auth';
 
 /**
  * Everything the history screen shows: the matches scored on this device
- * and, when signed in, the account's (paged), each once, most recently
+ * and, when signed in, the account's and its clubs' (paged), each once, most recently
  * played first, as on the phone; their summaries; and which permanent OBS
  * URL (if any) has each match on air. Re-sources on sign-in and sign-out
  * through the user id in the query key. Matches started offline that still
@@ -32,9 +33,26 @@ export function useMatchList(scope: HistoryScope = 'all') {
   const isAuthReady = useAuthStore((state) => state.status === 'ready');
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const device = useQuery({ ...deviceMatchesQuery(), enabled: isAuthReady });
-  const owned = useInfiniteQuery({
-    ...ownMatchesQuery(userId ?? '', scope),
+  // The clubs the account is a member of: every match of one it's an admin
+  // of is its history too, and in the others, the ones its name played in. Waited for, so the list doesn't load once without them and again
+  // with; offline with no copy, the list goes on (and waits as well).
+  const memberships = useQuery({
+    ...myMembershipsQuery(userId ?? ''),
     enabled: isAuthReady && userId !== null,
+  });
+  const historyClubs = useMemo(
+    () =>
+      (memberships.data ?? []).map((club) => ({
+        clubId: club.clubId,
+        playerId: club.role === 'admin' ? null : club.playerId,
+      })),
+    [memberships.data]
+  );
+  const hasMemberships =
+    !memberships.isPending || isOfflineUnloaded(memberships);
+  const owned = useInfiniteQuery({
+    ...ownMatchesQuery(userId ?? '', scope, historyClubs),
+    enabled: isAuthReady && userId !== null && hasMemberships,
   });
   const ownedPages = userId ? owned.data?.pages : undefined;
   const hasNextPage = userId !== null && owned.hasNextPage;

@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useNow } from '@sb/app';
 import { useOnVisible } from '@/hooks/use-on-visible';
 import { usePullToRefresh } from '@/hooks/use-pull-to-refresh';
+import { myMembershipsQuery } from '@/data/club-members';
 import { myClubsQuery } from '@/data/clubs';
 import { errorMessage } from '@/lib/errors';
 import { useAuthStore } from '@/stores/auth';
@@ -36,15 +37,36 @@ export function MatchHistory({
   scrollRef: RefObject<HTMLElement | null>;
 }) {
   const [picked, setScope] = useState<HistoryScope>('all');
-  // Club matches carry their club's name; with clubs, a filter for them.
+  // Club matches carry their club's name; with clubs (owned or joined), a
+  // filter for them.
   const userId = useAuthStore((state) => state.user?.id ?? null);
   const clubs = useQuery({
     ...myClubsQuery(userId ?? ''),
     enabled: userId !== null,
   });
+  const memberships = useQuery({
+    ...myMembershipsQuery(userId ?? ''),
+    enabled: userId !== null,
+  });
   const clubNames = useMemo(
-    () => new Map((clubs.data ?? []).map((club) => [club.id, club.name])),
-    [clubs.data]
+    () =>
+      new Map([
+        ...(memberships.data ?? []).map(
+          (club) => [club.clubId, club.clubName] as const
+        ),
+        ...(clubs.data ?? []).map((club) => [club.id, club.name] as const),
+      ]),
+    [clubs.data, memberships.data]
+  );
+  // A club match in a club the account only plays in isn't theirs to delete.
+  const playsOnlyIn = useMemo(
+    () =>
+      new Set(
+        (memberships.data ?? [])
+          .filter((club) => club.role === 'player')
+          .map((club) => club.clubId)
+      ),
+    [memberships.data]
   );
   const hasClubs = clubNames.size > 0;
   // The filter applies only while it's shown.
@@ -101,6 +123,7 @@ export function MatchHistory({
             onAir={list.onAirName(match.id)}
             showOnAirName={list.hasSeveralStreams}
             now={now}
+            canDelete={!(match.club_id && playsOnlyIn.has(match.club_id))}
           />
         ))}
       </ul>

@@ -37,6 +37,7 @@ export function MatchListItem({
   onAir,
   showOnAirName,
   now,
+  canDelete = true,
 }: {
   match: MatchListRow;
   /** The club it was played in, if any. */
@@ -49,6 +50,9 @@ export function MatchListItem({
   /** Name the stream in the badge; only useful with more than one. */
   showOnAirName: boolean;
   now: Date;
+  /** Off for a club match the account only plays in: the club's owner and
+   *  admins delete those. */
+  canDelete?: boolean;
 }) {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const sport = sportIdFromPreset(match.sport_preset);
@@ -133,35 +137,39 @@ export function MatchListItem({
             <MatchStatus summary={status} className="hidden md:flex" />
           )}
         </Link>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label="Match actions"
-              />
-            }
-          >
-            <MoreVertical />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuItem
-              variant="destructive"
-              onSelect={() => setIsDeleteOpen(true)}
-            >
-              <Trash2 />
-              Delete
-            </DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <DeleteMatchDialog
-          matchId={match.id}
-          matchLabel={`${nameA} vs ${nameB}`}
-          clubName={clubName}
-          open={isDeleteOpen}
-          onOpenChange={setIsDeleteOpen}
-        />
+        {canDelete && (
+          <>
+            <DropdownMenu>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    aria-label="Match actions"
+                  />
+                }
+              >
+                <MoreVertical />
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-44">
+                <DropdownMenuItem
+                  variant="destructive"
+                  onSelect={() => setIsDeleteOpen(true)}
+                >
+                  <Trash2 />
+                  Delete
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+            <DeleteMatchDialog
+              matchId={match.id}
+              matchLabel={`${nameA} vs ${nameB}`}
+              clubName={clubName}
+              open={isDeleteOpen}
+              onOpenChange={setIsDeleteOpen}
+            />
+          </>
+        )}
       </div>
     </li>
   );
