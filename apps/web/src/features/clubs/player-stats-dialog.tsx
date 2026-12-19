@@ -80,7 +80,10 @@ export function PlayerStatsDialog({
   onOpenChange: (open: boolean) => void;
 }) {
   const tableKind: Shown = options.isDoubles ? 'doubles' : 'singles';
-  const [shown, setShown] = useState<Shown>(tableKind);
+  const [picked, setShown] = useState<Shown>(tableKind);
+  // Only while there is a choice: once the sport's last game of the other
+  // kind is gone, back to the table's.
+  const shown = hasBoth ? picked : tableKind;
   const isAll = shown === 'all';
   const isDoubles = shown === 'doubles';
   const statsFor = (kind: Shown) =>

@@ -49,6 +49,9 @@ export function MatchStatsCard({
   // A game no longer in the log (undone) falls back to the match.
   const unit = shown === 'match' ? null : (stats.units[shown] ?? null);
   const view = unit ?? stats.match;
+  // A long match (best of 5 and up) has more choices than a phone's width
+  // holds in one joined row: they wrap, apart.
+  const isMany = played.length > 3;
   return (
     <section
       aria-labelledby="match-stats"
@@ -68,12 +71,12 @@ export function MatchStatsCard({
           aria-label="Stats for"
           variant="outline"
           deselectable={false}
-          spacing={0}
+          spacing={isMany ? 1 : 0}
           value={[unit ? String(shown) : 'match']}
           onValueChange={(v: string[]) =>
             v[0] && setShown(v[0] === 'match' ? 'match' : Number(v[0]))
           }
-          className="w-full"
+          className={cn('w-full', isMany && 'flex-wrap')}
         >
           <ToggleGroupItem value="match" className="flex-1">
             Match

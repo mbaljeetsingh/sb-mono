@@ -138,9 +138,13 @@ class UnitTally {
 
   constructor(readonly unit: number) {}
 
-  /** The score moved without a rally (set by hand): no run goes across it. */
-  breakRun() {
+  /** The unit's score was set by hand: no run goes across it, and who was
+   *  behind (and any comeback) no longer holds. */
+  corrected() {
     this.run = null;
+    this.behind = { A: null, B: null };
+    this.stats.a.comeback = null;
+    this.stats.b.comeback = null;
   }
 
   rally(
@@ -257,7 +261,12 @@ export function matchStats(
   reduceEach(events, cfg, (before, after, ev) => {
     if (ev.type === 'score.correct' && isTaken(before, after)) {
       isCorrected = true;
-      for (const tally of tallies) tally?.breakRun();
+      tallies.forEach((tally, unit) => {
+        const was = before.games[unit];
+        const now = after.games[unit];
+        if (tally && (was?.a !== now?.a || was?.b !== now?.b))
+          tally.corrected();
+      });
       return;
     }
     const rally = rallyOf(ev);

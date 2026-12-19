@@ -152,6 +152,25 @@ describe('matchStats', () => {
     expect(matchStats([start(), ...pts('A', 2)], cfg)!.isCorrected).toBe(false);
   });
 
+  it('drops a comeback in a game the score was corrected in', () => {
+    const cfg = config('badminton-21', 2);
+    const stats = matchStats(
+      [
+        start(),
+        ...pts('B', 5),
+        ...pts('A', 21),
+        ev('score.correct', {
+          games: [{ a: 0, b: 0 }],
+          gamesWon: { a: 0, b: 0 },
+        }),
+        ...pts('B', 21),
+      ],
+      cfg
+    )!;
+    expect(stats.match.a.comeback).toBeNull();
+    expect(stats.match.b.comeback).toBeNull();
+  });
+
   it('ignores points after the match is over', () => {
     const cfg = config('badminton-21', 1);
     const stats = matchStats([start(), ...pts('A', 21), ...pts('B', 3)], cfg)!;
