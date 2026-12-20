@@ -15,6 +15,11 @@ import { cn } from '@/lib/utils';
 
 export type FormatPatch = { preset?: SportPresetId; bestOf?: number };
 
+/** The sport's points are numbers (21, 15), not words ("Star point"): a
+ *  narrow column fits them. */
+export const hasNumericPresets = (sport: SportId) =>
+  presetsForSport(sport).every((p) => /^\d+$/.test(PRESET_SHORT[p.id]));
+
 /**
  * Singles or doubles (where the sport has both), the sport's points (its
  * presets from the engine registry) and the match length: setup's format, a

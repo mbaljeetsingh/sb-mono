@@ -2,6 +2,7 @@ import type { SportId } from '@sb/sync';
 import { Scale } from 'lucide-react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Button } from '@/components/ui/button';
+import { DropdownMenuItem } from '@/components/ui/dropdown-menu';
 import { toast } from '@/components/ui/toast';
 import type { Club } from '@/data/clubs';
 import { TOOL } from '@/features/control/court-tools';
@@ -20,7 +21,14 @@ const fold = (name: string) => cleanPlayerName(name).toLowerCase();
  * until they've played; the near side keeps its first player. Like the other
  * court tools it's there from the start, ready once all four are club players.
  */
-export function BalanceTeamsButton({ club }: { club: Club }) {
+export function BalanceTeamsButton({
+  club,
+  asMenuItem = false,
+}: {
+  club: Club;
+  /** A phone's setup keeps it in the More menu beside the tools. */
+  asMenuItem?: boolean;
+}) {
   const { control } = useFormContext<NewMatchValues>();
   const players = useWatch({ control, name: 'players' });
   const idOf = new Map(
@@ -33,13 +41,21 @@ export function BalanceTeamsButton({ club }: { club: Club }) {
   );
   // The club's results load only once there's a four to balance.
   return ids.every(Boolean) ? (
-    <ReadyButton club={club} four={ids as Four} />
+    <ReadyButton club={club} four={ids as Four} asMenuItem={asMenuItem} />
   ) : (
-    <BalanceButton isDisabled />
+    <BalanceButton isDisabled asMenuItem={asMenuItem} />
   );
 }
 
-function ReadyButton({ club, four }: { club: Club; four: Four }) {
+function ReadyButton({
+  club,
+  four,
+  asMenuItem,
+}: {
+  club: Club;
+  four: Four;
+  asMenuItem: boolean;
+}) {
   const { control, getValues, setValue } = useFormContext<NewMatchValues>();
   const sport = useWatch({ control, name: 'sport' }) as SportId;
   const { results, isLoading } = useClubMatches(club.id);
@@ -79,22 +95,45 @@ function ReadyButton({ club, four }: { club: Club; four: Four }) {
     );
   };
 
-  return <BalanceButton isDisabled={isLoading} onClick={balance} />;
+  return (
+    <BalanceButton
+      isDisabled={isLoading}
+      onClick={balance}
+      asMenuItem={asMenuItem}
+    />
+  );
 }
+
+const BALANCE_TITLE = 'Pair these four as evenly as their results allow';
 
 function BalanceButton({
   isDisabled,
   onClick,
+  asMenuItem,
 }: {
   isDisabled: boolean;
   onClick?: () => void;
+  asMenuItem: boolean;
 }) {
+  if (asMenuItem) {
+    return (
+      <DropdownMenuItem
+        className="min-h-10"
+        title={BALANCE_TITLE}
+        disabled={isDisabled}
+        onClick={onClick}
+      >
+        <Scale />
+        Balance teams
+      </DropdownMenuItem>
+    );
+  }
   return (
     <Button
       type="button"
       variant="outline"
       className={TOOL}
-      title="Pair these four as evenly as their results allow"
+      title={BALANCE_TITLE}
       disabled={isDisabled}
       onClick={onClick}
     >
