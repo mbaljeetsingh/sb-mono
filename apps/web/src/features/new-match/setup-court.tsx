@@ -15,6 +15,7 @@ import { useRef } from 'react';
 import { useFormContext, useWatch } from 'react-hook-form';
 import { Court } from '@/features/court/court';
 import { readStorage } from '@/hooks/use-local-storage';
+import { courtFloor } from '@/lib/court-colors';
 import type { RecentPlayers } from '@sb/app';
 import { cn } from '@/lib/utils';
 import { NamePicker } from './name-picker';
@@ -48,6 +49,7 @@ export function SetupCourt({
   onNewClubName,
   orientation,
   isCompact,
+  hasFloor = false,
   className,
 }: {
   setup: SetupPlayers;
@@ -58,6 +60,9 @@ export function SetupCourt({
   onNewClubName?: (name: string) => void;
   orientation: CourtOrientation;
   isCompact: boolean;
+  /** A phone: the court fills its column and the space its shape leaves is
+   *  floor, a dark shade of the court's own colour, not an empty gap. */
+  hasFloor?: boolean;
   className?: string;
 }) {
   const { control } = useFormContext<NewMatchValues>();
@@ -79,7 +84,21 @@ export function SetupCourt({
     );
 
   return (
-    <div ref={area} className={cn('relative min-h-0 min-w-0', className)}>
+    <div
+      ref={area}
+      className={cn(
+        'relative min-h-0 min-w-0',
+        hasFloor && 'rounded-2xl',
+        className
+      )}
+      style={
+        hasFloor
+          ? {
+              background: courtFloor(sport, courtColorOf(sport)),
+            }
+          : undefined
+      }
+    >
       <Court
         sport={sport}
         isDoubles={isDoubles}

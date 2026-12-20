@@ -39,9 +39,11 @@ import { isClearedFor, markClubCleared } from '@/features/clubs/club-cleared';
 import { ClubMenu } from './club-menu';
 import { ContinueLink } from './continue-link';
 import { BalanceTeamsButton } from './balance-teams-button';
+import { hasNumericPresets } from './format-choices';
 import { FormatRail } from './format-rail';
 import { MoreOptions } from './more-options';
 import { OpenLinkButton } from './open-link-button';
+import { PhoneCourtTools } from './phone-court-tools';
 import {
   blankMatch,
   clubValues,
@@ -288,6 +290,11 @@ function SetupLayout({
       )}
     </div>
   );
+  const clearCourt = () => {
+    setup.clearAll();
+    // Add result starts empty too.
+    if (club) markClubCleared(club.id, clubLatestId);
+  };
   // The match's court tools, in the same place: the row just above Start
   // (under the court where Start sits beside it). Shown from the start,
   // disabled until a player is on court, so the court never moves.
@@ -296,11 +303,7 @@ function SetupLayout({
       <CourtTools
         onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
         onSwitchServer={setup.switchServer}
-        onClear={() => {
-          setup.clearAll();
-          // Add result starts empty too.
-          if (club) markClubCleared(club.id, clubLatestId);
-        }}
+        onClear={clearCourt}
         isDisabled={!setup.hasNames}
         turn={
           turnCourt
@@ -330,6 +333,7 @@ function SetupLayout({
       onNewClubName={addClubPlayer}
       orientation={courtOrientation}
       isCompact={isCompact}
+      hasFloor={hasTabBar}
       className="size-full"
     />
   );
@@ -346,14 +350,30 @@ function SetupLayout({
             {/* Top, level with the rail: a tall screen leaves its spare
                 height above Start, not split around the court. */}
             <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+              {/* A phone's court fills the column on its floor; elsewhere
+                  the box takes the drawing's shape. */}
               <div
-                className="min-h-0 w-full shrink"
-                style={{ aspectRatio: `${view.w} / ${view.h}` }}
+                className={cn(
+                  'min-h-0 w-full',
+                  hasTabBar ? 'flex-1' : 'shrink'
+                )}
+                style={
+                  hasTabBar
+                    ? undefined
+                    : { aspectRatio: `${view.w} / ${view.h}` }
+                }
               >
                 {court}
               </div>
             </div>
-            <aside className="w-24 shrink-0 overflow-y-auto md:w-40">
+            {/* Narrower on a phone where the points are numbers, so the
+                court gets the width; words ("Star point") keep the room. */}
+            <aside
+              className={cn(
+                'shrink-0 overflow-y-auto md:w-40',
+                hasNumericPresets(sport) ? 'w-17' : 'w-24'
+              )}
+            >
               <FormatRail
                 orientation="vertical"
                 setFormat={setFormat}
@@ -361,7 +381,18 @@ function SetupLayout({
               />
             </aside>
           </div>
-          {tools}
+          {hasTabBar ? (
+            <PhoneCourtTools
+              onChangeEnds={setup.hasEnds ? setup.changeEnds : undefined}
+              onSwitchServer={setup.switchServer}
+              onClear={clearCourt}
+              club={club}
+              isDoubles={setup.isDoubles}
+              isDisabled={!setup.hasNames}
+            />
+          ) : (
+            tools
+          )}
           <StartButton />
         </div>
       ) : (

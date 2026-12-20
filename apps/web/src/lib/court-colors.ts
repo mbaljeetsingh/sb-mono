@@ -73,6 +73,11 @@ export type CourtPaint = {
   edge: string;
 };
 
+/** The floor around setup's court on a phone: a dark shade of its mat (a
+ *  light one on a light page), filling the space the court's shape leaves. */
+export const courtFloor = (sport: SportId, chosenId: string | undefined) =>
+  `color-mix(in oklab, ${courtPaint(sport, chosenId).mat} 28%, var(--background))`;
+
 export const courtPaint = (
   sport: SportId,
   chosenId: string | undefined
