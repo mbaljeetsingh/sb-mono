@@ -264,87 +264,104 @@ export function ClubTableCard({
         />
       )}
       {rows.length ? (
-        <Table>
-          <TableHeader className="text-xs [&_tr]:border-0">
-            <TableRow className="hover:bg-transparent">
-              {/* Wider when rank moves sit beside the ranks, so names keep
+        // Rows run to the card's edges, so the signed-in player's tint spans
+        // the card; the first and last cells keep the card's inset.
+        <div className="-mx-4 sm:-mx-5">
+          <Table>
+            <TableHeader className="text-xs [&_tr]:border-0">
+              <TableRow className="hover:bg-transparent">
+                {/* Wider when rank moves sit beside the ranks, so names keep
                   their full width. */}
-              <TableHead
-                className={cn(
-                  'h-8 px-0 text-fg-muted',
-                  hasMoves ? 'w-14' : 'w-8'
-                )}
-              >
-                #
-              </TableHead>
-              <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
-              {/* Form sits with the numbers; spare width stays with names. */}
-              <TableHead className="h-8 w-18 px-0 pr-3 text-right text-fg-muted">
-                <Tooltip>
-                  <TooltipTrigger render={<span className="cursor-default" />}>
-                    Form
-                  </TooltipTrigger>
-                  <TooltipContent>
-                    Last {FORM_GAMES} {gameUnit(sport)}s, latest on the right
-                  </TooltipContent>
-                </Tooltip>
-              </TableHead>
-              <TableHead className="h-8 w-10 px-0 text-right text-fg-muted">
-                Won
-              </TableHead>
-              <TableHead className="h-8 w-13 px-0 text-right text-fg-muted">
-                Played
-              </TableHead>
-              <TableHead className="h-8 w-12 px-0 text-right text-fg-muted">
-                Win %
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody className="tabular-nums">
-            {rows.map((row) => (
-              <TableRow
-                key={row.playerId}
-                // The whole row opens the player's sheet; their name is the
-                // button keyboards and screen readers reach.
-                onClick={() => onView({ player: row.playerId })}
-                className={cn(
-                  'cursor-pointer border-t border-b-0 border-border',
-                  row.playerId === me?.playerId
-                    ? 'bg-brand-soft hover:bg-brand-soft'
-                    : 'hover:bg-muted/40'
-                )}
-              >
-                <TableCell className="px-0 py-2">
-                  <span className="flex items-center gap-1.5">
-                    <RankMark rank={row.rank} />
-                    {hasMoves && <RankMove move={moves.get(row.playerId)} />}
-                  </span>
-                </TableCell>
-                <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
-                  <PlayerName
-                    name={row.name}
-                    link={clubLinks.byPlayer.get(row.playerId)}
-                    isMe={row.playerId === me?.playerId}
-                  />
-                </TableCell>
-                <TableCell className="px-0 py-2 pr-3">
-                  <span className="flex justify-end">
-                    <FormLetters form={row.form} />
-                  </span>
-                </TableCell>
-                <TableCell className="px-0 py-2 text-right font-mono font-semibold">
-                  {row.won}
-                </TableCell>
-                <TableCell className="px-0 py-2 text-right font-mono text-fg-muted">
-                  {row.played}
-                </TableCell>
-                <TableCell className="px-0 py-2 text-right font-mono text-fg-muted">
-                  {row.winPercent}%
-                </TableCell>
+                <TableHead
+                  className={cn(
+                    'h-8 px-0 text-fg-muted',
+                    EDGE_START,
+                    hasMoves ? 'w-18 sm:w-19' : 'w-12 sm:w-13'
+                  )}
+                >
+                  #
+                </TableHead>
+                <TableHead className="h-8 px-0 text-fg-muted">Player</TableHead>
+                {/* Form sits with the numbers; spare width stays with names. */}
+                <TableHead className="h-8 w-18 px-0 pr-3 text-right text-fg-muted">
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={<span className="cursor-default" />}
+                    >
+                      Form
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      Last {FORM_GAMES} {gameUnit(sport)}s, latest on the right
+                    </TooltipContent>
+                  </Tooltip>
+                </TableHead>
+                <TableHead className="h-8 w-10 px-0 text-right text-fg-muted">
+                  Won
+                </TableHead>
+                <TableHead className="h-8 w-13 px-0 text-right text-fg-muted">
+                  Played
+                </TableHead>
+                <TableHead
+                  className={cn(
+                    'h-8 w-16 px-0 text-right text-fg-muted sm:w-17',
+                    EDGE_END
+                  )}
+                >
+                  Win %
+                </TableHead>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody className="tabular-nums">
+              {rows.map((row) => (
+                <TableRow
+                  key={row.playerId}
+                  // The whole row opens the player's sheet; their name is the
+                  // button keyboards and screen readers reach.
+                  onClick={() => onView({ player: row.playerId })}
+                  className={cn(
+                    'cursor-pointer border-t border-b-0 border-border',
+                    row.playerId === me?.playerId
+                      ? 'bg-brand-soft hover:bg-brand-soft'
+                      : 'hover:bg-muted/40'
+                  )}
+                >
+                  <TableCell className={cn('px-0 py-2', EDGE_START)}>
+                    <span className="flex items-center gap-1.5">
+                      <RankMark rank={row.rank} />
+                      {hasMoves && <RankMove move={moves.get(row.playerId)} />}
+                    </span>
+                  </TableCell>
+                  <TableCell className="max-w-0 px-0 py-2 pr-2 font-medium">
+                    <PlayerName
+                      name={row.name}
+                      link={clubLinks.byPlayer.get(row.playerId)}
+                      isMe={row.playerId === me?.playerId}
+                    />
+                  </TableCell>
+                  <TableCell className="px-0 py-2 pr-3">
+                    <span className="flex justify-end">
+                      <FormLetters form={row.form} />
+                    </span>
+                  </TableCell>
+                  <TableCell className="px-0 py-2 text-right font-mono font-semibold">
+                    {row.won}
+                  </TableCell>
+                  <TableCell className="px-0 py-2 text-right font-mono text-fg-muted">
+                    {row.played}
+                  </TableCell>
+                  <TableCell
+                    className={cn(
+                      'px-0 py-2 text-right font-mono text-fg-muted',
+                      EDGE_END
+                    )}
+                  >
+                    {row.winPercent}%
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
       ) : (
         <p className="py-6 text-center text-sm text-fg-muted">
           {EMPTY[period]}
@@ -384,6 +401,11 @@ export function ClubTableCard({
     </section>
   );
 }
+
+/** The card's inset (`p-4 sm:p-5`), kept by the leaderboard's first and last
+ *  cells now that its rows run to the card's edges. */
+const EDGE_START = 'pl-4 sm:pl-5';
+const EDGE_END = 'pr-4 sm:pr-5';
 
 /** What the arrows compare: "from the last game", "from today's games",
  *  "from the games on Thu 10 Dec". */
