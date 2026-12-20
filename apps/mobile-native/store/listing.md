@@ -71,12 +71,13 @@ and the live listing shows the previous app (1.1.x). Retake from the 1.2.0 build
 6.9", iPad 13", Android phone; sizes in that folder's README) before the
 update goes out.
 
-## What's new (1.2.3)
+## What's new (1.2.4)
 
 Used for the App Store "What's New" and the Play release notes (500 chars).
 
-> The app now looks and works like the mobile site: tabs for Home, History,
-> Clubs and More on every screen, setup included. A link that opened in your
-> browser instead? Tap the link button on setup and paste it to score or
-> watch here. Your OBS links have a page of their own in More, and Profile
-> keeps just your account.
+> Match stats from the rallies: longest streak, biggest lead, comebacks and
+> points won on serve, live in the Match sheet and on the result. A club player's stats now show All beside Doubles
+> and Singles. Setup gives the court more room on a phone, with the tools
+> in one row over Start, and the court is roomier with the phone on its
+> side too. From this version on, most updates reach the app without a
+> store update: More shows Update now when one is ready.
