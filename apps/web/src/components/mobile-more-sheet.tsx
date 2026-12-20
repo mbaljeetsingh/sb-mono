@@ -15,6 +15,7 @@ import {
 import type { ReactNode } from 'react';
 import { REPO_URL } from '@/components/app-footer';
 import { AppearanceSetting } from '@/components/appearance-setting';
+import { AppVersion } from '@/components/app-version';
 import { GitHubIcon } from '@/components/brand-icons';
 import { GetTheApp } from '@/components/get-the-app';
 import { Button } from '@/components/ui/button';
@@ -193,9 +194,7 @@ export function MobileMoreSheet({
 
           <GetTheAppCard />
 
-          <p className="text-center text-xs text-fg-muted">
-            Scoreboard v{__APP_VERSION__}
-          </p>
+          <AppVersion />
 
           {isAuthenticated && (
             <Button

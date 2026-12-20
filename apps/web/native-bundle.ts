@@ -1,6 +1,7 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
-import { cp, rm, writeFile } from 'node:fs/promises';
-import { isAbsolute, join } from 'node:path';
+import { cp, readdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { isAbsolute, join, relative } from 'node:path';
 import type { Plugin } from 'vite-plus';
 
 /**
@@ -12,7 +13,10 @@ import type { Plugin } from 'vite-plus';
  *
  * native-build.json records the backend the bundle points at:
  * capacitor.config.ts, the Gradle task and the Xcode phase refuse a bundle
- * without it, or one aimed at a local Supabase.
+ * without it, or one aimed at a local Supabase. It also names the native code
+ * the bundle needs and the bundle itself, for live updates
+ * (src/app/live-update.ts): a bundle only goes to app builds with the same
+ * `nativeVersion`.
  */
 export function nativeBundle(supabaseUrl: string): Plugin {
   return {
@@ -32,13 +36,18 @@ export function nativeBundle(supabaseUrl: string): Plugin {
         await rm(to, { recursive: true, force: true });
         await cp(from, to, {
           recursive: true,
-          filter: (path) => !/[\\/](sw\.js|_headers|\.well-known)$/.test(path),
+          filter: (path) =>
+            !/[\\/](sw\.js|_headers|\.well-known|ota)$/.test(path),
         });
         await cp(join(from, '_shell.html'), join(to, 'index.html'));
         await rm(join(to, '_shell.html'));
         await writeFile(
           join(to, 'native-build.json'),
-          JSON.stringify({ supabaseUrl })
+          JSON.stringify({
+            supabaseUrl,
+            nativeVersion: nativeVersion(join(root, '../mobile-native')),
+            bundleId: await hashDir(to),
+          })
         );
         builder.config.logger.info(`native bundle: ${to}`);
       },
@@ -64,4 +73,45 @@ export function loadNativeEnv(path: string, only?: readonly string[]) {
       process.env[match[1]] = match[2];
     }
   }
+}
+
+/**
+ * The shell's native code, as a short hash: the installed version of every
+ * dependency of apps/mobile-native (Capacitor and each plugin). A live update
+ * built against other native code could call a plugin the phone doesn't
+ * have, so a change here needs a store release. Same lockfile, same hash.
+ */
+export function nativeVersion(shellDir: string): string {
+  const { dependencies = {} } = JSON.parse(
+    readFileSync(join(shellDir, 'package.json'), 'utf8')
+  ) as { dependencies?: Record<string, string> };
+  const installed = Object.keys(dependencies)
+    .sort()
+    .map((name) => {
+      const { version } = JSON.parse(
+        readFileSync(
+          join(shellDir, 'node_modules', name, 'package.json'),
+          'utf8'
+        )
+      ) as { version: string };
+      return `${name}@${version}`;
+    });
+  return createHash('sha256')
+    .update(installed.join('\n'))
+    .digest('hex')
+    .slice(0, 16);
+}
+
+/** The bundle's content, as a short hash: an unchanged build keeps its id. */
+async function hashDir(dir: string): Promise<string> {
+  const files = (await readdir(dir, { recursive: true, withFileTypes: true }))
+    .filter((entry) => entry.isFile())
+    .map((entry) => join(entry.parentPath, entry.name))
+    .sort();
+  const hash = createHash('sha256');
+  for (const file of files) {
+    hash.update(relative(dir, file)).update('\0');
+    hash.update(await readFile(file)).update('\0');
+  }
+  return hash.digest('hex').slice(0, 16);
 }

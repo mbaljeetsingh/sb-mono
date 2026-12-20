@@ -1,11 +1,12 @@
 import { onlineManager } from '@tanstack/react-query';
 import type { AnyRouter } from '@tanstack/react-router';
-import { toast } from '@/components/ui/toast';
 import { syncClient } from '@/data/sync';
 import { initAnalytics } from '@/lib/analytics';
 import { env } from '@/lib/env';
 import { isNative } from '@/lib/native';
+import { startLiveUpdates } from './live-update';
 import { initNativeShell } from './native-shell';
+import { offerUpdate } from './update-toast';
 
 /**
  * Matches started offline and not sent yet (once now; the sync client sends
@@ -16,7 +17,8 @@ import { initNativeShell } from './native-shell';
  *
  * The Capacitor shell runs neither: its files are in the app binary (and
  * WKWebView can't register a worker on capacitor://), and the store privacy
- * answers say the app collects no analytics. It listens for deep links instead.
+ * answers say the app collects no analytics. It listens for deep links instead,
+ * and takes new web bundles through live updates (live-update.ts).
  */
 export function startClientServices(router: AnyRouter): () => void {
   const stops: Array<() => void> = [];
@@ -43,6 +45,9 @@ export function startClientServices(router: AnyRouter): () => void {
     initNativeShell(router)
       .then(keep)
       .catch((error: unknown) => console.warn('deep links:', error));
+    startLiveUpdates(router, connectivity.isOnline)
+      .then(keep)
+      .catch((error: unknown) => console.warn('live update:', error));
     return () => {
       isStopped = true;
       for (const stop of stops.splice(0)) stop();
@@ -71,10 +76,8 @@ const UPDATE_CHECK_MS = 30 * 60 * 1000;
  * A new deploy's worker takes over at once (skipWaiting), but an open page is
  * never reloaded under its user: it offers a reload in a toast and otherwise
  * reloads onto the new files at its next in-app navigation, which might
- * otherwise ask for a file that deploy removed. Pages whose route sets
- * `staticData.hidesUpdateToast` (the match page, overlays, render) show no
- * toast: the court is being tapped and the TV board and overlays are on show,
- * so they only take the navigation reload.
+ * otherwise ask for a file that deploy removed. Pages that hide the toast
+ * (update-toast.ts) only take the navigation reload.
  *
  * The browser looks for a new worker only when a page loads, so an open tab
  * or an installed app brought back from the background asks again when it is
@@ -97,10 +100,7 @@ async function registerServiceWorker(router: AnyRouter) {
     hasWorker = true;
     if (isFirstInstall || isUpdated) return;
     isUpdated = true;
-    const hidesToast = router.state.matches.some(
-      (match) => match.staticData.hidesUpdateToast
-    );
-    if (!hidesToast) offerReload();
+    offerUpdate(router, () => window.location.reload());
   };
   container.addEventListener('controllerchange', onControllerChange);
   const unsubscribe = router.subscribe('onBeforeNavigate', ({ toLocation }) => {
@@ -132,13 +132,4 @@ async function registerServiceWorker(router: AnyRouter) {
     throw error;
   }
   return stop;
-}
-
-function offerReload() {
-  toast('New version available', {
-    id: 'app-update',
-    description: 'Reload to get the latest Scoreboard.',
-    duration: Infinity,
-    action: { label: 'Reload', onAction: () => window.location.reload() },
-  });
 }

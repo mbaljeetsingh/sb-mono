@@ -30,6 +30,9 @@ catalogs:
     '@capacitor/splash-screen':
       specifier: ^8.0.2
       version: 8.0.2
+    '@capgo/capacitor-updater':
+      specifier: ^8.54.7
+      version: 8.54.7
     '@supabase/supabase-js':
       specifier: ^2.101.1
       version: 2.105.3
@@ -137,6 +140,9 @@ importers:
       '@capacitor/splash-screen':
         specifier: 'catalog:'
         version: 8.0.2(@capacitor/core@8.6.3)
+      '@capgo/capacitor-updater':
+        specifier: 'catalog:'
+        version: 8.54.7(@capacitor/core@8.6.3)
     devDependencies:
       '@capacitor/assets':
         specifier: ^3.0.5
@@ -177,6 +183,9 @@ importers:
       '@capacitor/splash-screen':
         specifier: 'catalog:'
         version: 8.0.2(@capacitor/core@8.6.3)
+      '@capgo/capacitor-updater':
+        specifier: 'catalog:'
+        version: 8.54.7(@capacitor/core@8.6.3)
       '@hookform/resolvers':
         specifier: ^5.2.2
         version: 5.9.2(@sinclair/typebox@0.27.12)(@standard-schema/spec@1.1.0)(ajv-formats@2.1.1(ajv@8.20.0))(ajv@8.20.0)(arktype@2.2.10)(react-hook-form@7.93.0(@types/react@19.3.3)(react@19.3.0))(valibot@1.6.0(typescript@5.9.3))(zod@3.25.76)
@@ -1232,6 +1241,11 @@ packages:
 
   '@capacitor/synapse@1.0.4':
     resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
+
+  '@capgo/capacitor-updater@8.54.7':
+    resolution: {integrity: sha512-qQOKIlZCStXTef/cKbbAptXGXckFALQjZi1sHBURRMdxNKSSRPeXsmclelqcYlmcpIIieW41HoOqMg5wwtnhew==}
+    peerDependencies:
+      '@capacitor/core': ^8.0.0
 
   '@cloudflare/build-output-utils@1.0.0-rc.6':
     resolution: {integrity: sha512-76HLkywpc/bIuWhY8nmNzy1pcLHCeK3p8SC6wdAtB1MYcbJK9fp+E2O+vwh4TcqWUJZJ9mNnMOxulF1zbHL5LA==}
@@ -8479,6 +8493,10 @@ snapshots:
       '@capacitor/core': 8.6.3
 
   '@capacitor/synapse@1.0.4': {}
+
+  '@capgo/capacitor-updater@8.54.7(@capacitor/core@8.6.3)':
+    dependencies:
+      '@capacitor/core': 8.6.3
 
   '@cloudflare/build-output-utils@1.0.0-rc.6':
     dependencies:

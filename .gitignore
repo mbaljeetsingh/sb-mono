@@ -1,5 +1,7 @@
 node_modules
 dist
+# Live update bundles, rebuilt by every web deploy.
+apps/web/public/ota/
 .cache
 *.log
 .DS_Store
