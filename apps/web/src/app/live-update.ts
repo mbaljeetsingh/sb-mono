@@ -6,11 +6,13 @@ import {
   liveUpdateManifestSchema,
   nativeStampSchema,
   shouldDownload,
+  type LocalBundle,
   type NativeStamp,
 } from '@/lib/live-update';
 import { isNative, publicOrigin } from '@/lib/native';
 import { useLiveUpdateStore } from '@/stores/live-update';
-import { offerUpdate } from './update-toast';
+import { toast } from '@/components/ui/toast';
+import { hideUpdateOnHiddenRoutes, offerUpdate } from './update-toast';
 
 /**
  * Live updates in the Capacitor shell, the app's counterpart of the web's
@@ -83,6 +85,11 @@ export async function settleBundle(): Promise<boolean> {
   }
 }
 
+/** Ready while a downloaded bundle still waits to be applied, else current. */
+function waitingStatus(runningId: string, bundles: readonly LocalBundle[]) {
+  return bundleToApply(readWaiting(), runningId, bundles) ? 'ready' : 'current';
+}
+
 async function readStamp(): Promise<NativeStamp> {
   const response = await fetch('/native-build.json', { cache: 'no-store' });
   if (!response.ok) throw new Error(`stamp: ${response.status}`);
@@ -97,8 +104,13 @@ async function checkForUpdate(
   const url = publicOrigin() + liveUpdateManifestPath(stamp.nativeVersion);
   const response = await fetch(url, { cache: 'no-store' });
   // None published for this native version: a newer store build is needed.
+  // A bundle downloaded earlier may still be waiting all the same.
   if (response.status === 404) {
-    setStatus({ status: 'current' });
+    const [{ bundles }, { bundle: running }] = await Promise.all([
+      updater.list(),
+      updater.current(),
+    ]);
+    setStatus({ status: waitingStatus(running.id, bundles) });
     return;
   }
   if (!response.ok) throw new Error(`manifest: ${response.status}`);
@@ -121,7 +133,7 @@ async function checkForUpdate(
   }
   // The newest is running, or it failed here and this bundle stays.
   if (!shouldDownload(latest, stamp.bundleId, bundles)) {
-    setStatus({ status: 'current' });
+    setStatus({ status: waitingStatus(running.id, bundles) });
     return;
   }
 
@@ -151,7 +163,9 @@ export async function restartIntoUpdate() {
     const { CapacitorUpdater: updater } = await loadUpdater();
     await updater.set({ id: waiting });
   } catch (error: unknown) {
+    // The bundle stays waiting, so Update now can be tried again.
     console.warn('live update:', error);
+    toast("Couldn't update. Try again.");
   }
 }
 
@@ -183,9 +197,11 @@ export async function startLiveUpdates(
     if (isActive) check();
   });
   const interval = window.setInterval(check, CHECK_MS);
+  const stopHiding = hideUpdateOnHiddenRoutes(router);
   check();
   return () => {
     window.clearInterval(interval);
+    stopHiding();
     void listener.remove();
   };
 }

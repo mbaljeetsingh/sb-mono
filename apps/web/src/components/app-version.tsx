@@ -1,3 +1,4 @@
+import { useRouterState } from '@tanstack/react-router';
 import { RefreshCw } from 'lucide-react';
 import { restartIntoUpdate } from '@/app/live-update';
 import { Button } from '@/components/ui/button';
@@ -13,6 +14,11 @@ import { useLiveUpdateStore } from '@/stores/live-update';
 export function AppVersion() {
   const status = useLiveUpdateStore((state) => state.status);
   const bundleId = useLiveUpdateStore((state) => state.bundleId);
+  // Never offered where the toast isn't (the court, overlays, render).
+  const isHidden = useRouterState({
+    select: (state) =>
+      state.matches.some((match) => match.staticData.hidesUpdateToast),
+  });
   const build = isNative && bundleId ? ` (${bundleId.slice(0, 7)})` : '';
 
   return (
@@ -23,7 +29,7 @@ export function AppVersion() {
         {isNative && status === 'current' && ' · Up to date'}
         {isNative && status === 'ready' && ' · Update ready'}
       </p>
-      {isNative && status === 'ready' && (
+      {isNative && status === 'ready' && !isHidden && (
         <Button
           variant="secondary"
           size="sm"

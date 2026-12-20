@@ -63,8 +63,9 @@ if (!args.includes('--no-build')) {
   });
 }
 
-// The same refusals as capacitor.config.ts: only a production native build
-// may reach phones.
+// The same refusals as the release builds' bundle checks
+// (android/verify-native-bundle.gradle, the iOS build phase): only a
+// production native build may reach phones.
 const stampPath = join(bundleDir, 'native-build.json');
 if (!existsSync(stampPath)) {
   throw new Error(`${bundleDir} is not a native build (no native-build.json)`);
@@ -76,7 +77,9 @@ if (!nativeVersion || !bundleId) {
 }
 if (
   !(supabaseUrl ?? '').startsWith('https://') ||
-  /localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|\.local\b/.test(supabaseUrl)
+  /localhost|127\.0\.0\.1|10\.0\.2\.2|192\.168\.|\.ngrok|\.local(:|\/|$)/.test(
+    supabaseUrl
+  )
 ) {
   throw new Error(`bundle points at a local backend (${supabaseUrl})`);
 }
