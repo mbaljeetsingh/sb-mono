@@ -11,6 +11,7 @@
     "build": "vp run -r build",
     "build:native": "pnpm --filter @sb/mobile-native sync:app",
     "release:native": "node apps/mobile-native/scripts/release.mjs",
+    "live-update:bundle": "node apps/mobile-native/scripts/live-update.mjs",
     "test": "vp run -r test",
     "typecheck": "vp run -r typecheck",
     "lint": "vp lint",

@@ -26,7 +26,8 @@
     "@capacitor/keyboard": "^8.0.6",
     "@capacitor/network": "catalog:",
     "@capacitor/share": "catalog:",
-    "@capacitor/splash-screen": "catalog:"
+    "@capacitor/splash-screen": "catalog:",
+    "@capgo/capacitor-updater": "catalog:"
   },
   "devDependencies": {
     "@capacitor/assets": "^3.0.5",

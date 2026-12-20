@@ -21,6 +21,7 @@
     "@capacitor/network": "catalog:",
     "@capacitor/share": "catalog:",
     "@capacitor/splash-screen": "catalog:",
+    "@capgo/capacitor-updater": "catalog:",
     "@hookform/resolvers": "^5.2.2",
     "@sb/app": "workspace:*",
     "@sb/court": "workspace:*",

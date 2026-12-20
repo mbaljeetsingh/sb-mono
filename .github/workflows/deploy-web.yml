@@ -59,6 +59,10 @@ jobs:
       - run: pnpm exec vp lint --deny-warnings
       - run: pnpm --filter @sb/web... typecheck
       - run: pnpm --filter @sb/web... test
+      # The app's live update: the production native bundle, zipped into
+      # public/ota/ with its manifest, so this deploy serves it to installed
+      # apps (apps/mobile-native README › Live updates).
+      - run: pnpm live-update:bundle
       - name: Deploy
         working-directory: apps/web
         env:

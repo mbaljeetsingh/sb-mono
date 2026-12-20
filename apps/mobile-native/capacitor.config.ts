@@ -10,6 +10,8 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import type { CapacitorConfig } from '@capacitor/cli';
+// Types CapacitorUpdater's options below.
+import type {} from '@capgo/capacitor-updater';
 
 // The Capacitor CLI transpiles this file to CJS (no import.meta) and only runs
 // it with cwd = this package, so cwd-relative resolution is the reliable one.
@@ -75,6 +77,34 @@ const config: CapacitorConfig = {
       // button stays reachable (np-mono).
       resize: 'native',
       resizeOnFullScreen: true,
+    },
+    CapacitorUpdater: {
+      // Live updates (apps/web/src/app/live-update.ts) in manual mode: the
+      // app asks its own origin for a new bundle and applies it on a cold
+      // start. Automatic mode would apply one whenever the app goes to the
+      // background — mid-match, if the scorer steps out to share a link.
+      autoUpdate: false,
+      // Nothing goes to Capgo: by default the plugin reports update events,
+      // crashes and JavaScript errors to its servers, and the store privacy
+      // answers say the app collects no data of that kind.
+      statsUrl: '',
+      updateUrl: '',
+      channelUrl: '',
+      // No preview menu on a shake: phones get shaken mid-rally.
+      shakeMenu: false,
+      // Updates download over https only, except in a local test on the
+      // simulator (README › Live updates), synced with LIVE_UPDATE_LOCAL=1.
+      httpsOnly: process.env.LIVE_UPDATE_LOCAL !== '1',
+      // A cold start switches bundles behind the splash on the page it opened.
+      keepUrlPathAfterReload: true,
+      // A bundle whose JavaScript doesn't start in time is rolled back and
+      // kept, marked failed, so it is never downloaded again (deleted, it
+      // would be fetched and retried on every launch). A new store build
+      // drops every downloaded bundle.
+      appReadyTimeout: 10000,
+      autoDeleteFailed: false,
+      autoDeletePrevious: true,
+      resetWhenUpdate: true,
     },
   },
 

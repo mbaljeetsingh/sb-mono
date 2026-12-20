@@ -11,3 +11,10 @@
 # The service worker must never be cached, or a deploy is never picked up.
 /sw.js
   Cache-Control: no-cache
+
+# Live updates for the app (apps/mobile-native/scripts/live-update.mjs). The
+# app's page is capacitor://localhost or https://localhost, so the manifest
+# needs CORS, and it must never be stale (zips are named by their content).
+/ota/*
+  Access-Control-Allow-Origin: *
+  Cache-Control: no-cache

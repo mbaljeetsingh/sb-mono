@@ -35,6 +35,8 @@ catalog:
   '@capacitor/share': ^8.0.3
   '@capacitor/splash-screen': ^8.0.2
   '@capacitor-community/keep-awake': ^8.0.1
+  # Live updates (8.x is the Capacitor 8 line; 9.x needs Capacitor 9).
+  '@capgo/capacitor-updater': ^8.54.7
 
 # Don't install a version published less than a day ago (minutes): most
 # hijacked releases are caught and pulled within hours.

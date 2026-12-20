@@ -73,6 +73,38 @@ keystore lives outside the repo at
 accepts that same upload key, the one the 1.1.x builds were signed with.
 
 Ship to TestFlight / Play internal testing first; real-device QA happens there.
+
+### Live updates
+
+Web-only changes reach installed apps without a store release
+(`@capgo/capacitor-updater`, manual mode, nothing sent to Capgo; see
+`apps/web/src/app/live-update.ts`). The app asks
+`https://usescoreboard.app/ota/{nativeVersion}.json` for
+`{ id, url, checksum }` (sha256 of the zip), downloads the zip in the
+background and switches to it on the next cold start, or when the user taps
+Update now (never offered on the court; the page reloads where it is). A bundle whose JavaScript doesn't start
+is rolled back. `nativeVersion` is a hash of this package's installed
+dependencies (`native-build.json`): adding, removing or upgrading a plugin or
+Capacitor needs a store release, and phones on an older build get no more
+live updates until they install it.
+
+The More sheet's version line shows where it stands: the short bundle id
+(it changes with every update), "Up to date", or "Update ready" with an **Update now** button.
+
+**Trying one without deploying** (iOS simulator; it reaches `127.0.0.1`):
+
+```bash
+pnpm live-update:bundle --origin http://127.0.0.1:8787   # version A, pointed at the local origin
+LIVE_UPDATE_LOCAL=1 pnpm --filter @sb/mobile-native sync # copy it in, allowing http; then ⌘R in Xcode
+# change something you can see in apps/web
+pnpm live-update:bundle --origin http://127.0.0.1:8787 --serve   # version B, served until Ctrl-C
+```
+
+Send the app to the background and back: the More sheet shows **Update
+now**; tap it, or quit and reopen the app, to load version B.
+`--origin` also points share links at that origin, and `LIVE_UPDATE_LOCAL=1`
+lets the app download updates over http, so run `pnpm build:native` before
+anything else (`pnpm release:native` does it itself).
 Store copy, privacy form answers and review notes live in [`store/`](./store/).
 
 ## How the native build differs from web
