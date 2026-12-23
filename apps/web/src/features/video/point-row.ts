@@ -13,7 +13,7 @@ export const clipTitle = (clip: HighlightClip): string => {
     case 'clutch':
       return 'Clutch point';
     case 'long-rally':
-      return 'Long rally';
+      return clip.shots ? `Rally of about ${clip.shots} shots` : 'Long rally';
   }
 };
 
@@ -21,7 +21,8 @@ export const clipTitle = (clip: HighlightClip): string => {
  * What a point's row says: the score it made, and what else it did. A point
  * that wins a tennis game puts the points back to 0–0, so its score is the
  * set's; a rally won by the side that wasn't serving can leave the score
- * alone (pickleball's side-out scoring).
+ * alone (pickleball's side-out scoring). A long rally that was counted needs no
+ * note: its row shows the shots.
  */
 export const pointRow = (
   point: PlayedPoint
@@ -31,14 +32,16 @@ export const pointRow = (
     scoreAfter.a !== scoreBefore.a || scoreAfter.b !== scoreBefore.b;
   const isGameWon = unit === 'set' && isTallyMoved;
   const isNoPoint = unit === 'game' && !isTallyMoved;
+  const isCounted = point.kind === 'long-rally' && point.shots !== undefined;
   return {
     score: isGameWon ? `${scoreAfter.a}–${scoreAfter.b}` : scoreText.after,
-    note: isHighlight(point)
-      ? clipTitle(point)
-      : isGameWon
-        ? 'Game'
-        : isNoPoint
-          ? 'No point'
-          : null,
+    note:
+      isHighlight(point) && !isCounted
+        ? clipTitle(point)
+        : isGameWon
+          ? 'Game'
+          : isNoPoint
+            ? 'No point'
+            : null,
   };
 };

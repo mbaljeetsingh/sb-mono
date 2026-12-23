@@ -46,7 +46,6 @@ const removeLater = ({ scratch }: MadeMatch) => {
 
 type VideoExportOptions = {
   file: File;
-  plan: readonly SnapshotPlanEntry[];
   match: VideoMatch;
   scoreSize: OverlaySize;
   capture: Capture;
@@ -56,7 +55,6 @@ type VideoExportOptions = {
 /** Makes videos of the match or its clips, one save at a time. */
 export function useVideoExport({
   file,
-  plan,
   match,
   scoreSize,
   capture,
@@ -98,21 +96,20 @@ export function useVideoExport({
   };
 
   const make = async (
-    scores: readonly SnapshotPlanEntry[],
-    { withScore, flights, withSound }: Shown,
-    options: Pick<Parameters<typeof encodeVideo>[2], 'range' | 'scratch'>,
+    { scores, tracked, withSound }: Shown,
+    options: Pick<Parameters<typeof encodeVideo>[2], 'parts' | 'scratch'>,
     signal: AbortSignal,
     onProgress: (ratio: number) => void
   ): Promise<Blob> => {
     const overlays = await capture(
-      withScore ? scores : [],
+      scores ?? [],
       (ratio) => onProgress(ratio * CAPTURE_SHARE),
       signal
     );
     try {
       return await encodeVideo(file, overlays, {
         ...options,
-        flights: flights ?? [],
+        tracked,
         withSound,
         onProgress: (ratio) =>
           onProgress(CAPTURE_SHARE + ratio * (1 - CAPTURE_SHARE)),
@@ -131,7 +128,6 @@ export function useVideoExport({
       // All that decides how the score looks.
       const look = JSON.stringify([
         scoreSize,
-        plan,
         match.theme.manifest.id,
         match.themeProps,
       ]);
@@ -142,7 +138,8 @@ export function useVideoExport({
         made.current = null;
         const scratch = await openScratchFile();
         try {
-          const blob = await make(plan, shown, { scratch }, signal, showAt);
+          const { parts } = shown;
+          const blob = await make(shown, { parts, scratch }, signal, showAt);
           signal.throwIfAborted();
           video = { look, shown, blob, scratch };
           made.current = video;
@@ -152,7 +149,8 @@ export function useVideoExport({
         }
       }
       showAt(1);
-      const name = `${baseName}-match${nameEnding(shown)}.mp4`;
+      const what = shown.parts ? 'rallies' : 'match';
+      const name = `${baseName}-${what}${nameEnding(shown)}.mp4`;
       const handOver = startHandOver(1);
       await handOver.add(video.blob, name, signal);
       await handOver.finish('The match is ready');
@@ -170,22 +168,20 @@ export function useVideoExport({
         const what = count > 1 ? `clip ${nth + 1} of ${count}` : 'the clip';
         const showAt = (ratio: number) =>
           show({ what, clipId: clip.id, ratio: (nth + ratio) / count });
-        const range = {
-          startSec: clip.startMs / 1000,
-          endSec: clip.endMs / 1000,
-        };
         const at = formatClockMs(clip.startMs).replace(':', 'm');
         const kind = clip.kind === 'manual' ? 'clip' : clip.kind;
         const name = `${baseName}-${kind}-${at}s`;
         // Two added near the start of the video both begin at 0:00.
         const number = names.has(name) ? `-${nth + 1}` : '';
         names.add(name);
+        const [startSec, endSec] = [clip.startMs / 1000, clip.endMs / 1000];
+        const scores =
+          shown.scores && planForWindow(shown.scores, startSec, endSec);
         showAt(0);
         try {
           const blob = await make(
-            planForWindow(plan, range.startSec, range.endSec),
-            shown,
-            { range },
+            { ...shown, scores },
+            { parts: [clip] },
             signal,
             showAt
           );

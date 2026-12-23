@@ -3,7 +3,9 @@ import { playStretches, stretchesLeft } from './play-stretches';
 import type { VideoPoint } from '@/lib/played-points';
 
 const scoredAt = (...seconds: number[]) =>
-  seconds.map((sec) => ({ videoScoredMs: sec * 1000 }) as VideoPoint);
+  seconds.map(
+    (sec) => ({ videoScoredMs: sec * 1000, longestMs: Infinity }) as VideoPoint
+  );
 
 describe('playStretches', () => {
   test('from a moment after the last point to a moment after the tap', () => {
@@ -18,6 +20,14 @@ describe('playStretches', () => {
       startMs: 155_000,
       endMs: 200_500,
     });
+  });
+
+  test('leaves out the knock-up before the game was started', () => {
+    const [first] = scoredAt(40) as [VideoPoint];
+    const started = { ...first, longestMs: 18_000 };
+    expect(playStretches([started], 60_000)).toEqual([
+      { startMs: 22_000, endMs: 41_600 },
+    ]);
   });
 
   test('two taps in a row leave nothing to track between them', () => {

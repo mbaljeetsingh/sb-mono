@@ -1,21 +1,21 @@
 import {
-  Check,
+  FastForward,
   Loader2,
   Maximize,
   Minimize,
   Pause,
   Play,
-  Scissors,
   SkipBack,
   SkipForward,
   Volume2,
   VolumeX,
 } from 'lucide-react';
-import { type ComponentProps, useEffect, useState } from 'react';
+import type { ComponentProps } from 'react';
 import { Button } from '@/components/ui/button';
 import { Toggle } from '@/components/ui/toggle';
 import { formatClockMs, type VideoPoint } from '@/lib/played-points';
 import { cn } from '@/lib/utils';
+import { ClipButton } from './clip-button';
 import type { Playback } from './use-playback';
 
 /** Further into a point than this, Previous goes back to its start. */
@@ -36,6 +36,12 @@ export type PlayerLayer = {
   note?: string | null;
 };
 
+/** Whether it jumps from one point to the next. */
+export type BreaksSwitch = {
+  isSkipping: boolean;
+  onChange: (isSkipping: boolean) => void;
+};
+
 type PlayerControlsProps = {
   playback: Playback;
   points: readonly VideoPoint[];
@@ -43,6 +49,8 @@ type PlayerControlsProps = {
   /** Looking for the moment a point ends: small steps, and nothing to clip. */
   isLiningUp: boolean;
   layers: readonly PlayerLayer[];
+  /** Null while there's no telling where the breaks are. */
+  breaks: BreaksSwitch | null;
   isFilled: boolean;
   onToggleFill: () => void;
   onClip: () => void;
@@ -55,6 +63,7 @@ export function PlayerControls({
   current,
   isLiningUp,
   layers,
+  breaks,
   isFilled,
   onToggleFill,
   onClip,
@@ -120,6 +129,17 @@ export function PlayerControls({
           {layers.map((layer) => (
             <LayerSwitch key={layer.label} layer={layer} />
           ))}
+          {breaks && (
+            <Toggle
+              pressed={breaks.isSkipping}
+              onPressedChange={breaks.onChange}
+              aria-label="Skip breaks"
+              title="Skip breaks"
+              className="size-10 text-muted-foreground aria-pressed:text-foreground [&_svg]:size-5"
+            >
+              <FastForward />
+            </Toggle>
+          )}
         </div>
         {!isLiningUp && (
           <ClipButton
@@ -202,40 +222,5 @@ function StepButton({
       {seconds < 0 ? '−' : '+'}
       {length}s
     </PlayerButton>
-  );
-}
-
-/** Says so itself: a toast isn't seen over the full screen. */
-function ClipButton({
-  className,
-  disabled,
-  onClip,
-}: {
-  className: string;
-  disabled: boolean;
-  onClip: () => void;
-}) {
-  const [isAdded, setIsAdded] = useState(false);
-  useEffect(() => {
-    if (!isAdded) return;
-    const timer = window.setTimeout(() => setIsAdded(false), 1500);
-    return () => window.clearTimeout(timer);
-  }, [isAdded]);
-  return (
-    <Button
-      variant="ghost"
-      className={cn('h-11 min-w-11 px-3', className)}
-      title="Clip this"
-      disabled={disabled}
-      onClick={() => {
-        onClip();
-        setIsAdded(true);
-      }}
-    >
-      {isAdded ? <Check /> : <Scissors />}
-      <span className="sr-only @3xl:not-sr-only">
-        {isAdded ? 'Added' : 'Clip this'}
-      </span>
-    </Button>
   );
 }

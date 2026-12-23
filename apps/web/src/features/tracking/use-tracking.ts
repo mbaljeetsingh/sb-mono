@@ -2,12 +2,12 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
 import { TRACKING_DOWNLOAD } from '@/data/tracking-files';
 import type { VideoPoint } from '@/lib/played-points';
-import { useAuthStore } from '@/stores/auth';
 import type {
   Track,
   TrackerReply,
   TrackerRequest,
 } from './ball-tracker.worker';
+import { matchRallies, type Rallies } from './match-rallies';
 import {
   isOverlapping,
   isSameStretch,
@@ -15,33 +15,15 @@ import {
   type Stretch,
   stretchesLeft,
 } from './play-stretches';
+import { useCanTrack } from './use-can-track';
 import { useKeptTracks } from './use-kept-tracks';
 import { useTrackingFiles } from './use-tracking-files';
-
-/** For admins (data/tracking-files.ts), with a graphics chip to run it on: a
- *  browser can have WebGPU without one, as in an iPhone simulator. */
-function useCanTrack(): boolean {
-  const isAdmin = useAuthStore((s) => s.role === 'admin');
-  const [hasChip, setHasChip] = useState(false);
-  useEffect(() => {
-    if (!navigator.gpu) return;
-    let isGone = false;
-    navigator.gpu.requestAdapter().then(
-      (adapter) => {
-        if (!isGone) setHasChip(adapter !== null);
-      },
-      (error: unknown) => console.warn('[tracking]', error)
-    );
-    return () => {
-      isGone = true;
-    };
-  }, []);
-  return isAdmin && hasChip;
-}
 
 /** This many points filmed with a moving camera, and none without: the rest
  *  will be the same. */
 const ENOUGH_TO_TELL = 2;
+
+const NO_RALLIES: Rallies = new Map();
 
 const noteOn = (now: { isDownloading: boolean; isCameraMoving: boolean }) =>
   now.isDownloading
@@ -60,6 +42,8 @@ type TrackingOptions = {
   fileKey: string;
   /** The points in the video, in its order. */
   points: readonly VideoPoint[];
+  /** Whether shots can be told from where the ball flies in this sport. */
+  canCount: boolean;
   durationMs: number;
   currentMs: number;
   /** Leaves the device's power to something else for now. */
@@ -76,6 +60,7 @@ export function useTracking({
   file,
   fileKey,
   points,
+  canCount,
   durationMs,
   currentMs,
   isPaused,
@@ -161,6 +146,16 @@ export function useTracking({
       ),
     [tracks, working]
   );
+  // Not before all of it is tracked: the more there is, the better it shows
+  // where the court is.
+  const isAllTracked = left.length === 0;
+  const rallies = useMemo(
+    () =>
+      canCount && isAllTracked && tracks
+        ? matchRallies(points, tracks, durationMs)
+        : NO_RALLIES,
+    [canCount, isAllTracked, tracks, points, durationMs]
+  );
   const isWatchingNext =
     next !== undefined &&
     next.startMs <= currentMs + 1_000 &&
@@ -169,6 +164,8 @@ export function useTracking({
   return {
     /** What to draw; null while it's off, or can't be done. */
     flights: isOn && !isCameraMoving ? flights : null,
+    /** The points' rallies, switched on or not. */
+    rallies,
     /** Is some of it still to be found in this part of the video? */
     isMissingIn: (part: Stretch): boolean =>
       isOn &&

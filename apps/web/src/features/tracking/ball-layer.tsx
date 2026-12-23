@@ -1,20 +1,19 @@
 import { type RefObject, useEffect, useRef } from 'react';
-import type { Flight } from './ball-path';
-import { drawTrail } from './ball-trail';
+import { drawTracking, type Tracked } from './draw-tracking';
 
 type BallLayerProps = {
   videoRef: RefObject<HTMLVideoElement | null>;
-  flights: readonly Flight[];
+  tracked: Tracked;
   /** The picture's size on the page. */
   width: number;
   height: number;
 };
 
-/** The ball's path over the playing video, drawn with each of its pictures:
- *  the page's own clock is too coarse, and the path would lag behind. */
+/** The ball's path and the shots over the playing video, drawn with each of its
+ *  pictures: the page's own clock is too coarse, and they would lag behind. */
 export function BallLayer({
   videoRef,
-  flights,
+  tracked,
   width,
   height,
 }: BallLayerProps) {
@@ -30,7 +29,7 @@ export function BallLayer({
     canvas.height = Math.round(height * ratio);
     const draw = (sec: number) => {
       context.clearRect(0, 0, canvas.width, canvas.height);
-      drawTrail(context, flights, sec * 1000, 2.5 * ratio);
+      drawTracking(context, tracked, sec * 1000, 560 * ratio);
     };
     draw(video.currentTime);
     let next = 0;
@@ -40,7 +39,7 @@ export function BallLayer({
     };
     next = video.requestVideoFrameCallback(onPicture);
     return () => video.cancelVideoFrameCallback(next);
-  }, [videoRef, flights, width, height]);
+  }, [videoRef, tracked, width, height]);
 
   return (
     <canvas

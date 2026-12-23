@@ -8,6 +8,7 @@ type PlayerSettings = {
   scoreSize: OverlaySize;
   tracking: boolean;
   sound: boolean;
+  skipBreaks: boolean;
 };
 
 const DEFAULTS: PlayerSettings = {
@@ -15,14 +16,19 @@ const DEFAULTS: PlayerSettings = {
   scoreSize: 'm',
   tracking: false,
   sound: true,
+  skipBreaks: false,
 };
 
 const isStored = (value: unknown): value is Partial<PlayerSettings> => {
   if (typeof value !== 'object' || value === null) return false;
-  const { score, scoreSize, tracking, sound } = { ...DEFAULTS, ...value };
+  const { scoreSize, ...switches } = { ...DEFAULTS, ...value };
   return (
-    [score, tracking, sound].every(isBoolean) &&
-    Object.hasOwn(OVERLAY_SIZES, scoreSize)
+    [
+      switches.score,
+      switches.tracking,
+      switches.sound,
+      switches.skipBreaks,
+    ].every(isBoolean) && Object.hasOwn(OVERLAY_SIZES, scoreSize)
   );
 };
 

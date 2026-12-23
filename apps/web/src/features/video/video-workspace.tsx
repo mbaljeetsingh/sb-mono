@@ -1,9 +1,10 @@
 import type { MatchView } from '@sb/app';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from '@/components/ui/toast';
+import { canCountShots } from '@/features/tracking/count-shots';
 import { useTracking } from '@/features/tracking/use-tracking';
 import { useWakeLock } from '@/hooks/use-wake-lock';
-import { isHighlight, pointsInVideo } from '@/lib/played-points';
+import { pointsInVideo } from '@/lib/played-points';
 import { buildSnapshotPlan, entryAt, planForWindow } from '@/lib/snapshot-plan';
 import { assessRecordingFit } from '@/lib/video-metadata';
 import type { Shown } from './as-shown';
@@ -11,7 +12,7 @@ import type { Clip } from './clips';
 import { ClipsList } from './clips-list';
 import { DropToChange } from './drop-to-change';
 import { LineUpCard } from './line-up-card';
-import type { PlayerLayer } from './player-controls';
+import type { BreaksSwitch, PlayerLayer } from './player-controls';
 import { PointsList } from './points-list';
 import { PointsPanel } from './points-panel';
 import { SaveMenu } from './save-menu';
@@ -21,6 +22,8 @@ import { useLineUp } from './use-line-up';
 import { useOverlaySnapshots } from './use-overlay-snapshots';
 import { usePlayback } from './use-playback';
 import { usePlayerSettings } from './use-player-settings';
+import { useRallies } from './use-rallies';
+import { useSkipBreaks } from './use-skip-breaks';
 import type { Recording } from './use-recording';
 import { useVideoExport } from './use-video-export';
 import { useVideoMatch } from './use-video-match';
@@ -79,12 +82,10 @@ export function VideoWorkspace({
     playback,
     fitOf,
   });
-  const points = useMemo(
+  const linedUp = useMemo(
     () => pointsInVideo(match.points, anchors, durationMs),
     [match.points, anchors, durationMs]
   );
-  const current =
-    points.findLast((p) => p.videoStartMs <= currentMs + SEEK_SLACK_MS) ?? null;
   const plan = useMemo(
     () =>
       planForWindow(
@@ -94,16 +95,9 @@ export function VideoWorkspace({
       ),
     [match.events, anchors, durationMs]
   );
-  const highlights = useMemo(() => points.filter(isHighlight), [points]);
-  const { clips, add, remove } = useClips(
-    highlights,
-    durationMs,
-    match.games.length
-  );
   const snapshots = useOverlaySnapshots();
   const exporter = useVideoExport({
     file: recording.file,
-    plan,
     match,
     scoreSize,
     capture: snapshots.capture,
@@ -124,15 +118,41 @@ export function VideoWorkspace({
     onChange: setTracking,
     file: recording.file,
     fileKey: recording.key,
-    points,
+    points: linedUp,
+    canCount: canCountShots(match.config.sport),
     durationMs,
     currentMs,
     isPaused: isSaving || !hasScore,
   });
-  const shown: Shown = {
-    withScore: hasScore && settings.score,
+  const { points, scores, tracked } = useRallies({
+    matchId,
+    games: match.games,
+    linedUp,
+    plan,
     flights: hasScore ? tracking.flights : null,
+    rallies: tracking.rallies,
+  });
+  const current =
+    points.findLast((p) => p.videoStartMs <= currentMs + SEEK_SLACK_MS) ?? null;
+  const { clips, add, remove } = useClips(
+    points,
+    durationMs,
+    match.games.length
+  );
+  // Counted, they say where the rallies start and end.
+  const breaks: BreaksSwitch | null =
+    isLinedUp && tracking.rallies.size > 0
+      ? {
+          isSkipping: settings.skipBreaks,
+          onChange: (skipBreaks) => change({ skipBreaks }),
+        }
+      : null;
+  const { parts, seekBy } = useSkipBreaks({ breaks, points, clips, playback });
+  const shown: Shown = {
+    scores: hasScore && settings.score ? scores : null,
+    tracked,
     withSound: settings.sound,
+    parts,
   };
   const layers: PlayerLayer[] = [];
   if (hasScore) {
@@ -188,20 +208,21 @@ export function VideoWorkspace({
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-[minmax(0,1fr)_23rem] lg:items-stretch">
         <VideoPlayer
           ref={player}
-          playback={playback}
+          playback={{ ...playback, seekBy }}
           soundUrl={recording.soundUrl}
           match={match}
           points={points}
           current={current}
           scoreAtMs={
-            shown.withScore
-              ? (entryAt(plan, currentMs / 1000)?.replayTimeMs ?? null)
+            shown.scores
+              ? (entryAt(shown.scores, currentMs / 1000)?.replayTimeMs ?? null)
               : null
           }
           scoreSize={scoreSize}
-          flights={shown.flights}
+          tracked={shown.tracked}
           isLiningUp={lineUp.step !== null}
           layers={layers}
+          breaks={breaks}
           onReady={lineUp.begin}
           onClip={() => add(playback.playheadMs())}
         />

@@ -30,6 +30,7 @@ import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@sb/app';
 import { MatchStatsCard } from './match-stats-card';
 import { ResultTitle } from './result-title';
+import { useCountedRallies } from './use-counted-rallies';
 import { publicOrigin } from '@/lib/native';
 import { useAuthStore } from '@/stores/auth';
 import { cn } from '@/lib/utils';
@@ -61,6 +62,7 @@ export function ResultScreen({
     () => gameSheets(events, preset.reducer, config, who),
     [events, preset.reducer, config, who]
   );
+  const rallies = useCountedRallies(matchId, match);
   const { format, updateFormat, isEnded, access } = useMatchRow(matchId);
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   // A finished match's sheet holds names and Delete, none of them a
@@ -176,6 +178,7 @@ export function ResultScreen({
           config={config}
           who={who}
           isDoubles={state.doubles}
+          rallies={rallies}
         />
         {sheets.length > 0 && (
           <section className="flex flex-col gap-3">

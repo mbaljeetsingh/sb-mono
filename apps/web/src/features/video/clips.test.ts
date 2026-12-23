@@ -16,6 +16,7 @@ const point = (over: Partial<VideoHighlightClip>): VideoHighlightClip => ({
   unit: 'game',
   side: 'A',
   gapMs: null,
+  longestMs: 15_000,
   videoStartMs: 10_000,
   videoScoredMs: 16_000,
   videoEndMs: 20_000,
@@ -29,6 +30,12 @@ describe('clipTitle', () => {
     expect(clipTitle(point({ kind: 'point-saved', saved: 'match' }))).toBe(
       'Match point saved'
     );
+  });
+
+  it('says how many shots a long rally had, once they are counted', () => {
+    const long = point({ kind: 'long-rally' });
+    expect(clipTitle(long)).toBe('Long rally');
+    expect(clipTitle({ ...long, shots: 9 })).toBe('Rally of about 9 shots');
   });
 });
 

@@ -15,26 +15,42 @@ const SHORTEST_MS = 1_000;
 /** Lined up again, the same points move a little. The rally is well inside. */
 const SLACK_MS = 1_500;
 
-/** One per point, in the video's order, like the points. */
+/** Every point's, in the video's order. */
+export const pointStretches = (
+  points: readonly VideoPoint[],
+  durationMs: number
+): { point: VideoPoint; stretch: Stretch }[] =>
+  points
+    .map((point, i) => {
+      const last = points[i - 1]?.videoScoredMs ?? -AFTER_LAST_MS;
+      const { videoScoredMs, longestMs } = point;
+      const stretch = {
+        startMs: Math.max(
+          last + AFTER_LAST_MS,
+          videoScoredMs - Math.min(longestMs, LONGEST_MS)
+        ),
+        endMs: Math.min(videoScoredMs + AFTER_TAP_MS, durationMs),
+      };
+      return { point, stretch };
+    })
+    .filter(({ stretch }) => stretch.endMs - stretch.startMs >= SHORTEST_MS);
+
 export const playStretches = (
   points: readonly VideoPoint[],
   durationMs: number
 ): Stretch[] =>
-  points
-    .map(({ videoScoredMs }, i) => {
-      const last = points[i - 1]?.videoScoredMs ?? -AFTER_LAST_MS;
-      return {
-        startMs: Math.max(last + AFTER_LAST_MS, videoScoredMs - LONGEST_MS),
-        endMs: Math.min(videoScoredMs + AFTER_TAP_MS, durationMs),
-      };
-    })
-    .filter(({ startMs, endMs }) => endMs - startMs >= SHORTEST_MS);
+  pointStretches(points, durationMs).map(({ stretch }) => stretch);
 
 export const isSameStretch = (a: Stretch, b: Stretch): boolean =>
   a.startMs === b.startMs && a.endMs === b.endMs;
 
 export const isOverlapping = (a: Stretch, b: Stretch): boolean =>
   a.startMs < b.endMs && b.startMs < a.endMs;
+
+/** Is all of this stretch in what was tracked? */
+export const isCovered = (stretch: Stretch, tracked: Stretch): boolean =>
+  tracked.startMs <= stretch.startMs + SLACK_MS &&
+  tracked.endMs >= stretch.endMs - SLACK_MS;
 
 /** What is still to be tracked, first what plays next from here. */
 export const stretchesLeft = (
@@ -43,11 +59,7 @@ export const stretchesLeft = (
   playheadMs: number
 ): Stretch[] => {
   const left = stretches.filter(
-    ({ startMs, endMs }) =>
-      !tracked.some(
-        (done) =>
-          done.startMs <= startMs + SLACK_MS && done.endMs >= endMs - SLACK_MS
-      )
+    (stretch) => !tracked.some((done) => isCovered(stretch, done))
   );
   return [
     ...left.filter(({ endMs }) => endMs > playheadMs),
