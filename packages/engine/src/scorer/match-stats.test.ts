@@ -147,18 +147,22 @@ describe('matchStats', () => {
     expect(matchStats([start('A'), ...run('AB')], cfg)!.hasPlayers).toBe(false);
   });
 
-  it('has none once partners could have traded names between games', () => {
-    const log = [
-      start('A', true),
-      ...pts('A', 21),
-      ev('game.end'),
-      ...run('AB'),
-    ];
-    expect(matchStats(log, config('badminton-21', 2))!.hasPlayers).toBe(false);
-    // The match was cut to one game after that.
-    expect(matchStats(log, config('badminton-21', 1))!.hasPlayers).toBe(false);
+  it('has none where partners can trade names between games', () => {
+    const first = [start('A', true), ...pts('A', 21)];
+    const second = [...first, ev('game.end'), ...run('AB')];
+    expect(matchStats(second, config('badminton-21', 2))!.hasPlayers).toBe(
+      false
+    );
+    // The start of a second game can be undone, not the trade made there.
+    expect(matchStats(first, config('badminton-21', 2))!.hasPlayers).toBe(
+      false
+    );
+    // Cut to one game since.
+    expect(matchStats(second, config('badminton-21', 1))!.hasPlayers).toBe(
+      false
+    );
     // Here who serves first in a game is in the log.
-    expect(matchStats(log, config('table-tennis-21', 2))!.hasPlayers).toBe(
+    expect(matchStats(second, config('table-tennis-21', 2))!.hasPlayers).toBe(
       true
     );
   });
