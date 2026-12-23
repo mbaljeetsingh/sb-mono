@@ -30,6 +30,7 @@ import type {
   SideId,
 } from '../racquet-shared';
 import {
+  canLogPartnerSwap,
   computeAlternatingServer,
   effectiveConfig,
   initialRacquetState,
@@ -37,6 +38,7 @@ import {
   isGameWon,
   isMatchTiebreakSet,
   isTiebreakScore,
+  logsPartnerSwaps,
   other,
   slotInCourt,
   tennisGameWinner,
@@ -95,13 +97,14 @@ const openingState = (cfg: RacquetConfig, doubles: boolean): RacquetState => ({
 
 /** Per-game resets shared by a won game and a manual `game.end`. */
 const freshGameFields = (
-  cfg: RacquetConfig,
-  doubles: boolean
+  state: RacquetState,
+  cfg: RacquetConfig
 ): Partial<RacquetState> => ({
-  // BWF: each new game starts with both teams' slot-1 in the right court.
-  partnerOnRight: { a: 1, b: 1 },
-  serverNumber: openingServerNumber(cfg, doubles),
+  // Partners start a new game where they started the last one.
+  partnerOnRight: state.startsOnRight,
+  serverNumber: openingServerNumber(cfg, state.doubles),
   serverIsPartner: false,
+  hasLostServe: false,
   receiverSwap: null,
   points: { a: 0, b: 0 },
   atInterval: false,
@@ -113,7 +116,7 @@ const freshGameFields = (
 
 /** A change of server (a new hand): the run and the box it starts from
  *  (squash's choice; side-out doubles' first server) reset. */
-const newHand = { serveRun: 0, handBox: 'right' } as const;
+const newHand = { serveRun: 0, handBox: 'right', hasLostServe: true } as const;
 
 function applyEvent(
   state: RacquetState,
@@ -153,7 +156,7 @@ function applyEvent(
       if (state.matchOver) return state;
       return {
         ...state,
-        ...freshGameFields(cfg, state.doubles),
+        ...freshGameFields(state, cfg),
         games: [...state.games, { a: 0, b: 0 }],
         betweenGames: false,
         endsChange: false,
@@ -210,6 +213,20 @@ function applyEvent(
           ...state.firstServerByGame,
           [liveGameIndex(state)]: ev.slot,
         },
+      };
+    }
+
+    case 'partners.swap': {
+      if (state.matchOver || !logsPartnerSwaps(state, cfg)) return state;
+      const team = key(ev.side);
+      const startsOnRight = {
+        ...state.startsOnRight,
+        [team]: state.startsOnRight[team] === 1 ? 2 : 1,
+      };
+      return {
+        ...state,
+        startsOnRight,
+        ...(canLogPartnerSwap(state, cfg) && { partnerOnRight: startsOnRight }),
       };
     }
 
@@ -347,9 +364,7 @@ function closeGame(
     ...working,
     // Match over freezes positions as the final rally left them, for the
     // audience-facing surfaces; otherwise the next game opens fresh.
-    ...(matchOver
-      ? { atInterval: false }
-      : freshGameFields(cfg, working.doubles)),
+    ...(matchOver ? { atInterval: false } : freshGameFields(working, cfg)),
     games: newGames,
     gamesWon,
     betweenGames: !matchOver,
@@ -656,7 +671,7 @@ function applyCorrection(
     !!cfg.setChoiceAt && Math.min(cur.a, cur.b) >= cfg.setChoiceAt;
   return {
     ...base,
-    ...(atGameStart ? freshGameFields(cfg, state.doubles) : {}),
+    ...(atGameStart ? freshGameFields(state, cfg) : {}),
     points: { a: 0, b: 0 },
     inTiebreak: false,
     gameTarget: keepsTarget ? state.gameTarget : null,

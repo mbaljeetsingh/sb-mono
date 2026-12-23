@@ -25,6 +25,7 @@ export type {
 // which has to live here because the config fields mean different things per
 // scoring mode (see formatHeadline).
 export {
+  canLogPartnerSwap,
   formatDetail,
   formatHeadline,
   effectiveConfig,

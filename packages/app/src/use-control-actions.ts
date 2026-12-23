@@ -1,8 +1,10 @@
 import {
+  canLogPartnerSwap,
   type GameScore,
   type SideId,
   swapTeamPlayers,
   matchStartEvent,
+  nextGameEvent,
   isPreMatchLog,
   otherSide,
   undoLog,
@@ -103,7 +105,7 @@ export function useControlActions(
         'undo'
       );
     },
-    startNextGame: () => emit({ type: 'game.end' }),
+    startNextGame: () => emit(nextGameEvent(state.doubles)),
     /** Change ends: logged, so the TV and every other device follow. Pre-match
      *  it also mirrors who serves first. A device that can't score only
      *  turns its own view, to match where its viewer sits. */
@@ -124,10 +126,15 @@ export function useControlActions(
       restart(otherSide(firstServer()));
     },
     swapPartners(side: SideId) {
-      // Table-tennis doubles after game one: the serving pair's choice is an
-      // event, since renaming would rewrite who served in earlier games.
+      // From the second game on a swap is an event, since renaming would
+      // rewrite who played in earlier games. In table-tennis doubles it is
+      // the serving pair's choice.
       if (config.serveRule === 'alternate' && state.doubles && !isPreMatch) {
         emit({ type: 'serve.choose', slot: state.serverSlot === 1 ? 2 : 1 });
+        return;
+      }
+      if (canLogPartnerSwap(state, config)) {
+        emit({ type: 'partners.swap', side }, 'select');
         return;
       }
       haptic('select');

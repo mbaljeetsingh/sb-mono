@@ -71,7 +71,7 @@ export const benignArb: fc.Arbitrary<Draft> = fc.oneof(
 );
 
 /** Events the reducer accepts only in some states (squash's box and set
- *  choice, table-tennis doubles' first server). */
+ *  choice, table-tennis doubles' first server, partners trading places). */
 export const guardedArb: fc.Arbitrary<Draft> = fc.oneof(
   courtArb.map((court): Draft => ({ type: 'serve.box', court })),
   fc.constantFrom<1 | 2>(1, 2).map((slot): Draft => ({
@@ -81,7 +81,8 @@ export const guardedArb: fc.Arbitrary<Draft> = fc.oneof(
   fc.integer({ min: 7, max: 12 }).map((to): Draft => ({
     type: 'game.target',
     to,
-  }))
+  })),
+  sideArb.map((side): Draft => ({ type: 'partners.swap', side }))
 );
 
 /** Ways a match ends without being played out. */
@@ -126,7 +127,23 @@ const actionArb: fc.Arbitrary<Action> = fc.oneof(
       sideArb.map((side): Draft => ({ type: 'penalty', side, card: 'red' }))
     ),
   },
-  { weight: 6, arbitrary: one(fc.constant<Draft>({ type: 'game.end' })) },
+  {
+    // The next game, with partners trading places before its first rally, or
+    // too late: under side-out that one may leave the score at 0–0.
+    weight: 6,
+    arbitrary: events(
+      fc
+        .tuple(
+          fc.array(sideArb, { maxLength: 1 }),
+          fc.array(sideArb, { maxLength: 2 })
+        )
+        .map(([rallies, swaps]) => [
+          { type: 'game.end' },
+          ...rallies.map(point),
+          ...swaps.map((side): Draft => ({ type: 'partners.swap', side })),
+        ])
+    ),
+  },
   { weight: 12, arbitrary: fc.constant<Action>({ kind: 'undo' }) },
   { weight: 12, arbitrary: one(guardedArb) },
   { weight: 3, arbitrary: one(terminalArb) }

@@ -108,6 +108,7 @@ const previewState: RacquetState = {
   serverCourt: 'right',
   serverNumber: 1,
   serverIsPartner: false,
+  hasLostServe: false,
   serverSlot: 1,
   receiverSlot: 1,
   doubles: false,
@@ -136,6 +137,7 @@ const previewState: RacquetState = {
   timeout: null,
   suspended: false,
   partnerOnRight: { a: 1, b: 1 },
+  startsOnRight: { a: 1, b: 1 },
   cards: {
     a: { yellow: 0, red: 0, black: 0 },
     b: { yellow: 0, red: 0, black: 0 },

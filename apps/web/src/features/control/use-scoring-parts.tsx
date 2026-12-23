@@ -3,6 +3,7 @@ import { useOnline } from '@sb/sync/react';
 import {
   type SideId,
   unitNoun,
+  canLogPartnerSwap,
   completedGames,
   openServeBox,
   otherSide,
@@ -136,6 +137,7 @@ export function useScoringParts(
       windows,
       isDoubles: meta.isDoubles,
       isTableTennisChoice,
+      isLogged: canLogPartnerSwap(state, config),
       canEditMatch: access.canEditMatch,
       players: names.players,
       nearSide,

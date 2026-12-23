@@ -799,6 +799,75 @@ describe('badminton doubles — partner rotation (BWF Law 8)', () => {
   });
 });
 
+describe('badminton doubles — partners trade places between games', () => {
+  const doubles = { ...badminton21, doubles: true };
+  const game = (winner: SideId) => points(Array<SideId>(21).fill(winner));
+  const swap = (side: SideId) => ev('partners.swap', { side });
+  const play = (events: RacquetEvent[]) =>
+    reduce([start('A'), ...events], doubles);
+  /** Who serves to whom: "A2→B1". */
+  const serve = (...events: RacquetEvent[]) => {
+    const s = play(events);
+    const receiving = s.servingSide === 'A' ? 'B' : 'A';
+    return `${s.servingSide}${s.serverSlot}→${receiving}${s.receiverSlot}`;
+  };
+  const game2 = [...game('A'), ev('game.end')];
+
+  it('the other partner serves or receives first, and play goes on from there', () => {
+    expect(serve(...game2)).toBe('A1→B1');
+    expect(serve(...game2, swap('A'))).toBe('A2→B1');
+    expect(serve(...game2, swap('B'))).toBe('A1→B2');
+    expect(serve(...game2, swap('A'), swap('A'))).toBe('A1→B1');
+    expect(serve(...game2, swap('A'), point('A'))).toBe('A2→B2');
+    expect(serve(...game2, swap('A'), point('A'), point('B'))).toBe('B2→A2');
+  });
+
+  it('they start the game after it that way too, and this one played again', () => {
+    const swapped = [...game2, swap('A')];
+    expect(serve(...swapped, ...game('B'), ev('game.end'))).toBe('B1→A2');
+    const reset = ev('score.correct', {
+      games: [
+        { a: 21, b: 0 },
+        { a: 0, b: 0 },
+      ],
+      gamesWon: { a: 1, b: 0 },
+    });
+    expect(serve(...swapped, point('A'), reset)).toBe('A2→B1');
+  });
+
+  it('holds when the start of the game is undone, and the game starts again', () => {
+    const undone = applyUndo([start('A'), ...game2, swap('A')]);
+    expect(undone.map((e) => e.type)).not.toContain('game.end');
+    expect(serve(...undone.slice(1), ev('game.end'))).toBe('A2→B1');
+  });
+
+  it('counts for the coming game at once when it is logged between games', () => {
+    expect(serve(...game('A'), swap('A'))).toBe('A2→B1');
+    // A rally opens the next game too.
+    expect(serve(...game('A'), swap('A'), point('A'))).toBe('A2→B2');
+  });
+
+  it('waits for its game when the last rally before it is played again', () => {
+    const again = applyUndo(applyUndo([start('A'), ...game2, swap('A')]));
+    const at20 = again.slice(1);
+    expect(play(at20).games).toEqual([{ a: 20, b: 0 }]);
+    expect(serve(...at20, point('A'), ev('game.end'))).toBe('A2→B1');
+  });
+
+  it.each([
+    ['in the first game', []],
+    ['once a game is under way', [...game2, point('A')]],
+  ])('moves nobody %s, only in the next one', (_, events) => {
+    expect(serve(...events, swap('A'))).toBe(serve(...events));
+    expect(serve(...events, swap('A'), ev('game.end'))).toBe('A2→B1');
+  });
+
+  it('is ignored after the match', () => {
+    const over = [...game2, ev('walkover', { winner: 'A' })];
+    expect(play([...over, swap('A')])).toEqual(play(over));
+  });
+});
+
 describe('penalty cards (BWF Law 16)', () => {
   it('yellow card increments count without changing score', () => {
     const s = reduce(
