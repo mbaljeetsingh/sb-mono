@@ -1,11 +1,11 @@
-import { prefKeys, type MatchView } from '@sb/app';
+import type { MatchView } from '@sb/app';
 import type { SideId } from '@sb/engine';
-import { useMemo } from 'react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import type { RallyShotsPatch } from '@sb/sync';
+import { useSyncClient } from '@sb/sync/react';
+import { useCallback, useMemo, useState } from 'react';
 import { buildPlayedPoints } from '@/lib/played-points';
-import { isRallyShots, type RallyShots } from '@/lib/rally-shots';
 
-/** A rally whose shots were counted in the match's video, on this device. */
+/** A rally whose shots were counted in the match's video. */
 export type CountedRally = {
   /** Who won it. */
   side: SideId;
@@ -16,18 +16,31 @@ export type CountedRally = {
   score: { before: string; after: string };
 };
 
-const NONE: RallyShots = {};
+const NONE: RallyShotsPatch = {};
 
-export function useCountedRallies(
-  matchId: string,
-  { events, preset, config }: MatchView['match']
-): CountedRally[] {
-  const [shotsOf] = useLocalStorage(
-    prefKeys.rallyShots(matchId),
-    NONE,
-    isRallyShots
+/** The counted rallies, for the match's stats. More are shown on this page, and
+ *  kept with the match where this device may change it. */
+export function useCountedRallies(matchId: string, { row, match }: MatchView) {
+  const { matchRows } = useSyncClient();
+  const { rallyShots } = row;
+  const { canEditMatch } = row.access;
+  const [onThisPage, setOnThisPage] = useState(NONE);
+
+  const keepShots = useCallback(
+    (shots: RallyShotsPatch) => {
+      setOnThisPage((before) => ({ ...before, ...shots }));
+      if (!canEditMatch) return;
+      matchRows
+        .get(matchId)
+        .updateRallyShots(shots)
+        .catch((error: unknown) => console.warn('[result] keep shots', error));
+    },
+    [matchRows, matchId, canEditMatch]
   );
-  return useMemo(() => {
+
+  const { events, preset, config } = match;
+  const rallies = useMemo((): CountedRally[] => {
+    const shotsOf = { ...rallyShots, ...onThisPage };
     if (Object.keys(shotsOf).length === 0) return [];
     return buildPlayedPoints(events, preset.reducer, config).flatMap(
       ({ id, side, gameIndex, scoreText }) => {
@@ -37,5 +50,7 @@ export function useCountedRallies(
           : [];
       }
     );
-  }, [shotsOf, events, preset.reducer, config]);
+  }, [rallyShots, onThisPage, events, preset.reducer, config]);
+
+  return { rallies, keepShots };
 }

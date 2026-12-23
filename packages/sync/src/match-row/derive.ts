@@ -5,7 +5,7 @@ import {
   sportPresets,
 } from '@sb/engine';
 import type { Json } from '@sb/shared';
-import type { MatchRowRecord } from '../remote/client';
+import type { MatchRowRecord, MatchRowUpdate } from '../remote/client';
 
 // Pure mapping from a `matches` row to the slices surfaces consume. Each
 // slice keeps its identity while its columns are unchanged, so a theme change
@@ -34,6 +34,14 @@ export type MatchFormat = { preset: SportPresetId; gamesToWin: number };
 
 /** `overlay_theme_id`, with the baseline theme for a blank. */
 export type ThemeChoice = { overlay: string };
+
+/** About how many shots a rally had, by the id of the point it made; one that
+ *  wasn't counted is missing. */
+export type RallyShots = Readonly<Record<string, number>>;
+
+/** The counts that change; null takes one away. The rest stay: a match can be
+ *  in several videos. */
+export type RallyShotsPatch = Readonly<Record<string, number | null>>;
 
 export type ActiveScorer = {
   /** `matches.active_scorer_device_id` — stamped by the events trigger or `claim_scoring`. */
@@ -97,6 +105,34 @@ export const themeFromRow = (row: MatchRowRecord): ThemeChoice => ({
   overlay: row.overlay_theme_id || DEFAULT_OVERLAY_THEME,
 });
 
+export const rallyShotsFromRow = ({
+  rally_shots: shots,
+}: MatchRowRecord): RallyShots => {
+  // Missing altogether from a row saved before there were any.
+  if (!shots || typeof shots !== 'object' || Array.isArray(shots)) {
+    return NO_RALLY_SHOTS;
+  }
+  return Object.fromEntries(
+    Object.entries(shots).filter(
+      (entry): entry is [string, number] => typeof entry[1] === 'number'
+    )
+  );
+};
+
+/** The row with an edit over it: its columns, but of the rallies' shots only
+ *  the counts that change, as update_match takes them. */
+export const withEdit = (
+  row: MatchRowRecord,
+  edit: MatchRowUpdate
+): MatchRowRecord => {
+  const shown = { ...row, ...edit } as MatchRowRecord;
+  if (!edit.rally_shots) return shown;
+  const [before, change] = [row, edit].map(
+    ({ rally_shots: shots }) => shots as RallyShotsPatch | null
+  );
+  return { ...shown, rally_shots: { ...before, ...change } };
+};
+
 export const scorerFromRow = (
   row: MatchRowRecord | null,
   deviceId: string
@@ -141,6 +177,8 @@ export const DEFAULT_FORMAT: MatchFormat = {
 export const DEFAULT_THEME: ThemeChoice = {
   overlay: DEFAULT_OVERLAY_THEME,
 };
+
+export const NO_RALLY_SHOTS: RallyShots = {};
 
 /** Structural equality for the small JSON-ish slices above. */
 export const sameShape = (a: unknown, b: unknown): boolean =>

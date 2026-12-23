@@ -339,6 +339,34 @@ describe('writing', () => {
     expect(lastUpdate()).toEqual({ ended_at: null });
   });
 
+  it('keeps the shots of the rallies given, and leaves the rest', async () => {
+    fake.seedMatch({ id: MATCH, rally_shots: { a: 4, b: 9 } });
+    const store = await open();
+    await store.updateRallyShots({ a: 4, b: null, c: 6 });
+    // Only what's new.
+    expect(lastUpdate()).toEqual({ rally_shots: { b: null, c: 6 } });
+    expect(store.getSnapshot().rallyShots).toEqual({ a: 4, c: 6 });
+  });
+
+  it('keeps the shots of a long match when another edit comes in', async () => {
+    const shots = Object.fromEntries(
+      Array.from({ length: 170 }, (_, i) => [`rally-${i}`, 5])
+    );
+    fake.seedMatch({ id: MATCH, rally_shots: shots });
+    const store = await open();
+    fake.updateRow('matches', MATCH, { active_scorer_device_id: 'dev-2' });
+    await settle();
+    expect(store.getSnapshot().scorer.deviceId).toBe('dev-2');
+    expect(store.getSnapshot().rallyShots).toEqual(shots);
+  });
+
+  it('sends nothing when the rallies have those shots already', async () => {
+    fake.seedMatch({ id: MATCH, rally_shots: { a: 4 } });
+    const store = await open();
+    await store.updateRallyShots({ a: 4, b: null });
+    expect(lastUpdate()).toBeUndefined();
+  });
+
   it('shows an edit immediately and holds it against stale realtime rows', async () => {
     fake.seedMatch({ id: MATCH });
     const store = await open();
@@ -436,6 +464,33 @@ describe('editing without a connection', () => {
     });
     expect(await saved()).toBeUndefined();
     expect(reopened.getSnapshot().meta.round).toBe('Final');
+  });
+
+  it('keeps shots counted offline until they can be sent', async () => {
+    fake.seedMatch({ id: MATCH });
+    const { openCourt, setOnline, saved } = await device();
+    const store = await openCourt();
+    await setOnline(false);
+    await store.updateRallyShots({ a: 4 });
+    expect(await saved()).toEqual({ rally_shots: { a: 4 } });
+    await setOnline(true);
+    expect(fake.tables.matches.get(MATCH)?.rally_shots).toEqual({ a: 4 });
+    expect(await saved()).toBeUndefined();
+  });
+
+  it('adds shots counted offline to those counted elsewhere meanwhile', async () => {
+    fake.seedMatch({ id: MATCH, rally_shots: { a: 4 } });
+    const { openCourt, setOnline } = await device();
+    const store = await openCourt();
+    await setOnline(false);
+    await store.updateRallyShots({ b: 6 });
+    await store.updateRallyShots({ a: null, c: 7 });
+    expect(store.getSnapshot().rallyShots).toEqual({ b: 6, c: 7 });
+    fake.updateRow('matches', MATCH, { rally_shots: { a: 4, d: 9 } });
+    await setOnline(true);
+    const kept = { b: 6, c: 7, d: 9 };
+    expect(fake.tables.matches.get(MATCH)?.rally_shots).toEqual(kept);
+    expect(store.getSnapshot().rallyShots).toEqual(kept);
   });
 
   it('tries again after a pause when the server gives no answer', async () => {

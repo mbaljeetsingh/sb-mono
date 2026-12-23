@@ -1,7 +1,5 @@
 import { useCallback } from 'react';
 import { useLocalStorage } from '@/hooks/use-local-storage';
-import type { PlayedGame } from '@/lib/played-points';
-import { keepRallyShots } from '@/lib/rally-shots';
 import {
   type Anchor,
   type AnchorMap,
@@ -25,18 +23,12 @@ export function useAnchors(matchId: string, fileKey: string) {
 
   /** Null: that game isn't in this video. */
   const setAnchor = useCallback(
-    ({ index, points }: PlayedGame, anchor: Anchor | null) => {
-      const last = anchors[index];
-      // Moved, the shots counted there may be other points'.
-      if (last && JSON.stringify(last) !== JSON.stringify(anchor)) {
-        keepRallyShots(matchId, points);
-      }
+    (game: number, anchor: Anchor | null) =>
       setStored((current) => ({
         ...current,
-        [fileKey]: { ...current[fileKey], [index]: anchor },
-      }));
-    },
-    [matchId, fileKey, anchors, setStored]
+        [fileKey]: { ...current[fileKey], [game]: anchor },
+      })),
+    [fileKey, setStored]
   );
 
   return { anchors, setAnchor };

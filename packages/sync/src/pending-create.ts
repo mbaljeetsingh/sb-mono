@@ -109,6 +109,7 @@ export const rowFromInsert = (
     overlay_theme_id: '',
     owner_id: null,
     players: {},
+    rally_shots: null,
     round: null,
     started_at: null,
     team_name_a: null,

@@ -23,7 +23,7 @@ export type LineUpStep = {
 type LineUpOptions = {
   games: readonly PlayedGame[];
   anchors: AnchorMap;
-  setAnchor: (game: PlayedGame, anchor: Anchor | null) => void;
+  setAnchor: (game: number, anchor: Anchor | null) => void;
   playback: Playback;
   /** Whether the filming time fits the match, for a video this long. */
   fitOf: (durationMs: number) => RecordingFit | null;
@@ -83,7 +83,7 @@ export function useLineUp({
     if (!step) return;
     const { game, isSingle } = step;
     const known = { ...step.known, [game.index]: anchor };
-    setAnchor(game, anchor);
+    setAnchor(game.index, anchor);
     if (isSingle) finish(known, playback.durationMs, game);
     else goOn(known, playback.durationMs);
   };

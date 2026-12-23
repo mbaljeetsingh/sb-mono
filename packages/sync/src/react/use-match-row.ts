@@ -4,6 +4,7 @@ import {
   DEFAULT_FORMAT,
   DEFAULT_META,
   DEFAULT_THEME,
+  NO_RALLY_SHOTS,
   scorerFromRow,
 } from '../match-row/derive';
 import type { MatchFormat, MatchMeta, ThemeChoice } from '../match-row/derive';
@@ -19,6 +20,7 @@ const IDLE: MatchRowSnapshot = {
   meta: DEFAULT_META,
   format: DEFAULT_FORMAT,
   theme: DEFAULT_THEME,
+  rallyShots: NO_RALLY_SHOTS,
   scorer: scorerFromRow(null, ''),
   isEnded: false,
   startedAt: null,

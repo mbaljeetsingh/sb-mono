@@ -428,6 +428,16 @@ export class FakeSupabase {
         if (!match) return raise('match not found');
         if (role !== 'owner') return denied('not the owner of this match');
         const { owner_id: _o, id: _i, ...patch } = args.p_patch as Row;
+        if (patch.rally_shots) {
+          // Only the counts given change, and null takes one away.
+          const shots = Object.entries({
+            ...(match.rally_shots as object | null),
+            ...(patch.rally_shots as object),
+          });
+          patch.rally_shots = Object.fromEntries(
+            shots.filter(([, count]) => count !== null)
+          );
+        }
         return ok(this.updateRow('matches', match.id, patch));
       }
       case 'delete_match': {
@@ -602,6 +612,7 @@ export class FakeSupabase {
       overlay_theme_id: 'broadcast-classic',
       owner_id: null,
       players: {},
+      rally_shots: null,
       round: null,
       sport_family: 'racquet',
       sport_preset: 'badminton-21',
@@ -750,7 +761,11 @@ export class FakeSupabase {
     const next = {
       ...current,
       ...patch,
-      ...(table === 'matches' ? { updated_at: this.now() } : {}),
+      // Shots counted later, and nothing else, don't make it the latest match.
+      ...(table === 'matches' &&
+      Object.keys(patch).some((column) => column !== 'rally_shots')
+        ? { updated_at: this.now() }
+        : {}),
     } as Row;
     this.tables[table].set(id, next);
     this.emit(table, 'UPDATE', next, current);
@@ -775,9 +790,16 @@ export class FakeSupabase {
   ) {
     if (!this.realtime) return;
     const subject = next ?? old;
-    // Like Supabase with default replica identity: DELETE carries only the key.
+    // Like Supabase with default replica identity: DELETE carries only the key,
+    // and UPDATE leaves out a big value that didn't change.
+    const isLeftOut = (column: string, value: unknown) =>
+      event === 'UPDATE' &&
+      value === old?.[column] &&
+      (JSON.stringify(value)?.length ?? 0) > 2_000;
     const payload = {
-      new: next ? { ...next } : {},
+      new: Object.fromEntries(
+        Object.entries(next ?? {}).filter((entry) => !isLeftOut(...entry))
+      ),
       old: old ? (event === 'DELETE' ? { id: old.id } : { ...old }) : {},
     };
     const targets = [...this.channels].flatMap((c) =>

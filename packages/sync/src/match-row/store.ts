@@ -9,12 +9,15 @@
 // so an unrelated realtime UPDATE (the active-scorer trigger, another device's
 // theme change) carrying the old value can't flicker an edit back. Rows older
 // than the one held (by the trigger-maintained `updated_at`) are ignored, so
-// a slow fetch can't overwrite a newer realtime row.
+// a slow fetch can't overwrite a newer realtime row. (The rallies' shots alone
+// don't move it: a fetch under way as they're saved can hide them until the
+// next row.)
 //
 // An edit the server couldn't be reached for waits on the device
 // (`sb:pending-update:{id}`), shown over the server's row, and is sent when
 // the device is back online. It holds one value per column, the latest, so
-// sending it twice changes nothing.
+// sending it twice changes nothing. (Of the rallies' shots, that's every count
+// that changed: the server puts them over the ones it has.)
 
 import type { SportPresetId } from '@sb/engine';
 import type { Json } from '@sb/shared';
@@ -35,15 +38,20 @@ import {
   DEFAULT_FORMAT,
   DEFAULT_META,
   DEFAULT_THEME,
+  NO_RALLY_SHOTS,
   type MatchFormat,
   type MatchMeta,
+  type RallyShots,
+  type RallyShotsPatch,
   type ThemeChoice,
   formatFromRow,
   isPresetId,
   keep,
   metaFromRow,
+  rallyShotsFromRow,
   scorerFromRow,
   themeFromRow,
+  withEdit,
 } from './derive';
 
 export type MatchRowStatus =
@@ -64,6 +72,7 @@ export type MatchRowSnapshot = {
   meta: MatchMeta;
   format: MatchFormat;
   theme: ThemeChoice;
+  rallyShots: RallyShots;
   scorer: ActiveScorer;
   isEnded: boolean;
   /** `matches.started_at` in ms — the replay / video-sync anchor. */
@@ -111,6 +120,7 @@ export interface MatchRowStore extends ReadableStore<MatchRowSnapshot> {
   /** `sport_preset` and/or `config` ({ gamesToWin }). */
   updateFormat(patch: Partial<MatchFormat>): Promise<void>;
   updateTheme(patch: Partial<ThemeChoice>): Promise<void>;
+  updateRallyShots(patch: RallyShotsPatch): Promise<void>;
   /**
    * Stamp or clear `ended_at` when the engine's matchOver flips. Ending
    * revokes token-path co-scorers server-side; clearing (a correction that
@@ -163,6 +173,7 @@ const INITIAL = (deviceId: string): MatchRowSnapshot => ({
   meta: DEFAULT_META,
   format: DEFAULT_FORMAT,
   theme: DEFAULT_THEME,
+  rallyShots: NO_RALLY_SHOTS,
   scorer: scorerFromRow(null, deviceId),
   isEnded: false,
   startedAt: null,
@@ -235,7 +246,7 @@ export const createMatchRowStore = ({
   const emit = () => {
     const prev = state.getSnapshot();
     const row = serverRow
-      ? ({ ...serverRow, ...waiting, ...overlay } as MatchRowRecord)
+      ? withEdit(serverRow, { ...waiting, ...overlay })
       : null;
     const format = row ? formatFromRow(row, prev.format) : prev.format;
     const isClubMatch = !!row?.club_id;
@@ -250,6 +261,10 @@ export const createMatchRowStore = ({
       meta: keep(prev.meta, row ? metaFromRow(row) : DEFAULT_META),
       format: keep(prev.format, format),
       theme: keep(prev.theme, row ? themeFromRow(row) : DEFAULT_THEME),
+      rallyShots: keep(
+        prev.rallyShots,
+        row ? rallyShotsFromRow(row) : NO_RALLY_SHOTS
+      ),
       scorer: keep(prev.scorer, scorerFromRow(row, deviceId)),
       isEnded: !!row?.ended_at,
       startedAt: row?.started_at ? time(row.started_at) : null,
@@ -395,9 +410,11 @@ export const createMatchRowStore = ({
       incoming < current
     )
       return;
-    serverRow = row;
+    // Realtime leaves out a big value that didn't change: the shots of a long
+    // match's rallies.
+    serverRow = { ...serverRow, ...row };
     status = 'ready';
-    void saveRow(row);
+    void saveRow(serverRow);
   };
 
   /** Use the saved row while nothing better has arrived. */
@@ -669,9 +686,10 @@ export const createMatchRowStore = ({
     };
 
     // A row still waiting on this device isn't on the server to update: the
-    // edit joins the row and goes up with it. (Not its end: that isn't part
-    // of a new row, and is set once the points are up.)
-    if (isPendingCreate && amendQueued && !('ended_at' in patch)) {
+    // edit joins the row and goes up with it. (Not its end or its rallies'
+    // shots: they aren't part of a new row, and are set once it's up.)
+    const isPartOfNew = !('ended_at' in patch) && !('rally_shots' in patch);
+    if (isPendingCreate && amendQueued && isPartOfNew) {
       const isAmended = await amendQueued(patch).catch((error: unknown) => {
         console.warn('[sync] editing a queued match failed', error);
         return false;
@@ -769,6 +787,24 @@ export const createMatchRowStore = ({
     return write(update);
   };
 
+  const updateRallyShots = async (patch: RallyShotsPatch) => {
+    // Until then there's no telling what's news.
+    await loadedPromise;
+    const { row, rallyShots } = current();
+    const news = Object.entries(patch).filter(
+      ([id, shots]) => shots !== (rallyShots[id] ?? null)
+    );
+    if (!row || news.length === 0) return;
+    // This edit takes the place of one the server doesn't have yet.
+    const { rally_shots: unsent } = { ...waiting, ...overlay };
+    await write({
+      rally_shots: {
+        ...(unsent as RallyShotsPatch | null | undefined),
+        ...Object.fromEntries(news),
+      },
+    });
+  };
+
   const claimScoring = async () => {
     const { error } = await supabase.rpc('claim_scoring', {
       p_match_id: matchId,
@@ -820,6 +856,7 @@ export const createMatchRowStore = ({
     updateMeta,
     updateFormat,
     updateTheme,
+    updateRallyShots,
     setEnded: (isEnded) =>
       write({ ended_at: isEnded ? new Date(now()).toISOString() : null }),
     claimScoring,

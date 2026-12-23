@@ -62,7 +62,7 @@ export function ResultScreen({
     () => gameSheets(events, preset.reducer, config, who),
     [events, preset.reducer, config, who]
   );
-  const rallies = useCountedRallies(matchId, match);
+  const { rallies, keepShots } = useCountedRallies(matchId, view);
   const { format, updateFormat, isEnded, access } = useMatchRow(matchId);
   const isAdmin = useAuthStore((s) => s.role === 'admin');
   // A finished match's sheet holds names and Delete, none of them a
@@ -143,7 +143,7 @@ export function ResultScreen({
         />
         {/* Admins only while it's new. */}
         {isAdmin && events.some((event) => event.type === 'point') && (
-          <MatchVideo matchId={matchId} view={view} />
+          <MatchVideo matchId={matchId} view={view} onCounted={keepShots} />
         )}
         <div className={cn('grid gap-3', isToday && 'grid-cols-2')}>
           {isToday && (

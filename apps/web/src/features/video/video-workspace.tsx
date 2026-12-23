@@ -1,4 +1,5 @@
 import type { MatchView } from '@sb/app';
+import type { RallyShotsPatch } from '@sb/sync';
 import { useCallback, useEffect, useMemo, useRef } from 'react';
 import { toast } from '@/components/ui/toast';
 import { canCountShots } from '@/features/tracking/count-shots';
@@ -41,6 +42,7 @@ type VideoWorkspaceProps = {
   played: { startMs: number; endMs: number };
   onFiles: (files: File[]) => void;
   onRemove: () => void;
+  onCounted: (shots: RallyShotsPatch) => void;
 };
 
 // Keyed by the file by its parent, so nothing of one video is left in another.
@@ -51,6 +53,7 @@ export function VideoWorkspace({
   played,
   onFiles,
   onRemove,
+  onCounted,
 }: VideoWorkspaceProps) {
   const { team } = view.who;
   const match = useVideoMatch(view);
@@ -125,12 +128,12 @@ export function VideoWorkspace({
     isPaused: isSaving || !hasScore,
   });
   const { points, scores, tracked } = useRallies({
-    matchId,
     games: match.games,
     linedUp,
     plan,
     flights: hasScore ? tracking.flights : null,
     rallies: tracking.rallies,
+    onCounted,
   });
   const current =
     points.findLast((p) => p.videoStartMs <= currentMs + SEEK_SLACK_MS) ?? null;
