@@ -76,8 +76,17 @@ export function VideoWorkspace({
     section.current?.scrollIntoView();
   }, [isOpen]);
 
-  const fitOf = (lengthMs: number) =>
-    assessRecordingFit(recording.time, lengthMs, played.startMs, played.endMs);
+  const fitOf = (lengthMs: number) => {
+    const { time, isNamed } = recording;
+    const fit = assessRecordingFit(
+      time,
+      lengthMs,
+      played.startMs,
+      played.endMs
+    );
+    // Named for this match yet not filmed then: a copy, dated when it was made.
+    return isNamed && fit?.verdict === 'unlikely' ? null : fit;
+  };
   const lineUp = useLineUp({
     games: match.games,
     anchors,
@@ -100,6 +109,7 @@ export function VideoWorkspace({
   );
   const snapshots = useOverlaySnapshots();
   const exporter = useVideoExport({
+    matchId,
     file: recording.file,
     match,
     scoreSize,

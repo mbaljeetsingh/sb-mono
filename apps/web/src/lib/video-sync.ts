@@ -13,8 +13,39 @@ export type StoredAnchors = Record<string, AnchorMap>;
 
 type LogEvent = { ts: number; type: string };
 
-export const fileFingerprint = (file: File): string =>
+type NamedFile = Pick<File, 'name' | 'size'>;
+
+export const fileFingerprint = (file: NamedFile): string =>
   `${file.name}|${file.size}`;
+
+/** Cameras that cut a recording into files of a set size write whole blocks.
+ *  Any other video has a size of its own. */
+const hasOwnSize = ({ size }: NamedFile) => size % 65_536 !== 0;
+
+/** Which of the files a match was lined up with (by fingerprint) this one is:
+ *  it can have been renamed since. */
+export const knownFingerprint = (
+  file: NamedFile,
+  linedUp: readonly string[]
+): string | undefined => {
+  const own = fileFingerprint(file);
+  if (linedUp.includes(own)) return own;
+  return hasOwnSize(file)
+    ? linedUp.findLast((fingerprint) => fingerprint.endsWith(`|${file.size}`))
+    : undefined;
+};
+
+/** Is the file named for the match, by the id in its link? */
+export const isNamedFor = (matchId: string, { name }: NamedFile): boolean =>
+  name.toUpperCase().includes(matchId.toUpperCase());
+
+/** What the names of the videos saved of it start with: its own, without the
+ *  match's id, or a clip would pass for the match's video. */
+export const savedNameStart = (matchId: string, { name }: NamedFile): string =>
+  name
+    .replace(/\.[^.]+$/, '')
+    .replace(new RegExp(`^${matchId}[\\s_-]*|[\\s_-]*${matchId}`, 'gi'), '') ||
+  'match';
 
 const isAnchor = (value: unknown): value is Anchor =>
   typeof value === 'object' &&
@@ -32,6 +63,17 @@ export const isStoredAnchors = (value: unknown): value is StoredAnchors =>
       isRecord(map) &&
       Object.values(map).every((anchor) => anchor === null || isAnchor(anchor))
   );
+
+/** With a game lined up in a file, which goes last: it's the latest. */
+export const withAnchor = (
+  stored: StoredAnchors,
+  file: string,
+  game: number,
+  anchor: Anchor | null
+): StoredAnchors => {
+  const { [file]: before, ...others } = stored;
+  return { ...others, [file]: { ...before, [game]: anchor } };
+};
 
 /** The games that are lined up, in the order played. */
 const linedUp = (anchors: AnchorMap): { index: number; anchor: Anchor }[] =>

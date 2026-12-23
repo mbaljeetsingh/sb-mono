@@ -1,9 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  isNamedFor,
   isStoredAnchors,
+  knownFingerprint,
   lineUpStart,
   matchWindow,
+  savedNameStart,
   scoredInVideo,
+  withAnchor,
 } from './video-sync';
 
 const ev = (type: string, ts: number) => ({ type, ts });
@@ -195,5 +199,84 @@ describe('lineUpStart', () => {
       kind: 'outside',
     });
     expect(lineUpStart(0, game, {}, null, HOUR)).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('knownFingerprint', () => {
+  const linedUp = ['IMG_1.mp4|100', 'IMG_2.mp4|200'];
+
+  it('knows a file that was renamed', () => {
+    const file = { name: 'final.mp4', size: 200 };
+    expect(knownFingerprint(file, linedUp)).toBe('IMG_2.mp4|200');
+  });
+
+  it('goes by the name too when it was lined up under both', () => {
+    const file = { name: 'final.mp4', size: 200 };
+    expect(knownFingerprint(file, [...linedUp, 'final.mp4|200'])).toBe(
+      'final.mp4|200'
+    );
+  });
+
+  it('goes by the later line-up of two under older names', () => {
+    const file = { name: 'new.mp4', size: 200 };
+    expect(knownFingerprint(file, [...linedUp, 'final.mp4|200'])).toBe(
+      'final.mp4|200'
+    );
+  });
+
+  it('tells pieces of a set size apart, as some cameras write them', () => {
+    const size = 256 * 1024 * 1024;
+    const pieces = [`piece 1.mp4|${size}`];
+    expect(
+      knownFingerprint({ name: 'piece 2.mp4', size }, pieces)
+    ).toBeUndefined();
+    expect(knownFingerprint({ name: 'piece 1.mp4', size }, pieces)).toBe(
+      pieces[0]
+    );
+  });
+
+  it('doesn’t know another video, even under the same name', () => {
+    const file = { name: 'IMG_2.mp4', size: 1200 };
+    expect(knownFingerprint(file, linedUp)).toBeUndefined();
+  });
+});
+
+describe('isNamedFor', () => {
+  it('finds the match’s id anywhere in the name', () => {
+    const name = '2026-08-01 final 01kyxtpq35ajx29a1knmtw5hn7.mp4';
+    expect(isNamedFor('01KYXTPQ35AJX29A1KNMTW5HN7', { name, size: 1 })).toBe(
+      true
+    );
+    expect(isNamedFor('01KYXSGKMBD3QQ1604JWTG1GGC', { name, size: 1 })).toBe(
+      false
+    );
+  });
+});
+
+describe('savedNameStart', () => {
+  it('is the file’s name without the match’s id', () => {
+    const id = '01KYXTPQ35AJX29A1KNMTW5HN7';
+    const start = (name: string) => savedNameStart(id, { name, size: 1 });
+    expect(start('_DSC2823.v2.MOV')).toBe('_DSC2823.v2');
+    expect(start(`2026-08-01 22-20 ${id}.mp4`)).toBe('2026-08-01 22-20');
+    expect(start(`club_${id.toLowerCase()}_final.mp4`)).toBe('club_final');
+    expect(start(`${id} - final.mp4`)).toBe('final');
+    expect(start(`${id}.mp4`)).toBe('match');
+  });
+});
+
+describe('withAnchor', () => {
+  it('puts the file lined up last at the end, with its other games', () => {
+    const anchor = { videoMs: 5, eventTs: 1 };
+    const stored = withAnchor(
+      { a: { 0: null }, b: { 0: anchor } },
+      'a',
+      1,
+      anchor
+    );
+    expect(Object.entries(stored)).toEqual([
+      ['b', { 0: anchor }],
+      ['a', { 0: null, 1: anchor }],
+    ]);
   });
 });

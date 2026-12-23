@@ -43,7 +43,7 @@ export function MatchVideo({
 }) {
   const { events } = view.match;
   const played = useMemo(() => matchWindow(events), [events]);
-  const { recording, pick, remove } = useRecording(played);
+  const { recording, pick, remove } = useRecording(matchId, played);
   const [isOpening, setOpening] = useState(false);
   const [Workspace, setWorkspace] = useState<typeof VideoWorkspace | null>(
     null
