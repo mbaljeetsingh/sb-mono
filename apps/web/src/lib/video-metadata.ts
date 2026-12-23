@@ -1,20 +1,25 @@
-// Recording-time detection for the post-game render (/m/[id]/render).
+// When a picked video was filmed, for a match's video (features/video).
 //
 // "Is this file the right match?" — answered from the MP4/QuickTime container
 // itself: the moov→mvhd box carries creation_time + duration, written by the
 // camera and preserved by any byte-copy (AirDrop, iCloud, Files, USB). Only a
-// re-encode (editor export, WhatsApp compression) rewrites it. When the
-// container has nothing usable (WebM, stripped metadata), we fall back to the
+// re-encode (editor export, WhatsApp compression) rewrites it. Android stamps
+// the end of the recording instead of the start, see `isStopTime`; an iPhone
+// that converts the video while it is being picked stamps the moment of the
+// conversion, see `isConvertedNow`. When the container has nothing usable
+// (WebM, stripped metadata, a clock that ran ahead), we fall back to the
 // filesystem's lastModified — which for a camera-roll original approximates
 // when the recording FINISHED, but is reset by some transfer paths, hence
 // second choice.
-//
-// Parsing reads only box headers (a few dozen bytes per top-level box) via
-// File.slice — the multi-GB mdat payload is skipped by arithmetic, never read.
 
-export type RecordingTime =
-  | { source: 'container'; startMs: number; durationMs: number | null }
-  | { source: 'file'; endMs: number };
+import { isIPhoneOrIPad } from './is-iphone-or-ipad';
+import { boxesIn, findBox, readView, wholeFile } from './mp4-boxes';
+
+/** The length is the container's own, if it says. */
+export type RecordingTime = { durationMs: number | null } & (
+  | { source: 'container'; startMs: number }
+  | { source: 'file'; endMs: number }
+);
 
 export type RecordingFit = {
   verdict: 'likely' | 'partial' | 'unlikely';
@@ -28,54 +33,13 @@ export type RecordingFit = {
 
 /** Seconds between the QuickTime epoch (1904-01-01) and the Unix epoch. */
 const QT_EPOCH_OFFSET_S = 2_082_844_800;
-/** Give up after this many top-level boxes — a sane file has well under 16. */
-const MAX_TOP_LEVEL_BOXES = 64;
-
-const readView = async (
-  file: File,
-  offset: number,
-  length: number
-): Promise<DataView | null> => {
-  if (offset + length > file.size) return null;
-  const buf = await file.slice(offset, offset + length).arrayBuffer();
-  if (buf.byteLength < length) return null;
-  return new DataView(buf);
-};
-
-type BoxHeader = { type: string; size: number; headerLen: number };
-
-const readBoxHeader = async (
-  file: File,
-  offset: number
-): Promise<BoxHeader | null> => {
-  const head = await readView(file, offset, 8);
-  if (!head) return null;
-  let size: number = head.getUint32(0);
-  const type = String.fromCharCode(
-    head.getUint8(4),
-    head.getUint8(5),
-    head.getUint8(6),
-    head.getUint8(7)
-  );
-  let headerLen = 8;
-  if (size === 1) {
-    // 64-bit largesize follows the type.
-    const large = await readView(file, offset + 8, 8);
-    if (!large) return null;
-    size = Number(large.getBigUint64(0));
-    headerLen = 16;
-  } else if (size === 0) {
-    // Box extends to end of file.
-    size = file.size - offset;
-  }
-  if (size < headerLen) return null;
-  return { type, size, headerLen };
-};
+/** `stampMs` is the header's creation_time: when filming started or stopped. */
+type MovieHeader = { stampMs: number; durationMs: number | null };
 
 const parseMvhd = async (
   file: File,
   offset: number
-): Promise<{ startMs: number; durationMs: number | null } | null> => {
+): Promise<MovieHeader | null> => {
   // version(1) flags(3), then v0: creation(4) modification(4) timescale(4)
   // duration(4); v1 widens creation/modification/duration to 8 bytes.
   const v = await readView(file, offset, 4);
@@ -91,50 +55,130 @@ const parseMvhd = async (
   // creation 0 = "not set"; anything before the Unix epoch is garbage.
   if (creationS <= QT_EPOCH_OFFSET_S) return null;
   return {
-    startMs: (creationS - QT_EPOCH_OFFSET_S) * 1000,
+    stampMs: (creationS - QT_EPOCH_OFFSET_S) * 1000,
     durationMs:
       timescale > 0 ? Math.round((duration / timescale) * 1000) : null,
   };
 };
 
-const findContainerTime = async (
+/** Android's recorder signs its files with `com.android.*` keys in moov/meta. */
+const hasAndroidKeys = async (
+  file: File,
+  offset: number,
+  length: number
+): Promise<boolean> => {
+  const meta = await readView(file, offset, Math.min(length, 4096));
+  return (
+    meta !== null && new TextDecoder().decode(meta).includes('com.android.')
+  );
+};
+
+const readMovieHeader = async (
   file: File
-): Promise<{ startMs: number; durationMs: number | null } | null> => {
-  let offset = 0;
-  for (let i = 0; i < MAX_TOP_LEVEL_BOXES && offset < file.size; i++) {
-    const box = await readBoxHeader(file, offset);
-    if (!box) return null;
-    if (box.type === 'moov') {
-      // mvhd is a direct child, almost always first.
-      let child = offset + box.headerLen;
-      const end = offset + box.size;
-      while (child < end) {
-        const c = await readBoxHeader(file, child);
-        if (!c) return null;
-        if (c.type === 'mvhd') return parseMvhd(file, child + c.headerLen);
-        child += c.size;
-      }
-      return null;
-    }
-    offset += box.size;
+): Promise<(MovieHeader & { isAndroid: boolean }) | null> => {
+  const movie = await findBox(file, wholeFile(file), 'moov');
+  if (!movie) return null;
+  let header: MovieHeader | null = null;
+  let isAndroid = false;
+  for await (const { type, body, end } of boxesIn(file, movie)) {
+    if (type === 'mvhd') header = await parseMvhd(file, body);
+    if (type === 'meta')
+      isAndroid = await hasAndroidKeys(file, body, end - body);
   }
-  return null;
+  return header && { ...header, isAndroid };
+};
+
+/** When filming started, from a name like 20250614_103000.mp4. */
+const startFromName = (name: string): number | null => {
+  const match = /(20\d\d)(\d\d)(\d\d)[_-]?(\d\d)(\d\d)(\d\d)/.exec(name);
+  if (!match) return null;
+  const [, year, month, day, hour, minute, second] = match;
+  // Pixels (PXL_…) name files in UTC, other phones in their local time.
+  const zone = name.startsWith('PXL_') ? 'Z' : '';
+  const ms = Date.parse(
+    `${year}-${month}-${day}T${hour}:${minute}:${second}${zone}`
+  );
+  return Number.isNaN(ms) ? null : ms;
+};
+
+/** Pauses while filming, on top of the video's own length. */
+const MAX_PAUSED_MS = 10 * 60 * 1000;
+
+/**
+ * Does the header's stamp mark when filming STOPPED? Android writes the
+ * header, and the time in it, when filming stops. A copy re-encoded by Google
+ * keeps the stamp but loses Android's signature, so a start time in the file
+ * name decides first. With neither, the stamp is read as the start.
+ */
+const isStopTime = (
+  name: string,
+  stampMs: number,
+  durationMs: number,
+  isAndroid: boolean
+): boolean => {
+  const startMs = startFromName(name);
+  if (startMs !== null) {
+    const elapsedMs = stampMs - startMs;
+    if (Math.abs(elapsedMs) < durationMs / 2) return false;
+    if (elapsedMs > 0 && elapsedMs < durationMs + MAX_PAUSED_MS) return true;
+    // Named in another time zone: the name can't tell.
+  }
+  return isAndroid;
+};
+
+/** File dates come in whole seconds and may trail the header a little. */
+const FILE_DATE_SLACK_MS = 60 * 1000;
+
+/** A long video takes a phone many minutes to convert. */
+const CONVERTED_WITHIN_MS = 60 * 60 * 1000;
+
+/**
+ * Was the video, whose header is later than its file, converted while it was
+ * being picked? iOS turns HEVC into H.264 for a web page and stamps the copy
+ * with the time of the conversion, but dates the file as Photos does: when
+ * filming started. Otherwise the camera's clock ran ahead (many write their
+ * local time as if it were UTC), which makes it any time at all.
+ */
+const isConvertedNow = (stampMs: number): boolean => {
+  const agoMs = Date.now() - stampMs;
+  return (
+    isIPhoneOrIPad() &&
+    agoMs > -FILE_DATE_SLACK_MS &&
+    agoMs < CONVERTED_WITHIN_MS
+  );
 };
 
 /** Best-effort "when was this filmed" for a picked video file. */
 export const readRecordingTime = async (
   file: File
 ): Promise<RecordingTime | null> => {
+  const { lastModified } = file;
+  let durationMs: number | null = null;
   try {
-    const container = await findContainerTime(file);
-    if (container) return { source: 'container', ...container };
+    const header = await readMovieHeader(file);
+    if (header) {
+      const { stampMs, isAndroid } = header;
+      ({ durationMs } = header);
+      // A copy is never older than its own header, if the clock was right.
+      const isAhead =
+        lastModified > 0 && stampMs - lastModified > FILE_DATE_SLACK_MS;
+      if (isAhead && isConvertedNow(stampMs)) {
+        return { source: 'container', startMs: lastModified, durationMs };
+      }
+      if (!isAhead) {
+        const startMs =
+          durationMs && isStopTime(file.name, stampMs, durationMs, isAndroid)
+            ? stampMs - durationMs
+            : stampMs;
+        return { source: 'container', startMs, durationMs };
+      }
+    }
   } catch {
     // Unparseable container — fall through to the filesystem stamp.
   }
-  if (file.lastModified > 0) {
-    return { source: 'file', endMs: file.lastModified };
-  }
-  return null;
+  return lastModified > 0
+    ? { source: 'file', endMs: lastModified, durationMs }
+    : null;
 };
 
 /** Camera-vs-scoring-device clock skew allowance. Deliberately tight: club
@@ -172,9 +216,7 @@ export const assessRecordingFit = (
   // `> 0`, not `!== null`: fragmented MP4s and crash-truncated files carry
   // an mvhd duration of 0, which must fall through, not win.
   const containerDurationMs =
-    rec.source === 'container' && rec.durationMs !== null && rec.durationMs > 0
-      ? rec.durationMs
-      : null;
+    rec.durationMs !== null && rec.durationMs > 0 ? rec.durationMs : null;
   const duration =
     containerDurationMs ??
     (videoDurationMs > 0 ? videoDurationMs : matchDurationMs);
@@ -195,6 +237,10 @@ export const assessRecordingFit = (
         : 'partial';
   return { verdict, coverage, recStartMs, recEndMs, source: rec.source };
 };
+
+/** How much of the match it covers, like "about 8%". */
+export const percentOf = ({ coverage }: RecordingFit): string =>
+  `about ${Math.max(1, Math.round(coverage * 100))}%`;
 
 export type RankedRecording = {
   file: File;

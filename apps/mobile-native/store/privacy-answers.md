@@ -28,10 +28,10 @@ camera or microphone access: update both stores' forms before 1.2.0 goes out
   `isNative`, and `lib/posthog.ts`'s `trackEvent()` is a no-op without it.
   If the app ever starts PostHog, this file goes back to the web's answers
   (Usage Data, Diagnostics, Coarse Location, not linked).
-- **Match videos.** `/m/{id}/render` (`features/render/`) reads a video
-  picked on the device (`video-picker.tsx`, a file input), lays the score
-  over it in the WebView and saves the result back to the device
-  (`use-render-export.ts`). Nothing is uploaded; the page says so. The camera
+- **Match videos.** Add video on a finished match (`features/video/`) reads
+  a video picked on the device (`video-picker.tsx`, a file input), lays the
+  score over it in the WebView and saves the result back to the device
+  (`use-video-export.ts`). Nothing is uploaded; the page says so. The camera
   and microphone strings in `ios/App/App/Info.plist` exist only because the
   iOS file picker offers "Take Photo or Video" (a profile photo or a match
   video); the photo-library-add string covers saving a rendered video. The

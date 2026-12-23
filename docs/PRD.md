@@ -50,7 +50,7 @@ Scoreboard is an open-source, mobile-first live scorecard for racquet sports. Th
 | Custom branding / sponsor logos | | ✅ | | |
 | Multi-scorekeeper per match | | ✅ | | |
 | Native mobile app (the web app in a Capacitor shell, iOS + Android) | | ✅ | | |
-| Post-production video burn-in (FFmpeg) | | ✅ | | |
+| Post-production video burn-in | | ✅ | | |
 | Networks / academies / clubs (multi-tenant) | | | ✅ | |
 | Player registration for events | | | ✅ | |
 | Bracket / draw generation | | | ✅ | |
@@ -222,7 +222,7 @@ type TournamentRecord = {
 - **Free undo** — drop the last event, re-reduce
 - **Free replay** — render score at any timestamp (`?at=<ms>`)
 - **Free conflict resolution** — merge two event streams by `[ts, deviceId]`
-- **Free video burn-in (v2)** — FFmpeg overlay at any frame timestamp
+- **Free video burn-in (v2)** — the overlay for any frame, by its timestamp
 - **No game-count hardcode** — best-of-N is just a config field
 - **Sport-pluggable** — new racquet sports add their config without disturbing existing ones
 
@@ -293,7 +293,7 @@ type TournamentRecord = {
 
 Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` lists this device's matches signed out. All scorer surfaces are anonymous-OK.
 
-**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/new` and `/m/[id]`; every URL a machine loads (OBS, TVs, renders) is unchanged.
+**`apps/web` — the React port, Floor redesign *(2026-12)*.** People move between two screens, `/new` and `/m/[id]`; every URL a machine loads (OBS, TVs) is unchanged.
 
 ```
 /                             # Landing page (/?rematch= forwards to /new)
@@ -301,7 +301,8 @@ Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` l
 /history                      # Past matches: this device's, and the account's when signed in
 /m/[id]                       # The match: the court on a device that created or scored it (or presents ?wt=), the read-only live score elsewhere, the result once over. Share, QR, OBS (incl. put on air), TV, look and settings sit in its match sheet (desktop: console panel)
 /m/[id]?wt=TOKEN              # Hands scoring to another phone (?score=1 on an open, anonymous match)
-/m/[id]/control, /m/[id]/saved, /d/[id]   # Redirect to /m/[id], /m/[id], /obs, keeping the query
+/m/[id]/control, /saved, /render          # Redirect to /m/[id], keeping the query
+/d/[id]                       # Redirects to /obs, keeping the query
 /clubs                        # Your clubs (signed in) and the clubs this device opened; New club
 /c/[id]                       # A club: on court now, the table, results. The owner adds results, scores live (/new?club=) and edits the club
 /c/[id]?join=KEY              # The owner's invite: sign in and link your account to your name in the club
@@ -310,7 +311,9 @@ Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` l
 
 On phones the tab bar (Home, History, Clubs, More) is the way around, on setup too; More holds the account, OBS links, appearance and the legal pages.
 
-**The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay, render). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]`, `/m/[id]/control` and `/c/[id]` links when installed; overlay and `/auth/*` links stay in the browser.
+**The match's video** *(2026-12, admins only while it's new; replaces the Render video page).* Add video on the result page opens a recording from the device; it is never uploaded. One tap per game lines it up with the event log, pre-filled from when it was filmed. It then plays with the score on it, any point is one tap away, and its highlights (match and game points, saves, deuces, long rallies) or the whole match can be saved as MP4s, as the player shows them: with or without the score and the sound.
+
+**The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]`, `/m/[id]/control` and `/c/[id]` links when installed; overlay and `/auth/*` links stay in the browser.
 
 **`apps/web` — marketing site (planned, currently empty):**
 
@@ -622,13 +625,13 @@ A club is the people a group plays with, every result and a table: one concept f
 - **Multi-scorekeeper per match** (assistant on second phone, same control surface)
 - **Theme marketplace** — paid theme packs
 - **Native mobile app** — the web app in a Capacitor shell, iOS + Android
-- **Post-production video burn-in** — upload an MP4 of a recorded match, get back the same MP4 with the scoreboard overlay rendered into the pixels using FFmpeg + the event log
+- **Post-production video burn-in** — built early, in the browser and with nothing uploaded: the match's video (§3.12)
 
 ### 4.3 v2 stack additions
 
 - Supabase Auth (already available, just turned on)
 - Capacitor for iOS/Android wrapping
-- FFmpeg WASM or server-side worker for video burn-in
+- Mediabunny over the browser's WebCodecs for video burn-in
 - Cloudflare Workers or Supabase Edge Functions for theme delivery / payment webhooks
 
 ## 5. v3 detailed requirements (preview, ~12 months post-v1)

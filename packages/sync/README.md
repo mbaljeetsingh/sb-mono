@@ -38,7 +38,7 @@ Every hook takes a match id (or `null` → an idle, empty snapshot). Components 
 - `useMatchRow(matchId, { presentedToken? })` → `{ status, loaded, row, meta, format, theme, scorer, isEnded, startedAt, authUid, deleted, access, names, updateMeta, updateFormat, updateTheme, setEnded, claimScoring, regenerateWriteToken, refresh }`.
 - `useSyncStatus()` → `{ total, hasPending, byMatch }` for the header pill.
 - `useDynamicBinding(dynamicId)` → `{ matchId, loaded }`.
-- `useSyncClient()` → the client, for `markCreated`, `listScoredMatchIds`, `claimAnonymousMatches(uid)`, `deleteMatch`, `loadReplayEvents`.
+- `useSyncClient()` → the client, for `markCreated`, `listScoredMatchIds`, `claimAnonymousMatches(uid)`, `deleteMatch`.
 
 ## Event log semantics
 

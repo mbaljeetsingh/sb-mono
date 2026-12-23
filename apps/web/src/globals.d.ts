@@ -4,6 +4,8 @@
 declare const __APP_VERSION__: string;
 /** True in the Capacitor shell's bundle (`vp build --mode native`). */
 declare const __NATIVE__: boolean;
+/** Where the ball tracking model is, or '' for no tracking. */
+declare const __TRACKING_URL__: string;
 
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;
@@ -14,4 +16,9 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+}
+
+/** WebGPU, as far as it's used here: TypeScript has no types for it. */
+interface Navigator {
+  readonly gpu?: { requestAdapter: () => Promise<object | null> };
 }

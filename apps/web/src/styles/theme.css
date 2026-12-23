@@ -58,8 +58,6 @@
 
   /* Match-state semantics */
   --color-server-indicator: var(--server-indicator);
-  --color-game-point: var(--game-point);
-  --color-match-point: var(--match-point);
   --color-success: var(--success);
   --color-success-soft: var(--success-soft);
   --color-warning: var(--warning);
@@ -155,8 +153,8 @@
   --animate-glow-b: glow-b 1.6s ease-in-out infinite;
 }
 
-/* .light re-scopes the light values under a dark page: the render page burns
- * the overlay into video in broadcast (light) colours whatever the UI mode. */
+/* .light re-scopes the light values under a dark page: the score on a match's
+ * video is in broadcast (light) colours whatever the UI mode. */
 :root,
 .light {
   /* shadcn chrome (light) — warm parchment + deep court green. */
@@ -211,8 +209,6 @@
 
   /* Match-state semantics */
   --server-indicator: #b45309;
-  --game-point: #c2410c;
-  --match-point: #9a3412;
   /* Darker than the obvious lime-700. --success only ever paints text (or a
      border), and its one heavy use is `text-success on bg-success-soft` — the
      FINAL badge — where the tint lifts the background enough that #4d7c0f came
@@ -268,6 +264,16 @@
   --light-floor-edge: #141413;
 }
 
+/* @theme works its tokens out at :root, so under a dark page they'd stay dark
+ * in here: work out again the ones the overlay themes read. */
+.light {
+  --color-live: var(--live);
+  --color-team-a: var(--team-a);
+  --color-team-b: var(--team-b);
+  --color-team-a-fill: var(--team-a-fill);
+  --color-team-b-fill: var(--team-b-fill);
+}
+
 /* Dark — the default mode. Evening league play, dim halls and OBS operators
  * are the common case, so dark leads and light is the fallback. */
 .dark,
@@ -313,8 +319,6 @@
   --team-b-glow: rgba(56, 189, 248, 0.5);
 
   --server-indicator: #fbbf24;
-  --game-point: #fb923c;
-  --match-point: #fdba74;
 
   --success: #84cc16;
   --success-soft: rgba(132, 204, 22, 0.16);

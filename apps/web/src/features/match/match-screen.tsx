@@ -10,6 +10,7 @@ import { ViewerScreen } from '@/features/viewer/viewer-screen';
 import { LANDSCAPE, WatchTv } from '@/features/viewer/watch-tv';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { usePresentedToken } from '@/hooks/use-presented-token';
+import { useAuthStore } from '@/stores/auth';
 import { MatchNotFoundScreen } from './match-not-found-screen';
 
 /**
@@ -30,6 +31,7 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   const { state, loaded, events } = useMatchState(matchId);
   const [isWatching, setWatching] = useState(false);
   const isLandscape = useMediaQuery(LANDSCAPE);
+  const isAdmin = useAuthStore((s) => s.role === 'admin');
   // null until the log loads: a match already over when the page opens shows
   // its result; one that ends here waits for Finish.
   const [isResultOpen, setResultOpen] = useState<boolean | null>(null);
@@ -60,7 +62,18 @@ export function MatchScreen({ matchId }: { matchId: string }) {
   };
 
   const onScoreHere = row.access.canScore ? scoreHere : undefined;
-  if (!isScorer && isLandscape) {
+  // Watched till the end, the result takes the board's place and stays,
+  // whichever way the phone is turned from here. A TV keeps its board.
+  if (isOver && !isScorer && !isLandscape && isResultOpen === false) {
+    setResultOpen(true);
+  }
+  // An admin's result page has the match's video, which a phone is turned
+  // on its side to watch. Before the log loads, the row says if it's over.
+  const isVideoPage =
+    isAdmin &&
+    !isTypedLog(events) &&
+    (isResultOpen === null ? row.isEnded : isResultOpen && isOver);
+  if (!isScorer && isLandscape && !isVideoPage) {
     return <WatchTv matchId={matchId} onScoreHere={onScoreHere} />;
   }
   // Nothing until the log and row are read: the court or the board would

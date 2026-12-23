@@ -29,7 +29,7 @@ export function SyncProvider(props: SyncProviderProps) {
 }
 
 /** The SyncClient from the nearest SyncProvider — for the imperative helpers
- *  (markCreated, claimAnonymousMatches, deleteMatch, loadReplayEvents). */
+ *  (markCreated, claimAnonymousMatches, deleteMatch). */
 export function useSyncClient(): SyncClient {
   const client = useContext(SyncContext);
   if (!client)

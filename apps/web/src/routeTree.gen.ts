@@ -32,10 +32,10 @@ import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
 import { Route as MIdIndexRouteImport } from './routes/m/$id/index'
 import { Route as MIdControlRouteImport } from './routes/m/$id/control'
 import { Route as MIdOverlayRouteImport } from './routes/m/$id/overlay'
+import { Route as MIdRenderRouteImport } from './routes/m/$id/render'
 import { Route as MIdSavedRouteImport } from './routes/m/$id/saved'
 import { Route as AppCIdIndexRouteImport } from './routes/_app/c/$id/index'
 import { Route as AppDIdIndexRouteImport } from './routes/_app/d/$id/index'
-import { Route as AppMIdRenderRouteImport } from './routes/_app/m/$id/render'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -151,6 +151,11 @@ const MIdOverlayRoute = MIdOverlayRouteImport.update({
   path: '/m/$id/overlay',
   getParentRoute: () => rootRouteImport,
 } as any)
+const MIdRenderRoute = MIdRenderRouteImport.update({
+  id: '/m/$id/render',
+  path: '/m/$id/render',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const MIdSavedRoute = MIdSavedRouteImport.update({
   id: '/m/$id/saved',
   path: '/m/$id/saved',
@@ -164,11 +169,6 @@ const AppCIdIndexRoute = AppCIdIndexRouteImport.update({
 const AppDIdIndexRoute = AppDIdIndexRouteImport.update({
   id: '/d/$id/',
   path: '/d/$id/',
-  getParentRoute: () => AppRoute,
-} as any)
-const AppMIdRenderRoute = AppMIdRenderRouteImport.update({
-  id: '/m/$id/render',
-  path: '/m/$id/render',
   getParentRoute: () => AppRoute,
 } as any)
 
@@ -194,9 +194,9 @@ export interface FileRoutesByFullPath {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/render': typeof MIdRenderRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/': typeof MIdIndexRoute
-  '/m/$id/render': typeof AppMIdRenderRoute
   '/c/$id/': typeof AppCIdIndexRoute
   '/d/$id/': typeof AppDIdIndexRoute
 }
@@ -222,9 +222,9 @@ export interface FileRoutesByTo {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/render': typeof MIdRenderRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id': typeof MIdIndexRoute
-  '/m/$id/render': typeof AppMIdRenderRoute
   '/c/$id': typeof AppCIdIndexRoute
   '/d/$id': typeof AppDIdIndexRoute
 }
@@ -252,9 +252,9 @@ export interface FileRoutesById {
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
+  '/m/$id/render': typeof MIdRenderRoute
   '/m/$id/saved': typeof MIdSavedRoute
   '/m/$id/': typeof MIdIndexRoute
-  '/_app/m/$id/render': typeof AppMIdRenderRoute
   '/_app/c/$id/': typeof AppCIdIndexRoute
   '/_app/d/$id/': typeof AppDIdIndexRoute
 }
@@ -282,9 +282,9 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/render'
     | '/m/$id/saved'
     | '/m/$id/'
-    | '/m/$id/render'
     | '/c/$id/'
     | '/d/$id/'
   fileRoutesByTo: FileRoutesByTo
@@ -310,9 +310,9 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/render'
     | '/m/$id/saved'
     | '/m/$id'
-    | '/m/$id/render'
     | '/c/$id'
     | '/d/$id'
   id:
@@ -339,9 +339,9 @@ export interface FileRouteTypes {
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
+    | '/m/$id/render'
     | '/m/$id/saved'
     | '/m/$id/'
-    | '/_app/m/$id/render'
     | '/_app/c/$id/'
     | '/_app/d/$id/'
   fileRoutesById: FileRoutesById
@@ -357,6 +357,7 @@ export interface RootRouteChildren {
   DIdOverlayRoute: typeof DIdOverlayRoute
   MIdControlRoute: typeof MIdControlRoute
   MIdOverlayRoute: typeof MIdOverlayRoute
+  MIdRenderRoute: typeof MIdRenderRoute
   MIdSavedRoute: typeof MIdSavedRoute
   MIdIndexRoute: typeof MIdIndexRoute
 }
@@ -524,6 +525,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MIdOverlayRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/m/$id/render': {
+      id: '/m/$id/render'
+      path: '/m/$id/render'
+      fullPath: '/m/$id/render'
+      preLoaderRoute: typeof MIdRenderRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/m/$id/saved': {
       id: '/m/$id/saved'
       path: '/m/$id/saved'
@@ -543,13 +551,6 @@ declare module '@tanstack/react-router' {
       path: '/d/$id'
       fullPath: '/d/$id/'
       preLoaderRoute: typeof AppDIdIndexRouteImport
-      parentRoute: typeof AppRoute
-    }
-    '/_app/m/$id/render': {
-      id: '/_app/m/$id/render'
-      path: '/m/$id/render'
-      fullPath: '/m/$id/render'
-      preLoaderRoute: typeof AppMIdRenderRouteImport
       parentRoute: typeof AppRoute
     }
   }
@@ -583,7 +584,6 @@ interface AppRouteChildren {
   AppPrivacyRoute: typeof AppPrivacyRoute
   AppProfileRoute: typeof AppProfileRoute
   AppTermsRoute: typeof AppTermsRoute
-  AppMIdRenderRoute: typeof AppMIdRenderRoute
   AppCIdIndexRoute: typeof AppCIdIndexRoute
   AppDIdIndexRoute: typeof AppDIdIndexRoute
 }
@@ -596,7 +596,6 @@ const AppRouteChildren: AppRouteChildren = {
   AppPrivacyRoute: AppPrivacyRoute,
   AppProfileRoute: AppProfileRoute,
   AppTermsRoute: AppTermsRoute,
-  AppMIdRenderRoute: AppMIdRenderRoute,
   AppCIdIndexRoute: AppCIdIndexRoute,
   AppDIdIndexRoute: AppDIdIndexRoute,
 }
@@ -614,6 +613,7 @@ const rootRouteChildren: RootRouteChildren = {
   DIdOverlayRoute: DIdOverlayRoute,
   MIdControlRoute: MIdControlRoute,
   MIdOverlayRoute: MIdOverlayRoute,
+  MIdRenderRoute: MIdRenderRoute,
   MIdSavedRoute: MIdSavedRoute,
   MIdIndexRoute: MIdIndexRoute,
 }

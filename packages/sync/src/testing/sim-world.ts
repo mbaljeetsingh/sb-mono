@@ -21,7 +21,7 @@ import { FakeSupabase } from './fake-supabase';
 import { createTestConnectivity, settle } from './helpers';
 import { createMemoryChannelHub } from './memory-channel';
 
-export const SIM_MATCH = 'm-sim';
+const SIM_MATCH = 'm-sim';
 const OWNER = 'u-sim';
 export const SIM_PRESET = getPreset('badminton-21');
 /** Sorts before every id the devices mint. */

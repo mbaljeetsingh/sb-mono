@@ -32,7 +32,6 @@ describe('isKeptQuery', () => {
     expect(isKeptQuery(queryKeys.clubs.joinKey('c1'))).toBe(false);
     expect(isKeptQuery(queryKeys.clubs.joinCheck('c1', 'k'))).toBe(false);
     expect(isKeptQuery(queryKeys.dynamicUrls.list('u1'))).toBe(false);
-    expect(isKeptQuery(queryKeys.render.replayEvents('m1'))).toBe(false);
     expect(isKeptQuery(queryKeys.device.queuedMatches())).toBe(false);
     expect(isKeptQuery(['something-else'])).toBe(false);
   });

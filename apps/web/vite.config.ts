@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath, URL } from 'node:url';
 import tailwindcss from '@tailwindcss/vite';
 import { tanstackStart } from '@tanstack/react-start/plugin/vite';
@@ -19,7 +19,14 @@ const { version } = JSON.parse(
 // dist-native, so a web build can never be synced into the app.
 const NATIVE_MODES = new Set(['native', 'native-dev']);
 
-export default defineConfig(({ mode }) => {
+// The ball tracking model and ONNX Runtime, if they're on this machine
+// (features/tracking/ball-finder.ts). For the dev server only: the model's authors
+// don't say what its weights may be used for, so no build can track.
+const TRACKING_FOLDER = fileURLToPath(
+  new URL('../../.tmp/tracking/', import.meta.url)
+);
+
+export default defineConfig(({ command, mode }) => {
   const isNative = NATIVE_MODES.has(mode);
   if (isNative) {
     loadNativeEnv(
@@ -49,6 +56,11 @@ export default defineConfig(({ mode }) => {
     define: {
       __APP_VERSION__: JSON.stringify(version),
       __NATIVE__: JSON.stringify(isNative),
+      __TRACKING_URL__: JSON.stringify(
+        command === 'serve' && existsSync(TRACKING_FOLDER)
+          ? `/@fs${TRACKING_FOLDER}`
+          : ''
+      ),
     },
     // portless injects PORT and serves https://sb-web.localhost.
     server: { port: Number(process.env.PORT) || 3001 },

@@ -38,7 +38,6 @@ import type {
   SyncSupabaseClient,
 } from './remote/client';
 import { byId } from './remote/events';
-import { loadReplayEvents } from './replay';
 import {
   PENDING_UPDATE_PREFIX,
   idsWithPrefix,
@@ -119,7 +118,6 @@ export interface SyncClient {
   /** After sign-in: the anonymous matches this device holds owner keys for. */
   claimAnonymousMatches(): Promise<number>;
   deleteMatch(matchId: string): Promise<void>;
-  loadReplayEvents(matchId: string): Promise<MatchEvent[]>;
   /** Dispose every instance (tests, sign-out-and-reset, HMR). */
   dispose(): void;
 }
@@ -431,7 +429,6 @@ export const createSyncClient = (options: SyncClientOptions): SyncClient => {
       if (await creator.discard(matchId)) return;
       await deleteMatch(supabase, store, matchId);
     },
-    loadReplayEvents: (matchId) => loadReplayEvents(supabase, store, matchId),
     dispose() {
       isDisposed = true;
       if (retry) clearTimeout(retry);

@@ -69,7 +69,7 @@ export {
   type DynamicBindingSnapshot,
   type DynamicBindingStore,
 } from './dynamic-binding';
-export { eventsAt, loadReplayEvents, replayStateAt } from './replay';
+export { eventsAt, replayStateAt } from './replay';
 export {
   claimAnonymousMatches,
   clearLocalMatch,
