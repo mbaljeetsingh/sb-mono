@@ -28,10 +28,16 @@ export type TrackingFiles = Record<keyof typeof FILES, Blob>;
 const store = createIdbStore('sb-tracking-files');
 const STORE_KEY = `sb:tracking-files:${VERSION}`;
 
-/** The ones on this device, or null. */
+/** The ones on this device, or null: also when the browser has lost what was
+ *  in them, so that they're downloaded again. */
 export async function keptTrackingFiles(): Promise<TrackingFiles | null> {
   try {
-    return (await store.get<TrackingFiles>(STORE_KEY)) ?? null;
+    const files = await store.get<TrackingFiles>(STORE_KEY);
+    if (!files) return null;
+    // Reading the last byte is enough to tell, and quick.
+    const names = Object.keys(FILES) as (keyof TrackingFiles)[];
+    await Promise.all(names.map((name) => files[name].slice(-1).arrayBuffer()));
+    return files;
   } catch (error: unknown) {
     console.warn('[tracking] read files', error);
     return null;

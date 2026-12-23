@@ -27,9 +27,7 @@ export function serviceWorker(): Plugin {
         const { count, size, warnings } = await generateSW({
           globDirectory: dir,
           globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
-          // The ball tracker needs files of its own, which only admins get
-          // (src/data/tracking-files.ts).
-          globIgnores: ['sw.js', 'assets/ball-tracker.worker-*.js'],
+          globIgnores: ['sw.js'],
           swDest: join(dir, 'sw.js'),
           navigateFallback: '/_shell.html',
           // A new deploy takes over open tabs at once (they offer a reload;
