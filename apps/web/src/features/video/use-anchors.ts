@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { readStorage, useLocalStorage } from '@/hooks/use-local-storage';
 import {
   type Anchor,
   type AnchorMap,
@@ -11,6 +11,13 @@ const EMPTY: AnchorMap = {};
 const NONE: StoredAnchors = {};
 
 const anchorsKey = (matchId: string) => `sb:render-anchors:${matchId}` as const;
+
+/** The files the match was lined up with on this device, by fingerprint, the
+ *  last one last. */
+export const linedUpFiles = (matchId: string): string[] =>
+  Object.entries(readStorage(anchorsKey(matchId), NONE, isStoredAnchors))
+    .filter(([, anchors]) => Object.values(anchors).some(Boolean))
+    .map(([fingerprint]) => fingerprint);
 
 // Saved per device so a revisit doesn't mean frame-hunting every game again.
 export function useAnchors(matchId: string, fileKey: string) {

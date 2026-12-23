@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
+  isNamedFor,
   isStoredAnchors,
+  knownFingerprint,
   lineUpStart,
   matchWindow,
   scoredInVideo,
@@ -195,5 +197,49 @@ describe('lineUpStart', () => {
       kind: 'outside',
     });
     expect(lineUpStart(0, game, {}, null, HOUR)).toEqual({ kind: 'unknown' });
+  });
+});
+
+describe('knownFingerprint', () => {
+  const linedUp = ['IMG_1.mp4|100', 'IMG_2.mp4|200'];
+
+  it('knows a file that was renamed', () => {
+    const file = { name: 'final.mp4', size: 200 };
+    expect(knownFingerprint(file, linedUp)).toBe('IMG_2.mp4|200');
+  });
+
+  it('goes by the name too when it was lined up under both', () => {
+    const file = { name: 'final.mp4', size: 200 };
+    expect(knownFingerprint(file, [...linedUp, 'final.mp4|200'])).toBe(
+      'final.mp4|200'
+    );
+  });
+
+  it('tells pieces of a set size apart, as some cameras write them', () => {
+    const size = 256 * 1024 * 1024;
+    const pieces = [`piece 1.mp4|${size}`];
+    expect(
+      knownFingerprint({ name: 'piece 2.mp4', size }, pieces)
+    ).toBeUndefined();
+    expect(knownFingerprint({ name: 'piece 1.mp4', size }, pieces)).toBe(
+      pieces[0]
+    );
+  });
+
+  it('doesn’t know another video, even under the same name', () => {
+    const file = { name: 'IMG_2.mp4', size: 1200 };
+    expect(knownFingerprint(file, linedUp)).toBeUndefined();
+  });
+});
+
+describe('isNamedFor', () => {
+  it('finds the match’s id anywhere in the name', () => {
+    const name = '2026-08-01 final 01kyxtpq35ajx29a1knmtw5hn7.mp4';
+    expect(isNamedFor('01KYXTPQ35AJX29A1KNMTW5HN7', { name, size: 1 })).toBe(
+      true
+    );
+    expect(isNamedFor('01KYXSGKMBD3QQ1604JWTG1GGC', { name, size: 1 })).toBe(
+      false
+    );
   });
 });
