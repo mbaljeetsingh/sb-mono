@@ -235,7 +235,6 @@ export function MatchPanel({
             events={events}
             config={config}
             who={who}
-            isDoubles={state.doubles}
             hasTitle={false}
             className={place === 'console' ? 'bg-card' : 'bg-background'}
           />

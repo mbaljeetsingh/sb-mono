@@ -1,7 +1,7 @@
 import { getPreset, type SportPresetId } from '../index';
 import { describe, expect, it } from 'vite-plus/test';
 import { swapWindows } from './control-derive';
-import { hasFixedSlots, partnerSwaps } from './partner-swaps';
+import { partnerSwaps } from './partner-swaps';
 
 const players = { a1: 'Arjun', a2: 'Ravi', b1: 'Dev', b2: 'Sam' };
 
@@ -54,22 +54,5 @@ describe('partnerSwaps', () => {
         nearSide: 'A',
       })
     ).toEqual([]);
-  });
-});
-
-describe('hasFixedSlots', () => {
-  const config = (preset: SportPresetId, gamesToWin: number) => ({
-    ...getPreset(preset).config,
-    gamesToWin,
-  });
-
-  it('holds unless a later game can start with the names traded', () => {
-    expect(hasFixedSlots(config('badminton-21', 1))).toBe(true);
-    expect(hasFixedSlots(config('badminton-21', 2))).toBe(false);
-    expect(hasFixedSlots(config('padel-official', 2))).toBe(false);
-  });
-
-  it('holds in table tennis, where the choice is an event', () => {
-    expect(hasFixedSlots(config('table-tennis-21', 3))).toBe(true);
   });
 });

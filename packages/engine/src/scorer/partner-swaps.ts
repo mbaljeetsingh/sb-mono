@@ -1,8 +1,4 @@
-import type {
-  RacquetConfig,
-  RacquetState,
-  SideId,
-} from '../sports/racquet-shared';
+import type { RacquetState, SideId } from '../sports/racquet-shared';
 import type { SwapWindows } from './control-derive';
 import type { Players as PlayerNames } from './team-names';
 
@@ -45,13 +41,6 @@ export function partnerSwaps({
       : swapLabel(state, players, side, side !== nearSide),
   }));
 }
-
-/** Whether every player keeps their slot for the whole match, so that the log
- *  can be told by player. The swap at the start of a later game trades the
- *  names in the row, and with them who played the games before it; the
- *  table-tennis choice is an event, and trades nothing. */
-export const hasFixedSlots = (config: RacquetConfig): boolean =>
-  config.gamesToWin === 1 || config.serveRule === 'alternate';
 
 /** The pair in screen order. Each team's left court is on the screen's left
  *  (top, in landscape) at the near end; the far team faces the other way. */

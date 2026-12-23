@@ -1,6 +1,5 @@
 import {
   type GameScore,
-  hasFixedSlots,
   matchStats,
   type PointStats,
   type RacquetConfig,
@@ -44,7 +43,6 @@ export function MatchStatsCard({
   events,
   config,
   who,
-  isDoubles,
   rallies = NO_RALLIES,
   hasTitle = true,
   className,
@@ -52,7 +50,6 @@ export function MatchStatsCard({
   events: readonly RacquetEvent[];
   config: RacquetConfig;
   who: StatsWho;
-  isDoubles: boolean;
   /** Those whose shots were counted, if any. */
   rallies?: readonly CountedRally[];
   /** Off where a section label already says Stats (the match sheet). */
@@ -112,7 +109,7 @@ export function MatchStatsCard({
           unit || played.length === 1 ? null : `${noun.toLowerCase()} ${i + 1}`
         }
         who={who}
-        hasPlayers={isDoubles && hasFixedSlots(config)}
+        hasPlayers={stats.hasPlayers}
         isTennis={config.scoring === 'tennis'}
         rallies={
           unit ? rallies.filter((rally) => rally.unit === shown) : rallies
@@ -140,7 +137,7 @@ function StatsRows({
   /** "game 2" for the match's rows; null within one game. */
   where: (unit: number) => string | null;
   who: StatsWho;
-  /** Doubles, and the log tells the partners apart. */
+  /** Doubles, with the players' own numbers known. */
   hasPlayers: boolean;
   /** A unit is a set: its score is in games, which a run of points inside
    *  one game doesn't move, so a streak says only where it was. */

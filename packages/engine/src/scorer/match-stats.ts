@@ -78,6 +78,8 @@ export type MatchStats = {
   /** The score was set by hand along the way: the numbers count only the
    *  rallies scored, so they won't add up to the score. */
   isCorrected: boolean;
+  /** Doubles, with each player's numbers sure to be theirs. */
+  hasPlayers: boolean;
 };
 
 const key = (side: SideId): 'a' | 'b' => (side === 'A' ? 'a' : 'b');
@@ -263,6 +265,20 @@ const combine = (units: readonly PointStats[]): PointStats => {
   return match;
 };
 
+/** Whether the log tells partners apart, to the end. Not in tennis and padel,
+ *  where a pair chooses who serves first and who receives on which side, and
+ *  the scorer can set only one of the two. Not once a later game was started
+ *  either: partners can trade places there, which trades their names in the row
+ *  and so in the games before it. In table tennis that choice is an event. */
+const tellsPartnersApart = (
+  events: readonly RacquetEvent[],
+  cfg: RacquetConfig
+) =>
+  cfg.sport !== 'tennis' &&
+  cfg.sport !== 'padel' &&
+  (cfg.serveRule === 'alternate' ||
+    !events.some(({ type }) => type === 'game.end'));
+
 /** The match's stats, or null when it has no rallies (a typed-in result, a
  *  match not started). */
 export function matchStats(
@@ -273,6 +289,7 @@ export function matchStats(
   const isSideOut = cfg.scoring === 'side-out';
   const tallies: UnitTally[] = [];
   let isCorrected = false;
+  let isDoubles = false;
   reduceEach(events, cfg, (before, after, ev) => {
     if (ev.type === 'score.correct' && isTaken(before, after)) {
       isCorrected = true;
@@ -286,6 +303,7 @@ export function matchStats(
     }
     const rally = rallyOf(ev);
     if (!rally || before.matchOver || !isTaken(before, after)) return;
+    isDoubles = before.doubles;
     // Between games, the rally opens the next one.
     const unit = before.betweenGames
       ? before.games.length
@@ -325,5 +343,11 @@ export function matchStats(
   const units = Array.from(tallies, (t) => t?.stats ?? null);
   const played = units.filter((u): u is PointStats => !!u);
   if (!played.length) return null;
-  return { match: combine(played), units, isCorrected };
+  return {
+    match: combine(played),
+    units,
+    isCorrected,
+    // A score set by hand doesn't put partners back where they stand.
+    hasPlayers: isDoubles && !isCorrected && tellsPartnersApart(events, cfg),
+  };
 }
