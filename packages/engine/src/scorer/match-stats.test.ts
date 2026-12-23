@@ -108,14 +108,35 @@ describe('matchStats', () => {
     expect(stats.match.b.points).toBe(18);
   });
 
-  it('tells doubles servers apart', () => {
+  it('doubles: counts who served and who it was served to', () => {
     const cfg = { ...config('badminton-21', 1), doubles: true };
+    // By BWF Law 11: a1→b1 (A wins), a1→b2 (B), b2→a1 (B), b2→a2 (A),
+    // a2→b2 (A), a2→b1 (B).
     const stats = matchStats([start('A', true), ...run('ABBAAB')], cfg)!;
-    const served = stats.match.servers.reduce((n, t) => n + t.served, 0);
-    expect(served).toBe(6);
-    expect(stats.match.servers.every((t) => t.slot === 1 || t.slot === 2)).toBe(
-      true
-    );
+    expect(stats.match.players).toEqual({
+      a1: { served: 2, wonServing: 1, received: 1, wonReceiving: 0 },
+      a2: { served: 2, wonServing: 1, received: 1, wonReceiving: 1 },
+      b1: { served: 0, wonServing: 0, received: 2, wonReceiving: 1 },
+      b2: { served: 2, wonServing: 1, received: 2, wonReceiving: 1 },
+    });
+  });
+
+  it('doubles: adds up each player’s rallies over the games', () => {
+    const cfg = { ...config('badminton-21', 2), doubles: true };
+    const stats = matchStats(
+      [start('A', true), ...pts('A', 21), ...run('BABA'), ...pts('A', 19)],
+      cfg
+    )!;
+    expect(stats.units).toHaveLength(2);
+    for (const player of ['a1', 'a2', 'b1', 'b2'] as const) {
+      const [first, second] = stats.units.map((unit) => unit!.players[player]);
+      expect(stats.match.players[player]).toEqual({
+        served: first!.served + second!.served,
+        wonServing: first!.wonServing + second!.wonServing,
+        received: first!.received + second!.received,
+        wonReceiving: first!.wonReceiving + second!.wonReceiving,
+      });
+    }
   });
 
   it('counts a red card as a point to the other side, not a served rally', () => {

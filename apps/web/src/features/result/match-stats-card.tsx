@@ -1,5 +1,6 @@
 import {
   type GameScore,
+  hasFixedSlots,
   matchStats,
   type PointStats,
   type RacquetConfig,
@@ -8,16 +9,25 @@ import {
   unitNoun,
 } from '@sb/engine';
 import { type ReactNode, useMemo, useState } from 'react';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { LONG_RALLY_MIN_SHOTS } from '@/lib/played-points';
 import { cn } from '@/lib/utils';
 import type { CountedRally } from './use-counted-rallies';
 
 // The match's numbers from its rallies: points won, the longest run, the
-// biggest lead and comeback, game points taken and points won on serve,
-// for the match or one game (set), and who won the long rallies once their
-// shots are counted in the video. Side A on the left, as on the score card.
-// Nothing for a typed-in result: it has no rallies.
+// biggest lead and comeback, game points taken and points won on serve (in
+// doubles by each player, serving and receiving), for the match or one game
+// (set), and who won the long rallies once their shots are counted in the
+// video. Side A on the left, as on the score card. Nothing for a typed-in
+// result: it has no rallies.
 
 export type StatsWho = {
   team: (side: SideId) => string;
@@ -102,7 +112,7 @@ export function MatchStatsCard({
           unit || played.length === 1 ? null : `${noun.toLowerCase()} ${i + 1}`
         }
         who={who}
-        isDoubles={isDoubles}
+        hasPlayers={isDoubles && hasFixedSlots(config)}
         isTennis={config.scoring === 'tennis'}
         rallies={
           unit ? rallies.filter((rally) => rally.unit === shown) : rallies
@@ -122,7 +132,7 @@ function StatsRows({
   stats,
   where,
   who,
-  isDoubles,
+  hasPlayers,
   isTennis,
   rallies,
 }: {
@@ -130,7 +140,8 @@ function StatsRows({
   /** "game 2" for the match's rows; null within one game. */
   where: (unit: number) => string | null;
   who: StatsWho;
-  isDoubles: boolean;
+  /** Doubles, and the log tells the partners apart. */
+  hasPlayers: boolean;
   /** A unit is a set: its score is in games, which a run of points inside
    *  one game doesn't move, so a streak says only where it was. */
   isTennis: boolean;
@@ -240,28 +251,68 @@ function StatsRows({
           />
         </>
       )}
-      {isDoubles &&
-        stats.servers.map((t) => (
-          <div
-            key={`${t.side}${t.slot}`}
-            className="flex justify-between gap-3 py-2 text-sm"
-          >
-            <span className="text-muted-foreground">
-              <span
-                className={
-                  t.side === 'A' ? 'text-team-a-text' : 'text-team-b-text'
-                }
-              >
-                {who.player(t.side, t.slot)}
-              </span>
-              ’s serve
-            </span>
-            <span className="font-medium tabular-nums">
-              won {t.won} of {t.served}
-            </span>
-          </div>
-        ))}
+      {hasPlayers && <PlayersTable players={stats.players} who={who} />}
     </div>
+  );
+}
+
+const PLAYERS = [
+  { key: 'a1', side: 'A', slot: 1 },
+  { key: 'a2', side: 'A', slot: 2 },
+  { key: 'b1', side: 'B', slot: 1 },
+  { key: 'b2', side: 'B', slot: 2 },
+] as const;
+
+const wonOf = (won: number, of: number) => (of ? `${won} of ${of}` : '–');
+
+/** How each player's side did when they served, and when the serve went to
+ *  them. */
+function PlayersTable({
+  players,
+  who,
+}: {
+  players: PointStats['players'];
+  who: StatsWho;
+}) {
+  return (
+    <Table>
+      <TableHeader className="text-xs [&_tr]:border-0">
+        <TableRow className="hover:bg-transparent">
+          <TableHead className="h-8 px-0 font-normal text-muted-foreground">
+            Won when
+          </TableHead>
+          <TableHead className="h-8 w-20 px-0 text-right font-normal text-muted-foreground">
+            serving
+          </TableHead>
+          <TableHead className="h-8 w-20 px-0 text-right font-normal text-muted-foreground">
+            receiving
+          </TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody className="tabular-nums">
+        {PLAYERS.map(({ key, side, slot }) => {
+          const { served, wonServing, received, wonReceiving } = players[key];
+          return (
+            <TableRow key={key} className="border-0 hover:bg-transparent">
+              <TableCell
+                className={cn(
+                  'max-w-0 truncate px-0 py-1.5 pr-2',
+                  side === 'A' ? 'text-team-a-text' : 'text-team-b-text'
+                )}
+              >
+                {who.player(side, slot)}
+              </TableCell>
+              <TableCell className="px-0 py-1.5 text-right font-medium">
+                {wonOf(wonServing, served)}
+              </TableCell>
+              <TableCell className="px-0 py-1.5 text-right font-medium">
+                {wonOf(wonReceiving, received)}
+              </TableCell>
+            </TableRow>
+          );
+        })}
+      </TableBody>
+    </Table>
   );
 }
 
