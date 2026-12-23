@@ -5,6 +5,7 @@ import {
   type AnchorMap,
   isStoredAnchors,
   type StoredAnchors,
+  withAnchor,
 } from '@/lib/video-sync';
 
 const EMPTY: AnchorMap = {};
@@ -31,10 +32,7 @@ export function useAnchors(matchId: string, fileKey: string) {
   /** Null: that game isn't in this video. */
   const setAnchor = useCallback(
     (game: number, anchor: Anchor | null) =>
-      setStored((current) => ({
-        ...current,
-        [fileKey]: { ...current[fileKey], [game]: anchor },
-      })),
+      setStored((current) => withAnchor(current, fileKey, game, anchor)),
     [fileKey, setStored]
   );
 

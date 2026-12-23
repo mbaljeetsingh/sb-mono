@@ -15,26 +15,26 @@ export const findRecording = async (
     linedUp: readonly string[];
   }
 ): Promise<(RankedRecording & { foundBy: FoundBy }) | null> => {
-  // The clips saved of a video have its name with more after it. Only the named
-  // files are read, if there are any: one still in the cloud has to be fetched.
-  const named = files
-    .filter((file) => isNamedFor(match.id, file))
-    .sort((a, b) => a.name.length - b.name.length);
+  // Only these are read, if there are any: a file still in the cloud has to be
+  // fetched for it.
+  const named = files.filter((file) => isNamedFor(match.id, file));
   const ranked = await rankRecordings(
     named.length > 0 ? named : files,
     match.startMs,
     match.endMs
   );
-  const [first] = ranked;
-  if (!first) return null;
-  if (named.length > 0) return { ...first, foundBy: 'name' };
-  const verdict = first.fit?.verdict ?? 'unlikely';
-  // A time that fits goes first: a line-up can have been a mistake.
-  if (verdict !== 'likely') {
-    const place = ({ file }: RankedRecording) =>
-      match.linedUp.indexOf(knownFingerprint(file, match.linedUp) ?? '');
-    const last = ranked.reduce((a, b) => (place(b) > place(a) ? b : a));
-    if (place(last) >= 0) return { ...last, foundBy: 'line-up' };
-  }
-  return { ...first, foundBy: verdict === 'unlikely' ? null : 'time' };
+  const isFilmed = ({ fit }: RankedRecording) => (fit?.coverage ?? 0) > 0.5;
+  const lineUp = ({ file }: RankedRecording) =>
+    match.linedUp.indexOf(knownFingerprint(file, match.linedUp) ?? '');
+  // Filmed for most of the match, then lined up with it, the last one first: a
+  // line-up can have been a mistake. Else what has the most of the match in it.
+  const [best] = ranked.sort(
+    (a, b) => Number(isFilmed(b)) - Number(isFilmed(a)) || lineUp(b) - lineUp(a)
+  );
+  if (!best) return null;
+  if (named.length > 0) return { ...best, foundBy: 'name' };
+  if (!isFilmed(best) && lineUp(best) >= 0)
+    return { ...best, foundBy: 'line-up' };
+  const isOff = !best.fit || best.fit.verdict === 'unlikely';
+  return { ...best, foundBy: isOff ? null : 'time' };
 };

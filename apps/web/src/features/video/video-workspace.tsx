@@ -109,6 +109,7 @@ export function VideoWorkspace({
   );
   const snapshots = useOverlaySnapshots();
   const exporter = useVideoExport({
+    matchId,
     file: recording.file,
     match,
     scoreSize,

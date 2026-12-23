@@ -5,7 +5,9 @@ import {
   knownFingerprint,
   lineUpStart,
   matchWindow,
+  savedNameStart,
   scoredInVideo,
+  withAnchor,
 } from './video-sync';
 
 const ev = (type: string, ts: number) => ({ type, ts });
@@ -215,6 +217,13 @@ describe('knownFingerprint', () => {
     );
   });
 
+  it('goes by the later line-up of two under older names', () => {
+    const file = { name: 'new.mp4', size: 200 };
+    expect(knownFingerprint(file, [...linedUp, 'final.mp4|200'])).toBe(
+      'final.mp4|200'
+    );
+  });
+
   it('tells pieces of a set size apart, as some cameras write them', () => {
     const size = 256 * 1024 * 1024;
     const pieces = [`piece 1.mp4|${size}`];
@@ -241,5 +250,33 @@ describe('isNamedFor', () => {
     expect(isNamedFor('01KYXSGKMBD3QQ1604JWTG1GGC', { name, size: 1 })).toBe(
       false
     );
+  });
+});
+
+describe('savedNameStart', () => {
+  it('is the file’s name without the match’s id', () => {
+    const id = '01KYXTPQ35AJX29A1KNMTW5HN7';
+    const start = (name: string) => savedNameStart(id, { name, size: 1 });
+    expect(start('_DSC2823.v2.MOV')).toBe('_DSC2823.v2');
+    expect(start(`2026-08-01 22-20 ${id}.mp4`)).toBe('2026-08-01 22-20');
+    expect(start(`club_${id.toLowerCase()}_final.mp4`)).toBe('club_final');
+    expect(start(`${id} - final.mp4`)).toBe('final');
+    expect(start(`${id}.mp4`)).toBe('match');
+  });
+});
+
+describe('withAnchor', () => {
+  it('puts the file lined up last at the end, with its other games', () => {
+    const anchor = { videoMs: 5, eventTs: 1 };
+    const stored = withAnchor(
+      { a: { 0: null }, b: { 0: anchor } },
+      'a',
+      1,
+      anchor
+    );
+    expect(Object.entries(stored)).toEqual([
+      ['b', { 0: anchor }],
+      ['a', { 0: null, 1: anchor }],
+    ]);
   });
 });

@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatClockMs } from '@/lib/played-points';
 import { openScratchFile, type ScratchFile } from '@/lib/scratch-file';
 import { planForWindow, type SnapshotPlanEntry } from '@/lib/snapshot-plan';
+import { savedNameStart } from '@/lib/video-sync';
 import { isSameShown, nameEnding, type Shown } from './as-shown';
 import type { Clip } from './clips';
 import {
@@ -45,6 +46,7 @@ const removeLater = ({ scratch }: MadeMatch) => {
 };
 
 type VideoExportOptions = {
+  matchId: string;
   file: File;
   match: VideoMatch;
   scoreSize: OverlaySize;
@@ -54,6 +56,7 @@ type VideoExportOptions = {
 
 /** Makes videos of the match or its clips, one save at a time. */
 export function useVideoExport({
+  matchId,
   file,
   match,
   scoreSize,
@@ -66,7 +69,7 @@ export function useVideoExport({
   /** The match as last made: it takes minutes, so asking for it again hands
    *  it over again. */
   const made = useRef<MadeMatch | null>(null);
-  const baseName = file.name.replace(/\.[^.]+$/, '') || 'match';
+  const nameStart = savedNameStart(matchId, file);
 
   // Off the page, nobody is waiting for it.
   useEffect(
@@ -150,7 +153,7 @@ export function useVideoExport({
       }
       showAt(1);
       const what = shown.parts ? 'rallies' : 'match';
-      const name = `${baseName}-${what}${nameEnding(shown)}.mp4`;
+      const name = `${nameStart}-${what}${nameEnding(shown)}.mp4`;
       const handOver = startHandOver(1);
       await handOver.add(video.blob, name, signal);
       await handOver.finish('The match is ready');
@@ -170,7 +173,7 @@ export function useVideoExport({
           show({ what, clipId: clip.id, ratio: (nth + ratio) / count });
         const at = formatClockMs(clip.startMs).replace(':', 'm');
         const kind = clip.kind === 'manual' ? 'clip' : clip.kind;
-        const name = `${baseName}-${kind}-${at}s`;
+        const name = `${nameStart}-${kind}-${at}s`;
         // Two added near the start of the video both begin at 0:00.
         const number = names.has(name) ? `-${nth + 1}` : '';
         names.add(name);
