@@ -25,15 +25,12 @@ export const prefKeys = {
   sidesSwapped: (matchId: string) => `sb:control-sides-swapped:${matchId}`,
   /** Where a match's video lines up with its log, per file and game. */
   renderAnchors: (matchId: string) => `sb:render-anchors:${matchId}`,
-  /** About how many shots a match's rallies had, as counted in its video. */
-  rallyShots: (matchId: string) => `sb:rally-shots:${matchId}` as const,
 } as const;
 
 /** Per-match keys: dropped when the match is deleted. */
 export const matchPrefKeys = (matchId: string): string[] => [
   prefKeys.sidesSwapped(matchId),
   prefKeys.renderAnchors(matchId),
-  prefKeys.rallyShots(matchId),
 ];
 
 /** The operator's own data, cleared when the account is deleted. The device
@@ -47,5 +44,4 @@ export const OPERATOR_PREFIXES = [
   prefKeys.lastFormat,
   'sb:control-sides-swapped:',
   'sb:render-anchors:',
-  'sb:rally-shots:',
 ] as const;

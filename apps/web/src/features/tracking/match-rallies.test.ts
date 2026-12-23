@@ -86,6 +86,25 @@ describe('matchRallies', () => {
     expect(rally.passes).toEqual([before, ...passes, after]);
   });
 
+  it('plays on for what flies again before the tap', () => {
+    // Tapped 8 s after it landed.
+    const { points, tracks, rallies } = matches[1]!;
+    const [first, ...others] = tracks as [Track, ...Track[]];
+    const againMs = rallies[0]!.playedMs[1] + 5_000;
+    const again = [0, 500, 1_000].map((ms) => ({
+      ms: againMs + ms,
+      x: 0.5,
+      y: 0.2,
+    }));
+    const more = [{ ...first, flights: [...first.flights, again] }, ...others];
+    const { downMs, endMs } = matchRallies(points, more, DURATION_MS).get(
+      'p0'
+    )!;
+    expect(againMs + 1_000).toBeLessThan(rallies[0]!.scoredMs);
+    expect(downMs).toBeGreaterThanOrEqual(againMs + 1_000);
+    expect(endMs).toBeGreaterThan(downMs);
+  });
+
   describe('when a part of a rally wasn’t seen', () => {
     const [{ playedMs, scoredMs }] = rallies as [(typeof rallies)[number]];
     const [servedMs, landedMs] = playedMs;

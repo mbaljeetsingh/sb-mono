@@ -1,4 +1,5 @@
-import { useEffect, useMemo } from 'react';
+import type { RallyShotsPatch } from '@sb/sync';
+import { useEffect, useMemo, useRef } from 'react';
 import type { Flight } from '@/features/tracking/ball-path';
 import type { Tracked } from '@/features/tracking/draw-tracking';
 import { drawnRallies } from '@/features/tracking/drawn-rallies';
@@ -8,11 +9,10 @@ import {
   type VideoPoint,
   withRallies,
 } from '@/lib/played-points';
-import { keepRallyShots } from '@/lib/rally-shots';
 import { scoredInTime, type SnapshotPlanEntry } from '@/lib/snapshot-plan';
+import { type Given, shotsToKeep } from './shots-to-keep';
 
 type RalliesOptions = {
-  matchId: string;
   games: readonly PlayedGame[];
   /** The points in the video, as lined up with it. */
   linedUp: readonly VideoPoint[];
@@ -22,25 +22,30 @@ type RalliesOptions = {
   flights: readonly Flight[] | null;
   /** None until they're counted. */
   rallies: Rallies;
+  /** Has to stay the same function: a new one is told again. */
+  onCounted: (shots: RallyShotsPatch) => void;
 };
 
 /** Puts the rallies counted in the video where they belong: in its points and
  *  their scores, on its picture and in the match's stats. */
 export function useRallies({
-  matchId,
   games,
   linedUp,
   plan,
   flights,
   rallies,
+  onCounted,
 }: RalliesOptions) {
   const points = useMemo(
     () => withRallies(linedUp, rallies),
     [linedUp, rallies]
   );
+  const given = useRef<Given>(new Map());
   useEffect(() => {
-    if (rallies.size > 0) keepRallyShots(matchId, points);
-  }, [matchId, rallies, points]);
+    const next = shotsToKeep(linedUp, rallies, given.current);
+    given.current = next.given;
+    if (Object.keys(next.shots).length > 0) onCounted(next.shots);
+  }, [linedUp, rallies, onCounted]);
 
   const scores = useMemo(() => scoredInTime(plan, points), [plan, points]);
   const tracked = useMemo((): Tracked | null => {

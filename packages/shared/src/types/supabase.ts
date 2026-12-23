@@ -159,14 +159,14 @@ isOneToOne: true
                   ]
                 },"matches": {
                   Row: {
-                    "active_scorer_at": string | null,"active_scorer_device_id": string | null,"category": string | null,"club_id": string | null,"club_players": Json | null,"colors": NonNullable<Json>,"config": NonNullable<Json>,"court_label": string | null,"created_at": string,"ended_at": string | null,"event_name": string | null,"id": string,"is_doubles": boolean,"keys_reset_at": string | null,"overlay_theme_id": string,"owner_id": string | null,"players": NonNullable<Json>,"round": string | null,"sport_family": string,"sport_preset": string,"started_at": string | null,"team_name_a": string | null,"team_name_b": string | null,"updated_at": string,"venue": string | null
+                    "active_scorer_at": string | null,"active_scorer_device_id": string | null,"category": string | null,"club_id": string | null,"club_players": Json | null,"colors": NonNullable<Json>,"config": NonNullable<Json>,"court_label": string | null,"created_at": string,"ended_at": string | null,"event_name": string | null,"id": string,"is_doubles": boolean,"keys_reset_at": string | null,"overlay_theme_id": string,"owner_id": string | null,"players": NonNullable<Json>,"rally_shots": Json | null,"round": string | null,"sport_family": string,"sport_preset": string,"started_at": string | null,"team_name_a": string | null,"team_name_b": string | null,"updated_at": string,"venue": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id": string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family": string,"sport_preset": string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
+                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id": string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"rally_shots"?: Json | null,"round"?: string | null,"sport_family": string,"sport_preset": string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
                   }
                   Update: {
-                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id"?: string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"round"?: string | null,"sport_family"?: string,"sport_preset"?: string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
+                    "active_scorer_at"?: string | null,"active_scorer_device_id"?: string | null,"category"?: string | null,"club_id"?: string | null,"club_players"?: Json | null,"colors"?: NonNullable<Json>,"config"?: NonNullable<Json>,"court_label"?: string | null,"created_at"?: string,"ended_at"?: string | null,"event_name"?: string | null,"id"?: string,"is_doubles"?: boolean,"keys_reset_at"?: string | null,"overlay_theme_id"?: string,"owner_id"?: string | null,"players"?: NonNullable<Json>,"rally_shots"?: Json | null,"round"?: string | null,"sport_family"?: string,"sport_preset"?: string,"started_at"?: string | null,"team_name_a"?: string | null,"team_name_b"?: string | null,"updated_at"?: string,"venue"?: string | null
                   }
                   Relationships: [
                     {
@@ -374,6 +374,7 @@ isOneToOne: false
 "overlay_theme_id": string,
 "owner_id": string | null,
 "players": NonNullable<Json>,
+"rally_shots": Json | null,
 "round": string | null,
 "sport_family": string,
 "sport_preset": string,

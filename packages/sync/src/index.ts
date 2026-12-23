@@ -49,6 +49,8 @@ export {
   type MatchFormat,
   type MatchMeta,
   type PlayerNames,
+  type RallyShots,
+  type RallyShotsPatch,
   type TeamNames,
   type ThemeChoice,
 } from './match-row/derive';

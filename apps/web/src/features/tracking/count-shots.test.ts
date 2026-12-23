@@ -76,6 +76,23 @@ describe('rallyIn', () => {
     expect(rally.at(-1)!.ms).toBeLessThan(playedMs[1]);
   });
 
+  test('keeps on after a high shot that’s hardly seen', () => {
+    const { flights, court, scoredMs } = rallies[11]!;
+    const shots = rallyIn(flights, court, scoredMs)!;
+    // The third is out of the picture at once, and 2.5 s later hit back.
+    const [hit, back] = [shots[2]!.ms, shots[3]!.ms];
+    const later = 2_500 - (back - hit);
+    const seen = flights
+      .flatMap((flight) => [
+        flight.filter(({ ms }) => ms <= hit + 120),
+        flight
+          .filter(({ ms }) => ms >= back - 200)
+          .map((spot) => ({ ...spot, ms: spot.ms + later })),
+      ])
+      .filter((flight) => flight.length > 0);
+    expect(rallyIn(seen, court, scoredMs + later)).toHaveLength(shots.length);
+  });
+
   test('leaves out what was hit after the point was scored', () => {
     const [{ flights, court }] = rallies as [(typeof rallies)[0]];
     expect(rallyIn(flights, court, 36_000)).toBeNull();

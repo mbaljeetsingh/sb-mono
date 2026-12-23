@@ -5,7 +5,7 @@ begin;
 set local client_min_messages to warning;
 create extension if not exists pgtap with schema extensions;
 set local search_path = public, extensions;
-select plan(64);
+select plan(70);
 
 -- ── Create, as an anonymous client ─────────────────────────────────────────
 set local role anon;
@@ -78,6 +78,18 @@ select ok(
     (select owner_id is null and active_scorer_device_id is null and keys_reset_at is null
        from public.matches where id = 'pgtap-anon-a'),
     'update_match ignores owner_id, active_scorer_device_id and keys_reset_at in the patch');
+select is(
+    (public.update_match('pgtap-anon-a', '{"rally_shots":{"ev1":9}}'::jsonb, current_setting('t.owner_a'))).rally_shots,
+    '{"ev1":9}'::jsonb, 'update_match keeps how many shots the rallies had');
+select is(
+    (public.update_match('pgtap-anon-a', '{"team_name_a":"Lions"}'::jsonb, current_setting('t.owner_a'))).rally_shots,
+    '{"ev1":9}'::jsonb, 'and another edit leaves them');
+select is(
+    (public.update_match('pgtap-anon-a', '{"rally_shots":{"ev1":null,"ev2":4,"ev3":6}}'::jsonb, current_setting('t.owner_a'))).rally_shots,
+    '{"ev2":4,"ev3":6}'::jsonb, 'null takes a rally''s shots away');
+select is(
+    (public.update_match('pgtap-anon-a', '{"rally_shots":{"ev1":3}}'::jsonb, current_setting('t.owner_a'))).rally_shots,
+    '{"ev1":3,"ev2":4,"ev3":6}'::jsonb, 'and the shots of rallies not given stay');
 
 -- ── scorer_key: minted by the owner, scores and nothing else ──────────────
 select throws_ok($$select public.scorer_key('pgtap-anon-a')$$, '42501', null, 'scorer_key without a key is refused');
@@ -177,6 +189,16 @@ select is(
       + (select count(*)::int from public.match_keys where match_id = 'pgtap-anon-a'),
     0, 'deleting a match removes its events and keys');
 select is((select count(*)::int from public.matches where id = 'pgtap-anon-b'), 1, 'match B is untouched');
+
+-- ── A match keeps its place in the lists when its shots are counted later ──
+insert into public.matches (id, sport_family, sport_preset, updated_at)
+    values ('pgtap-old', 'racquet', 'badminton-21', '2026-01-01T00:00:00Z');
+update public.matches set rally_shots = '{"ev1":9}' where id = 'pgtap-old';
+select is((select updated_at from public.matches where id = 'pgtap-old'), '2026-01-01T00:00:00Z'::timestamptz,
+    'counting a match''s shots doesn''t make it the latest');
+update public.matches set rally_shots = '{"ev1":8}', ended_at = now() where id = 'pgtap-old';
+select is((select updated_at from public.matches where id = 'pgtap-old'), now(),
+    'another change sent along with them does');
 
 select * from finish();
 rollback;

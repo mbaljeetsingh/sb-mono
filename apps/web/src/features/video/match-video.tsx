@@ -1,4 +1,5 @@
 import type { MatchView } from '@sb/app';
+import type { RallyShotsPatch } from '@sb/sync';
 import { useEffect, useMemo, useState } from 'react';
 import { clearNativeExports } from '@/app/native-shell';
 import { toast } from '@/components/ui/toast';
@@ -33,9 +34,12 @@ const loadWorkspace = async () => {
 export function MatchVideo({
   matchId,
   view,
+  onCounted,
 }: {
   matchId: string;
   view: MatchView;
+  /** How many shots its rallies had, once they're counted. */
+  onCounted: (shots: RallyShotsPatch) => void;
 }) {
   const { events } = view.match;
   const played = useMemo(() => matchWindow(events), [events]);
@@ -86,6 +90,7 @@ export function MatchVideo({
         played={played}
         onFiles={(files) => void onFiles(files)}
         onRemove={remove}
+        onCounted={onCounted}
       />
     );
   }

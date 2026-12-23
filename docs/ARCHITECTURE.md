@@ -203,6 +203,7 @@ Migrations (in chronological order):
 9. `20260522000000_write_tokens.sql` — E2.8 RPCs (`regenerate_write_token`, `append_event_with_token`, `delete_events_with_token`); `matches.write_token` and `matches.ended_at` columns added on `20260504000000`.
 10. `20261208000000_match_keys.sql` — owner and scorer keys in `match_keys`; `create_match`, `update_match`, `delete_match`, `claim_matches`, `scorer_key`, `match_role`; drops `write_token`, `regenerate_write_token` and the anon write policies.
 11. `20261209000000_hide_user_emails.sql` — column grants on `users` without email; anon loses `users`, `role_permissions`, `claim_matches` and all but read on `dynamic_urls`.
+12. `20261223000000_match_rally_shots.sql` — `matches.rally_shots`, how many shots each rally had, by the id of its point; `update_match` changes only the counts given, and they leave `updated_at` as it was.
 
 ### 4.5 Sync flow *(refined 2026-05-22 — E1.11 done: IDB-backed offline-first)*
 

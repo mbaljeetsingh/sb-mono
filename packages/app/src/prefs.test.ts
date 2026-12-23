@@ -46,7 +46,6 @@ describe('device data', () => {
       prefKeys.lastFormat,
       prefKeys.sidesSwapped('m1'),
       prefKeys.renderAnchors('m1'),
-      prefKeys.rallyShots('m1'),
       prefKeys.sidesSwapped('m2'),
     ])
       prefs.set(key, '1');
@@ -64,7 +63,6 @@ describe('device data', () => {
     forgetMatchPrefs(prefs, 'm1');
     expect(prefs.data.has(prefKeys.sidesSwapped('m1'))).toBe(false);
     expect(prefs.data.has(prefKeys.renderAnchors('m1'))).toBe(false);
-    expect(prefs.data.has(prefKeys.rallyShots('m1'))).toBe(false);
     expect(prefs.data.has(prefKeys.sidesSwapped('m2'))).toBe(true);
   });
 
