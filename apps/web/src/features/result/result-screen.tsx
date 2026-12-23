@@ -177,7 +177,6 @@ export function ResultScreen({
           events={events}
           config={config}
           who={who}
-          isDoubles={state.doubles}
           rallies={rallies}
         />
         {sheets.length > 0 && (

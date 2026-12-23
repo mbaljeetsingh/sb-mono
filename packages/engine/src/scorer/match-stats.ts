@@ -9,8 +9,9 @@ import type {
 
 // The numbers behind a match, from its event log in one pass: points won,
 // the longest run of points, the biggest lead and comeback, game points
-// taken, and points won on serve, for the match and for each game (each set
-// in tennis and padel). A typed-in result has no rallies, so no stats.
+// taken, and points won on serve and by each player serving and receiving,
+// for the match and for each game (each set in tennis and padel). A typed-in
+// result has no rallies, so no stats.
 //
 // A "unit" is what the score card lists: a game, or a set where scoring is
 // tennis. Leads and comebacks are measured in its score (points in a game,
@@ -50,19 +51,23 @@ export type SideStats = {
   comeback: StatsComeback | null;
 };
 
-/** One player's serve: their side and slot (`a1` is side A, slot 1). */
-export type ServerTally = {
-  side: SideId;
-  slot: 1 | 2;
+/** The rallies one player served and received, and how many of each their
+ *  side won. */
+export type PlayerRallies = {
   served: number;
-  won: number;
+  wonServing: number;
+  received: number;
+  wonReceiving: number;
 };
+
+/** `a1` is side A, slot 1. */
+export type PlayerKey = 'a1' | 'a2' | 'b1' | 'b2';
 
 export type PointStats = {
   a: SideStats;
   b: SideStats;
-  /** Doubles: each player who served, side A's first. */
-  servers: ServerTally[];
+  /** Doubles: each player's own. */
+  players: Record<PlayerKey, PlayerRallies>;
   rallies: number;
 };
 
@@ -73,6 +78,8 @@ export type MatchStats = {
   /** The score was set by hand along the way: the numbers count only the
    *  rallies scored, so they won't add up to the score. */
   isCorrected: boolean;
+  /** Doubles, with each player's numbers sure to be theirs. */
+  hasPlayers: boolean;
 };
 
 const key = (side: SideId): 'a' | 'b' => (side === 'A' ? 'a' : 'b');
@@ -90,10 +97,22 @@ const emptySide = (): SideStats => ({
   comeback: null,
 });
 
+const emptyPlayer = (): PlayerRallies => ({
+  served: 0,
+  wonServing: 0,
+  received: 0,
+  wonReceiving: 0,
+});
+
 const emptyStats = (): PointStats => ({
   a: emptySide(),
   b: emptySide(),
-  servers: [],
+  players: {
+    a1: emptyPlayer(),
+    a2: emptyPlayer(),
+    b1: emptyPlayer(),
+    b2: emptyPlayer(),
+  },
   rallies: 0,
 });
 
@@ -150,7 +169,8 @@ class UnitTally {
   rally(
     winner: SideId,
     scorer: SideId | null,
-    server: { side: SideId; slot: 1 | 2 } | null,
+    /** Who served, and which player it went to; null for a red card. */
+    serve: { side: SideId; server: 1 | 2; receiver: 1 | 2 } | null,
     pointFor: { A: boolean; B: boolean },
     before: GameScore,
     after: GameScore
@@ -163,19 +183,18 @@ class UnitTally {
       chances.chances += 1;
       if (winner === side) chances.won += 1;
     }
-    if (server) {
-      const mine = stats[key(server.side)];
+    if (serve) {
+      const isServerWin = winner === serve.side;
+      const mine = stats[key(serve.side)];
       mine.served += 1;
-      if (winner === server.side) mine.wonOnServe += 1;
-      let tally = stats.servers.find(
-        (t) => t.side === server.side && t.slot === server.slot
-      );
-      if (!tally) {
-        tally = { side: server.side, slot: server.slot, served: 0, won: 0 };
-        stats.servers.push(tally);
-      }
-      tally.served += 1;
-      if (winner === server.side) tally.won += 1;
+      if (isServerWin) mine.wonOnServe += 1;
+      const server = stats.players[`${key(serve.side)}${serve.server}`];
+      server.served += 1;
+      if (isServerWin) server.wonServing += 1;
+      const receiver =
+        stats.players[`${key(other(serve.side))}${serve.receiver}`];
+      receiver.received += 1;
+      if (!isServerWin) receiver.wonReceiving += 1;
     }
     if (!scorer) return;
     const side = stats[key(scorer)];
@@ -234,19 +253,32 @@ const combine = (units: readonly PointStats[]): PointStats => {
       into.lead = better(into.lead, from.lead, (l) => l.lead);
       into.comeback = better(into.comeback, from.comeback, (c) => c.deficit);
     }
-    for (const tally of unit.servers) {
-      const into = match.servers.find(
-        (t) => t.side === tally.side && t.slot === tally.slot
-      );
-      if (into) {
-        into.served += tally.served;
-        into.won += tally.won;
-      } else match.servers.push({ ...tally });
+    for (const k of ['a1', 'a2', 'b1', 'b2'] as const) {
+      const into = match.players[k];
+      const from = unit.players[k];
+      into.served += from.served;
+      into.wonServing += from.wonServing;
+      into.received += from.received;
+      into.wonReceiving += from.wonReceiving;
     }
   }
-  match.servers.sort((x, y) => x.side.localeCompare(y.side) || x.slot - y.slot);
   return match;
 };
+
+/** Whether the log tells partners apart, to the end. Not in tennis and padel,
+ *  where a pair chooses who serves first and who receives on which side, and
+ *  the scorer can set only one of the two. Nor in a match of several games, or
+ *  cut to one since: partners can trade places between games, which trades
+ *  their names in the row and so in the games before. In table tennis that
+ *  choice is an event. */
+const tellsPartnersApart = (
+  events: readonly RacquetEvent[],
+  cfg: RacquetConfig
+) =>
+  cfg.sport !== 'tennis' &&
+  cfg.sport !== 'padel' &&
+  (cfg.serveRule === 'alternate' ||
+    (cfg.gamesToWin === 1 && !events.some(({ type }) => type === 'game.end')));
 
 /** The match's stats, or null when it has no rallies (a typed-in result, a
  *  match not started). */
@@ -258,6 +290,7 @@ export function matchStats(
   const isSideOut = cfg.scoring === 'side-out';
   const tallies: UnitTally[] = [];
   let isCorrected = false;
+  let isDoubles = false;
   reduceEach(events, cfg, (before, after, ev) => {
     if (ev.type === 'score.correct' && isTaken(before, after)) {
       isCorrected = true;
@@ -271,6 +304,7 @@ export function matchStats(
     }
     const rally = rallyOf(ev);
     if (!rally || before.matchOver || !isTaken(before, after)) return;
+    isDoubles = before.doubles;
     // Between games, the rally opens the next one.
     const unit = before.betweenGames
       ? before.games.length
@@ -288,8 +322,12 @@ export function matchStats(
         : scoreAfter.b > scoreBefore.b
           ? 'B'
           : null;
-    const server = rally.isServed
-      ? { side: before.servingSide, slot: before.serverSlot }
+    const serve = rally.isServed
+      ? {
+          side: before.servingSide,
+          server: before.serverSlot,
+          receiver: before.receiverSlot,
+        }
       : null;
     // A point to play for counts only for a side that can take it with the
     // rally: under side-out, the serving one.
@@ -298,14 +336,7 @@ export function matchStats(
       B: hasPoint(before, 'B') && (!isSideOut || before.servingSide === 'B'),
     };
     const tally = (tallies[unit] ??= new UnitTally(unit));
-    tally.rally(
-      rally.winner,
-      scorer,
-      server,
-      pointFor,
-      scoreBefore,
-      scoreAfter
-    );
+    tally.rally(rally.winner, scorer, serve, pointFor, scoreBefore, scoreAfter);
     const wonA = after.gamesWon.a > before.gamesWon.a;
     const wonB = after.gamesWon.b > before.gamesWon.b;
     if (wonA || wonB) tally.finish(wonA ? 'A' : 'B', scoreAfter);
@@ -313,5 +344,11 @@ export function matchStats(
   const units = Array.from(tallies, (t) => t?.stats ?? null);
   const played = units.filter((u): u is PointStats => !!u);
   if (!played.length) return null;
-  return { match: combine(played), units, isCorrected };
+  return {
+    match: combine(played),
+    units,
+    isCorrected,
+    // A score set by hand doesn't put partners back where they stand.
+    hasPlayers: isDoubles && !isCorrected && tellsPartnersApart(events, cfg),
+  };
 }

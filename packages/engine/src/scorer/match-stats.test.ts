@@ -108,14 +108,78 @@ describe('matchStats', () => {
     expect(stats.match.b.points).toBe(18);
   });
 
-  it('tells doubles servers apart', () => {
+  it('doubles: counts who served and who it was served to', () => {
     const cfg = { ...config('badminton-21', 1), doubles: true };
+    // By BWF Law 11: a1→b1 (A wins), a1→b2 (B), b2→a1 (B), b2→a2 (A),
+    // a2→b2 (A), a2→b1 (B).
     const stats = matchStats([start('A', true), ...run('ABBAAB')], cfg)!;
-    const served = stats.match.servers.reduce((n, t) => n + t.served, 0);
-    expect(served).toBe(6);
-    expect(stats.match.servers.every((t) => t.slot === 1 || t.slot === 2)).toBe(
+    expect(stats.match.players).toEqual({
+      a1: { served: 2, wonServing: 1, received: 1, wonReceiving: 0 },
+      a2: { served: 2, wonServing: 1, received: 1, wonReceiving: 1 },
+      b1: { served: 0, wonServing: 0, received: 2, wonReceiving: 1 },
+      b2: { served: 2, wonServing: 1, received: 2, wonReceiving: 1 },
+    });
+  });
+
+  it('doubles: adds up each player’s rallies over the games', () => {
+    const cfg = { ...config('badminton-21', 2), doubles: true };
+    const stats = matchStats(
+      [start('A', true), ...pts('A', 21), ...run('BABA'), ...pts('A', 19)],
+      cfg
+    )!;
+    expect(stats.units).toHaveLength(2);
+    for (const player of ['a1', 'a2', 'b1', 'b2'] as const) {
+      const [first, second] = stats.units.map((unit) => unit!.players[player]);
+      expect(stats.match.players[player]).toEqual({
+        served: first!.served + second!.served,
+        wonServing: first!.wonServing + second!.wonServing,
+        received: first!.received + second!.received,
+        wonReceiving: first!.wonReceiving + second!.wonReceiving,
+      });
+    }
+  });
+
+  it('has players’ numbers in doubles only', () => {
+    const cfg = config('badminton-21', 1);
+    expect(matchStats([start('A', true), ...run('AB')], cfg)!.hasPlayers).toBe(
       true
     );
+    expect(matchStats([start('A'), ...run('AB')], cfg)!.hasPlayers).toBe(false);
+  });
+
+  it('has none where partners can trade names between games', () => {
+    const first = [start('A', true), ...pts('A', 21)];
+    const second = [...first, ev('game.end'), ...run('AB')];
+    expect(matchStats(second, config('badminton-21', 2))!.hasPlayers).toBe(
+      false
+    );
+    // The start of a second game can be undone, not the trade made there.
+    expect(matchStats(first, config('badminton-21', 2))!.hasPlayers).toBe(
+      false
+    );
+    // Cut to one game since.
+    expect(matchStats(second, config('badminton-21', 1))!.hasPlayers).toBe(
+      false
+    );
+    // Here who serves first in a game is in the log.
+    expect(matchStats(second, config('table-tennis-21', 2))!.hasPlayers).toBe(
+      true
+    );
+  });
+
+  it('has none where the log can’t say who stood where', () => {
+    const log = [start('A', true), ...run('AABA')];
+    for (const id of ['tennis-official', 'tennis-basic', 'padel-official']) {
+      expect(matchStats(log, config(id, 1))!.hasPlayers).toBe(false);
+    }
+    const byHand = ev('score.correct', {
+      games: [{ a: 2, b: 2 }],
+      gamesWon: { a: 0, b: 0 },
+    });
+    expect(
+      matchStats([...log, byHand, ...run('A')], config('badminton-21', 1))!
+        .hasPlayers
+    ).toBe(false);
   });
 
   it('counts a red card as a point to the other side, not a served rally', () => {
