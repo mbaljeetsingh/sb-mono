@@ -7,7 +7,7 @@
  * query; a club's page (`/c/{id}`, shared to its WhatsApp group); and the
  * app's own pages. Not claimed: the landing page (claiming it would leave
  * the website unreachable on a phone with the app), overlay links (OBS),
- * render, the legal pages and `/auth/*` (PKCE must finish in the browser
+ * the old render links, the legal pages and `/auth/*` (PKCE must finish in the browser
  * that started it).
  */
 const DEEP_LINK_PATHS = [

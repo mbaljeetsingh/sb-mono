@@ -13,7 +13,7 @@ import { deepLinkRoute, isNative } from '@/lib/native';
  * so a cold-start link isn't missed; `getLaunchUrl()` backs that up, and
  * `lastUrl` stops a second navigation to a link already taken.
  *
- * Android's back button closes the open sheet or dialog first, then goes back,
+ * Android's back button closes what covers the page first, then goes back,
  * and on the first screen leaves the app in the background rather than
  * closing it mid-match. Coming back to the foreground restarts the session's
  * token refresh. Resolves to the listeners' removal.
@@ -26,7 +26,7 @@ export async function initNativeShell(
   // A safety net: NativeShellEffects hides the splash once the app has
   // rendered, but an error screen renders without it.
   const splashFallback = setTimeout(() => void hideSplashScreen(), 4000);
-  void clearExports();
+  void clearNativeExports();
 
   let lastUrl = '';
   const open = (url: string | undefined) => {
@@ -40,8 +40,9 @@ export async function initNativeShell(
   const listeners = await Promise.all([
     App.addListener('appUrlOpen', ({ url }) => open(url)),
     App.addListener('backButton', ({ canGoBack }) => {
-      // Sheets, dialogs and drawers are modal and close on Escape.
-      if (document.querySelector('[aria-modal="true"]')) {
+      // Sheets, dialogs, drawers and a video that fills the page close on
+      // Escape.
+      if (document.querySelector('[aria-modal="true"], [data-page-filled]')) {
         (document.activeElement ?? document.body).dispatchEvent(
           new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })
         );
@@ -61,20 +62,6 @@ export async function initNativeShell(
     clearTimeout(splashFallback);
     for (const listener of listeners) void listener.remove();
   };
-}
-
-/** Videos handed to the share sheet stay in the cache: drop the last run's. */
-async function clearExports() {
-  try {
-    const { Directory, Filesystem } = await import('@capacitor/filesystem');
-    await Filesystem.rmdir({
-      path: 'exports',
-      directory: Directory.Cache,
-      recursive: true,
-    });
-  } catch {
-    // Nothing exported yet.
-  }
 }
 
 /**
@@ -134,6 +121,10 @@ export async function nativeShareUrl(url: string, title: string) {
   }
 }
 
+/** Where the share sheet's copies are, in the app's cache. */
+const EXPORTS = 'exports';
+/** Another app may take this long to read one, sending it on. */
+const EXPORT_LIFE_MS = 60 * 60_000;
 // Bytes per base64 chunk: a multiple of 3, so chunks encode without padding.
 const FILE_CHUNK = 3 * 1024 * 1024;
 
@@ -151,33 +142,67 @@ const toBase64 = (blob: Blob) =>
   });
 
 /**
- * Hand a file the app made (a rendered video) to the system share sheet,
- * where "Save Video" puts it in Photos. A WebView ignores `<a download>`.
- * Written to the cache in chunks, so a long video never sits in memory as one
- * base64 string.
+ * Writes a video the app made to its cache, for the share sheet to take. In
+ * chunks, so a long one never sits in memory as one base64 string. Aborting
+ * `signal` makes this throw.
  */
-export async function nativeSaveFile(blob: Blob, filename: string) {
-  const [{ Directory, Filesystem }, { Share }] = await Promise.all([
-    import('@capacitor/filesystem'),
-    import('@capacitor/share'),
-  ]);
-  const path = `exports/${filename}`;
-  let start = 0;
-  do {
-    const data = await toBase64(blob.slice(start, start + FILE_CHUNK));
-    const options = { path, data, directory: Directory.Cache };
-    if (start === 0) {
-      await Filesystem.writeFile({ ...options, recursive: true });
-    } else {
-      await Filesystem.appendFile(options);
-    }
-    start += FILE_CHUNK;
-  } while (start < blob.size);
-  const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+export async function nativeWriteExport(
+  blob: Blob,
+  filename: string,
+  signal: AbortSignal
+): Promise<string> {
+  const { Directory, Filesystem } = await import('@capacitor/filesystem');
+  const file = {
+    path: `${EXPORTS}/${filename}`,
+    directory: Directory.Cache,
+  };
   try {
-    await Share.share({ files: [uri], title: filename });
+    let start = 0;
+    do {
+      const data = await toBase64(blob.slice(start, start + FILE_CHUNK));
+      signal.throwIfAborted();
+      if (start === 0) {
+        await Filesystem.writeFile({ ...file, data, recursive: true });
+      } else {
+        await Filesystem.appendFile({ ...file, data });
+      }
+      start += FILE_CHUNK;
+    } while (start < blob.size);
+    signal.throwIfAborted();
   } catch (error: unknown) {
-    if (!/cancel/i.test(String(error))) throw error;
+    // Half a match is gigabytes too.
+    await Filesystem.deleteFile(file).catch(() => {});
+    throw error;
+  }
+  return (await Filesystem.getUri(file)).uri;
+}
+
+/** Those files in the system share sheet, where "Save Video" puts them in
+ *  Photos. False when it's closed without choosing. */
+export async function nativeShareFiles(files: string[]): Promise<boolean> {
+  const { Share } = await import('@capacitor/share');
+  try {
+    await Share.share({ files });
+    return true;
+  } catch (error: unknown) {
+    if (/cancel/i.test(String(error))) return false;
+    throw error;
+  }
+}
+
+/** Deletes what `nativeWriteExport` wrote, which can be gigabytes: all but
+ *  the last hour's, which may still be read. */
+export async function clearNativeExports() {
+  try {
+    const { Directory, Filesystem } = await import('@capacitor/filesystem');
+    const directory = Directory.Cache;
+    const { files } = await Filesystem.readdir({ path: EXPORTS, directory });
+    for (const { name, mtime } of files) {
+      if (Date.now() - mtime < EXPORT_LIFE_MS) continue;
+      await Filesystem.deleteFile({ path: `${EXPORTS}/${name}`, directory });
+    }
+  } catch {
+    // None were made.
   }
 }
 

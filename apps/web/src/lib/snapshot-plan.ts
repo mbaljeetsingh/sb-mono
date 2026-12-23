@@ -1,91 +1,135 @@
-// Snapshot plan for the post-game video render (/m/[id]/render).
+// Snapshot plan for a match's video with the score on it (features/video).
 //
-// Each entry pairs a moment in the uploaded video with the engine-time needed
-// to compute the overlay for that moment. The render page walks the plan,
-// writes `replayTimeMs` into the reactive state, and rasterizes the overlay —
-// so the plan decides which frames the burned-in overlay can ever show.
+// Each entry pairs a moment in the video with the engine-time needed to
+// compute the overlay for that moment. Saving walks the plan, writes
+// `replayTimeMs` into the reactive state, and rasterizes the overlay — so the
+// plan decides which frames the burned-in overlay can ever show.
 
-/** Maps "this video moment" to "this event's ts", one per game. */
-export type Anchor = { videoMs: number; eventTs: number };
+import { type AnchorMap, scoredInVideo } from './video-sync';
 
 export type PlanEvent = { ts: number; type: string };
 
 export type SnapshotPlanEntry = { videoTimeSec: number; replayTimeMs: number };
 
+/** A game's last score stays up this long, even if the break was cut out. */
+const LAST_SCORE_MS = 4_000;
+
+/** Of a point that's in the video. */
+type Scored = { ms: number; eventTs: number };
+
 /**
- * Build the plan.
+ * When something logged between two points of the video shows in it. Both of
+ * them tell, and they agree unless the camera was off for a while in between.
+ * Then the earlier one is right or too early, which is better than the last
+ * game's score over the next one's first rally.
+ */
+const timeBetween = (
+  eventTs: number,
+  before: Scored | null,
+  after: Scored | null
+): number => {
+  const from = before?.ms ?? -Infinity;
+  const to = after?.ms ?? Infinity;
+  const byBefore = before ? from + (eventTs - before.eventTs) : Infinity;
+  const byAfter = after ? to - (after.eventTs - eventTs) : Infinity;
+  const lastScoreEnd = Math.min(from + LAST_SCORE_MS, (from + to) / 2);
+  const ms = Math.max(
+    Math.min(byBefore, lastScoreEnd),
+    Math.min(byBefore, byAfter)
+  );
+  return Math.min(Math.max(ms, from), to);
+};
+
+/**
+ * Build the plan, in the video's order.
  *
  * Every event gets a frame, not just points. Penalty cards, timeouts,
  * suspensions, team renames and score corrections all change what the theme
  * draws; sampling only at rally ends made them surface a whole rally late — or
  * never, when they were the last thing to happen (a score correction after the
  * final point, or a walkover / retirement ending, neither of which produces a
- * point to hang a frame on).
+ * point to hang a frame on). Points that weren't filmed count too: the score
+ * has caught up by the next one that was.
  *
  * Events belonging to a game with no anchor are skipped — at least one game
- * must be synced before anything can be rendered. (The render page warns when
- * that leaves games out; the overlay freezes across their footage.)
+ * must be lined up before anything can be drawn. (The overlay freezes across
+ * the footage of the others.) A `game.end` before a lined-up game still counts,
+ * so a video that starts with game 2 opens at 0–0, not at its first point; and
+ * so does all that happens in a game without a point, like retiring from it.
  *
  * KNOWN CONSTRAINT — games are segmented by `game.end` events only, here and
- * in the render screen's `firstPointPerGame`. A `score.correct` that CHANGES the
- * number of games would desynchronize both: its fabricated games emit no
- * game.end, so their events stay pinned to the previous game's anchor. This is
- * unreachable from the app today — ScoreCorrectSheet edits existing games and
- * can't add or remove one (and "reset current game" keeps the count) — so it
- * can only arise from hand-written events. If the sheet ever grows an "add
- * game" affordance, segmentation must switch from counting game.end to
- * deriving each event's game index from an engine replay.
+ * in `buildPlayedPoints`. A `score.correct` that CHANGES the number of games
+ * would desynchronize both: its fabricated games emit no game.end, so their
+ * events stay pinned to the previous game's anchor. This is unreachable from
+ * the app today — ScoreCorrectSheet edits existing games and can't add or
+ * remove one (and "reset current game" keeps the count) — so it can only arise
+ * from hand-written events. If the sheet ever grows an "add game" affordance,
+ * segmentation must switch from counting game.end to deriving each event's
+ * game index from an engine replay.
  */
 export const buildSnapshotPlan = (
   events: readonly PlanEvent[],
-  anchors: Readonly<Record<number, Anchor | null | undefined>>
+  anchors: AnchorMap
 ): SnapshotPlanEntry[] => {
+  let gameIndex = 0;
+  const logged = events.map(({ ts, type }) => {
+    const event = { eventTs: ts, type, gameIndex };
+    if (type === 'game.end') gameIndex += 1;
+    return event;
+  });
+  const points = logged.filter(({ type }) => type === 'point');
+  const pointGames = new Set(points.map((point) => point.gameIndex));
+  const scored = scoredInVideo(points, anchors);
+  if (scored.size === 0) return [];
+  // By where they are in the log.
+  const inVideo = logged.flatMap((event, at) => {
+    const ms = scored.get(event);
+    return ms === undefined ? [] : [{ at, ms, eventTs: event.eventTs }];
+  });
+
   const plan: SnapshotPlanEntry[] = [];
-  let currentGame = 0;
+  for (const [at, event] of logged.entries()) {
+    const before = inVideo.findLast((point) => point.at < at) ?? null;
+    const after = inVideo.find((point) => point.at > at) ?? null;
+    const isTimed =
+      Boolean(anchors[event.gameIndex]) ||
+      (event.type === 'game.end' && after !== null) ||
+      !pointGames.has(event.gameIndex);
+    const last = plan.at(-1);
+    // Logged by a second device whose clock is behind: it's in already.
+    const isShown = last !== undefined && event.eventTs <= last.replayTimeMs;
+    if (!isTimed || isShown) continue;
 
-  for (const ev of events) {
-    const anchor = anchors[currentGame];
-    const t = anchor
-      ? (anchor.videoMs + (ev.ts - anchor.eventTs)) / 1000
-      : null;
-
-    // game.end closes the current game; everything after it is anchored
-    // against the next one. Its own frame still belongs to the game just
-    // played, so advance the counter after computing the time.
-    if (ev.type === 'game.end') currentGame += 1;
-    if (t === null) continue;
-
-    // Clamp pre-anchor events (typically `match.start`, which fires a few
-    // seconds before the first rally ends) to t=0, so the initial 0–0 state
-    // has a frame at the video's start — otherwise the overlay's first draw is
-    // whatever the first POSITIVE-time frame captured (usually 1–0).
-    plan.push({ videoTimeSec: Math.max(0, t), replayTimeMs: ev.ts });
+    const ms = scored.get(event) ?? timeBetween(event.eventTs, before, after);
+    // What came before the camera shows from the start: the opening 0–0, or
+    // the score so far.
+    const videoTimeSec = Math.max(0, last?.videoTimeSec ?? 0, ms / 1000);
+    // Two at one moment would rasterize twice: the later has it all.
+    if (last?.videoTimeSec === videoTimeSec) last.replayTimeMs = event.eventTs;
+    else plan.push({ videoTimeSec, replayTimeMs: event.eventTs });
   }
+  return plan;
+};
 
-  // The consumer (`pickActiveOverlay` in useVideoRenderWebCodecs) walks this
-  // array in order and STOPS at the first entry past the current time, so it
-  // requires ascending videoTimeSec. Event order alone doesn't guarantee that:
-  // anything appended between `game.end` and the next game's first point is
-  // timed against the next game's anchor while its ts precedes that anchor, so
-  // it lands earlier in the video than the frames before it (and clamps to 0
-  // when it goes negative). Left unsorted, the renderer would show that frame
-  // over the rest of the previous game and never reach the later ones.
-  plan.sort((x, y) => x.videoTimeSec - y.videoTimeSec);
+/** What shows at a moment of the video: the latest entry by then or, before
+ *  them all, the first, so the warm-up has the opening score. The player and
+ *  a saved video both go by this, so they always agree. */
+export const entryAt = <T extends { videoTimeSec: number }>(
+  entries: readonly T[],
+  sec: number
+): T | undefined =>
+  entries.findLast((e) => e.videoTimeSec <= sec) ?? entries[0];
 
-  // Collapse frames sharing a video moment — several clamped to 0, or a card
-  // issued in the same millisecond as a point — since they'd rasterize the
-  // same overlay twice. Keep the one that replays furthest, so the surviving
-  // frame reflects every event up to that instant. Must run after the sort:
-  // duplicates are only adjacent once the array is ordered.
-  const deduped: SnapshotPlanEntry[] = [];
-  for (const entry of plan) {
-    const prev = deduped[deduped.length - 1];
-    if (prev && prev.videoTimeSec === entry.videoTimeSec) {
-      prev.replayTimeMs = Math.max(prev.replayTimeMs, entry.replayTimeMs);
-      continue;
-    }
-    deduped.push(entry);
-  }
-
-  return deduped;
+/** The overlay states a stretch of the video shows: the one on at its start,
+ *  as the player has it, and every change inside it. */
+export const planForWindow = (
+  plan: readonly SnapshotPlanEntry[],
+  startSec: number,
+  endSec: number
+): SnapshotPlanEntry[] => {
+  const opening = entryAt(plan, startSec);
+  return plan.filter(
+    (p) =>
+      p === opening || (p.videoTimeSec > startSec && p.videoTimeSec <= endSec)
+  );
 };

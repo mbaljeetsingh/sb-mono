@@ -25,8 +25,8 @@ export type ThemeMeta = {
    */
   codes?: { a?: string | null; b?: string | null } | null;
   /**
-   * Suppress the LIVE pill. Used by the post-game render page where the
-   * overlay is being burned into recorded video — "LIVE" would be a lie.
+   * Suppress the LIVE pill. Used on a finished match's video, where "LIVE"
+   * would be a lie.
    * Defaults to live (undefined / true).
    */
   isLive?: boolean;

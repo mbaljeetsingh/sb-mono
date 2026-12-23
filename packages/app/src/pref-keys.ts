@@ -19,9 +19,11 @@ export const prefKeys = {
   courtColor: 'sb:court-color',
   consolePanel: 'sb:console-panel',
   courtView: 'sb:court-view',
+  /** What the player of a match's video shows and plays. */
+  videoPlayer: 'sb:video-player',
   /** A view-only device's own turn of the court for one match. */
   sidesSwapped: (matchId: string) => `sb:control-sides-swapped:${matchId}`,
-  /** The render page's clip anchors for one match. */
+  /** Where a match's video lines up with its log, per file and game. */
   renderAnchors: (matchId: string) => `sb:render-anchors:${matchId}`,
 } as const;
 

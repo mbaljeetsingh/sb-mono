@@ -5,9 +5,9 @@ import { isNative } from '@/lib/native';
 const UPDATE_TOAST_ID = 'app-update';
 
 /**
- * Pages whose route sets `staticData.hidesUpdateToast` (the match page,
- * overlays, render) show no update toast: the court is being tapped and the
- * TV board and overlays are on show.
+ * Pages whose route sets `staticData.hidesUpdateToast` (the match page and
+ * the overlays) show no update toast: the court is being tapped and the TV
+ * board and overlays are on show.
  */
 export function hidesUpdateToast(router: AnyRouter): boolean {
   return router.state.matches.some(
@@ -38,8 +38,8 @@ export function offerUpdate(router: AnyRouter, onReload: () => void) {
 
 /**
  * The app keeps its toast across navigation (the web reloads instead), so an
- * update offered on setup is taken away once the court, an overlay or render
- * opens. Returns the subscription's removal.
+ * update offered on setup is taken away once the court or an overlay opens.
+ * Returns the subscription's removal.
  */
 export function hideUpdateOnHiddenRoutes(router: AnyRouter): () => void {
   return router.subscribe('onResolved', () => {

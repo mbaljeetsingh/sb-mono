@@ -13,7 +13,7 @@ export const queryClient = new QueryClient({
 // The queries kept on the device (query-persist) stay in memory as long as
 // their copy is kept: one dropped from memory sooner would be dropped from
 // the copy too. Every other query keeps the default five minutes, so a
-// one-shot read (the render page's event log) is read again on a later visit.
+// one-shot read (whether a join link works) is read again on a later visit.
 for (const queryKey of keptKeyPrefixes()) {
   queryClient.setQueryDefaults(queryKey, { gcTime: PERSIST_MAX_AGE_MS });
 }

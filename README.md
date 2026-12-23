@@ -8,7 +8,7 @@ Open-source live scorecards for badminton, tennis, pickleball, table tennis, and
 
 - **Mobile-first control.** The scorekeeper is courtside on a phone, not at a streaming PC.
 - **Offline-tolerant.** Every score tap writes to IndexedDB first, then syncs to Supabase. Venue WiFi can flake and you won't lose a point.
-- **Event-sourced.** State is computed by replaying events. Free undo, free history, free video burn-in later.
+- **Event-sourced.** State is computed by replaying events. Free undo, free history, free video burn-in.
 - **Sport rules as data, not code.** Adding a sport is a config file, not a fork.
 - **Themes are plain HTML + CSS.** Anyone can write one. No build step required.
 

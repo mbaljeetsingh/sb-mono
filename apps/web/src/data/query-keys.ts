@@ -4,7 +4,6 @@
 const matches = ['matches'] as const;
 const dynamicUrls = ['dynamic-urls'] as const;
 const profile = ['profile'] as const;
-const render = ['render'] as const;
 const clubs = ['clubs'] as const;
 
 export const queryKeys = {
@@ -58,12 +57,6 @@ export const queryKeys = {
       [...clubs, 'join-check', clubId, key] as const,
     /** The clubs an account linked a name in. */
     memberships: (userId: string) => [...clubs, 'memberships', userId] as const,
-  },
-  render: {
-    all: render,
-    /** A match's event log as loaded for replay (tombstone-filtered, one-shot). */
-    replayEvents: (matchId: string) =>
-      [...render, 'replay-events', matchId] as const,
   },
   device: {
     /** Whether this device created or scored a match (`sb:scored`, IDB). */

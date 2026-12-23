@@ -1,4 +1,4 @@
-// The render page rasterizes the overlay once per plan entry, so anything the
+// Saving a video rasterizes the overlay once per plan entry, so anything the
 // plan skips can never appear in the burned-in video.
 //
 // It used to only plan for `point` and `match.start`. Every other state change
@@ -6,8 +6,11 @@
 // retirement endings — surfaced a whole rally late, or never at all when it
 // was the last thing to happen in the match.
 
+import { getPreset, type RacquetEvent } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
-import { type Anchor, buildSnapshotPlan } from './snapshot-plan';
+import { buildPlayedPoints, pointsInVideo } from './played-points';
+import { buildSnapshotPlan, entryAt, planForWindow } from './snapshot-plan';
+import type { Anchor, AnchorMap } from './video-sync';
 
 const T0 = 1_700_000_000_000;
 // Game 0 anchored: the first point (T0 + 10s of events) sits at 30s of video.
@@ -124,77 +127,234 @@ describe('buildSnapshotPlan', () => {
     expect(plan.map((p) => p.videoTimeSec)).toEqual([30, 80]);
   });
 
-  it('returns nothing when no game is synced', () => {
+  it('opens a video of the second game at 0–0, not at its first point', () => {
+    const events = [
+      at(0, 'match.start'),
+      at(10, 'point'), // game 0, not in this video
+      at(60, 'game.end'),
+      at(200, 'point'),
+    ];
+    const plan = buildSnapshotPlan(events, {
+      1: { videoMs: 90_000, eventTs: T0 + 200_000 },
+    });
+    expect(framedAt(plan)).toEqual([60, 200]);
+    expect(plan.map((p) => p.videoTimeSec)).toEqual([0, 90]);
+  });
+
+  it('returns nothing when no game is lined up', () => {
     expect(buildSnapshotPlan([at(10, 'point')], {})).toEqual([]);
   });
 
-  // pickActiveOverlay (useVideoRenderWebCodecs) walks the plan in order and
-  // STOPS at the first entry past the current time, so ascending videoTimeSec
-  // is a hard requirement. Event order alone doesn't give it: anything logged
-  // between game.end and the next game's first point is timed against the next
-  // game's anchor while its ts precedes that anchor.
-  describe('ordering', () => {
+  // entryAt takes the last entry by a moment, so both times have to ascend.
+  // Event order alone doesn't give that across a break that was cut out: the
+  // two games around it don't agree on when something in between happened.
+  describe('across a cut-out break', () => {
     const twoGames: Record<number, Anchor> = {
       0: { videoMs: 30_000, eventTs: T0 + 10_000 },
-      // Inter-game break trimmed out of the recording: game 2 starts just 5s
-      // after game 1 ended on tape, but 140s later by the clock.
+      // Game 2 starts 55s after game 1's last point on tape, but 190s later by
+      // the clock.
       1: { videoMs: 85_000, eventTs: T0 + 200_000 },
     };
+    const placed = (...between: ReturnType<typeof at>[]) =>
+      buildSnapshotPlan(
+        [at(10, 'point'), ...between, at(200, 'point')],
+        twoGames
+      ).map(({ videoTimeSec, replayTimeMs }) => [
+        videoTimeSec,
+        (replayTimeMs - T0) / 1000,
+      ]);
 
-    it('sorts a between-games event into place instead of leaving it late', () => {
-      const events = [
-        at(10, 'point'), // game 0 → 30s
-        at(60, 'game.end'), // game 0 → 80s
-        at(70, 'score.correct'), // game 1's anchor, ts before it → 85-130 → clamps to 0
-        at(200, 'point'), // game 1 → 85s
-      ];
-      const plan = buildSnapshotPlan(events, twoGames);
-      const times = plan.map((p) => p.videoTimeSec);
-      expect(times).toEqual([...times].sort((x, y) => x - y));
-      // The correction lands at the start rather than after the 80s frame,
-      // which is what made the renderer replay it over the rest of game 1.
-      expect(times).toEqual([0, 30, 80, 85]);
+    it('counts back from the next point what was tapped after the cut', () => {
+      expect(placed(at(170, 'game.end'))).toEqual([
+        [30, 10],
+        [55, 170],
+        [85, 200],
+      ]);
     });
 
-    it('keeps every plan reachable by an ascending scan', () => {
-      const events = [
-        at(10, 'point'),
-        at(60, 'game.end'),
-        at(65, 'penalty'),
-        at(70, 'timeout.start'),
-        at(200, 'point'),
-        at(230, 'point'),
-      ];
-      const plan = buildSnapshotPlan(events, twoGames);
-      // Mirrors pickActiveOverlay's early `break`: with an unsorted plan this
-      // stops short and later frames never render.
-      const reachable = (tSec: number) => {
-        let active = plan[0];
-        for (const s of plan) {
-          if (s.videoTimeSec <= tSec) active = s;
-          else break;
-        }
-        return active;
-      };
-      const last = plan[plan.length - 1]!;
-      expect(reachable(10_000)).toBe(last);
-      expect(reachable(last.videoTimeSec)).toBe(last);
+    it('leaves the last score up for a moment when it was tapped before', () => {
+      // Both land in the footage left out, or in game 1's: never before it.
+      expect(placed(at(60, 'game.end'), at(70, 'score.correct'))).toEqual([
+        [30, 10],
+        [34, 70],
+        [85, 200],
+      ]);
     });
 
-    it('collapses duplicates after sorting, keeping the latest replay time', () => {
-      // Two events clamped to 0 from different games must merge into one frame
-      // that replays up to the later of the two.
-      const events = [
-        at(10, 'point'),
-        at(60, 'game.end'),
-        at(65, 'penalty'), // clamps to 0
-        at(70, 'timeout.start'), // clamps to 0 as well
-        at(200, 'point'),
-      ];
-      const plan = buildSnapshotPlan(events, twoGames);
-      const atZero = plan.filter((p) => p.videoTimeSec === 0);
-      expect(atZero).toHaveLength(1);
-      expect(atZero[0]?.replayTimeMs).toBe(T0 + 70_000);
+    it('has the new game’s 0–0 before its first point, however tight', () => {
+      const plan = buildSnapshotPlan(
+        [at(10, 'point'), at(100, 'game.end'), at(200, 'point')],
+        { ...twoGames, 1: { videoMs: 33_000, eventTs: T0 + 200_000 } }
+      );
+      expect(plan.map((p) => p.videoTimeSec)).toEqual([30, 31.5, 33]);
     });
+  });
+
+  it('shows a retirement right after the last game was started', () => {
+    const events = [
+      at(10, 'point'),
+      at(60, 'game.end'),
+      at(75, 'retirement'), // game 1 has no point to line up by
+    ];
+    const plan = buildSnapshotPlan(events, anchored);
+    expect(plan.map((p) => p.videoTimeSec)).toEqual([30, 80, 95]);
+  });
+
+  it('never goes back to an earlier score', () => {
+    // A second device scored the last point, its clock 15s behind.
+    const events = [at(10, 'point'), at(30, 'point'), at(15, 'point')];
+    const plan = buildSnapshotPlan(events, anchored);
+    expect(framedAt(plan)).toEqual([10, 30]);
+  });
+});
+
+// The score on the video against the match as it was played: the engine's at
+// the same moment.
+describe('the score shown', () => {
+  const { reducer, config } = getPreset('table-tennis');
+
+  /** Three games, a point every 10s, and 2 minutes between games. */
+  const events: RacquetEvent[] = [];
+  let clock = 0;
+  const log = (after: number, event: Record<string, unknown>) => {
+    clock += after;
+    events.push({
+      id: String(events.length).padStart(4, '0'),
+      ts: T0 + clock * 1000,
+      ...event,
+    } as RacquetEvent);
+  };
+  log(0, { type: 'match.start', serverSide: 'A', serverCourt: 'right' });
+  for (const [nth, sides] of ['ABAAB', 'BBABA', 'AAABB'].entries()) {
+    if (nth > 0) log(60, { type: 'game.end' });
+    log(nth > 0 ? 60 : 15, { type: 'point', side: sides[0] });
+    for (const side of sides.slice(1)) log(10, { type: 'point', side });
+  }
+  // Points at 15–55s, 175–215s and 335–375s; games 2 and 3 start at 115 and
+  // 275s.
+  const points = buildPlayedPoints(events, reducer, config);
+
+  const gamesAt = (sec: number) =>
+    reducer(
+      events.filter((event, i) => i === 0 || event.ts <= T0 + sec * 1000),
+      config
+    ).games;
+
+  /** The parts of the match that were filmed, in seconds, one after another. */
+  const film = (...parts: [from: number, to: number][]) => {
+    /** Null while the camera was off. */
+    const videoSec = (sec: number): number | null => {
+      let before = 0;
+      for (const [from, to] of parts) {
+        if (sec >= from && sec < to) return before + sec - from;
+        before += to - from;
+      }
+      return null;
+    };
+    // Lined up by the first point of each game that was filmed.
+    const anchors: AnchorMap = Object.fromEntries(
+      [0, 1, 2].flatMap((game) => {
+        const seen = points.find(
+          ({ gameIndex, eventTs }) =>
+            gameIndex === game && videoSec((eventTs - T0) / 1000) !== null
+        );
+        if (!seen) return [];
+        const sec = videoSec((seen.eventTs - T0) / 1000)!;
+        return [[game, { videoMs: sec * 1000, eventTs: seen.eventTs }]];
+      })
+    );
+    const plan = buildSnapshotPlan(events, anchors);
+    const shownAt = (sec: number) =>
+      gamesAt((entryAt(plan, sec)!.replayTimeMs - T0) / 1000);
+    return { videoSec, anchors, plan, shownAt };
+  };
+
+  const FILMED: Record<string, [number, number][]> = {
+    'all in one go': [[0, 400]],
+    'a break cut before the next game was started': [
+      [0, 60],
+      [130, 220],
+      [300, 400],
+    ],
+    'a break cut after it was started': [
+      [0, 130],
+      [165, 285],
+      [325, 400],
+    ],
+    'the first points of game 2 missed': [
+      [0, 60],
+      [188, 400],
+    ],
+    'the last points of game 1 missed': [
+      [0, 38],
+      [170, 400],
+    ],
+    'the middle game missed': [
+      [0, 65],
+      [300, 400],
+    ],
+    'only from game 2 on': [[150, 400]],
+  };
+
+  it.each(Object.entries(FILMED))('is the match’s own: %s', (_, parts) => {
+    const { videoSec, anchors, plan, shownAt } = film(...parts);
+    const inVideo = pointsInVideo(points, anchors, 3_600_000);
+    const filmed = points.filter(
+      ({ eventTs }) => videoSec((eventTs - T0) / 1000) !== null
+    );
+    expect(inVideo.map(({ id }) => id)).toEqual(filmed.map(({ id }) => id));
+
+    // At every second from the first of a game's points to its last.
+    for (const game of [0, 1, 2]) {
+      const seen = filmed.filter(({ gameIndex }) => gameIndex === game);
+      if (seen.length === 0) continue;
+      const from = (seen[0]!.eventTs - T0) / 1000 - 1;
+      const to = (seen.at(-1)!.eventTs - T0) / 1000 + 1;
+      for (let sec = from; sec <= to; sec++) {
+        expect(shownAt(videoSec(sec)!)).toEqual(gamesAt(sec));
+      }
+    }
+    const times = plan.map(({ videoTimeSec }) => videoTimeSec);
+    const states = plan.map(({ replayTimeMs }) => replayTimeMs);
+    expect(times).toEqual([...new Set(times)].sort((x, y) => x - y));
+    expect(states).toEqual([...new Set(states)].sort((x, y) => x - y));
+  });
+});
+
+describe('entryAt', () => {
+  const plan = buildSnapshotPlan(
+    [at(0, 'match.start'), at(10, 'point'), at(25, 'point')],
+    anchored
+  ); // 20s, 30s and 45s of video
+
+  it('keeps a score until the next one', () => {
+    expect(entryAt(plan, 30)).toBe(plan[1]);
+    expect(entryAt(plan, 44.9)).toBe(plan[1]);
+    expect(entryAt(plan, 1_000)).toBe(plan[2]);
+  });
+
+  it('shows the opening score before the match', () => {
+    expect(entryAt(plan, 5)).toBe(plan[0]);
+    expect(entryAt([], 5)).toBeUndefined();
+  });
+});
+
+describe('planForWindow', () => {
+  const plan = [0, 10, 20, 30].map((t) => ({
+    videoTimeSec: t,
+    replayTimeMs: t * 1000,
+  }));
+
+  it('keeps the state active at the in-point plus changes inside', () => {
+    expect(planForWindow(plan, 15, 25).map((p) => p.videoTimeSec)).toEqual([
+      10, 20,
+    ]);
+  });
+
+  it('has the opening score before the first change, as the player does', () => {
+    expect(
+      planForWindow(plan.slice(2), 5, 15).map((p) => p.videoTimeSec)
+    ).toEqual([20]);
+    expect(planForWindow([], 5, 15)).toEqual([]);
   });
 });

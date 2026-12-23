@@ -370,7 +370,7 @@ export type ThemeState = {
   wonLabel: string;
   status: StatusPill | null;
   endReason: string | null;
-  /** False on the post-game render, where "LIVE" would be a lie. */
+  /** False on a match's video, where "LIVE" would be a lie. */
   isLive: boolean;
   /** Show the games-won standing column (BO5+). */
   withStanding: boolean;

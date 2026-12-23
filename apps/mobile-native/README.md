@@ -128,7 +128,7 @@ path, as the Worker does on the web):
 ## App behavior in the shell
 
 - **Every web surface** is in the app (court, watch link, TV board, overlay,
-  render, profile). It opens on setup (`/new`), not the landing page.
+  profile). It opens on setup (`/new`), not the landing page.
 - **Shareable URLs** (watch, overlay, scorer QR codes, auth emails) use
   `publicOrigin()` → `https://usescoreboard.app`. The WebView's own
   origin is the phone itself, useless to OBS on another machine.
@@ -144,7 +144,7 @@ path, as the Worker does on the web):
   website otherwise. Claimed in `apps/web/public/.well-known/` (served by the
   Cloudflare Worker), `App.entitlements` and `AndroidManifest.xml`; matched by
   `apps/web/src/lib/deep-link.ts`. Change all of them together. The landing
-  page, overlay, render, legal and `/auth/*` links are deliberately left to
+  page, overlay, legal and `/auth/*` links are deliberately left to
   the browser. iOS ignores Universal Links typed into Safari's address bar:
   test from Messages, Notes or a camera QR scan. A page opened in Safari gets
   the Smart App Banner, whose Open hands the app that page (`app-argument`).
@@ -171,5 +171,5 @@ path, as the Worker does on the web):
   from 1.2.0.
 - **Real-device QA**: keep-awake, haptics, keyboard resize on setup, landscape
   court, offline scoring through a venue WiFi drop, deep links, profile photo
-  upload, and saving a rendered video from `/m/{id}/render` (an anchor
-  download inside the WebView).
+  upload, and a match's video: picking a full-size recording, playing it, and
+  saving a clip and the whole match through the share sheet.

@@ -32,7 +32,6 @@ import {
   vi,
 } from 'vite-plus/test';
 import { type EventLogOptions, createEventLog } from './event-log';
-import { loadReplayEvents } from './replay';
 import { createMemoryStore } from './storage/memory';
 import { FakeSupabase } from './testing/fake-supabase';
 import {
@@ -42,7 +41,6 @@ import {
 } from './testing/helpers';
 import { createMemoryChannelHub } from './testing/memory-channel';
 import {
-  SIM_MATCH,
   type SimAction,
   type SimWorld,
   createSimWorld,
@@ -239,12 +237,6 @@ const checkQuiescent = async (world: SimWorld) => {
         false
       );
     }
-    const replay = await loadReplayEvents(
-      world.fake.connect().client,
-      dev.store,
-      SIM_MATCH
-    );
-    expect(reduce(replay)).toEqual(expected);
   }
   return server;
 };

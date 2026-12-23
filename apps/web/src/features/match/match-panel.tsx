@@ -10,7 +10,6 @@ import {
 } from '@tanstack/react-router';
 import {
   ArrowLeftRight,
-  Film,
   ListChecks,
   Pencil,
   PencilLine,
@@ -50,7 +49,7 @@ type Dialog = 'share' | 'qr' | 'settings' | 'format' | 'delete' | null;
  * the console's right-hand panel on desktop. Once the match is over, only
  * what still applies: fixing names, deleting (and the court's own
  * corrections when it was reopened to fix the score). An app admin keeps
- * every option, and renders a video of a match scored live.
+ * every option.
  */
 export function MatchPanel({
   matchId,
@@ -111,8 +110,6 @@ export function MatchPanel({
   // A finished match trims the options to what still applies, except for
   // an admin, who keeps them all.
   const isTrimmed = (state.matchOver || (row.isEnded && isTyped)) && !isAdmin;
-  // A typed-in result has no rallies to put over a recording.
-  const isRenderable = state.matchOver && isAdmin && !isTyped;
   const card = cn(
     'rounded-2xl px-4',
     place === 'console' ? 'bg-card' : 'bg-background'
@@ -245,59 +242,40 @@ export function MatchPanel({
         </Group>
       )}
 
-      {(access.canEditMatch || isRenderable) && (
+      {access.canEditMatch && (
         <Group label="Match">
           <ul className={card}>
-            {access.canEditMatch && (
-              <>
-                {/* A club match takes its names from the club's list, so
-                    they aren't retyped here; hidden until that's known. */}
-                {clubId === null && (
-                  <SheetRow
-                    icon={<Pencil />}
-                    title="Players and event"
-                    hint="Names, event, round and court"
-                    onClick={() => setDialog('settings')}
-                  />
-                )}
-                {/* After the end a new format could change who won; the
-                    result page offers playing on. */}
-                {!isTrimmed && (
-                  <SheetRow
-                    icon={<Settings2 />}
-                    title="Format"
-                    hint={matchDescription(
-                      sportLabel(sportIdFromPreset(row.format.preset)),
-                      meta.isDoubles,
-                      config
-                    )}
-                    onClick={() => setDialog('format')}
-                  />
-                )}
-              </>
-            )}
-            {isRenderable && (
+            {/* A club match takes its names from the club's list, so they
+                aren't retyped here; hidden until that's known. */}
+            {clubId === null && (
               <SheetRow
-                icon={<Film />}
-                title="Render video"
-                hint="Beta: the score over your recording"
-                onClick={() =>
-                  void navigate({
-                    to: '/m/$id/render',
-                    params: { id: matchId },
-                  })
-                }
+                icon={<Pencil />}
+                title="Players and event"
+                hint="Names, event, round and court"
+                onClick={() => setDialog('settings')}
               />
             )}
-            {access.canEditMatch && (
+            {/* After the end a new format could change who won; the result
+                page offers playing on. */}
+            {!isTrimmed && (
               <SheetRow
-                icon={<Trash2 />}
-                title="Delete match"
-                hint="Removes it for everyone"
-                isDestructive
-                onClick={() => setDialog('delete')}
+                icon={<Settings2 />}
+                title="Format"
+                hint={matchDescription(
+                  sportLabel(sportIdFromPreset(row.format.preset)),
+                  meta.isDoubles,
+                  config
+                )}
+                onClick={() => setDialog('format')}
               />
             )}
+            <SheetRow
+              icon={<Trash2 />}
+              title="Delete match"
+              hint="Removes it for everyone"
+              isDestructive
+              onClick={() => setDialog('delete')}
+            />
           </ul>
         </Group>
       )}

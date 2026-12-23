@@ -87,7 +87,7 @@ Phase gates from BRD §13 control progression. Don't start phase N+1 until phase
 | **E2.7 · Pro subscription billing** | Billing and a billing portal. |
 | **E2.8 · Multi-scorekeeper per match** | Operator passes a write-token to a co-scorekeeper. Conflict resolution from event log. |
 | **E2.9 · Mobile app** | The Capacitor shell (`apps/mobile-native`, restored 2026-12-11) wraps the web app and ships as 1.2.0 to the existing App Store and Play Store listings, replacing the previous app (1.1.0/1.1.1). Left: build in Xcode / Android Studio with build numbers above that app's last upload and the same Android upload key, new screenshots, real-device QA. |
-| **E2.10 · Post-production video burn-in** | Upload MP4 → FFmpeg + event log → MP4 with overlay rendered into pixels. |
+| **E2.10 · The match's video** *(in progress, #100)* | On the result page for admins since 2026-12 (PRD §3.12), its highlights picked from the event log, all on the device. Left: real phones and full-size recordings, then open it to everyone. After that: shot counts and rally lengths by tracking the shuttle or ball, badminton and table tennis first. |
 | **E2.11 · Custom email templates** | Confirmation / magic-link / password-reset templates branded. |
 | **E2.12 · Broadcast-grade match + per-game timer** | Pulled from E1.28 to here — broadcast convention more than club need. `useMatchTiming(events)` derives total + per-game durations from event timestamps (anchored on `match.start`, boundary on `game.end`, subtracts `suspension.*` windows, keeps `timeout.*` in per TV convention). `formatDuration()` helper in `@sb/shared`. Wire to `MatchOverModal` + saved-result page; optional `<MatchClock />` slot themes opt into. Live ticking via `useNow({ interval: 1000 })`, frozen when `matchEndTs` set or `isSuspended`. Unit-test the suspension subtraction. Premium feature alongside the paid theme packs. |
 
@@ -139,7 +139,6 @@ Phase gates from BRD §13 control progression. Don't start phase N+1 until phase
 |---|---|
 | **B-AI.1 · Voice scoring** | `useSpeechRecognition` composable + command grammar ("left", "right", "undo", "service") emitting into `useEvents`. Cheapest hands-free win; ship as opt-in toggle on `control.vue`. Fails in noisy gyms — keep manual taps as fallback. |
 | **B-AI.2 · CV-assisted scoring (suggest + confirm)** | Phone-camera rally detector: shuttle + player pose + calibrated top-view court (RallyLens-style, ref `https://www.youtube.com/watch?v=fKwac0CsBLc`). Outputs rally-winner suggestions; operator confirms with a tap when confidence < threshold, auto-commits when high. Never full-auto — one wrong point destroys trust. Needs (1) rally state machine, (2) in/out via point-in-polygon on calibrated court, (3) last-hit attribution (hardest in doubles). |
-| **B-AI.3 · Auto-highlights from event log + video** | Pair `events` timestamps with uploaded match video; cut clips around long rallies, game points, match point. Pairs naturally with E2.10 (post-production burn-in). |
 
 ---
 

@@ -25,6 +25,7 @@ import { MatchBackButton } from '@/features/match/match-back-button';
 import { MatchSheet } from '@/features/match/match-sheet';
 import { useMatchClub } from '@/features/match/use-match-club';
 import { shareLink } from '@/features/match/share-link';
+import { MatchVideo } from '@/features/video/match-video';
 import { ScoreCard } from '@/features/viewer/score-card';
 import { useMatchView } from '@sb/app';
 import { MatchStatsCard } from './match-stats-card';
@@ -138,6 +139,10 @@ export function ResultScreen({
           current={{ A: view.scores.a, B: view.scores.b }}
           isSingleGame={config.gamesToWin === 1}
         />
+        {/* Admins only while it's new. */}
+        {isAdmin && events.some((event) => event.type === 'point') && (
+          <MatchVideo matchId={matchId} view={view} />
+        )}
         <div className={cn('grid gap-3', isToday && 'grid-cols-2')}>
           {isToday && (
             <Button
