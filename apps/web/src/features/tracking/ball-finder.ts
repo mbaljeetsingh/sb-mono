@@ -96,8 +96,9 @@ export async function createBallFinder({
   runtime.env.logLevel = 'error';
   const session = await runtime.InferenceSession.create(
     new Uint8Array(await model.arrayBuffer()),
-    // Its own layout gives wrong places.
-    { executionProviders: [{ name: 'webgpu', preferredLayout: 'NCHW' }] }
+    // NCHW gives the same answers more slowly, in Safari six times. Check the
+    // places if the model changes: one with 9 planes got them wrong in NHWC.
+    { executionProviders: [{ name: 'webgpu', preferredLayout: 'NHWC' }] }
   );
 
   return async (windows, background, pictures, size) => {
