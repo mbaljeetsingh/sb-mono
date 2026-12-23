@@ -26,6 +26,8 @@ export type PlayerLayer = {
   label: string;
   isOn: boolean;
   onChange: (isOn: boolean) => void;
+  /** What switching it on downloads, the first time. */
+  downloadSize?: string | null;
   /** On, but there's nothing to show yet. */
   isWaiting?: boolean;
   /** How far along it is, while it isn't all there. */
@@ -115,21 +117,8 @@ export function PlayerControls({
           </span>
         </span>
         <div className="flex gap-1">
-          {layers.map(({ label, isOn, onChange, isWaiting, progress }) => (
-            <Toggle
-              key={label}
-              pressed={isOn}
-              onPressedChange={onChange}
-              className="h-10 text-muted-foreground aria-pressed:text-foreground"
-            >
-              {isWaiting && <Loader2 className="animate-spin" />}
-              {label}
-              {progress && (
-                <span className="hidden font-normal text-muted-foreground tabular-nums @xs:inline">
-                  {progress}
-                </span>
-              )}
-            </Toggle>
+          {layers.map((layer) => (
+            <LayerSwitch key={layer.label} layer={layer} />
           ))}
         </div>
         {!isLiningUp && (
@@ -161,6 +150,26 @@ export function PlayerControls({
           )
       )}
     </div>
+  );
+}
+
+function LayerSwitch({ layer }: { layer: PlayerLayer }) {
+  const { label, isOn, onChange, downloadSize, isWaiting, progress } = layer;
+  const detail = progress ?? downloadSize;
+  return (
+    <Toggle
+      pressed={isOn}
+      onPressedChange={onChange}
+      className="h-10 text-muted-foreground aria-pressed:text-foreground"
+    >
+      {isWaiting && <Loader2 className="animate-spin" />}
+      {label}
+      {detail && (
+        <span className="hidden font-normal text-muted-foreground tabular-nums @xs:inline">
+          {detail}
+        </span>
+      )}
+    </Toggle>
   );
 }
 

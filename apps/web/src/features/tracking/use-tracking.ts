@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
+import { TRACKING_DOWNLOAD } from '@/data/tracking-files';
 import type { VideoPoint } from '@/lib/played-points';
+import { useAuthStore } from '@/stores/auth';
 import type {
   Track,
   TrackerReply,
@@ -14,17 +16,19 @@ import {
   stretchesLeft,
 } from './play-stretches';
 import { useKeptTracks } from './use-kept-tracks';
+import { useTrackingFiles } from './use-tracking-files';
 
-/** Needs the model (vite.config.ts) and a graphics chip to run it on: a
+/** For admins (data/tracking-files.ts), with a graphics chip to run it on: a
  *  browser can have WebGPU without one, as in an iPhone simulator. */
 function useCanTrack(): boolean {
-  const [canTrack, setCanTrack] = useState(false);
+  const isAdmin = useAuthStore((s) => s.role === 'admin');
+  const [hasChip, setHasChip] = useState(false);
   useEffect(() => {
-    if (!__TRACKING_URL__ || !navigator.gpu) return;
+    if (!navigator.gpu) return;
     let isGone = false;
     navigator.gpu.requestAdapter().then(
       (adapter) => {
-        if (!isGone) setCanTrack(adapter !== null);
+        if (!isGone) setHasChip(adapter !== null);
       },
       (error: unknown) => console.warn('[tracking]', error)
     );
@@ -32,12 +36,19 @@ function useCanTrack(): boolean {
       isGone = true;
     };
   }, []);
-  return canTrack;
+  return isAdmin && hasChip;
 }
 
 /** This many points filmed with a moving camera, and none without: the rest
  *  will be the same. */
 const ENOUGH_TO_TELL = 2;
+
+const noteOn = (now: { isDownloading: boolean; isCameraMoving: boolean }) =>
+  now.isDownloading
+    ? `Downloading what tracking needs (${TRACKING_DOWNLOAD}), once on this device.`
+    : now.isCameraMoving
+      ? 'Tracking needs a camera that stays still, like a phone on a tripod. In this video it moves.'
+      : null;
 
 type TrackingOptions = {
   /** Switched on, for the browsers that can do it. */
@@ -74,8 +85,7 @@ export function useTracking({
   const { tracks, add, forget } = useKeptTracks(canTrack ? fileKey : null);
   /** The stretch being tracked, as far as it got. */
   const [working, setWorking] = useState<Track | null>(null);
-  const [worker, setWorker] = useState<Worker | null>(null);
-  const asked = useRef<{ of: Worker; stretches: Stretch[] } | null>(null);
+  const tracker = useRef<{ worker: Worker; asked: Stretch[] } | null>(null);
 
   const stretches = useMemo(
     () => playStretches(points, durationMs),
@@ -88,59 +98,61 @@ export function useTracking({
     tracks !== null &&
     tracks.length >= ENOUGH_TO_TELL &&
     tracks.every((track) => track.isCameraMoving);
-  const isRunning =
-    isOn && !isPaused && !isCameraMoving && tracks !== null && left.length > 0;
+  const isNeeded =
+    isOn && !isCameraMoving && tracks !== null && left.length > 0;
+  const switchOff = useCallback(() => onChange(false), [onChange]);
+  const { files, isMissing, percent } = useTrackingFiles({
+    canTrack,
+    isNeeded,
+    onFail: switchOff,
+  });
+  const isRunning = isNeeded && !isPaused && files !== null;
 
   // There only while it has something to do: it holds a video decoder and a
   // good part of the graphics chip.
   useEffect(() => {
-    if (!__TRACKING_URL__ || !isRunning) return;
-    let isGone = false;
-    let started: Worker | null = null;
+    if (!isRunning) return;
+    const worker = new Worker(
+      new URL('./ball-tracker.worker.ts', import.meta.url),
+      { type: 'module' }
+    );
+    tracker.current = { worker, asked: [] };
     const fail = (reason: string) => {
       console.warn('[tracking]', reason);
       toast.error("Couldn't track this video", {
         description:
           'Try again, or use Chrome on a computer with a recent graphics chip.',
       });
-      onChange(false);
+      switchOff();
     };
-    import('./ball-tracker').then(
-      ({ startBallTracker }) => {
-        if (isGone) return;
-        started = startBallTracker();
-        started.onerror = ({ message }) => fail(message);
-        started.onmessage = ({ data }: MessageEvent<TrackerReply>) => {
-          if (data.kind === 'failed') return fail(data.message);
-          setWorking(data.isDone ? null : data.track);
-          if (data.isDone) add(data.track);
-        };
-        setWorker(started);
-      },
-      (error: unknown) => fail(String(error))
-    );
+    worker.onerror = ({ message }) => fail(message);
+    worker.onmessage = ({ data }: MessageEvent<TrackerReply>) => {
+      if (data.kind === 'failed') return fail(data.message);
+      setWorking(data.isDone ? null : data.track);
+      if (data.isDone) add(data.track);
+    };
     return () => {
-      isGone = true;
-      started?.terminate();
-      setWorker(null);
+      worker.terminate();
+      tracker.current = null;
       setWorking(null);
     };
-  }, [isRunning, add, onChange]);
+  }, [isRunning, add, switchOff]);
 
   useEffect(() => {
-    if (!worker || !next) return;
+    // The tracker is started by the effect above, which goes first.
+    if (!isRunning || !next || !tracker.current) return;
+    const { worker, asked } = tracker.current;
     // On it already, or it's the one after: starting over would lose what the
-    // tracker has. A new one knows nothing of what the last was asked.
-    const known = asked.current?.of === worker ? asked.current.stretches : [];
-    const coming = stretchesLeft(known, tracked, 0).slice(0, 2);
+    // tracker has.
+    const coming = stretchesLeft(asked, tracked, 0).slice(0, 2);
     if (coming.some((stretch) => isSameStretch(stretch, next))) return;
-    asked.current = { of: worker, stretches: left };
+    tracker.current.asked = left;
     worker.postMessage({
       file,
-      baseUrl: __TRACKING_URL__,
+      trackingFiles: files,
       stretches: left,
     } satisfies TrackerRequest);
-  }, [worker, file, next, left, tracked]);
+  }, [isRunning, file, files, next, left, tracked]);
 
   const flights = useMemo(
     () =>
@@ -172,18 +184,22 @@ export function useTracking({
             if (isOnNow && isCameraMoving) forget();
             onChange(isOnNow);
           },
+          downloadSize:
+            isMissing && !isOn && left.length > 0 ? TRACKING_DOWNLOAD : null,
           isWaiting:
-            isRunning &&
-            isWatchingNext &&
-            !(working && isSameStretch(working.stretch, next)),
-          progress:
-            isOn && !isCameraMoving && left.length > 0
-              ? `${stretches.length - left.length}/${stretches.length}`
-              : null,
-          note:
-            isOn && isCameraMoving
-              ? 'Tracking needs a camera that stays still, like a phone on a tripod. In this video it moves.'
-              : null,
+            percent !== null ||
+            (isRunning &&
+              isWatchingNext &&
+              !(working && isSameStretch(working.stretch, next))),
+          progress: !isNeeded
+            ? null
+            : percent !== null
+              ? `${percent}%`
+              : `${stretches.length - left.length}/${stretches.length}`,
+          note: noteOn({
+            isDownloading: percent !== null,
+            isCameraMoving: isOn && isCameraMoving,
+          }),
         }
       : null,
   };

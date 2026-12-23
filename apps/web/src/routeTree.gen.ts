@@ -28,6 +28,7 @@ import { Route as AuthSignupRouteImport } from './routes/auth/signup'
 import { Route as DevCourtRouteImport } from './routes/dev.court'
 import { Route as DevThemesRouteImport } from './routes/dev.themes'
 import { Route as MSplatRouteImport } from './routes/m/$'
+import { Route as ApiTrackingSplatRouteImport } from './routes/api/tracking/$'
 import { Route as DIdOverlayRouteImport } from './routes/d/$id/overlay'
 import { Route as MIdIndexRouteImport } from './routes/m/$id/index'
 import { Route as MIdControlRouteImport } from './routes/m/$id/control'
@@ -131,6 +132,11 @@ const MSplatRoute = MSplatRouteImport.update({
   path: '/m/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTrackingSplatRoute = ApiTrackingSplatRouteImport.update({
+  id: '/api/tracking/$',
+  path: '/api/tracking/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DIdOverlayRoute = DIdOverlayRouteImport.update({
   id: '/d/$id/overlay',
   path: '/d/$id/overlay',
@@ -191,6 +197,7 @@ export interface FileRoutesByFullPath {
   '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/api/tracking/$': typeof ApiTrackingSplatRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
@@ -219,6 +226,7 @@ export interface FileRoutesByTo {
   '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/api/tracking/$': typeof ApiTrackingSplatRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
@@ -249,6 +257,7 @@ export interface FileRoutesById {
   '/dev/court': typeof DevCourtRoute
   '/dev/themes': typeof DevThemesRoute
   '/m/$': typeof MSplatRoute
+  '/api/tracking/$': typeof ApiTrackingSplatRoute
   '/d/$id/overlay': typeof DIdOverlayRoute
   '/m/$id/control': typeof MIdControlRoute
   '/m/$id/overlay': typeof MIdOverlayRoute
@@ -279,6 +288,7 @@ export interface FileRouteTypes {
     | '/dev/court'
     | '/dev/themes'
     | '/m/$'
+    | '/api/tracking/$'
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
@@ -307,6 +317,7 @@ export interface FileRouteTypes {
     | '/dev/court'
     | '/dev/themes'
     | '/m/$'
+    | '/api/tracking/$'
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
@@ -336,6 +347,7 @@ export interface FileRouteTypes {
     | '/dev/court'
     | '/dev/themes'
     | '/m/$'
+    | '/api/tracking/$'
     | '/d/$id/overlay'
     | '/m/$id/control'
     | '/m/$id/overlay'
@@ -354,6 +366,7 @@ export interface RootRouteChildren {
   DevCourtRoute: typeof DevCourtRoute
   DevThemesRoute: typeof DevThemesRoute
   MSplatRoute: typeof MSplatRoute
+  ApiTrackingSplatRoute: typeof ApiTrackingSplatRoute
   DIdOverlayRoute: typeof DIdOverlayRoute
   MIdControlRoute: typeof MIdControlRoute
   MIdOverlayRoute: typeof MIdOverlayRoute
@@ -497,6 +510,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/tracking/$': {
+      id: '/api/tracking/$'
+      path: '/api/tracking/$'
+      fullPath: '/api/tracking/$'
+      preLoaderRoute: typeof ApiTrackingSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/d/$id/overlay': {
       id: '/d/$id/overlay'
       path: '/d/$id/overlay'
@@ -610,6 +630,7 @@ const rootRouteChildren: RootRouteChildren = {
   DevCourtRoute: DevCourtRoute,
   DevThemesRoute: DevThemesRoute,
   MSplatRoute: MSplatRoute,
+  ApiTrackingSplatRoute: ApiTrackingSplatRoute,
   DIdOverlayRoute: DIdOverlayRoute,
   MIdControlRoute: MIdControlRoute,
   MIdOverlayRoute: MIdOverlayRoute,

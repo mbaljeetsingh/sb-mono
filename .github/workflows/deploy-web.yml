@@ -5,7 +5,9 @@
 #   secret    CLOUDFLARE_API_TOKEN   Workers Admin for the first deploy (it
 #                                    creates the Worker), Workers Scripts Edit
 #                                    after; plus Workers Routes Edit on the zone
-#                                    once a custom domain is set
+#                                    once a custom domain is set, and Workers
+#                                    R2 Storage Read: the deploy looks up the
+#                                    bucket in apps/web/void.config.ts first
 #   variables VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_POSTHOG_KEY
 #                                    the production client values (not secrets:
 #                                    they are compiled into the browser bundle)

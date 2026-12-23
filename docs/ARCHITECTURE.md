@@ -399,6 +399,7 @@ If `p75 LCP > 4s` for 30 minutes → alert. If error rate > 1% of sessions for 3
 |---|---|---|
 | `apps/web` | Cloudflare Workers | TanStack Start deployed by Void from GitHub Actions; pages render in the browser and the Worker serves the shell (Netlify serves the static build until the domain moves) |
 | `apps/mobile-native` | App Store + Play Store (built in Xcode / Android Studio) | Capacitor 8 shell around `apps/web`'s `vp build --mode native` bundle; see its README |
+| Ball tracking files | Cloudflare R2, a private bucket | The model and its runtime, in neither the repo nor a build: the Worker sends them to admins only (`/api/tracking/*` checks the sign-in), and a device keeps them |
 | Supabase project | Supabase managed | Postgres + Realtime + Auth as one service |
 | `@sb/engine` | npm | Public consumption from third-party apps |
 | og:image rendering | Netlify Edge Functions or Supabase Edge Functions | Satori-based PNG generation |

@@ -311,7 +311,7 @@ Auth gating: only `/profile` (and future `/admin`) require sign-in; `/history` l
 
 On phones the tab bar (Home, History, Clubs, More) is the way around, on setup too; More holds the account, OBS links, appearance and the legal pages.
 
-**The match's video** *(2026-12, admins only while it's new; replaces the Render video page).* Add video on the result page opens a recording from the device; it is never uploaded. One tap per game lines it up with the event log, pre-filled from when it was filmed. It then plays with the score on it, any point is one tap away, and its highlights (match and game points, saves, deuces, long rallies) or the whole match can be saved as MP4s, as the player shows them: with or without the score and the sound.
+**The match's video** *(2026-12, admins only while it's new; replaces the Render video page).* Add video on the result page opens a recording from the device; it is never uploaded. One tap per game lines it up with the event log, pre-filled from when it was filmed. It then plays with the score on it, any point is one tap away, and its highlights (match and game points, saves, deuces, long rallies) or the whole match can be saved as MP4s, as the player shows them: with or without the score, the ball's path and the sound. The ball's path (Tracking) is found on the device as well, where its graphics chip can run the model.
 
 **The app** (`apps/mobile-native`) is this web app in a Capacitor shell, with every surface above (court, watch link, TV board, overlay). It opens on setup (`/new`) instead of the landing page, and claims `/m/[id]`, `/m/[id]/control` and `/c/[id]` links when installed; overlay and `/auth/*` links stay in the browser.
 

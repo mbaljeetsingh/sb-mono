@@ -4,8 +4,6 @@
 declare const __APP_VERSION__: string;
 /** True in the Capacitor shell's bundle (`vp build --mode native`). */
 declare const __NATIVE__: boolean;
-/** Where the ball tracking model is, or '' for no tracking. */
-declare const __TRACKING_URL__: string;
 
 interface ImportMetaEnv {
   readonly VITE_SUPABASE_URL: string;
@@ -16,6 +14,15 @@ interface ImportMetaEnv {
 
 interface ImportMeta {
   readonly env: ImportMetaEnv;
+}
+
+/** The Worker's bindings (void.config.ts), as far as they're used here. */
+declare namespace Cloudflare {
+  interface Env {
+    readonly TRACKING: {
+      get: (key: string) => Promise<{ body: ReadableStream } | null>;
+    };
+  }
 }
 
 /** WebGPU, as far as it's used here: TypeScript has no types for it. */
