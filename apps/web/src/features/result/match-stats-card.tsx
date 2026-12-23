@@ -9,12 +9,15 @@ import {
 } from '@sb/engine';
 import { type ReactNode, useMemo, useState } from 'react';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
+import { LONG_RALLY_MIN_SHOTS } from '@/lib/played-points';
 import { cn } from '@/lib/utils';
+import type { CountedRally } from './use-counted-rallies';
 
 // The match's numbers from its rallies: points won, the longest run, the
 // biggest lead and comeback, game points taken and points won on serve,
-// for the match or one game (set). Side A on the left, as on the score
-// card. Nothing for a typed-in result: it has no rallies.
+// for the match or one game (set), and who won the long rallies once their
+// shots are counted in the video. Side A on the left, as on the score card.
+// Nothing for a typed-in result: it has no rallies.
 
 export type StatsWho = {
   team: (side: SideId) => string;
@@ -25,11 +28,14 @@ const score = (s: GameScore) => `${s.a}–${s.b}`;
 const percent = (won: number, of: number) =>
   of ? `${Math.round((won / of) * 100)}%` : '–';
 
+const NO_RALLIES: readonly CountedRally[] = [];
+
 export function MatchStatsCard({
   events,
   config,
   who,
   isDoubles,
+  rallies = NO_RALLIES,
   hasTitle = true,
   className,
 }: {
@@ -37,6 +43,8 @@ export function MatchStatsCard({
   config: RacquetConfig;
   who: StatsWho;
   isDoubles: boolean;
+  /** Those whose shots were counted, if any. */
+  rallies?: readonly CountedRally[];
   /** Off where a section label already says Stats (the match sheet). */
   hasTitle?: boolean;
   className?: string;
@@ -96,6 +104,9 @@ export function MatchStatsCard({
         who={who}
         isDoubles={isDoubles}
         isTennis={config.scoring === 'tennis'}
+        rallies={
+          unit ? rallies.filter((rally) => rally.unit === shown) : rallies
+        }
       />
       {stats.isCorrected && (
         <p className="pb-1 text-xs text-muted-foreground">
@@ -113,6 +124,7 @@ function StatsRows({
   who,
   isDoubles,
   isTennis,
+  rallies,
 }: {
   stats: PointStats;
   /** "game 2" for the match's rows; null within one game. */
@@ -122,6 +134,7 @@ function StatsRows({
   /** A unit is a set: its score is in games, which a run of points inside
    *  one game doesn't move, so a streak says only where it was. */
   isTennis: boolean;
+  rallies: readonly CountedRally[];
 }) {
   const { a, b } = stats;
   const at = (text: string, unit: number) =>
@@ -138,6 +151,17 @@ function StatsRows({
       ? 'A'
       : 'B';
   const total = a.points + b.points;
+  const wonBy = (side: SideId) =>
+    rallies
+      .filter((rally) => rally.side === side)
+      .sort((x, y) => y.shots - x.shots);
+  const [ralliesA, ralliesB] = [wonBy('A'), wonBy('B')];
+  const [longestA = null] = ralliesA;
+  const [longestB = null] = ralliesB;
+  const longest = pick(longestA, longestB, (r) => r.shots);
+  const isLong = ({ shots }: CountedRally) => shots >= LONG_RALLY_MIN_SHOTS;
+  const about = (rally: CountedRally | null) =>
+    rally ? `~${rally.shots}` : '–';
   return (
     <div className="flex flex-col divide-y divide-border">
       <Row
@@ -197,6 +221,25 @@ function StatsRows({
         a={percent(a.wonOnServe, a.served)}
         b={percent(b.wonOnServe, b.served)}
       />
+      {longest && (
+        <>
+          <Row
+            label="Longest rally won"
+            a={about(longestA)}
+            b={about(longestB)}
+            detail={at(
+              `shots, ${longest.score.before} → ${longest.score.after}`,
+              longest.unit
+            )}
+          />
+          <Row
+            label="Long rallies won"
+            a={ralliesA.filter(isLong).length}
+            b={ralliesB.filter(isLong).length}
+            detail={`about ${LONG_RALLY_MIN_SHOTS} shots or more`}
+          />
+        </>
+      )}
       {isDoubles &&
         stats.servers.map((t) => (
           <div

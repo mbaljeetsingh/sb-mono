@@ -3,7 +3,7 @@
 
 import { getPreset, type RacquetEvent } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
-import { buildPlayedPoints } from '@/lib/played-points';
+import { buildPlayedPoints, type PlayedPoint } from '@/lib/played-points';
 import { pointRow } from './point-row';
 
 const rows = (preset: string, sides: string) => {
@@ -40,6 +40,18 @@ describe('pointRow', () => {
     expect(rows('tennis-official', 'AAAB').at(-1)).toBe(
       '40–15 Game point saved'
     );
+  });
+
+  it('leaves a counted long rally to its shots', () => {
+    const point = {
+      kind: 'long-rally',
+      unit: 'game',
+      scoreBefore: { a: 0, b: 0 },
+      scoreAfter: { a: 1, b: 0 },
+      scoreText: { before: '0–0', after: '1–0' },
+    } as PlayedPoint;
+    expect(pointRow(point).note).toBe('Long rally');
+    expect(pointRow({ ...point, shots: 9 }).note).toBeNull();
   });
 
   it('says when a rally scored nothing', () => {

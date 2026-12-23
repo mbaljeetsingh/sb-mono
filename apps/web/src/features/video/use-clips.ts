@@ -1,20 +1,24 @@
 import { useMemo, useRef, useState } from 'react';
 import { toast } from '@/components/ui/toast';
-import { formatClockMs, type VideoHighlightClip } from '@/lib/played-points';
+import {
+  formatClockMs,
+  isHighlight,
+  type VideoPoint,
+} from '@/lib/played-points';
 import { buildClips, type ManualClip, manualClipAt } from './clips';
 
 /** What's worth keeping of a video: its highlights, and the clips added by
  *  hand. */
 export function useClips(
-  highlights: readonly VideoHighlightClip[],
+  points: readonly VideoPoint[],
   durationMs: number,
   gameCount: number
 ) {
   const [manual, setManual] = useState<ManualClip[]>([]);
   const seq = useRef(0);
   const clips = useMemo(
-    () => buildClips(highlights, manual, gameCount),
-    [highlights, manual, gameCount]
+    () => buildClips(points.filter(isHighlight), manual, gameCount),
+    [points, manual, gameCount]
   );
 
   const add = (atMs: number) => {

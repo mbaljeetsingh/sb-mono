@@ -9,7 +9,12 @@
 import { getPreset, type RacquetEvent } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
 import { buildPlayedPoints, pointsInVideo } from './played-points';
-import { buildSnapshotPlan, entryAt, planForWindow } from './snapshot-plan';
+import {
+  buildSnapshotPlan,
+  entryAt,
+  planForWindow,
+  scoredInTime,
+} from './snapshot-plan';
 import type { Anchor, AnchorMap } from './video-sync';
 
 const T0 = 1_700_000_000_000;
@@ -318,6 +323,30 @@ describe('the score shown', () => {
     const states = plan.map(({ replayTimeMs }) => replayTimeMs);
     expect(times).toEqual([...new Set(times)].sort((x, y) => x - y));
     expect(states).toEqual([...new Set(states)].sort((x, y) => x - y));
+  });
+});
+
+describe('scoredInTime', () => {
+  const plan = buildSnapshotPlan(
+    [at(0, 'match.start'), at(10, 'point'), at(24, 'timeout'), at(25, 'point')],
+    anchored
+  ); // 20 s, 30 s, 44 s and 45 s of video
+  const scored = (videoScoredSec: number) =>
+    scoredInTime(plan, [
+      { eventTs: T0 + 25_000, videoScoredMs: videoScoredSec * 1000 },
+    ]).map((entry) => entry.videoTimeSec);
+
+  it('has a point’s score on by when its rally was over', () => {
+    expect(scored(44.5)).toEqual([20, 30, 44, 44.5]);
+    expect(framedAt(plan)).toEqual([0, 10, 24, 25]);
+  });
+
+  it('never has it on later than it was tapped', () => {
+    expect(scored(50)).toEqual([20, 30, 44, 45]);
+  });
+
+  it('keeps what was logged in its order', () => {
+    expect(scored(35)).toEqual([20, 30, 44, 44]);
   });
 });
 

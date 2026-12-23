@@ -19,9 +19,10 @@
 //   - clutch       — a point played from deuce (engine isDeuce: 20–20 for
 //                    BWF-21 etc.). Deuce is mutually exclusive with GP/MP by
 //                    construction, so clutch never shadows a save or a winner.
-//   - long-rally   — top N points by time since the previous point in the same
-//                    game. The gap is rally length + reset time, so a long gap
-//                    is a long rally; shot counts don't exist in the log.
+//   - long-rally   — the ordinary points with most shots, once those are
+//                    counted in the video (withRallies). Until then, or where
+//                    they can't be, the top N by time since the previous point
+//                    in the same game: rally length + reset time, so a guess.
 // "Funny" is not derivable from the log — manual clips marked at the playhead
 // cover it (video-time domain, not event domain).
 
@@ -91,6 +92,11 @@ export type PlayedPoint = {
   side: 'A' | 'B';
   /** ms since the previous point in the same game; null for a game's first point. */
   gapMs: number | null;
+  /** Its rally can't have taken longer: by the previous point, or by when its
+   *  game was started. Knocking up before that isn't a rally. */
+  longestMs: number;
+  /** About how many its rally had, once counted in the video. */
+  shots?: number;
   /** point-saved only: which point the rally erased. 'set' exists only under
    *  tennis scoring, where a game point and a set point are different tiers. */
   saved?: 'game' | 'set' | 'match';
@@ -98,7 +104,7 @@ export type PlayedPoint = {
 
 export type HighlightClip = PlayedPoint & { kind: HighlightKind };
 
-/** A point placed in the video: its window, and the moment it was scored. */
+/** A point placed in the video: its window, and the moment its score shows. */
 export type InVideo<P extends PlayedPoint> = P & {
   videoStartMs: number;
   videoScoredMs: number;
@@ -128,6 +134,22 @@ const LONG_RALLY_MIN_GAP_MS = 25_000;
 
 const DEFAULT_MAX_RALLIES = 3;
 
+/** Marks the longest rallies among the ordinary points. */
+const markLongRallies = <P extends PlayedPoint>(
+  points: readonly P[],
+  lengthOf: (point: P) => number,
+  minLength: number,
+  max: number
+): P[] => {
+  const longest = new Set(
+    points
+      .filter((p) => p.kind === null && lengthOf(p) >= minLength)
+      .sort((a, b) => lengthOf(b) - lengthOf(a))
+      .slice(0, max)
+  );
+  return points.map((p) => (longest.has(p) ? { ...p, kind: 'long-rally' } : p));
+};
+
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
@@ -141,6 +163,7 @@ export const buildPlayedPoints = (
   const points: PlayedPoint[] = [];
 
   let gameIndex = 0;
+  let gameStartTs = -Infinity;
   let lastPointTs: number | null = null;
 
   for (let i = 0; i < events.length; i++) {
@@ -148,11 +171,14 @@ export const buildPlayedPoints = (
 
     // Same segmentation rule as buildSnapshotPlan: game.end closes the
     // current game; its own moment still belongs to the game just played.
+    // It's logged when the next one is started.
     if (ev.type === 'game.end') {
       gameIndex += 1;
+      gameStartTs = ev.ts;
       lastPointTs = null;
       continue;
     }
+    if (ev.type === 'match.start') gameStartTs = ev.ts;
     if (ev.type !== 'point') continue;
 
     const prevState = reducer(events.slice(0, i), config);
@@ -201,6 +227,11 @@ export const buildPlayedPoints = (
       unit,
       side: ev.side,
       gapMs,
+      // Some start the match, or the game, with the first rally under way.
+      longestMs: Math.max(
+        ev.ts - (lastPointTs ?? gameStartTs),
+        FIRST_POINT_LOOKBACK_MS
+      ),
     };
 
     // A point event that flips matchOver IS a normal completion — walkover /
@@ -236,15 +267,11 @@ export const buildPlayedPoints = (
     lastPointTs = ev.ts;
   }
 
-  const longest = new Set(
-    points
-      .filter((p) => p.kind === null && (p.gapMs ?? 0) >= LONG_RALLY_MIN_GAP_MS)
-      .sort((a, b) => (b.gapMs ?? 0) - (a.gapMs ?? 0))
-      .slice(0, opts.maxRallies ?? DEFAULT_MAX_RALLIES)
-      .map((p) => p.id)
-  );
-  return points.map((p) =>
-    longest.has(p.id) ? { ...p, kind: 'long-rally' } : p
+  return markLongRallies(
+    points,
+    (p) => p.gapMs ?? 0,
+    LONG_RALLY_MIN_GAP_MS,
+    opts.maxRallies ?? DEFAULT_MAX_RALLIES
   );
 };
 
@@ -300,4 +327,48 @@ export const pointsInVideo = <P extends PlayedPoint>(
     });
   }
   return inVideo;
+};
+
+export const LONG_RALLY_MIN_SHOTS = 6;
+/** More than by time: a long rally is often counted a shot short. */
+const MAX_COUNTED_RALLIES = 5;
+
+/**
+ * The same points with their rallies as seen in the video (features/tracking/
+ * match-rallies.ts), by the point's id: each plays from its serve until the
+ * shuttle is down, not by a guess, and scores then if it's tapped later. The
+ * long rallies are those with most shots. Without any, all stays as it was.
+ */
+export const withRallies = (
+  points: readonly VideoPoint[],
+  rallies: ReadonlyMap<
+    string,
+    {
+      startMs: number;
+      downMs: number;
+      endMs: number;
+      shots: readonly unknown[] | null;
+    }
+  >
+): VideoPoint[] => {
+  if (rallies.size === 0) return [...points];
+  const played = points.map((point): VideoPoint => {
+    const rally = rallies.get(point.id);
+    return {
+      ...point,
+      kind: point.kind === 'long-rally' ? null : point.kind,
+      ...(rally && {
+        videoStartMs: rally.startMs,
+        videoScoredMs: Math.min(point.videoScoredMs, rally.downMs),
+        videoEndMs: rally.endMs,
+        shots: rally.shots?.length,
+      }),
+    };
+  });
+  return markLongRallies(
+    played,
+    (point) => point.shots ?? 0,
+    LONG_RALLY_MIN_SHOTS,
+    MAX_COUNTED_RALLIES
+  );
 };

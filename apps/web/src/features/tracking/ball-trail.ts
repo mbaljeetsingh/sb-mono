@@ -3,20 +3,21 @@ import { type Flight, trailAt } from './ball-path';
 const LENGTH_MS = 600;
 /** Reads on a green court, a white line and a bright wall alike. */
 const COLOR = '#ffe500';
-const EDGE = 'rgb(0 0 0 / 0.55)';
+export const EDGE = 'rgb(0 0 0 / 0.55)';
 
-type Context = CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D;
+export type Context =
+  | CanvasRenderingContext2D
+  | OffscreenCanvasRenderingContext2D;
 
 /** Draws where the ball flew just before `ms`, and a ring around it. */
 export function drawTrail(
   context: Context,
   flights: readonly Flight[],
   ms: number,
-  /** Never thinner than this at the front, however small the picture. */
-  minThickness = 0
+  /** At the front. */
+  thickness: number
 ) {
   const { width, height } = context.canvas;
-  const thickness = Math.max(minThickness, width * 0.0045);
   // A dark edge under all of it first, so that no piece covers another.
   const layers = [
     { color: EDGE, extra: thickness * 0.7 },

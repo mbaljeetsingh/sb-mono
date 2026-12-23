@@ -11,6 +11,7 @@ import {
   isHighlight,
   playedGames,
   pointsInVideo,
+  withRallies,
 } from './played-points';
 import type { Anchor } from './video-sync';
 
@@ -284,7 +285,97 @@ describe('pointsInVideo', () => {
   });
 });
 
+describe('withRallies', () => {
+  // A point every 20 s from 30 s in; the 5th took longest by the clock.
+  const played = buildPlayedPoints(
+    straightSetsMatch(20, { 0: { 5: 60 } }),
+    reducer,
+    config
+  );
+  const points = pointsInVideo(
+    played,
+    { 0: { videoMs: 30_000, eventTs: played[0]!.eventTs } },
+    HOUR_MS
+  );
+  /** Seen from 9 s before the point is scored until 1 s after, when it's down. */
+  const rally = (point: { videoScoredMs: number }, count: number | null) => ({
+    startMs: point.videoScoredMs - 9_000,
+    downMs: point.videoScoredMs + 500,
+    endMs: point.videoScoredMs + 1_000,
+    shots: count === null ? null : Array.from({ length: count }),
+  });
+  const counted = (counts: Record<number, number | null>) =>
+    withRallies(
+      points,
+      new Map(
+        Object.entries(counts).map(([i, count]) => {
+          const point = points[Number(i)]!;
+          return [point.id, rally(point, count)];
+        })
+      )
+    );
+  const longIn = (list: readonly { kind: string | null }[]) =>
+    list.flatMap(({ kind }, i) => (kind === 'long-rally' ? [i] : []));
+
+  it('changes nothing until the rallies are counted', () => {
+    expect(counted({})).toEqual(points);
+    expect(longIn(counted({}))).toEqual([4]);
+  });
+
+  it('picks the long rallies by shots, not by time', () => {
+    const list = counted({ 0: 6, 1: 9, 2: 5, 4: 3 });
+    expect(longIn(list)).toEqual([0, 1]);
+    expect(list[1]).toMatchObject({ shots: 9, kind: 'long-rally' });
+    expect(list[4]).toMatchObject({ shots: 3, kind: null });
+    expect(list[3]?.shots).toBeUndefined();
+  });
+
+  it('keeps at most five, the longest', () => {
+    const list = counted({ 0: 6, 1: 7, 2: 8, 3: 9, 4: 10, 5: 11 });
+    expect(longIn(list)).toEqual([1, 2, 3, 4, 5]);
+  });
+
+  it('leaves what a point is better known for', () => {
+    const list = counted({ 20: 12 });
+    expect(list[20]).toMatchObject({ kind: 'game-point', shots: 12 });
+  });
+
+  it('plays a point when its rally was, counted or not', () => {
+    const list = counted({ 1: 6, 2: null });
+    // Scored at 50 s and 70 s.
+    expect(list[1]).toMatchObject({ videoStartMs: 41_000, videoEndMs: 51_000 });
+    expect(list[2]).toMatchObject({ videoStartMs: 61_000, videoEndMs: 71_000 });
+    expect(list[2]?.shots).toBeUndefined();
+    expect(list[3]).toEqual(points[3]);
+  });
+
+  it('scores a point tapped late when its rally is over', () => {
+    const [first] = points as [(typeof points)[number]];
+    const scoredWith = (downMs: number) =>
+      withRallies(
+        points,
+        new Map([[first.id, { ...rally(first, 6), downMs }]])
+      )[0]!.videoScoredMs;
+    // Tapped at 30 s.
+    expect(scoredWith(24_000)).toBe(24_000);
+    expect(scoredWith(31_000)).toBe(30_000);
+  });
+});
+
 describe('buildPlayedPoints', () => {
+  it('knows since when each rally can have been played', () => {
+    // The first game's first point comes 30 s after the match was started, the
+    // second's 5 s after the game was.
+    const points = buildPlayedPoints(
+      straightSetsMatch(20, { 0: { 2: 40 }, 1: { 1: 5 } }),
+      reducer,
+      config
+    );
+    expect([0, 1, 21, 22].map((i) => points[i]!.longestMs)).toEqual([
+      30_000, 40_000, 15_000, 20_000,
+    ]);
+  });
+
   it('lists every point once, highlight or not', () => {
     const points = buildPlayedPoints(
       straightSetsMatch(20, { 0: { 5: 60 } }),

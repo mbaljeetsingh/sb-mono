@@ -1,12 +1,16 @@
 import { Loader2, Play } from 'lucide-react';
 import { type RefObject, useRef } from 'react';
 import { BallLayer } from '@/features/tracking/ball-layer';
-import type { Flight } from '@/features/tracking/ball-path';
+import type { Tracked } from '@/features/tracking/draw-tracking';
 import { useElementSize } from '@/hooks/use-element-size';
 import { useIsPointerActive } from '@/hooks/use-is-pointer-active';
 import type { VideoPoint } from '@/lib/played-points';
 import { cn } from '@/lib/utils';
-import { PlayerControls, type PlayerLayer } from './player-controls';
+import {
+  type BreaksSwitch,
+  PlayerControls,
+  type PlayerLayer,
+} from './player-controls';
 import { type OverlaySize, ScoreOverlay } from './score-overlay';
 import { SeparateSound } from './separate-sound';
 import { useFillScreen } from './use-fill-screen';
@@ -26,11 +30,12 @@ type VideoPlayerProps = {
   /** When in the match the score is from; null draws none. */
   scoreAtMs: number | null;
   scoreSize: OverlaySize;
-  /** Where the ball flew; null draws nothing. */
-  flights: readonly Flight[] | null;
+  /** What tracking found; null draws nothing. */
+  tracked: Tracked | null;
   isLiningUp: boolean;
   /** What can be drawn on the picture. */
   layers: readonly PlayerLayer[];
+  breaks: BreaksSwitch | null;
   onReady: (durationMs: number) => void;
   /** Keeps the moment being watched as a clip. */
   onClip: () => void;
@@ -47,9 +52,10 @@ export function VideoPlayer({
   current,
   scoreAtMs,
   scoreSize,
-  flights,
+  tracked,
   isLiningUp,
   layers,
+  breaks,
   onReady,
   onClip,
 }: VideoPlayerProps) {
@@ -108,10 +114,10 @@ export function VideoPlayer({
             className="absolute inset-0 size-full"
           />
           {soundUrl && <SeparateSound url={soundUrl} playback={playback} />}
-          {flights && (
+          {tracked && (
             <BallLayer
               videoRef={playback.videoRef}
-              flights={flights}
+              tracked={tracked}
               width={picture.width}
               height={picture.height}
             />
@@ -174,6 +180,7 @@ export function VideoPlayer({
           current={current}
           isLiningUp={isLiningUp}
           layers={layers}
+          breaks={breaks}
           isFilled={isFilled}
           onToggleFill={toggleFill}
           onClip={onClip}

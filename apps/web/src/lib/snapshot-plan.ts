@@ -111,6 +111,21 @@ export const buildSnapshotPlan = (
   return plan;
 };
 
+/** The plan with a point's score on once its rally is over in the video: it can
+ *  be tapped long after that, when its clip has ended. */
+export const scoredInTime = (
+  plan: readonly SnapshotPlanEntry[],
+  points: readonly { eventTs: number; videoScoredMs: number }[]
+): SnapshotPlanEntry[] => {
+  const scoredMs = new Map(points.map((p) => [p.eventTs, p.videoScoredMs]));
+  return plan.map((entry, i) => {
+    const sec = (scoredMs.get(entry.replayTimeMs) ?? Infinity) / 1000;
+    const notBefore = plan[i - 1]?.videoTimeSec ?? 0;
+    const videoTimeSec = Math.min(entry.videoTimeSec, Math.max(sec, notBefore));
+    return { ...entry, videoTimeSec };
+  });
+};
+
 /** What shows at a moment of the video: the latest entry by then or, before
  *  them all, the first, so the warm-up has the opening score. The player and
  *  a saved video both go by this, so they always agree. */

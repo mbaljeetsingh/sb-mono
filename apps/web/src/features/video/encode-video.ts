@@ -17,10 +17,11 @@ import {
   StreamTarget,
   type VideoSample,
 } from 'mediabunny';
-import type { Flight } from '@/features/tracking/ball-path';
-import { drawTrail } from '@/features/tracking/ball-trail';
+import { drawTracking, type Tracked } from '@/features/tracking/draw-tracking';
+import { lengthOfParts, type Part } from '@/lib/played-parts';
 import type { ScratchFile } from '@/lib/scratch-file';
 import { entryAt } from '@/lib/snapshot-plan';
+import { keepPictures, keepSound } from './keep-parts';
 
 /** The score as drawn on the video from a moment on: only the part of the
  *  frame it covers, since a match has a hundred of them. */
@@ -30,7 +31,6 @@ export type OverlaySnapshot = {
   x: number;
   y: number;
 };
-type Range = { startSec: number; endSec: number };
 
 export const isWebCodecsSupported = (): boolean =>
   typeof window !== 'undefined' &&
@@ -41,7 +41,7 @@ export const isWebCodecsSupported = (): boolean =>
 // on the source's timeline.
 const drawOverlays = (
   overlays: readonly OverlaySnapshot[],
-  flights: readonly Flight[],
+  tracked: Tracked | null,
   startSec: number
 ) => {
   let ctx: OffscreenCanvasRenderingContext2D | null = null;
@@ -56,7 +56,7 @@ const drawOverlays = (
     const { width, height } = ctx.canvas;
     sample.draw(ctx, 0, 0, width, height);
     const sec = sample.timestamp + startSec;
-    drawTrail(ctx, flights, sec * 1000);
+    if (tracked) drawTracking(ctx, tracked, sec * 1000);
     const overlay = entryAt(overlays, sec);
     if (overlay) ctx.drawImage(overlay.bitmap, overlay.x, overlay.y);
     return ctx.canvas;
@@ -76,15 +76,18 @@ const discardReason = async ({ track, reason }: DiscardedTrack) => {
     return `This browser can’t encode H.264 at ${w}×${h}.`;
   }
   const codec = (await track.getCodec()) ?? 'this video';
-  return `This browser can’t decode ${codec}.`;
+  return track.isAudioTrack()
+    ? `This browser can’t save its sound (${codec}). Switch the sound off to save it without.`
+    : `This browser can’t decode ${codec}.`;
 };
 
 type EncodeOptions = {
-  /** Where the ball flew, to draw it too. */
-  flights?: readonly Flight[];
+  /** What tracking found, to draw it too. */
+  tracked?: Tracked | null;
   withSound: boolean;
-  /** Cuts a clip, rebased to start at 0. */
-  range?: Range;
+  /** What to keep of the video, in its order and one after the other; without,
+   *  all of it. */
+  parts?: readonly Part[] | null;
   onProgress: (ratio: number) => void;
   /** Aborting it makes this throw. */
   signal: AbortSignal;
@@ -96,7 +99,14 @@ type EncodeOptions = {
 export async function encodeVideo(
   file: Blob,
   overlays: OverlaySnapshot[],
-  { flights = [], withSound, range, onProgress, signal, scratch }: EncodeOptions
+  {
+    tracked = null,
+    withSound,
+    parts,
+    onProgress,
+    signal,
+    scratch,
+  }: EncodeOptions
 ): Promise<Blob> {
   if (!isWebCodecsSupported()) {
     throw new Error('This browser can’t encode video (no WebCodecs).');
@@ -108,14 +118,18 @@ export async function encodeVideo(
     formats: [MP4, QTFF],
   });
   try {
-    const startSec = range?.startSec ?? 0;
-    const endSec = range?.endSec ?? (await input.computeDuration());
+    const kept = parts ?? [
+      { startMs: 0, endMs: (await input.computeDuration()) * 1000 },
+    ];
+    const startMs = kept[0]!.startMs;
+    const startSec = startMs / 1000;
     const picture = await input.getPrimaryVideoTrack();
     if (!picture) throw new Error('No video track in this file.');
     const px =
       (await picture.getDisplayWidth()) * (await picture.getDisplayHeight());
     const bitrate = Math.max(2_000_000, Math.min(20_000_000, px * 4));
-    if (!scratch && ((endSec - startSec) * bitrate) / 8 > MAX_IN_MEMORY) {
+    const lengthSec = lengthOfParts(kept) / 1000;
+    if (!scratch && (lengthSec * bitrate) / 8 > MAX_IN_MEMORY) {
       throw new Error(
         'It’s too long to save whole in this browser. Save its highlights, or use a recent Chrome or Safari.'
       );
@@ -140,28 +154,43 @@ export async function encodeVideo(
       }),
       tracks: 'all',
       // An explicit start keeps output time = source time − startSec.
-      trim: { start: startSec, end: range?.endSec },
-      audio: (track) => ({ discard: !withSound || track !== sound }),
+      trim: {
+        start: startSec,
+        end: parts ? kept.at(-1)!.endMs / 1000 : undefined,
+      },
+      audio: (track) => ({
+        discard: !withSound || track !== sound,
+        // Copied as it is otherwise.
+        ...(kept.length > 1 && { process: keepSound(kept, startMs) }),
+      }),
       video: async (track) => {
         if (track !== picture) return { discard: true };
+        const draw = drawOverlays(overlays, tracked, startSec);
+        // An iPhone's HDR picture as it is looks washed out wherever H.264
+        // isn't expected to have it: drawn, it's in standard colours.
+        const isDrawn =
+          overlays.length > 0 ||
+          tracked !== null ||
+          (await track.hasHighDynamicRange());
         return {
           codec: 'avc',
           // Copying packets would snap a clean clip's in-point to a keyframe.
           forceTranscode: true,
           quality: new Quality({ bitrate }),
-          // An iPhone's HDR picture as it is looks washed out wherever H.264
-          // isn't expected to have it: drawn, it's in standard colours.
           process:
-            overlays.length > 0 ||
-            flights.length > 0 ||
-            (await track.hasHighDynamicRange())
-              ? drawOverlays(overlays, flights, startSec)
-              : undefined,
+            kept.length > 1
+              ? keepPictures(kept, startMs, draw)
+              : isDrawn
+                ? draw
+                : undefined,
         };
       },
       showWarnings: false,
     });
-    const dropped = conversion.discardedTracks.find((d) => d.track === picture);
+    const dropped = conversion.discardedTracks.find(
+      ({ track, reason }) =>
+        reason !== 'discarded_by_user' && (track === picture || track === sound)
+    );
     if (dropped) throw new Error(await discardReason(dropped));
     // Fires per frame; the UI only needs whole percents.
     let percent = -1;
