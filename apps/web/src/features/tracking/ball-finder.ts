@@ -2,6 +2,7 @@
 // still background and the last four pictures, and says for every pixel how
 // much it looks like the ball in the last one.
 
+import type { TrackingFiles } from '@/data/tracking-files';
 import { type Corner, type Found, WINDOW } from './follow-ball';
 import type { Pixels, PictureSize } from './moving-spots';
 
@@ -14,11 +15,14 @@ const MAX_FOUND = 5;
 /** Two windows can show the same ball: closer than this, in pixels, it's one. */
 const SAME_WITHIN = 12;
 
-// The part of ONNX Runtime's API used here: it's fetched beside the model, not
+// The part of ONNX Runtime's API used here: it's downloaded with the model, not
 // installed, so that the app doesn't ship its 28 MB.
 type Tensor = { getData: () => Promise<Float32Array>; dispose: () => void };
 type Runtime = {
-  env: { wasm: { wasmPaths?: string }; logLevel?: string };
+  env: {
+    wasm: { wasmPaths?: { mjs: string; wasm: string } };
+    logLevel?: string;
+  };
   Tensor: new (
     type: 'float32',
     data: Float32Array,
@@ -75,18 +79,23 @@ export type BallFinder = (
   size: PictureSize
 ) => Promise<Found[]>;
 
-/** `baseUrl` is the folder with the model and the runtime. */
-export async function createBallFinder(baseUrl: string): Promise<BallFinder> {
-  const base = new URL(baseUrl, self.location.origin).href;
+/** Runs in the tracker's worker: the addresses made here go when it does. */
+export async function createBallFinder({
+  model,
+  runtime: runtimeFile,
+  loader,
+  wasm,
+}: TrackingFiles): Promise<BallFinder> {
   const runtime = (await import(
-    /* @vite-ignore */ `${base}ort.webgpu.min.mjs`
+    /* @vite-ignore */ URL.createObjectURL(runtimeFile)
   )) as Runtime;
-  runtime.env.wasm.wasmPaths = base;
+  runtime.env.wasm.wasmPaths = {
+    mjs: URL.createObjectURL(loader),
+    wasm: URL.createObjectURL(wasm),
+  };
   runtime.env.logLevel = 'error';
-  const response = await fetch(`${base}shuttle.onnx`);
-  if (!response.ok) throw new Error('The tracking model isn’t there.');
   const session = await runtime.InferenceSession.create(
-    new Uint8Array(await response.arrayBuffer()),
+    new Uint8Array(await model.arrayBuffer()),
     // Its own layout gives wrong places.
     { executionProviders: [{ name: 'webgpu', preferredLayout: 'NCHW' }] }
   );

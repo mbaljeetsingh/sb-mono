@@ -1,6 +1,7 @@
 // Finds the ball in the parts of a video that were played, off the page's own
 // thread. The file is read on this device; nothing of it is sent anywhere.
 
+import type { TrackingFiles } from '@/data/tracking-files';
 import { type BallFinder, createBallFinder } from './ball-finder';
 import { type Flight, linkFlights, type SeenAt } from './ball-path';
 import { createFollower, LOOK_BACK } from './follow-ball';
@@ -19,7 +20,7 @@ export type Track = {
 /** Replaces what was asked before. */
 export type TrackerRequest = {
   file: Blob;
-  baseUrl: string;
+  trackingFiles: TrackingFiles;
   /** In the order they're wanted. */
   stretches: Stretch[];
 };
@@ -101,10 +102,10 @@ const reply = (message: TrackerReply) => self.postMessage(message);
 let finder: Promise<BallFinder> | null = null;
 
 async function track(
-  { file, baseUrl, stretches }: TrackerRequest,
+  { file, trackingFiles, stretches }: TrackerRequest,
   isCurrent: () => boolean
 ) {
-  finder ??= createBallFinder(baseUrl);
+  finder ??= createBallFinder(trackingFiles);
   const find = await finder;
   const pictures = await openPictures(file);
   const begin = async (stretch: Stretch) =>
