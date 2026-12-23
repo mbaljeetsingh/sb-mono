@@ -43,8 +43,9 @@ const spanOf = (flight: Flight): Stretch => ({
   endMs: flight.at(-1)!.ms,
 });
 
-/** How long the shuttle flew around these shots, whatever moments it wasn't
- *  seen: more of the rally's shots may have been missed at either end. */
+/** How long the shuttle flew around these shots: more of the rally's may have
+ *  been missed at either end. What flew long before them was on its way to the
+ *  server; after them, until the tap, it can still be the rally. */
 const flownAround = (
   shots: Rally,
   flown: readonly Stretch[],
@@ -55,11 +56,8 @@ const flownAround = (
     const isNear = startMs - flight.endMs < LONGEST_UNSEEN_MS;
     if (flight.startMs < startMs && isNear) startMs = flight.startMs;
   }
-  for (const flight of flown.toSorted((a, b) => a.startMs - b.startMs)) {
-    const isNear = flight.startMs - endMs < LONGEST_UNSEEN_MS;
-    // Hit back after the tap, it's surely a pass.
-    const isPlay = isNear && flight.startMs < scoredMs;
-    if (flight.endMs > endMs && isPlay) endMs = flight.endMs;
+  for (const flight of flown) {
+    if (flight.startMs < scoredMs) endMs = Math.max(endMs, flight.endMs);
   }
   return { startMs, endMs };
 };

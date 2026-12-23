@@ -144,7 +144,8 @@ const LONG_APART = pictures(2.2);
 const DOWN_FOR = pictures(0.7);
 
 /** Did it land between two hits? Then the second is a pass, for the next serve.
- *  A high shot goes out of the picture upwards, and comes down on a racket. */
+ *  A high shot goes out of the picture upwards, and comes down on a racket: it
+ *  has to be seen coming down. */
 const hasLanded = (steps: readonly Step[], from: number, to: number) => {
   if (to - from < LONG_APART) return false;
   const seen = steps.filter(({ t }) => t >= from && t <= to);
@@ -157,8 +158,11 @@ const hasLanded = (steps: readonly Step[], from: number, to: number) => {
   });
   return flying.some((step, i) => {
     const isLeft = (flying[i + 1]?.t ?? to) - step.t > DOWN_FOR;
-    const isDown = step.y > 0 || step.y >= (before(step, 0.1)?.y ?? step.y);
-    return isLeft && isDown;
+    if (!isLeft) return false;
+    const isFalling = step.y > (before(step, 0.1)?.y ?? Infinity);
+    // On its way up again it has bounced.
+    const wasHigher = seen.some(({ t, y }) => t < step.t && y < step.y);
+    return isFalling || (step.y > 0 && wasHigher);
   });
 };
 
