@@ -62,15 +62,11 @@ export function rallySheet(
   let before = reduce([], config);
   log.forEach((event, i) => {
     const after = reduce(log.slice(0, i + 1), config);
-    // This game, set back to 0–0, starts over.
+    // This game starts here, or starts over.
     const isAtZero = isTennis
       ? after.points.a + after.points.b === 0
       : isGameUnplayed(after);
-    if (
-      event.type === 'score.correct' &&
-      isAtZero &&
-      gameKey(after, config) === live
-    ) {
+    if (isAtZero && gameKey(after, config) === live) {
       start = null;
       marks = [];
     }

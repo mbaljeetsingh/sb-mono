@@ -197,9 +197,7 @@ describe('gameEndBoundary', () => {
     const m = match('badminton-21', 'A'.repeat(19) + 'B'.repeat(21));
     const fix = {
       type: 'score.correct',
-      games: [{ a: 21, b: 19 }],
-      gamesWon: { a: 1, b: 0 },
-      opensGame: true,
+      typedGames: [{ a: 21, b: 19 }],
       id: 'fix',
       ts: 99_000,
     };

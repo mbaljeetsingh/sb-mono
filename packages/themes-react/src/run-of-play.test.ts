@@ -1,8 +1,11 @@
 import {
   getPreset,
   type RacquetEvent,
+  resetGame,
+  type ScoreChange,
   type SideId,
   type SportPresetId,
+  typeScore,
 } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
 import { runOfPlay } from './run-of-play';
@@ -73,46 +76,54 @@ describe('runOfPlay', () => {
     expect(result?.marks).toEqual(['a', 'b', 'b', 'a']);
   });
 
-  it.each([
-    ['while it is played', 'ABA'],
-    ['once it is won', 'A'.repeat(21)],
-  ])('starts over when a game is reset %s', (_, played) => {
-    const reset: NewEvent = {
-      type: 'score.correct',
-      games: [{ a: 0, b: 0 }],
-      gamesWon: { a: 0, b: 0 },
-      opensGame: true,
+  describe('when the score is set by hand', () => {
+    const { config } = getPreset('badminton-21');
+    const WON = 'A'.repeat(21);
+    /** Rallies by who won them, and "|" for the next game. */
+    const played = (line: string): NewEvent[] =>
+      line
+        .split('')
+        .map((c) => (c === '|' ? { type: 'game.end' } : rally(c as SideId)));
+    const marks = (
+      before: string,
+      set: (events: RacquetEvent[]) => ScoreChange,
+      after = ''
+    ) => {
+      const { log: kept, event } = set(log([start(), ...played(before)]));
+      const events = [...kept, ...(event ? [event] : []), ...played(after)];
+      return run('badminton-21', events)?.marks;
     };
-    const events = [start(), ...rallies(played), reset];
-    expect(run('badminton-21', events)).toEqual({
-      marks: [],
-      intervalAfter: null,
-    });
-    expect(run('badminton-21', [...events, ...rallies('BA')])?.marks).toEqual([
-      'b',
-      'a',
-    ]);
-  });
+    const reset = (events: RacquetEvent[]) => resetGame(events, config);
+    const type =
+      (...games: [a: number, b: number][]) =>
+      (events: RacquetEvent[]) =>
+        typeScore(
+          events,
+          config,
+          games.map(([a, b]) => ({ a, b }))
+        );
 
-  it('keeps the rallies of a game corrected at the start of the next', () => {
-    const correct = (
-      games: { a: number; b: number }[],
-      gamesWon: { a: number; b: number }
-    ): NewEvent => ({ type: 'score.correct', games, gamesWon });
-    const nextGame = [
-      { a: 21, b: 1 },
-      { a: 0, b: 0 },
-    ];
-    const events = [
-      start(),
-      ...rallies('A'.repeat(21)),
-      { type: 'game.end' } as const,
-      correct(nextGame, { a: 1, b: 0 }),
-    ];
-    expect(run('badminton-21', events)?.marks).toEqual([]);
-    // It wasn't over after all.
-    const back = correct([{ a: 20, b: 1 }], { a: 0, b: 0 });
-    expect(run('badminton-21', [...events, back])?.marks).toHaveLength(21);
+    it.each([
+      ['while it is played', 'ABA'],
+      ['once it is won', WON],
+    ])('starts over when a game is reset %s', (_, before) => {
+      expect(marks(before, reset)).toEqual([]);
+      expect(marks(before, reset, 'BA')).toEqual(['b', 'a']);
+    });
+
+    it('goes by the game on show, not by how many are won', () => {
+      const level = type([15, 15], [1, 2]);
+      expect(marks(`${WON}|BAB`, level)).toEqual(['b', 'a', 'b']);
+      // Game 2 is over, with no rally in it.
+      expect(marks(`${WON}|`, type([21, 0], [2, 21]))).toEqual([]);
+    });
+
+    it('goes back to the rallies of a game that is not over after all', () => {
+      const back = type([20, 0], [0, 0]);
+      expect(marks(`${WON}|BAB`, back)).toHaveLength(21);
+      expect(marks(`${WON}|BAB`, back, 'A|A')).toEqual(['a']);
+      expect(marks(`${WON}|BAB`, back, 'AA')).toEqual(['a']);
+    });
   });
 
   it('has nothing for a result typed in after the match', () => {

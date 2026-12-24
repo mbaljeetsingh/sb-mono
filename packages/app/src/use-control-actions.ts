@@ -1,14 +1,15 @@
 import {
   canLogPartnerSwap,
-  type CorrectedScore,
-  correctionEvent,
-  resetGameEvent,
+  type GameScore,
+  resetGame,
+  type ScoreChange,
   type SideId,
   swapTeamPlayers,
   matchStartEvent,
   nextGameEvent,
   isPreMatchLog,
   otherSide,
+  typeScore,
   undoLog,
 } from '@sb/engine';
 import type { NewMatchEvent } from '@sb/sync';
@@ -47,6 +48,12 @@ export function useControlActions(
     append(matchStartEvent(serverSide, isDoubles));
     if (isSwapped) append({ type: 'sides.swap' });
   };
+  const setScore = ({ log, event }: ScoreChange) => {
+    if (!canWrite()) return;
+    haptic('undo');
+    if (log.length < events.length) replace(log);
+    if (event) append(event);
+  };
   const firstServer = () =>
     events[0]?.type === 'match.start' ? events[0].serverSide : 'A';
   const isPreMatch = isPreMatchLog(events);
@@ -77,9 +84,9 @@ export function useControlActions(
       prefs.setSidesSwapped(false);
       restart('A', false);
     },
-    resetGame: () => emit(resetGameEvent(state, config), 'undo'),
-    correctScore: (score: CorrectedScore) =>
-      emit(correctionEvent(state, config, score), 'undo'),
+    resetGame: () => setScore(resetGame(events, config)),
+    correctScore: (games: GameScore[]) =>
+      setScore(typeScore(events, config, games)),
     startNextGame: () => emit(nextGameEvent(state.doubles)),
     /** Change ends: logged, so the TV and every other device follow. Pre-match
      *  it also mirrors who serves first. A device that can't score only

@@ -14,29 +14,17 @@ const LOGGED: Record<string, object> = {
   // A red card to A.
   r: { type: 'penalty', side: 'A', card: 'red' },
   // Game 1 wasn't over: it is at 20–0 again.
-  c: {
-    type: 'score.correct',
-    games: [{ a: 20, b: 0 }],
-    gamesWon: { a: 0, b: 0 },
-    opensGame: false,
-  },
+  c: { type: 'score.correct', typedGames: [{ a: 20, b: 0 }] },
   // Game 1 went 21–1, with game 2 at its start.
   f: {
     type: 'score.correct',
-    games: [
+    typedGames: [
       { a: 21, b: 1 },
       { a: 0, b: 0 },
     ],
-    gamesWon: { a: 1, b: 0 },
-    opensGame: true,
   },
   // Game 1 is reset.
-  z: {
-    type: 'score.correct',
-    games: [{ a: 0, b: 0 }],
-    gamesWon: { a: 0, b: 0 },
-    opensGame: true,
-  },
+  z: { type: 'score.correct', typedGames: [{ a: 0, b: 0 }], startsOver: true },
 };
 
 function sheets(preset: SportPresetId, winners: string) {
@@ -79,7 +67,7 @@ describe('gameSheets', () => {
   });
 
   it('has the rallies of a game that was gone back into', () => {
-    const out = sheets('badminton-21', `${'A'.repeat(21)}|cBA|BBB`);
+    const out = sheets('badminton-21', `${'A'.repeat(21)}|AcBA|BBB`);
     expect(out.map((s) => [s.title, s.marks.length])).toEqual([
       ['Game 1, rally by rally', 23],
       ['Game 2, rally by rally', 3],

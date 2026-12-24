@@ -35,6 +35,7 @@ import {
   effectiveConfig,
   initialRacquetState,
   isDeuceScore,
+  isGameUnplayed,
   isGameWon,
   isMatchTiebreakSet,
   isTiebreakScore,
@@ -64,9 +65,10 @@ export function reduceEach(
   visit?: (before: RacquetState, after: RacquetState, ev: RacquetEvent) => void
 ): RacquetState {
   let state = derive(openingState(cfg, !!cfg.doubles), cfg);
+  const intervalSeen = new Set<number>();
 
   for (const ev of events) {
-    const next = derive(applyEvent(state, ev, cfg), cfg);
+    const next = derive(applyEvent(state, ev, cfg, intervalSeen), cfg);
     visit?.(state, next, ev);
     state = next;
   }
@@ -120,10 +122,12 @@ const newHand = { serveRun: 0, handBox: 'right', hasLostServe: true } as const;
 function applyEvent(
   state: RacquetState,
   ev: RacquetEvent,
-  cfg: RacquetConfig
+  cfg: RacquetConfig,
+  intervalSeen: Set<number>
 ): RacquetState {
   switch (ev.type) {
     case 'match.start': {
+      intervalSeen.clear();
       const doubles = ev.isDoubles ?? !!cfg.doubles;
       return {
         ...openingState(cfg, doubles),
@@ -143,7 +147,7 @@ function applyEvent(
       return { ...state, sidesSwapped: !state.sidesSwapped };
 
     case 'point':
-      return applyPoint(state, ev.side, cfg);
+      return applyPoint(state, ev.side, cfg, intervalSeen);
 
     case 'game.end': {
       // Explicit transition into the next game (the "Start game N" button),
@@ -276,15 +280,29 @@ function applyEvent(
             ? state.matchOver
               ? state
               : creditSideOutPoint(openNextGame(state), opponent, cfg)
-            : applyPoint(state, opponent, cfg);
+            : applyPoint(state, opponent, cfg, intervalSeen);
         return { ...next, cards };
       }
       // Black: disqualification — opponent wins immediately.
       return { ...state, cards, ...endedBy('default', other(ev.side)) };
     }
 
-    case 'score.correct':
-      return applyCorrection(state, ev, cfg);
+    case 'score.correct': {
+      if (!ev.typedGames?.length) return applyCorrection(state, ev, cfg);
+      const next = applyTypedScore(
+        state,
+        ev.typedGames,
+        ev.startsOver ?? false,
+        cfg
+      );
+      // Every game past the interval has had it, and no other.
+      const { intervalAt } = cfg;
+      intervalSeen.clear();
+      next.games.forEach(({ a, b }, i) => {
+        if (intervalAt && Math.max(a, b) >= intervalAt) intervalSeen.add(i);
+      });
+      return next;
+    }
 
     default:
       return state;
@@ -321,7 +339,8 @@ const openNextGame = (state: RacquetState): RacquetState =>
 function applyPoint(
   state: RacquetState,
   side: SideId,
-  cfg: RacquetConfig
+  cfg: RacquetConfig,
+  intervalSeen: Set<number>
 ): RacquetState {
   if (state.matchOver) return state;
 
@@ -332,7 +351,7 @@ function applyPoint(
     if (side !== working.servingSide) return sideOut(working);
     return creditSideOutPoint(working, side, cfg);
   }
-  return applyRallyPoint(working, side, cfg);
+  return applyRallyPoint(working, side, cfg, intervalSeen);
 }
 
 /** Deciding game of a rally/side-out match: games level one short of it. */
@@ -373,11 +392,11 @@ function closeGame(
 function applyRallyPoint(
   working: RacquetState,
   side: SideId,
-  cfg: RacquetConfig
+  cfg: RacquetConfig,
+  intervalSeen: Set<number>
 ): RacquetState {
   const gameIdx = working.games.length - 1;
-  const cur = working.games[gameIdx]!;
-  const next = bump(cur, side);
+  const next = bump(working.games[gameIdx]!, side);
   const newGames = [...working.games.slice(0, gameIdx), next];
 
   // 'rally-winner' (badminton): the side that just scored serves next.
@@ -393,6 +412,13 @@ function applyRallyPoint(
     working.servingSide === side,
     cfg
   );
+
+  // Interval flag fires once per game, the first time intervalAt is reached.
+  const reachedInterval =
+    cfg.intervalAt !== null &&
+    !intervalSeen.has(gameIdx) &&
+    (next.a === cfg.intervalAt || next.b === cfg.intervalAt);
+  if (reachedInterval) intervalSeen.add(gameIdx);
 
   // Squash: the server keeps the hand while winning rallies; losing one is a
   // change of server and a fresh box choice.
@@ -419,7 +445,7 @@ function applyRallyPoint(
     games: newGames,
     servingSide,
     partnerOnRight,
-    atInterval: leaderReaches(cfg.intervalAt, cur, next),
+    atInterval: reachedInterval,
     endsChange: crossedEnds,
     // ITTF 2.14.3: at that same score in the last possible game, the pair due
     // to receive next reverses its receiving order.
@@ -430,23 +456,18 @@ function applyRallyPoint(
   };
 }
 
-/** The leading score reaches `at` with this rally: once a game. */
-const leaderReaches = (
-  at: number | null | undefined,
-  cur: GameScore,
-  next: GameScore
-): boolean =>
-  !!at && Math.max(next.a, next.b) === at && Math.max(cur.a, cur.b) < at;
-
-/** The ends-change moment, in the deciding game. */
+/** The leading score just reached `at` for the first time in the deciding
+ * game — the ends-change moment. */
 const crossedMidpoint = (
   working: RacquetState,
   next: GameScore,
   at: number | null | undefined,
   cfg: RacquetConfig
-): boolean =>
-  isDecidingGame(working, cfg) &&
-  leaderReaches(at, working.games[working.games.length - 1]!, next);
+): boolean => {
+  if (!at || !isDecidingGame(working, cfg)) return false;
+  const cur = working.games[working.games.length - 1]!;
+  return Math.max(next.a, next.b) === at && Math.max(cur.a, cur.b) < at;
+};
 
 /**
  * Partner court rotation. 'serve-swap' (default — BWF Law 8, and the same rule
@@ -615,22 +636,25 @@ function applyCorrection(
   ev: Extract<RacquetEvent, { type: 'score.correct' }>,
   cfg: RacquetConfig
 ): RacquetState {
-  // Authoritative reset of scores.
-  const winner = matchWinner(ev.gamesWon, cfg);
+  // Authoritative reset of scores. A tied gamesWon can never end a match
+  // (winner would be arbitrary) — treat a fat-fingered tie at/above gamesToWin
+  // as an in-progress match so the operator can correct it, rather than
+  // declaring the wrong winner.
+  const matchOver =
+    (ev.gamesWon.a >= cfg.gamesToWin || ev.gamesWon.b >= cfg.gamesToWin) &&
+    ev.gamesWon.a !== ev.gamesWon.b;
   const nextGames = ev.games.length > 0 ? [...ev.games] : [{ a: 0, b: 0 }];
-  const cur = nextGames[nextGames.length - 1]!;
-  const isAtZero = cur.a === 0 && cur.b === 0;
-  // Older logs don't say; there only a game back at 0–0 opens again.
-  const opensGame = ev.opensGame ?? isAtZero;
+  const cur = nextGames[nextGames.length - 1] ?? { a: 0, b: 0 };
   const base = {
     ...state,
     games: nextGames,
     gamesWon: { ...ev.gamesWon },
-    matchOver: winner !== null,
-    winner,
-    endReason: winner ? ('normal' as const) : null,
-    servingSide: ev.serverSide ?? state.servingSide,
-    betweenGames: !winner && opensGame && !isAtZero,
+    matchOver,
+    winner: matchOver
+      ? ((ev.gamesWon.a > ev.gamesWon.b ? 'A' : 'B') as SideId)
+      : null,
+    endReason: matchOver ? ('normal' as const) : null,
+    betweenGames: false,
     atInterval: false,
     endsChange: false,
   };
@@ -642,11 +666,15 @@ function applyCorrection(
       ...base,
       points: ev.points ?? { a: 0, b: 0 },
       inTiebreak:
-        !winner &&
+        !matchOver &&
         (isMatchTiebreakSet(ev.gamesWon, cfg) || isTiebreakScore(cur, cfg)),
     };
   }
 
+  // A game back at 0–0 is a fresh game: partners to their opening courts and,
+  // under side-out, the "0–0–2" opening. Otherwise the correction is only
+  // about the score and the service turn carries on.
+  const atGameStart = cur.a === 0 && cur.b === 0;
   // A set-one/set-two choice only survives a correction that leaves the game
   // past the choice score; otherwise it would be applied to a game that
   // never reached 8–all.
@@ -654,13 +682,162 @@ function applyCorrection(
     !!cfg.setChoiceAt && Math.min(cur.a, cur.b) >= cfg.setChoiceAt;
   return {
     ...base,
+    ...(atGameStart ? freshGameFields(state, cfg) : {}),
     points: { a: 0, b: 0 },
     inTiebreak: false,
     gameTarget: keepsTarget ? state.gameTarget : null,
-    // A fresh game: partners to their opening courts and, under side-out, the
-    // "0–0–2" opening. Otherwise the correction is only about the score and
-    // the service turn carries on.
-    ...(opensGame && freshGameFields(state, cfg)),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A score typed by the scorer
+// ---------------------------------------------------------------------------
+
+const ZERO: GameScore = { a: 0, b: 0 };
+const isAtZero = ({ a, b }: GameScore) => a === 0 && b === 0;
+
+/** The side ahead: once a game is over, the one that won it. */
+const leader = ({ a, b }: GameScore): SideId | null =>
+  a > b ? 'A' : b > a ? 'B' : null;
+
+/** Classic squash's set one or set two, for the game it was chosen in and only
+ *  while that is past 8–all. */
+const targetAt = (
+  state: RacquetState,
+  row: number,
+  { a, b }: GameScore,
+  cfg: RacquetConfig
+): number | null =>
+  row === state.games.length - 1 &&
+  !!cfg.setChoiceAt &&
+  Math.min(a, b) >= cfg.setChoiceAt
+    ? state.gameTarget
+    : null;
+
+/** Who has won a game at this score, with `gamesWon` won before it. */
+const winnerByRules = (
+  game: GameScore,
+  gamesWon: GameScore,
+  cfg: RacquetConfig
+): SideId | null => {
+  if (!cfg.matchTiebreak || !isMatchTiebreakSet(gamesWon, cfg)) {
+    return isGameWon(game, cfg);
+  }
+  // A match tiebreak is a set of its own, written 1–0 or as it was played.
+  return game.a + game.b === 1
+    ? leader(game)
+    : tennisGameWinner(game, cfg.matchTiebreak);
+};
+
+/**
+ * What the games typed come to. A game is over once a later one is under way,
+ * whatever its score, and goes to the side ahead. The last one is over if the
+ * rules say so, or if it was over and is left alone. A row at 0–0 is a game
+ * nobody played: after the last one it's the next to begin, once that is over,
+ * and anywhere else it's taken out.
+ */
+function readTyped(
+  state: RacquetState,
+  typed: readonly GameScore[],
+  cfg: RacquetConfig
+) {
+  const isWon = state.matchOver && (state.endReason ?? 'normal') === 'normal';
+  const finished =
+    state.betweenGames || isWon ? state.games : state.games.slice(0, -1);
+  const lastPlayed = typed.map((game) => !isAtZero(game)).lastIndexOf(true);
+  const games: GameScore[] = [];
+  let gamesWon = ZERO;
+  let isOver = true;
+  /** The place, in what was typed, of the last game listed. */
+  let row = typed.length - 1;
+
+  for (const [i, game] of typed.entries()) {
+    if (isAtZero(game) || matchWinner(gamesWon, cfg)) continue;
+    const was = finished[i];
+    const isKnownOver =
+      i < lastPlayed || (was?.a === game.a && was.b === game.b);
+    const gameTarget = targetAt(state, i, game, cfg);
+    const winner = isKnownOver
+      ? leader(game)
+      : winnerByRules(game, gamesWon, effectiveConfig({ gameTarget }, cfg));
+    if (winner) gamesWon = bump(gamesWon, winner);
+    isOver = isKnownOver || winner !== null;
+    games.push(game);
+    row = i;
+  }
+
+  const winner = matchWinner(gamesWon, cfg);
+  const isNextListed = !winner && isOver && lastPlayed < typed.length - 1;
+  if (isNextListed) {
+    games.push(ZERO);
+    row = typed.length - 1;
+  }
+  const betweenGames = !winner && isOver && !isNextListed;
+  return { games, gamesWon, winner, betweenGames, row };
+}
+
+/** Who serves first in the game to begin: the winner of the one before. */
+const openerOf = (state: RacquetState): SideId | null => {
+  const before = state.games[liveGameIndex(state) - 1];
+  return before ? leader(before) : state.matchInitialServer;
+};
+
+/**
+ * The score as the scorer typed it, game by game. The event says no more than
+ * that. What follows from it is worked out here, so that a format picked later
+ * judges it the way it judges the rallies.
+ */
+function applyTypedScore(
+  state: RacquetState,
+  typed: readonly GameScore[],
+  startsOver: boolean,
+  cfg: RacquetConfig
+): RacquetState {
+  const { row, ...score } = readTyped(state, typed, cfg);
+  const { games, gamesWon, winner, betweenGames } = score;
+  const last = games[games.length - 1]!;
+  const next: RacquetState = {
+    ...state,
+    ...score,
+    matchOver: winner !== null,
+    endReason: winner ? 'normal' : null,
+    inTiebreak:
+      !winner &&
+      (isMatchTiebreakSet(gamesWon, cfg) || isTiebreakScore(last, cfg)),
+    gameTarget: targetAt(state, row, last, cfg),
+    atInterval: false,
+    endsChange: false,
+  };
+
+  const isSameGame = row === state.games.length - 1 && !startsOver;
+  const wasToBegin = state.betweenGames || isGameUnplayed(state);
+  // At 0–0 a game can be under way: a lost serve scores nothing in side-out,
+  // nor do a tennis set's first points.
+  const isUnderWay =
+    isSameGame && !wasToBegin && isAtZero(state.games[row] ?? ZERO);
+  const isToBegin = betweenGames || (isAtZero(last) && !isUnderWay);
+  // The same game goes on as it was. One still to begin does too: partners may
+  // have traded places since, or a red card left the loser with the serve.
+  const goesOn = isToBegin
+    ? wasToBegin &&
+      liveGameIndex(next) === liveGameIndex(state) &&
+      openerOf(next) === openerOf(state)
+    : isSameGame;
+  if (goesOn) {
+    // Points stay in the tennis game they were played in, unless that is now a
+    // tiebreak, or no longer one, or was the last of the match.
+    const isSamePoints =
+      next.matchOver === state.matchOver &&
+      tennisTierOf(next, cfg) === tennisTierOf(state, cfg);
+    return { ...next, points: isSamePoints ? state.points : ZERO };
+  }
+  // The winner of a game had the serve at its end: for the next one, or for
+  // the same one when that isn't over after all.
+  const server = isToBegin ? openerOf(next) : leader(state.games[row] ?? ZERO);
+  return {
+    ...next,
+    ...freshGameFields(state, cfg),
+    servingSide: server ?? state.servingSide,
   };
 }
 

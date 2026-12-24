@@ -1,10 +1,10 @@
 import {
-  type CorrectedScore,
-  type CorrectionCells,
-  correctionCells,
-  correctionFrom,
+  correctionGames,
+  type GameScore,
   type RacquetConfig,
-  type RacquetState,
+  type RacquetEvent,
+  toCount,
+  typeScore,
 } from '@sb/engine';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
@@ -33,30 +33,31 @@ export function ScoreCorrectSheet({
 }
 
 type CorrectionFormProps = {
-  state: RacquetState;
+  events: readonly RacquetEvent[];
   config: RacquetConfig;
   /** "game", or "set" under tennis scoring where each row is a set. */
   unit: string;
   names: { a: string; b: string };
-  onApply: (score: CorrectedScore) => void;
+  onApply: (games: GameScore[]) => void;
 };
 
-// Recorded as one score.correct event. Seeded from the score when it opens.
+// Recorded as one score.correct event. Seeded from the score when it opens; who
+// has won how many follows from what's typed.
 function CorrectionForm({
-  state,
+  events,
   config,
   unit,
   names,
   onApply,
 }: CorrectionFormProps) {
-  const [rows, setRows] = useState(() => correctionCells(state.games));
-  const [typedWon, setTypedWon] = useState<CorrectionCells | null>(null);
-  const score = correctionFrom(state, config, rows, typedWon);
-  // The games won follow the scores, until they're typed themselves.
-  const won = typedWon ?? {
-    a: String(score.gamesWon.a),
-    b: String(score.gamesWon.b),
-  };
+  const [rows, setRows] = useState(() =>
+    correctionGames(events, config).map(({ a, b }) => ({
+      a: String(a),
+      b: String(b),
+    }))
+  );
+  const games = rows.map(({ a, b }) => ({ a: toCount(a), b: toCount(b) }));
+  const { gamesWon } = typeScore(events, config, games).state;
   const setCell = (i: number, side: 'a' | 'b', value: string) =>
     setRows((current) =>
       current.map((row, j) => (j === i ? { ...row, [side]: value } : row))
@@ -100,28 +101,24 @@ function CorrectionForm({
         </div>
       ))}
       {config.gamesToWin > 1 && (
-        <div className="flex items-center gap-3">
+        <div className="flex h-10 items-center gap-3">
           <span className="w-20 text-sm text-muted-foreground">
             {unit === 'set' ? 'Sets won' : 'Games won'}
           </span>
           {(['a', 'b'] as const).map((side) => (
-            <Input
+            <output
               key={side}
               aria-label={`${names[side] || `Team ${side.toUpperCase()}`} ${unit}s won`}
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={config.gamesToWin}
-              value={won[side]}
-              onChange={(e) => setTypedWon({ ...won, [side]: e.target.value })}
-              className={input(side)}
-            />
+              className="flex-1 text-center text-2xl font-bold tabular-nums"
+            >
+              {gamesWon[side]}
+            </output>
           ))}
         </div>
       )}
       <Button
         className="mt-3 h-14 rounded-2xl text-base"
-        onClick={() => onApply(score)}
+        onClick={() => onApply(games)}
       >
         Apply correction
       </Button>

@@ -7,76 +7,63 @@ import {
   nextGameEvent,
 } from './control-derive';
 import {
-  correctionCells,
-  correctionEvent,
-  correctionFrom,
-  resetGameEvent,
+  correctionGames,
+  resetGame,
+  type ScoreChange,
   toCount,
+  typeScore,
 } from './score-correction';
 
-/** Rallies by who won them, and "|" for the next game: "B*15 A*21 | A". */
-const eventsOf = (line: string, isDoubles: boolean): NewRacquetEvent[] =>
-  line
-    .split(' ')
-    .filter(Boolean)
-    .flatMap((part) => {
-      if (part === '|') return [nextGameEvent(isDoubles)];
-      const [side, times = '1'] = part.split('*');
-      return Array.from({ length: Number(times) }, () => ({
-        type: 'point' as const,
-        side: side as 'A' | 'B',
-      }));
-    });
+type Format = { isDoubles?: boolean; gamesToWin?: number };
 
-/** A match as it stands after `line`, A serving first. */
+/** A match as it stands after `line`, A serving first: rallies by who won
+ *  them, and "|" for the next game, as in "B*15 A*21 | A". */
 const matchAt = (
   line: string,
   preset: SportPresetId = 'badminton-21',
-  {
-    isDoubles = false,
-    ...format
-  }: { isDoubles?: boolean; gamesToWin?: number } = {}
+  { isDoubles = false, ...format }: Format = {}
 ) => {
   const config = { ...getPreset(preset).config, ...format };
-  let log: NewRacquetEvent[] = [
-    matchStartEvent('A', isDoubles),
-    ...eventsOf(line, isDoubles),
-  ];
-  const state = () =>
-    reduceRacquet(
-      log.map((event, i) => ({ ...event, id: `e${i}`, ts: i }) as RacquetEvent),
-      config
-    );
+  let log: RacquetEvent[] = [];
+  const add = (event: NewRacquetEvent) => {
+    const at = log.length;
+    log = [...log, { ...event, id: `e${at}`, ts: at } as RacquetEvent];
+    return match;
+  };
+  const set = (change: ScoreChange) => {
+    log = change.log;
+    return change.event ? add(change.event) : match;
+  };
   const match = {
-    state,
-    log: (...events: NewRacquetEvent[]) => {
-      log = [...log, ...events];
+    log: () => log,
+    /** By another format, when one is picked later. */
+    state: (later: Format = {}) => reduceRacquet(log, { ...config, ...later }),
+    add,
+    play: (rallies: string) => {
+      for (const part of rallies.split(' ').filter(Boolean)) {
+        const [side, times = '1'] = part.split('*');
+        for (let n = 0; n < Number(times); n += 1) {
+          add(
+            side === '|'
+              ? nextGameEvent(isDoubles)
+              : { type: 'point', side: side as 'A' | 'B' }
+          );
+        }
+      }
       return match;
     },
-    play: (next: string) => match.log(...eventsOf(next, isDoubles)),
-    /** Types games ("21-16", by game number) and, maybe, the games won into
-     *  the form, and applies it. */
-    correct: (typed: Record<number, string>, won?: string) => {
-      const cells = (score: string) => {
-        const [a = '', b = ''] = score.split('-');
-        return { a, b };
-      };
-      const now = state();
-      const rows = correctionCells(now.games).map((row, i) => {
-        const score = typed[i + 1];
-        return score === undefined ? row : cells(score);
+    /** Types scores into the form, by game number, and applies it. */
+    correct: (typed: Record<number, string>) => {
+      const games = correctionGames(log, config).map((game, i) => {
+        const [a = '', b = ''] = typed[i + 1]?.split('-') ?? [];
+        return typed[i + 1] ? { a: toCount(a), b: toCount(b) } : game;
       });
-      const score = correctionFrom(
-        now,
-        config,
-        rows,
-        won === undefined ? null : cells(won)
-      );
-      return match.log(correctionEvent(now, config, score));
+      return set(typeScore(log, config, games));
     },
-    reset: () => match.log(resetGameEvent(state(), config)),
+    reset: () => set(resetGame(log, config)),
   };
-  return match;
+  add(matchStartEvent('A', isDoubles));
+  return match.play(line);
 };
 
 /** "21-16 0-0, won 1-0, in play, A serves". */
@@ -115,6 +102,12 @@ describe('correcting the score', () => {
       '21-16 0-3, won 1-0, in play, B serves',
     ],
     [
+      'a finished game, to a score that ends none',
+      'A*21 | B*3',
+      { 1: '10-15' },
+      '10-15 0-3, won 0-1, in play, B serves',
+    ],
+    [
       'a missing last point',
       'B*15 A*20',
       { 1: '21-15' },
@@ -146,21 +139,9 @@ describe('correcting the score', () => {
     ],
     [
       'who won a game, and with it the match',
-      'A*21 | B*21 |',
-      { 2: '21-19' },
-      '21-0 21-19, won 2-0, A won the match',
-    ],
-    [
-      'who won a game, when the match was over without the last one',
       'A*21 | B*21 | A*21',
       { 2: '21-19' },
-      '21-0 21-19 21-0, won 2-0, A won the match',
-    ],
-    [
-      'the same for the other side',
-      'B*21 | A*21 | B*21',
-      { 2: '19-21' },
-      '0-21 19-21 0-21, won 0-2, B won the match',
+      '21-0 21-19, won 2-0, A won the match',
     ],
     [
       'the last point of the match, one too many',
@@ -175,10 +156,22 @@ describe('correcting the score', () => {
       '21-0 0-0, won 1-0, in play, A serves',
     ],
     [
-      'a game left behind, to a score that ends none',
-      'A*21 | B*3',
-      { 1: '20-15' },
-      '20-15 0-3, won 1-0, in play, B serves',
+      'an earlier game as the one in play, with those after it cleared',
+      'B*21 | A*21 | A*3',
+      { 1: '15-20', 2: '0-0', 3: '0-0' },
+      '15-20, won 0-0, in play, B serves',
+    ],
+    [
+      'the match back to its start',
+      'A*21 | B*21 | B*3',
+      { 1: '0-0', 2: '0-0', 3: '0-0' },
+      '0-0, won 0-0, in play, A serves',
+    ],
+    [
+      'a game that nobody played, by clearing it',
+      'A*21 | B*21 | A*5',
+      { 2: '0-0' },
+      '21-0 5-0, won 1-0, in play, A serves',
     ],
   ])('sets %s', (_, line, typed, expected) => {
     expect(read(matchAt(line).correct(typed).state())).toBe(expected);
@@ -191,177 +184,133 @@ describe('correcting the score', () => {
     );
   });
 
-  it('ends a match of one game, and reopens it', () => {
-    const match = matchAt('B*15 A*20', 'pickleball-rally');
-    expect(read(match.correct({ 1: '21-15' }).state())).toBe(
-      '21-15, won 1-0, A won the match'
-    );
-    expect(read(match.correct({ 1: '20-15' }).state())).toBe(
-      '20-15, won 0-0, in play, A serves'
-    );
+  it('goes on with a match that was ended early', () => {
+    const match = matchAt('A*21 | B*3 A*5')
+      .add({ type: 'retirement', retiring: 'B' })
+      .correct({ 1: '21-1' });
+    expect(read(match.state())).toBe('21-1 5-3, won 1-0, in play, A serves');
+    expect(match.state().endReason).toBeNull();
   });
 
-  it('puts right a mistake that ended the match', () => {
-    const match = matchAt('A*21 | B*21 | A*21').correct({ 2: '21-19' });
-    expect(read(match.correct({ 2: '19-21' }).state())).toBe(
-      '21-0 19-21 21-0, won 2-1, A won the match'
+  it('goes by the format of the moment, when another is picked later', () => {
+    const oneGame = { gamesToWin: 1 };
+    const missed = matchAt('B*15 A*20', 'badminton-21', oneGame);
+    missed.correct({ 1: '21-15' });
+    expect(read(missed.state())).toBe('21-15, won 1-0, A won the match');
+    expect(read(missed.state({ gamesToWin: 2 }))).toBe(
+      '21-15, won 1-0, between games, A serves'
     );
-    // Official pickleball, with one serve lost in game 3: game 2 is over,
-    // whatever its score.
-    const third = matchAt('A*11 | B*12 | A', 'pickleball-official');
-    expect(read(third.correct({ 2: '1-0' }).state())).toBe(
-      '11-0 1-0, won 2-0, A won the match'
+    const started = matchAt('A*21 |').correct({ 1: '21-16' });
+    expect(read(started.state(oneGame))).toBe(
+      '21-16, won 1-0, A won the match'
     );
-    expect(read(third.correct({ 2: '0-11' }).state())).toBe(
-      '11-0 0-11, won 1-1, between games, B serves'
-    );
+    const short = matchAt('B*10 A*13', 'badminton-15').correct({ 1: '15-10' });
+    expect(
+      read(reduceRacquet(short.log(), getPreset('badminton-21').config))
+    ).toBe('15-10, won 0-0, in play, A serves');
   });
 
-  describe('with the games won typed too', () => {
-    it('takes them as typed: a match scored from its second game on', () => {
-      const match = matchAt('B*3 A*5').correct({}, '1-0');
-      expect(read(match.state())).toBe('5-3, won 1-0, in play, A serves');
-      expect(read(match.play('A*16').state())).toBe(
-        '21-3, won 2-0, A won the match'
-      );
-    });
-
-    it('counts a game stopped early, and only once', () => {
-      const match = matchAt('B*15 A*21 |').correct({ 1: '18-15' }, '1-0');
-      const stopped = '18-15 0-0, won 1-0, in play, A serves';
-      expect(read(match.state())).toBe(stopped);
-      expect(read(match.play('B*3').reset().state())).toBe(stopped);
-      expect(read(match.correct({ 1: '21-15' }).state())).toBe(
-        '21-15 0-0, won 1-0, in play, A serves'
-      );
-    });
-
-    it('plays on in a game that they leave out', () => {
-      const match = matchAt('B*15 A*20').correct({ 1: '21-15' }, '0-0');
-      const played = '21-15, won 0-0, in play, A serves';
-      expect(read(match.state())).toBe(played);
-      expect(read(match.correct({}).state())).toBe(played);
-      expect(read(match.correct({ 1: '21-16' }).state())).toBe(
-        '21-16, won 1-0, between games, A serves'
-      );
-    });
-
-    it.each(['18-15', '15-15', '10-15'])(
-      'stays between games when one is stopped at %s',
-      (score) => {
-        const match = matchAt('B*15 A*21').correct({ 1: score }, '1-0');
-        const stopped = `${score}, won 1-0, between games, A serves`;
-        expect(read(match.state())).toBe(stopped);
-        expect(read(match.correct({}).state())).toBe(stopped);
-        expect(read(match.correct({ 1: '21-15' }).state())).toBe(
-          '21-15, won 1-0, between games, A serves'
-        );
-      }
-    );
-
-    it.each(['15-15', '10-15'])(
-      'keeps the win of a game given to a side at %s',
-      (given) => {
-        const match = matchAt('B*15 A*21 |').correct({ 1: given }, '1-0');
-        expect(read(match.play('B*3 A*5').correct({ 2: '6-3' }).state())).toBe(
-          `${given} 6-3, won 1-0, in play, A serves`
-        );
-        expect(read(match.correct({ 1: '21-15' }).state())).toBe(
-          '21-15 6-3, won 1-0, in play, A serves'
-        );
-      }
-    );
-
-    it('takes a win given by hand along with its game', () => {
-      const given = () => matchAt('B*15 A*21').correct({ 1: '15-15' }, '1-0');
-      expect(read(given().state())).toBe(
-        '15-15, won 1-0, between games, A serves'
-      );
-      expect(read(given().reset().state())).toBe(
-        '0-0, won 0-0, in play, A serves'
-      );
-      expect(read(given().play('| B*3').reset().state())).toBe(
-        '15-15 0-0, won 1-0, in play, A serves'
-      );
-      expect(read(given().correct({ 1: '15-21' }).state())).toBe(
-        '15-21, won 0-1, between games, B serves'
-      );
-      expect(read(given().correct({}, '0-0').state())).toBe(
-        '15-15, won 0-0, in play, A serves'
-      );
-    });
-
-    it('stays at the start of a game, however few they are', () => {
-      const match = matchAt('A*21 | B*21 |').correct({}, '1-0');
-      expect(read(match.state())).toBe(
-        '21-0 0-21 0-0, won 1-0, in play, B serves'
-      );
-    });
-
-    it('caps them at what the format allows', () => {
-      const match = matchAt('A*21').correct({}, '9-1');
-      expect(match.state().gamesWon).toEqual({ a: 2, b: 1 });
-    });
-  });
-
-  it('puts right a finished game that an older correction left in play', () => {
-    const match = matchAt('B*15 A*21').log({
-      type: 'score.correct',
-      games: [{ a: 21, b: 16 }],
+  it('says what it came to, for pages from before the typed games', () => {
+    const typed = matchAt('B*15 A*20').correct({ 1: '21-15' }).log().at(-1);
+    const score = [{ a: 21, b: 15 }];
+    expect(typed).toMatchObject({
+      typedGames: score,
+      games: score,
       gamesWon: { a: 1, b: 0 },
     });
-    expect(read(match.state())).toBe('21-16, won 1-0, in play, A serves');
-    expect(read(match.correct({ 1: '21-17' }).state())).toBe(
-      '21-17, won 1-0, between games, A serves'
-    );
   });
 
-  it('leaves the serve alone at 0–0 once a game is under way', () => {
-    // Official pickleball: A won game 1 and lost its one serve of game 2.
+  it('keeps the serve and the courts of a game it leaves alone', () => {
+    // A won game 1 and lost its one serve of game 2.
     const match = matchAt('A*11 | B', 'pickleball-official', {
       isDoubles: true,
     });
-    expect(read(match.state())).toBe('11-0 0-0, won 1-0, in play, B serves');
-    expect(read(match.correct({ 1: '11-4' }).state())).toBe(
-      '11-4 0-0, won 1-0, in play, B serves'
+    const { games: _, ...before } = match.state();
+    const { games, ...after } = match.correct({ 1: '11-4' }).state();
+    expect(games).toEqual([
+      { a: 11, b: 4 },
+      { a: 0, b: 0 },
+    ]);
+    expect(after).toEqual(before);
+    // Won on a red card, so B serves on into game 2.
+    const carded = matchAt('A*10 B', 'pickleball-official');
+    carded.add({ type: 'penalty', side: 'B', card: 'red' });
+    expect(read(carded.correct({ 1: '11-1' }).state())).toBe(
+      '11-1, won 1-0, between games, B serves'
     );
   });
 
-  it('says who serves only where the score doesn’t', () => {
-    const afterGame = (line: string, preset: SportPresetId) => {
-      const state = matchAt(line, preset).state();
-      return correctionEvent(state, getPreset(preset).config, state);
-    };
-    expect(afterGame('B*21', 'badminton-21')).toMatchObject({
-      opensGame: true,
-      serverSide: 'B',
-    });
-    for (const event of [
-      afterGame('B*11', 'table-tennis'),
-      afterGame('B*24', 'tennis-official'),
-    ]) {
-      expect(event).toMatchObject({ opensGame: true });
-      expect(event).not.toHaveProperty('serverSide');
-    }
+  it('counts the interval once in every game', () => {
+    const back = matchAt('A*12').correct({ 1: '10-0' });
+    expect(back.play('A').state().atInterval).toBe(true);
+    const past = matchAt('B*10').correct({ 1: '12-10' });
+    expect(past.play('B').state().atInterval).toBe(false);
   });
 
   it('knows set two in classic squash', () => {
-    const level = 'A*8 B B*8';
-    const setTwo = matchAt(level, 'squash-classic').log({
-      type: 'game.target',
-      to: 10,
-    });
-    expect(read(setTwo.correct({ 1: '9-8' }).state())).toBe(
+    const setTwo = () =>
+      matchAt('A*8 B B*8', 'squash-classic').add({
+        type: 'game.target',
+        to: 10,
+      });
+    expect(read(setTwo().correct({ 1: '9-8' }).state())).toBe(
       '9-8, won 0-0, in play, B serves'
     );
-    expect(read(setTwo.correct({ 1: '10-8' }).state())).toBe(
+    expect(read(setTwo().correct({ 1: '10-8' }).state())).toBe(
       '10-8, won 1-0, between games, A serves'
     );
-    // Not in the game before, which was to 9.
-    const second = matchAt(`A*9 | ${level}`, 'squash-classic')
-      .log({ type: 'game.target', to: 10 })
-      .correct({ 1: '9-1', 2: '0-0' });
-    expect(read(second.state())).toBe('9-1 0-0, won 1-0, in play, A serves');
+    // Never at 8–all, so it was to 9.
+    expect(read(setTwo().correct({ 1: '7-9' }).state())).toBe(
+      '7-9, won 0-1, between games, B serves'
+    );
+    // Chosen in game 2, and not for game 1.
+    const second = matchAt('A*9 | A*8 B B*8', 'squash-classic');
+    second.add({ type: 'game.target', to: 10 }).correct({ 1: '9-8', 2: '0-0' });
+    expect(read(second.state())).toBe('9-8 0-0, won 1-0, in play, A serves');
+  });
+});
+
+describe('a correction that is put right', () => {
+  it('leaves nothing of the slip', () => {
+    const match = matchAt('B*4 A*7 B', 'pickleball-official', {
+      isDoubles: true,
+    });
+    const before = match.log();
+    match.correct({ 1: '15-3' });
+    expect(read(match.state())).toContain('between games');
+    match.correct({ 1: '5-4' });
+    expect(match.log().slice(0, -1)).toEqual(before);
+    match.correct({ 1: '5-3' });
+    expect(match.log()).toEqual(before);
+  });
+
+  it('has the games back that it ended the match without', () => {
+    const match = matchAt('A*21 | B*21 | B*3 A*5').correct({ 2: '21-15' });
+    expect(read(match.state())).toBe('21-0 21-15, won 2-0, A won the match');
+    expect(read(match.correct({ 2: '15-21' }).state())).toBe(
+      '21-0 15-21 5-3, won 1-1, in play, A serves'
+    );
+  });
+
+  it('is logged only when something else is typed', () => {
+    const match = matchAt('A*21 | A*21 | A').correct({});
+    expect(match.log().some(({ type }) => type === 'score.correct')).toBe(
+      false
+    );
+    const typed = match.correct({ 1: '21-3' }).log();
+    expect(match.correct({}).log()).toEqual(typed);
+  });
+
+  it('goes on from a reset, unless it takes that back', () => {
+    const played = matchAt('A*21 | A*3 B*5');
+    const before = played.log();
+    played.reset().correct({ 2: '3-5' });
+    expect(played.log()).toEqual(before);
+    const reset = matchAt('A*21 | A*3 B*5').reset().correct({ 2: '2-0' });
+    expect(read(reset.state())).toBe('21-0 2-0, won 1-0, in play, A serves');
+    expect(reset.log().filter((e) => e.type === 'score.correct')).toHaveLength(
+      2
+    );
   });
 });
 
@@ -378,51 +327,47 @@ describe('correcting a tennis score', () => {
     );
   });
 
-  it.each(['6-3', '5-3'])(
-    'keeps the first game of a set, with its points, after %s',
-    (first) => {
-      const state = at(`${FIRST_SET} | A A B`).correct({ 1: first }).state();
-      expect(read(state)).toContain(`${first} 0-0, won 1-0, in play`);
-      expect(state.points).toEqual({ a: 2, b: 1 });
-    }
-  );
-
-  it('goes back to a set that is level, without the points played since', () => {
-    const state = at(`${FIRST_SET} | A A B`).correct({ 1: '5-5' }).state();
-    expect(read(state)).toMatch(/^5-5, won 0-0, in play/);
-    expect(state.points).toEqual({ a: 0, b: 0 });
+  it('keeps the first game of a set, with its points', () => {
+    const state = at(`${FIRST_SET} | A A B`).correct({ 1: '6-3' }).state();
+    expect(read(state)).toContain('6-3 0-0, won 1-0, in play');
+    expect(state.points).toEqual({ a: 2, b: 1 });
   });
 
-  it('knows a match tiebreak by the sets won before it', () => {
-    const preset = 'tennis-match-tiebreak';
-    const decided = matchAt('A*24 | B*24 | A*10', preset);
-    expect(read(decided.state())).toBe('6-0 0-6 1-0, won 2-1, A won the match');
-    expect(read(decided.correct({ 3: '0-1' }).state())).toBe(
-      '6-0 0-6 0-1, won 1-2, B won the match'
-    );
-    // Its first set isn't listed, only counted.
-    const joined = matchAt('', preset).correct({}, '1-0').play('B*24 | A*10');
-    expect(read(joined.state())).toBe('0-6 1-0, won 2-1, A won the match');
-    expect(read(joined.correct({ 2: '0-1' }).state())).toBe(
-      '0-6 0-1, won 1-2, B won the match'
-    );
-    // A match of one set has none.
-    const oneSet = matchAt('A*12 B*4', preset, { gamesToWin: 1 });
-    expect(read(oneSet.correct({ 1: '3-2' }).state())).toMatch(
-      /^3-2, won 0-0, in play/
-    );
+  it('drops the points of a game that is over, or not in play', () => {
+    const over = at('B*16 A*20 A A').correct({ 1: '6-4' }).state();
+    expect(read(over)).toMatch(/^6-4, won 1-0, between games/);
+    expect(over.points).toEqual({ a: 0, b: 0 });
+    const reopened = at('A*24 | A*24').correct({ 2: '5-0' }).state();
+    expect(read(reopened)).toMatch(/^6-0 5-0, won 1-0, in play/);
+    expect(reopened.points).toEqual({ a: 0, b: 0 });
   });
 
-  it('drops the points of a game that the set ends with', () => {
-    const match = at('B*16 A*20 A A').correct({ 1: '6-4' });
-    expect(read(match.state())).toMatch(/^6-4, won 1-0, between games/);
-    expect(match.state().points).toEqual({ a: 0, b: 0 });
-  });
+  describe('with a match tiebreak', () => {
+    const LEVEL = 'A*24 | B*24';
+    const tiebreak = (line: string) => matchAt(line, 'tennis-match-tiebreak');
 
-  it('drops the points that won the match, once it is in play again', () => {
-    const match = at('A*24 | A*24').correct({ 2: '5-0' });
-    expect(read(match.state())).toMatch(/^6-0 5-0, won 1-0, in play/);
-    expect(match.state().points).toEqual({ a: 0, b: 0 });
+    it.each([
+      ['0-1', '0-1, won 1-2, B won the match'],
+      ['7-10', '7-10, won 1-2, B won the match'],
+      ['5-3', '5-3, won 1-1, in play'],
+    ])('reads %s as its score', (typed, expected) => {
+      const match = tiebreak(`${LEVEL} | A*4 B*3`).correct({ 3: typed });
+      expect(read(match.state())).toContain(`6-0 0-6 ${expected}`);
+    });
+
+    it('keeps its points out of an ordinary game', () => {
+      const match = tiebreak(`${LEVEL} | A*5`).correct({ 1: '6-6' });
+      const { points, inTiebreak } = match.state();
+      expect(points).toEqual({ a: 0, b: 0 });
+      expect(inTiebreak).toBe(false);
+    });
+
+    it('has none in a match of one set', () => {
+      const match = matchAt('A*12 B*4', 'tennis-match-tiebreak', {
+        gamesToWin: 1,
+      });
+      expect(read(match.correct({ 1: '1-0' }).state())).toContain('in play');
+    });
   });
 });
 
@@ -450,11 +395,26 @@ describe('resetting a game', () => {
     expect(read(matchAt(line, preset).reset().state())).toBe(expected);
   });
 
+  it('keeps a finished game that was typed with a score that ends none', () => {
+    const match = matchAt('A*21 | B*3').correct({ 1: '10-15' }).reset();
+    expect(read(match.state())).toBe('10-15 0-0, won 0-1, in play, B serves');
+  });
+
+  it('has nothing to do where none has begun', () => {
+    for (const match of [
+      matchAt(''),
+      matchAt('A*21 |'),
+      matchAt('A*24', 'tennis-official'),
+      matchAt('A*20', 'tennis-official'),
+    ]) {
+      const before = match.log();
+      expect(match.reset().log()).toEqual(before);
+    }
+  });
+
   it('clears only the points under tennis scoring', () => {
-    const inPlay = matchAt('A*20 B*4 A A', 'tennis-official').reset().state();
-    expect(read(inPlay)).toBe('5-1, won 0-0, in play, A serves');
-    expect(inPlay.points).toEqual({ a: 0, b: 0 });
-    const betweenSets = matchAt('A*24', 'tennis-official').reset().state();
-    expect(read(betweenSets)).toBe('6-0, won 1-0, between games, A serves');
+    const match = matchAt('A*20 B*4 A A', 'tennis-official').reset();
+    expect(read(match.state())).toBe('5-1, won 0-0, in play, A serves');
+    expect(match.state().points).toEqual({ a: 0, b: 0 });
   });
 });

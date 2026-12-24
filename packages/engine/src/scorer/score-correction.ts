@@ -1,267 +1,131 @@
+import { reduce } from '../sports/badminton/reducer';
 import {
-  effectiveConfig,
   type GameScore,
   isGameUnplayed,
-  isGameWon,
-  isMatchTiebreakSet,
-  matchWinner,
-  other,
   type RacquetConfig,
+  type RacquetEvent,
   type RacquetState,
-  type SideId,
 } from '../sports/racquet-shared';
 import type { NewRacquetEvent } from './control-derive';
 
-// A score set by hand: the correction form, "Reset this game", and the
-// score.correct event both log. Pure, so it's tested apart from the screens.
+// A score set by hand: the correction form and "Reset this game". The event
+// says what was typed, and the reducer works out what follows from it. Pure, so
+// it's tested apart from the screens.
 
-/** One row of the correction form, as typed. */
-export type CorrectionCells = { a: string; b: string };
+type Correction = Extract<RacquetEvent, { type: 'score.correct' }>;
 
-/** The score a correction asks for. */
-export type CorrectedScore = { games: GameScore[]; gamesWon: GameScore };
+/** What setting the score by hand does. */
+export type ScoreChange = {
+  /** The log as it goes on: without a correction that this one takes the place
+   *  of. */
+  log: RacquetEvent[];
+  /** Comes after it; null when that log already has the score asked for. */
+  event: NewRacquetEvent | null;
+  /** The match then. */
+  state: RacquetState;
+};
 
 const ZERO: GameScore = { a: 0, b: 0 };
-const total = (score: GameScore) => score.a + score.b;
-const isSame = (x: GameScore | undefined, y: GameScore | undefined) =>
-  x?.a === y?.a && x?.b === y?.b;
-const plus = (x: GameScore, y: GameScore): GameScore => ({
-  a: x.a + y.a,
-  b: x.b + y.b,
-});
-/** What's left of `x`, never below zero. */
-const less = (x: GameScore, y: GameScore): GameScore => ({
-  a: Math.max(x.a - y.a, 0),
-  b: Math.max(x.b - y.b, 0),
-});
 
 /** A typed count: a whole number, never negative; junk reads as 0. */
 export const toCount = (raw: string): number =>
   Math.max(0, Number.parseInt(raw, 10) || 0);
 
-/** The form's starting cells: the score as it stands. */
-export const correctionCells = (
-  games: readonly GameScore[]
-): CorrectionCells[] => games.map((g) => ({ a: String(g.a), b: String(g.b) }));
+/** The games typed last, while nothing has happened since. */
+const lastTyped = (events: readonly RacquetEvent[]) => {
+  const last = events[events.length - 1];
+  return last?.type === 'score.correct' && last.typedGames
+    ? { games: last.typedGames, isReset: !!last.startsOver }
+    : null;
+};
 
-type Winner = SideId | null;
+/** The games the form starts with: the score or, straight after a correction,
+ *  what was typed. A slip can end the match early, and the games it leaves out
+ *  are there to put it right. */
+export const correctionGames = (
+  events: readonly RacquetEvent[],
+  config: RacquetConfig
+): readonly GameScore[] =>
+  lastTyped(events)?.games ?? reduce([...events], config).games;
 
-const leader = ({ a, b }: GameScore): Winner =>
-  a > b ? 'A' : b > a ? 'B' : null;
+const isSame = (one: readonly GameScore[], two: readonly GameScore[]) =>
+  one.length === two.length &&
+  one.every(({ a, b }, i) => a === two[i]!.a && b === two[i]!.b);
 
-const winsOf = (winners: readonly Winner[]): GameScore => ({
-  a: winners.filter((side) => side === 'A').length,
-  b: winners.filter((side) => side === 'B').length,
+const noChange = (log: RacquetEvent[], config: RacquetConfig): ScoreChange => ({
+  log,
+  event: null,
+  state: reduce(log, config),
 });
 
-/** Who won each of `games`, to add up to `gamesWon`: whoever leads it, unless
- *  it was given by hand. */
-const winnersOf = (
-  games: readonly GameScore[],
-  gamesWon: GameScore
-): Winner[] => {
-  const winners = games.map(leader);
-  const missing = (side: SideId) => {
-    const wins = winsOf(winners);
-    return side === 'A' ? gamesWon.a - wins.a : gamesWon.b - wins.b;
+const change = (
+  log: RacquetEvent[],
+  config: RacquetConfig,
+  typed: Pick<Correction, 'typedGames' | 'startsOver' | 'reason'>
+): ScoreChange => {
+  const event = { type: 'score.correct' as const, ...typed };
+  const state = reduce(
+    [...log, { ...event, games: [], gamesWon: ZERO, id: '', ts: 0 }],
+    config
+  );
+  const { games, gamesWon, points } = state;
+  const isTennis = config.scoring === 'tennis';
+  return {
+    log,
+    event: { ...event, games, gamesWon, ...(isTennis && { points }) },
+    state,
   };
-  for (const side of ['A', 'B'] as const) {
-    const rival = other(side);
-    for (let i = games.length - 1; i >= 0 && missing(side) > 0; i -= 1) {
-      const isRivals = winners[i] === rival && missing(rival) < 0;
-      if (winners[i] === null || isRivals) winners[i] = side;
-    }
+};
+
+/**
+ * The score with these games typed into the form. A correction straight after
+ * another takes its place, so putting a slip right leaves nothing of it: not
+ * the serve it moved, nor the game it closed. After a reset the match goes on
+ * from 0–0, unless the score from before it is typed back.
+ */
+export const typeScore = (
+  events: readonly RacquetEvent[],
+  config: RacquetConfig,
+  typed: GameScore[]
+): ScoreChange => {
+  const log = [...events];
+  if (isSame(typed, correctionGames(events, config))) {
+    return noChange(log, config);
   }
-  return winners;
-};
-
-/** Whether the last of `games` is won by the rules, after `wonBefore`. */
-const isLastWon = (
-  state: RacquetState,
-  config: RacquetConfig,
-  games: readonly GameScore[],
-  wonBefore: GameScore
-): boolean => {
-  const game = games[games.length - 1]!;
-  // A match tiebreak is the deciding set, written 1–0.
-  if (isMatchTiebreakSet(wonBefore, config)) return leader(game) !== null;
-  // The game in play can be to a score of its own (classic squash).
-  const isLive = games.length === state.games.length;
-  const rules = isLive ? effectiveConfig(state, config) : config;
-  return isGameWon(game, rules) !== null;
-};
-
-/** Whether the last game listed is over, as the match stands. */
-const isLastOver = (state: RacquetState, config: RacquetConfig): boolean => {
-  const { games, gamesWon } = state;
-  if (state.betweenGames) return true;
-  // A mistake can win the match with a game still in play.
-  if (matchWinner(gamesWon, config)) return total(gamesWon) >= games.length;
-  // Older corrections left a finished game in play, its win counted.
-  const leaders = games.map(leader);
-  return (
-    isLastWon(state, config, games, winsOf(leaders.slice(0, -1))) &&
-    total(gamesWon) >= total(winsOf(leaders))
-  );
-};
-
-/** Whether the last of `games` is still to begin. One that was at 0–0 already
- *  can be under way: side-out scores nothing for a lost serve, and a tennis
- *  set nothing until its first game is won. */
-const isLastUnplayed = (
-  state: RacquetState,
-  games: readonly GameScore[]
-): boolean => {
-  const last = games.length - 1;
-  return (
-    total(games[last]!) === 0 &&
-    (isGameUnplayed(state) || !isSame(state.games[last], ZERO))
-  );
-};
-
-/** What follows from the scores once they're `games`: a game edited goes to
- *  whoever leads it now, and the others keep their winner. */
-const standingAt = (
-  state: RacquetState,
-  config: RacquetConfig,
-  games: readonly GameScore[]
-): { gamesWon: GameScore; isOver: boolean } => {
-  const { gamesWon } = state;
-  const were = isLastOver(state, config)
-    ? state.games
-    : state.games.slice(0, -1);
-  const winners = winnersOf(were, gamesWon);
-  // The rest were won in games that aren't listed: a match can be scored
-  // from its second game on.
-  const unlisted = less(gamesWon, winsOf(winners));
-
-  const played = isLastUnplayed(state, games) ? games.slice(0, -1) : games;
-  const isAsItWas = (i: number) => isSame(played[i], state.games[i]);
-  const winnersNow = played.map((game, i) =>
-    i < were.length && isAsItWas(i) ? winners[i]! : leader(game)
-  );
-  const wonBefore = plus(unlisted, winsOf(winnersNow.slice(0, -1)));
-
-  // A game is over once the next one is under way, whatever its score. The
-  // last one goes by the rules, unless it's left alone: then it stays as it
-  // was, but for a match that a mistake had ended.
-  const last = played.length - 1;
-  const isWon = () => isLastWon(state, config, played, wonBefore);
-  const isOver = isAsItWas(last)
-    ? last < were.length || (!!matchWinner(gamesWon, config) && isWon())
-    : isWon();
-  const won = isOver ? plus(unlisted, winsOf(winnersNow)) : wonBefore;
-  return {
-    gamesWon: {
-      a: Math.min(won.a, config.gamesToWin),
-      b: Math.min(won.b, config.gamesToWin),
-    },
-    isOver,
-  };
-};
-
-/** The score the form asks for. The games won follow the scores typed, until
- *  they're typed themselves. */
-export const correctionFrom = (
-  state: RacquetState,
-  config: RacquetConfig,
-  rows: readonly CorrectionCells[],
-  won: CorrectionCells | null
-): CorrectedScore => {
-  const games = rows.map((row) => ({ a: toCount(row.a), b: toCount(row.b) }));
-  const cap = (raw: string) => Math.min(toCount(raw), config.gamesToWin);
-  const gamesWon = won
-    ? { a: cap(won.a), b: cap(won.b) }
-    : standingAt(state, config, games).gamesWon;
-  // A last game at 0–0 goes when the one before turns out not to be over, or
-  // to have won the match.
-  const last = games.length - 1;
-  const isBackAGame =
-    !isSame(games[last - 1], state.games[last - 1]) &&
-    total(gamesWon) < total(state.gamesWon);
-  const isUnneeded =
-    last > 0 &&
-    total(games[last]!) === 0 &&
-    (isBackAGame || matchWinner(gamesWon, config) !== null);
-  return { games: isUnneeded ? games.slice(0, -1) : games, gamesWon };
-};
-
-/** Says that the next rally opens a game, and who serves it where the score
- *  doesn't decide that: the winner of the game before. */
-const opening = (
-  state: RacquetState,
-  config: RacquetConfig,
-  { games, gamesWon }: CorrectedScore,
-  index: number
-) => {
-  const isByScore =
-    config.scoring === 'tennis' || config.serveRule === 'alternate';
-  const winners = winnersOf(games.slice(0, index), gamesWon);
-  const serverSide =
-    index === 0
-      ? state.matchInitialServer
-      : (winners[index - 1] ?? state.servingSide);
-  return { opensGame: true, ...(!isByScore && { serverSide }) };
-};
-
-/** The event for a score set by hand. Two things don't show in the scores, so
- *  it says them: whether the next rally opens a game, and who serves it. */
-export const correctionEvent = (
-  state: RacquetState,
-  config: RacquetConfig,
-  score: CorrectedScore
-): NewRacquetEvent => {
-  const { games, gamesWon } = score;
-  const last = games.length - 1;
-  const isMatchOver = matchWinner(gamesWon, config) !== null;
-  const isToBegin = isLastUnplayed(state, games);
-  // The games won can be typed too: the last game is played on in when it's
-  // left out of them, and one that was over stays so while it's counted.
-  const byScores = standingAt(state, config, games);
-  const given = total(gamesWon) - total(byScores.gamesWon);
-  const isOver = byScores.isOver
-    ? given >= 0
-    : given > 0 && isLastOver(state, config);
-  const opensGame = !isMatchOver && (isToBegin || isOver);
-  const isBetweenGames = opensGame && !isToBegin;
-  // The sheet edits games and sets: the points stay with the game in play.
-  const isSameGame =
-    games.length === state.games.length &&
-    !isBetweenGames &&
-    isMatchOver === (matchWinner(state.gamesWon, config) !== null);
-  return {
-    type: 'score.correct',
-    games,
-    gamesWon,
-    ...(config.scoring === 'tennis' && {
-      points: isSameGame ? state.points : ZERO,
-    }),
-    ...(opensGame
-      ? opening(state, config, score, isToBegin ? last : last + 1)
-      : { opensGame }),
-  };
+  const last = lastTyped(events);
+  if (last) {
+    const before = log.slice(0, -1);
+    if (isSame(typed, reduce(before, config).games)) {
+      return noChange(before, config);
+    }
+    if (!last.isReset) return change(before, config, { typedGames: typed });
+  }
+  return change(log, config, { typedGames: typed });
 };
 
 /** "Reset this game to 0–0": the game in play starts over or, between games,
- *  the one just finished, its win taken back. Under tennis scoring the last
- *  game listed is the whole set, so only the points go. */
-export const resetGameEvent = (
-  state: RacquetState,
+ *  the one just finished. Under tennis scoring the last game listed is the
+ *  whole set, so only the points go. */
+export const resetGame = (
+  events: readonly RacquetEvent[],
   config: RacquetConfig
-): NewRacquetEvent => {
+): ScoreChange => {
   const reason = 'Reset current game';
-  if (config.scoring === 'tennis') {
-    const asItIs = correctionEvent(state, config, state);
-    return { ...asItIs, points: ZERO, reason } as NewRacquetEvent;
+  const log = [...events];
+  const state = reduce(log, config);
+  const { games, gamesWon, points } = state;
+  if (config.scoring !== 'tennis') {
+    if (isGameUnplayed(state)) return noChange(log, config);
+    const typedGames = [...games.slice(0, -1), ZERO];
+    return change(log, config, { typedGames, startsOver: true, reason });
   }
-  const last = state.games.length - 1;
-  const games = [...state.games.slice(0, last), ZERO];
-  const { gamesWon } = standingAt(state, config, games);
+  if (state.betweenGames || state.matchOver || points.a + points.b === 0) {
+    return noChange(log, config);
+  }
+  const event = { type: 'score.correct' as const, games, gamesWon, reason };
   return {
-    type: 'score.correct',
-    games,
-    gamesWon,
-    ...opening(state, config, { games, gamesWon }, last),
-    reason,
+    log,
+    event: { ...event, points: ZERO },
+    state: { ...state, points: ZERO },
   };
 };

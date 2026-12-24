@@ -185,12 +185,12 @@ export function ControlScreen({
       <ScoreCorrectSheet
         open={sheet === 'correct'}
         onOpenChange={close}
-        state={state}
+        events={events}
         config={config}
         unit={parts.unit}
         names={names.teamNames}
-        onApply={(score) => {
-          act.correctScore(score);
+        onApply={(games) => {
+          act.correctScore(games);
           setSheet(null);
         }}
       />

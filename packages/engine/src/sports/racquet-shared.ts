@@ -122,15 +122,17 @@ export type RacquetEvent =
        * by non-tennis callers and by older logs, which reset it to 0–0. */
       points?: GameScore;
       /**
-       * Whether the next rally opens a game: the one after the last listed,
-       * which is then over, or that last one itself, at 0–0. Logs from before
-       * this existed leave it out and replay as they were scored: the match
-       * stays in the last game, which starts over at 0–0.
+       * The games as the scorer typed them. Who won them, whether the next
+       * one comes now and who serves it are worked out at every replay, by the
+       * format of that moment; `games`, `gamesWon` and `points` only say
+       * what it came to when it was logged, for pages that don't know this
+       * field. Without it those three are the score, whatever they say: logs
+       * from before this existed, and results typed in after the match.
        */
-      opensGame?: boolean;
-      /** Who serves first in that game, where the score doesn't decide it.
-       * Left out, the serve stays where it was. */
-      serverSide?: SideId;
+      typedGames?: GameScore[];
+      /** "Reset this game": the last game typed starts over, even at 0–0,
+       * where serves can have been lost. */
+      startsOver?: boolean;
       reason?: string;
     })
   | (BaseEvent & {

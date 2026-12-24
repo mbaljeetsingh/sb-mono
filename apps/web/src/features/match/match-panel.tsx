@@ -202,7 +202,7 @@ export function MatchPanel({
               <SheetRow
                 icon={<PencilLine />}
                 title="Correct score"
-                hint="Set the games and points by hand"
+                hint="Type the right score by hand"
                 onClick={onCorrect}
               />
             )}
