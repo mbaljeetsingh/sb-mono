@@ -5,6 +5,7 @@ import {
   matchStartEvent,
   type NewRacquetEvent,
   nextGameEvent,
+  resetGameEvent,
   type RacquetEvent,
   type SideId,
   type SportPresetId,
@@ -49,14 +50,8 @@ function fakeControl({ canScore = true, isActive = true } = {}) {
   return { control, append, replace };
 }
 
-const RESET_GAME_1: NewRacquetEvent = {
-  type: 'score.correct',
-  games: [{ a: 0, b: 0 }],
-  gamesWon: { a: 0, b: 0 },
-};
-
 /** A doubles match as its scorer's device has it: what an action does lands in
- *  this log and these names. "|" starts the next game, "0" resets game 1. */
+ *  this log and these names. "|" starts the next game, "0" resets this one. */
 function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   const { config, reducer } = getPreset(preset);
   const events: RacquetEvent[] = [];
@@ -67,7 +62,8 @@ function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   append(matchStartEvent('A', true));
   for (const winner of winners) {
     if (winner === '|') append(nextGameEvent(true));
-    else if (winner === '0') append(RESET_GAME_1);
+    else if (winner === '0')
+      append(resetGameEvent(reducer(events, config), config));
     else append({ type: 'point', side: winner as SideId });
   }
   append.mockClear();
@@ -143,9 +139,44 @@ describe('useControlActions', () => {
   it('gives corrections the firmer buzz', () => {
     const { hook, haptics } = setup();
     act(() =>
-      hook.result.current.act.correctScore([{ a: 1, b: 1 }], { a: 0, b: 0 })
+      hook.result.current.act.correctScore({
+        games: [{ a: 1, b: 1 }],
+        gamesWon: { a: 0, b: 0 },
+      })
     );
     expect(haptics).toEqual(['undo']);
+  });
+
+  it('logs what a corrected or a reset score leaves to be played', () => {
+    const { hook, append } = render(doublesMatch('A'.repeat(21)));
+    const { act: actions } = hook.result.current;
+    const games = [{ a: 19, b: 21 }];
+    const gamesWon = { a: 0, b: 1 };
+    act(() => actions.correctScore({ games, gamesWon }));
+    act(() => actions.resetGame());
+    expect(append.mock.calls).toEqual([
+      // Game 2 is next, and the winner of game 1 serves.
+      [
+        {
+          type: 'score.correct',
+          games,
+          gamesWon,
+          opensGame: true,
+          serverSide: 'B',
+        },
+      ],
+      // Game 1 again, as it began.
+      [
+        {
+          type: 'score.correct',
+          games: [{ a: 0, b: 0 }],
+          gamesWon: { a: 0, b: 0 },
+          opensGame: true,
+          serverSide: 'A',
+          reason: 'Reset current game',
+        },
+      ],
+    ]);
   });
 
   it("turns a view-only device's court on each tap, even two in a row", () => {

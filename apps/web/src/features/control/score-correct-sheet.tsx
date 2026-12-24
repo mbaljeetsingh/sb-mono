@@ -1,4 +1,11 @@
-import { correctionCells, correctionFrom, type GameScore } from '@sb/engine';
+import {
+  type CorrectedScore,
+  type CorrectionCells,
+  correctionCells,
+  correctionFrom,
+  type RacquetConfig,
+  type RacquetState,
+} from '@sb/engine';
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,38 +33,34 @@ export function ScoreCorrectSheet({
 }
 
 type CorrectionFormProps = {
-  games: GameScore[];
-  gamesWon: GameScore;
-  gamesToWin: number;
+  state: RacquetState;
+  config: RacquetConfig;
   /** "game", or "set" under tennis scoring where each row is a set. */
   unit: string;
   names: { a: string; b: string };
-  onApply: (games: GameScore[], gamesWon: GameScore) => void;
+  onApply: (score: CorrectedScore) => void;
 };
 
-// Recorded as one score.correct event. Seeded from the score when it opens;
-// games won are capped at what the format allows.
+// Recorded as one score.correct event. Seeded from the score when it opens.
 function CorrectionForm({
-  games,
-  gamesWon,
-  gamesToWin,
+  state,
+  config,
   unit,
   names,
   onApply,
 }: CorrectionFormProps) {
-  const [rows, setRows] = useState(() => correctionCells(games));
-  const [won, setWon] = useState(() => ({
-    a: String(gamesWon.a),
-    b: String(gamesWon.b),
-  }));
+  const [rows, setRows] = useState(() => correctionCells(state.games));
+  const [typedWon, setTypedWon] = useState<CorrectionCells | null>(null);
+  const score = correctionFrom(state, config, rows, typedWon);
+  // The games won follow the scores, until they're typed themselves.
+  const won = typedWon ?? {
+    a: String(score.gamesWon.a),
+    b: String(score.gamesWon.b),
+  };
   const setCell = (i: number, side: 'a' | 'b', value: string) =>
     setRows((current) =>
       current.map((row, j) => (j === i ? { ...row, [side]: value } : row))
     );
-  const apply = () => {
-    const fixed = correctionFrom(rows, won, gamesToWin);
-    onApply(fixed.games, fixed.gamesWon);
-  };
   const input = (side: 'a' | 'b') =>
     cn(
       'h-14 flex-1 rounded-xl text-center text-2xl font-bold tabular-nums md:text-2xl [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none',
@@ -96,7 +99,7 @@ function CorrectionForm({
           ))}
         </div>
       ))}
-      {gamesToWin > 1 && (
+      {config.gamesToWin > 1 && (
         <div className="flex items-center gap-3">
           <span className="w-20 text-sm text-muted-foreground">
             {unit === 'set' ? 'Sets won' : 'Games won'}
@@ -108,15 +111,18 @@ function CorrectionForm({
               type="number"
               inputMode="numeric"
               min={0}
-              max={gamesToWin}
+              max={config.gamesToWin}
               value={won[side]}
-              onChange={(e) => setWon({ ...won, [side]: e.target.value })}
+              onChange={(e) => setTypedWon({ ...won, [side]: e.target.value })}
               className={input(side)}
             />
           ))}
         </div>
       )}
-      <Button className="mt-3 h-14 rounded-2xl text-base" onClick={apply}>
+      <Button
+        className="mt-3 h-14 rounded-2xl text-base"
+        onClick={() => onApply(score)}
+      >
         Apply correction
       </Button>
     </div>

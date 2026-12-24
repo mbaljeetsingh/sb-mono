@@ -1,6 +1,8 @@
 import {
   canLogPartnerSwap,
-  type GameScore,
+  type CorrectedScore,
+  correctionEvent,
+  resetGameEvent,
   type SideId,
   swapTeamPlayers,
   matchStartEvent,
@@ -75,36 +77,9 @@ export function useControlActions(
       prefs.setSidesSwapped(false);
       restart('A', false);
     },
-    /** Zero the live game, keeping finished ones. Under tennis scoring the
-     *  live entry is the whole set, so the game is the point tier. */
-    resetGame() {
-      const isTennis = config.scoring === 'tennis';
-      emit(
-        {
-          type: 'score.correct',
-          games: isTennis
-            ? state.games
-            : [...state.games.slice(0, -1), { a: 0, b: 0 }],
-          gamesWon: state.gamesWon,
-          ...(isTennis && { points: { a: 0, b: 0 } }),
-          reason: 'Reset current game',
-        },
-        'undo'
-      );
-    },
-    correctScore(games: GameScore[], gamesWon: GameScore) {
-      // The sheet edits games and sets; carry the live point tier through or
-      // a tennis set fix resets the game in progress.
-      emit(
-        {
-          type: 'score.correct',
-          games,
-          gamesWon,
-          ...(config.scoring === 'tennis' && { points: state.points }),
-        },
-        'undo'
-      );
-    },
+    resetGame: () => emit(resetGameEvent(state, config), 'undo'),
+    correctScore: (score: CorrectedScore) =>
+      emit(correctionEvent(state, config, score), 'undo'),
     startNextGame: () => emit(nextGameEvent(state.doubles)),
     /** Change ends: logged, so the TV and every other device follow. Pre-match
      *  it also mirrors who serves first. A device that can't score only

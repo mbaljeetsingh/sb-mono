@@ -3,12 +3,10 @@ import {
   bestOfFor,
   cardConfirmLabel,
   clampGamesToWin,
-  correctionFrom,
   endReasonText,
   formatOptions,
   MAX_GAMES_TO_WIN,
   sideName,
-  toCount,
   winVerb,
 } from './sheet-rules';
 
@@ -31,34 +29,6 @@ describe('format sheet', () => {
     const locked = formatOptions('pickleball-official', mode);
     expect(locked.options.every((p) => p.config.scoring === mode)).toBe(true);
     expect(locked.options.length).toBeLessThanOrEqual(open.all.length);
-  });
-});
-
-describe('score correction', () => {
-  it('reads junk and negatives as zero', () => {
-    expect(toCount('')).toBe(0);
-    expect(toCount('-3')).toBe(0);
-    expect(toCount('12')).toBe(12);
-  });
-
-  it('drops empty games and caps games won', () => {
-    expect(
-      correctionFrom(
-        [
-          { a: '21', b: '19' },
-          { a: '0', b: '' },
-          { a: '5', b: '7' },
-        ],
-        { a: '9', b: '1' },
-        2
-      )
-    ).toEqual({
-      games: [
-        { a: 21, b: 19 },
-        { a: 5, b: 7 },
-      ],
-      gamesWon: { a: 2, b: 1 },
-    });
   });
 });
 

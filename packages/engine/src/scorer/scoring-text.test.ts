@@ -193,6 +193,27 @@ describe('gameEndBoundary', () => {
     expect(bar.isMatchOver).toBe(false);
   });
 
+  it('takes back a correction, not a point, when that ended the game', () => {
+    const m = match('badminton-21', 'A'.repeat(19) + 'B'.repeat(21));
+    const fix = {
+      type: 'score.correct',
+      games: [{ a: 21, b: 19 }],
+      gamesWon: { a: 1, b: 0 },
+      opensGame: true,
+      id: 'fix',
+      ts: 99_000,
+    };
+    const events = [...m.events, fix] as MatchEvent[];
+    const state = m.reduce([...events], m.config);
+    const bar = gameEndBoundary(events, m.reduce, m.config, state, team);
+    expect(bar.winner?.side).toBe('A');
+    expect(bar.undoLabel).toBe('Undo correction');
+    expect(bar.backTo).toBe('Back to 19–21');
+    expect(undoSummary(events, m.reduce, m.config, team)).toBe(
+      'Score correction'
+    );
+  });
+
   it('lists the games once the match is over', () => {
     const m = match('badminton-21', `${'A'.repeat(21)}|${'A'.repeat(21)}`);
     const bar = gameEndBoundary(m.events, m.reduce, m.config, m.state, team);

@@ -19,6 +19,14 @@ import {
   type SportPresetId,
 } from './index';
 import {
+  correctionCells,
+  correctionEvent,
+  correctionFrom,
+  resetGameEvent,
+} from './scorer/score-correction';
+import { reduceEach } from './sports/badminton/reducer';
+import { isGameUnplayed } from './sports/racquet-shared';
+import {
   benignArb,
   buildLog,
   guardedArb,
@@ -405,6 +413,85 @@ const deepFreeze = <T>(o: T): T => {
   return o;
 };
 
+/** The log as the app keeps it: a game is started by hand once the last one is
+ *  over, every other time with a swap of partners, and nothing before that. */
+const asScored = (log: RacquetEvent[], cfg: RacquetConfig): RacquetEvent[] => {
+  const scored: RacquetEvent[] = [];
+  let starts = 0;
+  const rallies = log.filter(({ type }) => type !== 'game.end');
+  reduceEach(rallies, cfg, ({ betweenGames }, _, ev) => {
+    if (betweenGames && ev.type === 'serve.box') return;
+    const isRally =
+      ev.type === 'point' || (ev.type === 'penalty' && ev.card === 'red');
+    if (betweenGames && isRally) {
+      scored.push(stamp({ type: 'game.end' }));
+      if (starts % 2 === 0)
+        scored.push(stamp({ type: 'partners.swap', side: ev.side }));
+      starts += 1;
+    }
+    scored.push(ev);
+  });
+  return scored;
+};
+
+type Stop = {
+  /** The log so far, and its state. */
+  played: RacquetEvent[];
+  s: RacquetState;
+  /** The event that opened the game `s` is in, or under tennis scoring that
+   *  left its points at 0–0, and the state after it. */
+  opened: { at: number; state: RacquetState };
+  /** Who won the game before the next rally's, and before `opened`'s. */
+  wonBy: SideId | null;
+  wonBefore: SideId | null;
+};
+
+/** Stops where a scorer would correct the score: as each game is won and as
+ *  the next one starts, at the end, and at one more place. */
+const eachStop = (
+  log: RacquetEvent[],
+  cfg: RacquetConfig,
+  pick: number,
+  visit: (stop: Stop) => void
+) => {
+  const winners: SideId[] = [];
+  let at = 0;
+  let opened: Stop['opened'] | null = null;
+  reduceEach(log, cfg, (before, s) => {
+    const isOpening =
+      cfg.scoring === 'tennis'
+        ? s.points.a + s.points.b === 0
+        : s.games.length > before.games.length;
+    if (!opened || isOpening) opened = { at, state: s };
+    for (const x of SIDES)
+      if (s.gamesWon[key(x)] > before.gamesWon[key(x)]) winners.push(x);
+    const isEnd =
+      (s.betweenGames && !before.betweenGames) ||
+      (s.matchOver && !before.matchOver);
+    if (isEnd || isGameUnplayed(s) || at === pick % log.length) {
+      const next = s.betweenGames ? s.games.length : s.games.length - 1;
+      visit({
+        played: log.slice(0, at + 1),
+        s,
+        opened,
+        wonBy: winners[next - 1] ?? null,
+        wonBefore: winners[s.games.length - 2] ?? null,
+      });
+    }
+    at += 1;
+  });
+};
+
+/** A game's winner serves first in the next (`s` is at its start), where the
+ *  score alone doesn't say who does. One won on a red card under side-out is
+ *  the exception: the loser, still holding the serve, serves on. */
+const opensByRule = (
+  s: RacquetState,
+  wonBy: SideId | null,
+  cfg: RacquetConfig
+): boolean =>
+  cfg.scoring !== 'side-out' || wonBy === null || s.servingSide === wonBy;
+
 /** Fields owned by events that don't touch the score. */
 const scoring = ({
   names: _n,
@@ -584,6 +671,61 @@ describe.each(IDS)('%s', (id) => {
           }
         }
       ),
+      { numRuns: RUNS.cheap }
+    );
+  });
+
+  test('a score corrected to what it already is changes nothing', () => {
+    fc.assert(
+      fc.property(matchArb(cfg), fc.nat(), (spec, pick) => {
+        const log = asScored(buildLog(spec, cfg), cfg);
+        eachStop(log, cfg, pick, ({ played, s, wonBy }) => {
+          // A correction reopens a match that was ended early.
+          if (s.endReason) return;
+          const typed = correctionFrom(s, cfg, correctionCells(s.games), null);
+          const event = correctionEvent(s, cfg, typed);
+          const opensGame = event.type === 'score.correct' && event.opensGame;
+          if (opensGame && !opensByRule(s, wonBy, cfg)) return;
+          check('corrected', reduce([...played, stamp(event)], cfg), {
+            ...s,
+            endReason: s.matchOver ? 'normal' : null,
+            // Both are about the rally just played.
+            atInterval: false,
+            endsChange: false,
+            // Squash: the server picks a box at the start of a game, again.
+            ...(opensGame &&
+              cfg.serveBox && { handBox: 'right', serverCourt: 'right' }),
+          });
+        });
+      }),
+      { numRuns: RUNS.cheap }
+    );
+  });
+
+  test('a game that is reset and played again ends as it did', () => {
+    const isTennis = cfg.scoring === 'tennis';
+    fc.assert(
+      fc.property(matchArb(cfg), fc.nat(), (spec, pick) => {
+        const log = asScored(buildLog(spec, cfg), cfg);
+        eachStop(log, cfg, pick, ({ played, s, opened, wonBefore }) => {
+          // Tennis has only points to reset, so nothing once the match is won.
+          if (isTennis && s.matchOver) return;
+          if (!opensByRule(opened.state, wonBefore, cfg)) return;
+          const again = played
+            .slice(opened.at + 1)
+            // A swap of partners before the first rally still stands.
+            .filter(({ type }) => type !== 'partners.swap');
+          const reset = stamp(resetGameEvent(s, cfg));
+          const replayed = reduce([...played, reset, ...again], cfg);
+          // A tennis game won before it is about the rally before the reset.
+          const ends = isTennis ? { endsChange: false } : {};
+          check(
+            'played again',
+            { ...scoring(replayed), ...ends },
+            { ...scoring(s), ...ends }
+          );
+        });
+      }),
       { numRuns: RUNS.cheap }
     );
   });
