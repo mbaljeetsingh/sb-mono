@@ -1,4 +1,5 @@
 import { applyUndo as applyRacquetUndo } from '../sports/badminton';
+import { reduceEach } from '../sports/badminton/reducer';
 import {
   type RacquetConfig,
   type RacquetEvent,
@@ -273,8 +274,22 @@ export type GameEndBoundary = {
   /** "Back to 20–19": the score Undo returns to. */
   backTo: string;
   isMatchOver: boolean;
+  /** When the break between games began. */
+  breakSince: number | null;
   /** "Start game 3", or "Finish" once the match is over. */
   nextLabel: string;
+};
+
+/** When the last game ended: at a rally, a red card or a correction. */
+const breakSince = (
+  events: readonly RacquetEvent[],
+  config: RacquetConfig
+): number | null => {
+  let since: number | null = null;
+  reduceEach(events, config, (before, after, event) => {
+    if (after.betweenGames && !before.betweenGames) since = event.ts;
+  });
+  return since;
 };
 
 /** The game-end bar's words, from the log: who won what, the standing, the
@@ -312,6 +327,7 @@ export function gameEndBoundary(
     undoLabel: early?.label ?? (isCorrected ? 'Undo correction' : 'Undo point'),
     backTo: `Back to ${early ? early.backTo : undoTarget(events, reduce, config, lastWinner)}`,
     isMatchOver: isOver,
+    breakSince: breakSince(events, config),
     nextLabel: isOver ? 'Finish' : `Start ${unit} ${next}`,
   };
 }

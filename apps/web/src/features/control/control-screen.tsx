@@ -156,7 +156,6 @@ export function ControlScreen({
       guard: parts.boundary && (
         <GameEndBar
           boundary={parts.boundary}
-          events={events}
           breakSeconds={parts.breakSeconds}
           onUndo={act.undo}
           onNext={state.matchOver ? onFinish : act.startNextGame}

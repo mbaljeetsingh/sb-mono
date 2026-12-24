@@ -212,6 +212,28 @@ describe('gameEndBoundary', () => {
     );
   });
 
+  it('counts the break from what ended the game', () => {
+    const m = match('badminton-21', 'A'.repeat(20));
+    const after = (...events: object[]) => {
+      const log = [...m.events, ...events].map((event, i) => ({
+        ...event,
+        id: `e${i}`,
+        ts: i,
+      })) as MatchEvent[];
+      const state = m.reduce([...log], m.config);
+      return gameEndBoundary(log, m.reduce, m.config, state, team).breakSince;
+    };
+    const wins = { type: 'point', side: 'A' };
+    const typed = { type: 'score.correct', typedGames: [{ a: 21, b: 1 }] };
+    const timeout = { type: 'timeout.start', side: 'A', kind: 'medical' };
+    // The match.start and 20 rallies come first.
+    expect(after(wins, typed, timeout)).toBe(21);
+    expect(after(timeout, typed)).toBe(22);
+    expect(after(timeout, { type: 'penalty', side: 'B', card: 'red' })).toBe(
+      22
+    );
+  });
+
   it('lists the games once the match is over', () => {
     const m = match('badminton-21', `${'A'.repeat(21)}|${'A'.repeat(21)}`);
     const bar = gameEndBoundary(m.events, m.reduce, m.config, m.state, team);

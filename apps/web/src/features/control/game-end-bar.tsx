@@ -1,9 +1,4 @@
-import {
-  breakLabel,
-  type GameEndBoundary,
-  intervalSecondsLeft,
-} from '@sb/engine';
-import type { MatchEvent } from '@sb/sync';
+import { breakLabel, type GameEndBoundary, secondsLeft } from '@sb/engine';
 import { ArrowLeftRight, Play, Trophy, Undo2 } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
@@ -19,7 +14,6 @@ export type Boundary = GameEndBoundary;
 
 export function GameEndBar({
   boundary,
-  events,
   breakSeconds,
   onUndo,
   onNext,
@@ -27,7 +21,6 @@ export function GameEndBar({
   className,
 }: {
   boundary: Boundary;
-  events: readonly MatchEvent[];
   breakSeconds: number;
   onUndo: () => void;
   /** Start the next game, or open the end-of-match flow. */
@@ -91,7 +84,7 @@ export function GameEndBar({
             boundary.isMatchOver ? (
               'Result and rematch'
             ) : (
-              <BreakClock events={events} seconds={breakSeconds} />
+              <BreakClock since={boundary.breakSince} seconds={breakSeconds} />
             )
           }
           onClick={onNext}
@@ -135,12 +128,12 @@ function BarButton({
 
 /** Ticks once a second, so only this line re-renders. */
 function BreakClock({
-  events,
+  since,
   seconds,
 }: {
-  events: readonly MatchEvent[];
+  since: number | null;
   seconds: number;
 }) {
   const now = useNow(1000);
-  return breakLabel(intervalSecondsLeft(events, now, seconds * 1000));
+  return breakLabel(since && secondsLeft(since, now, seconds * 1000));
 }
