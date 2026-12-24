@@ -193,10 +193,15 @@ function RootLayout() {
   return (
     <AppProviders forcedTheme={forcedTheme}>
       {isGuarded && <Outlet />}
-      {/* In a computer's corner. Elsewhere it clears the tab bar, the court's
-          bottom bar and the home indicator. */}
+      {/* A computer: the middle of the bottom edge, clear of the Start button,
+          the court and the match panel. Elsewhere: above the tab bar, the
+          court's bottom bar and the home indicator. */}
       <Toaster
-        className={mode === 'desktop' ? undefined : 'bottom-safe-offset-24'}
+        className={
+          mode === 'desktop'
+            ? 'sm:inset-x-4 sm:mx-auto'
+            : 'bottom-safe-offset-24'
+        }
       />
       {isNative && <NativeShellEffects />}
     </AppProviders>
