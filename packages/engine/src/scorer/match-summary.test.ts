@@ -81,6 +81,28 @@ describe('summarizeMatch', () => {
     expect(summarizeMatch(badminton(1), events).scoreline).toBe('2–0');
   });
 
+  it('lists the games that were won, and not one corrected to level', () => {
+    const typed = (...games: [a: number, b: number][]) =>
+      ev('score.correct', { typedGames: games.map(([a, b]) => ({ a, b })) });
+    const events = [
+      start(),
+      ...rallies('A', 21),
+      ev('game.end'),
+      ...rallies('A', 5),
+      typed([15, 15], [5, 0]),
+      ...rallies('A', 16),
+      ev('game.end'),
+      ...rallies('A', 21),
+    ];
+    expect(summarizeMatch(badminton(2), events)).toMatchObject({
+      scoreline: '2–0',
+      games: [
+        { a: 21, b: 0 },
+        { a: 21, b: 0 },
+      ],
+    });
+  });
+
   it('counts the games each side has won, finished or stopped early', () => {
     const won = summarizeMatch(badminton(2), [start(), ...rallies('A', 21)]);
     expect(won.gamesWon).toEqual({ a: 1, b: 0 });

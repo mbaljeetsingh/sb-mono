@@ -30,11 +30,13 @@ export type MatchSummary = {
 };
 
 /** The scores of the games already won: the first ones, as many as were
- *  won (the last game of a match still on, or stopped, is unfinished). */
+ *  won (the last game of a match still on, or stopped, is unfinished). One
+ *  corrected to a level score was won by nobody. */
 const finishedGames = (
   state: Pick<RacquetState, 'games' | 'gamesWon'>
 ): { a: number; b: number }[] =>
   state.games
+    .filter((g) => g.a !== g.b)
     .slice(0, state.gamesWon.a + state.gamesWon.b)
     .map((g) => ({ a: g.a, b: g.b }));
 
