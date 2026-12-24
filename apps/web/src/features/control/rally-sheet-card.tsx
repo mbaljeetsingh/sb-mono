@@ -12,9 +12,9 @@ import { cn } from '@/lib/utils';
 
 const MIN_COLUMNS = 24;
 
-/** The longest call that fits on one line at full size: "14 serving 12" and
- *  "Advantage Arjun" do, "Advantage Arjun / Ravi" doesn't. */
-const LONGEST_BIG_CALL = 18;
+/** The longest call in big type: any score ("14 serving 12") and a short name.
+ *  "Advantage Muhammad" no longer fits on one line of the card. */
+const LONGEST_BIG_CALL = 14;
 
 // The live game's score sheet under the court on tablets and desktops. It
 // scrolls to keep the latest rally in view.
