@@ -25,20 +25,32 @@ import type { BaseEvent, BaseState } from '../core/types';
 
 export type SideId = 'A' | 'B';
 
+/** An event that opens a game. */
+type OpensGame = {
+  /**
+   * Doubles: the scorer that opened this game logs a swap of partners
+   * (`partners.swap`), in the sports that have one. An older one renamed the
+   * players instead, so its log can't say which partner played the games
+   * before.
+   */
+  logsPartnerSwaps?: boolean;
+};
+
 export type RacquetEvent =
-  | (BaseEvent & {
-      type: 'match.start';
-      serverSide: SideId;
-      serverCourt: 'right' | 'left';
-      /**
-       * Singles or doubles, recorded in the log itself so every replay of it
-       * scores identically — side-out pickleball and table-tennis doubles
-       * serve differently from their singles forms. Optional because logs
-       * written before it existed don't carry it; the reducer then falls back
-       * to `RacquetConfig.doubles`.
-       */
-      isDoubles?: boolean;
-    })
+  | (BaseEvent &
+      OpensGame & {
+        type: 'match.start';
+        serverSide: SideId;
+        serverCourt: 'right' | 'left';
+        /**
+         * Singles or doubles, recorded in the log itself so every replay of it
+         * scores identically — side-out pickleball and table-tennis doubles
+         * serve differently from their singles forms. Optional because logs
+         * written before it existed don't carry it; the reducer then falls back
+         * to `RacquetConfig.doubles`.
+         */
+        isDoubles?: boolean;
+      })
   | (BaseEvent & { type: 'point'; side: SideId })
   | (BaseEvent & { type: 'undo' })
   | (BaseEvent & {
@@ -71,7 +83,16 @@ export type RacquetEvent =
       type: 'serve.choose';
       slot: 1 | 2;
     })
-  | (BaseEvent & { type: 'game.end' })
+  | (BaseEvent & {
+      /**
+       * Doubles: `side`'s partners trade service courts, so the other one
+       * starts this game and the games after it on the right. Only valid
+       * where `canLogPartnerSwap` says so; ignored anywhere else.
+       */
+      type: 'partners.swap';
+      side: SideId;
+    })
+  | (BaseEvent & OpensGame & { type: 'game.end' })
   | (BaseEvent & { type: 'sides.swap' })
   | (BaseEvent & { type: 'team.rename'; side: SideId; name: string })
   | (BaseEvent & { type: 'walkover'; winner: SideId })
@@ -156,6 +177,12 @@ export type RacquetState = BaseState & {
    * the right-court player serves.
    */
   serverIsPartner: boolean;
+  /**
+   * The server has lost a rally in this game. Under side-out scoring that
+   * scores nothing, so 0–0 alone doesn't say that a game hasn't begun
+   * (`isGameUnplayed`).
+   */
+  hasLostServe: boolean;
   /**
    * Slot (1 or 2) of the player serving, and of the player receiving.
    *
@@ -272,12 +299,15 @@ export type RacquetState = BaseState & {
    * each receiver takes the same court all set and the server serves the whole game
    * — so this never toggles and `serverSlot` carries the server's identity instead.
    *
-   * Reset to `{ a: 1, b: 1 }` at the start of each new game.
+   * Reset to `startsOnRight` at the start of each new game.
    *
    * Singles: this field is set but ignored — the only player on each side is always
    * "in" both courts conceptually.
    */
   partnerOnRight: { a: 1 | 2; b: 1 | 2 };
+  /** Doubles: the slot each team starts a game with in its right court. Slot 1
+   *  until the partners trade places (`partners.swap`). */
+  startsOnRight: { a: 1 | 2; b: 1 | 2 };
   /** Penalty card counts per side. Themes/UI surface non-zero counts. */
   cards: {
     a: { yellow: number; red: number; black: number };
@@ -411,6 +441,7 @@ export const initialRacquetState = (): RacquetState => ({
   serverCourt: 'right',
   serverNumber: 1,
   serverIsPartner: false,
+  hasLostServe: false,
   serverSlot: 1,
   receiverSlot: 1,
   doubles: false,
@@ -439,6 +470,7 @@ export const initialRacquetState = (): RacquetState => ({
   timeout: null,
   suspended: false,
   partnerOnRight: { a: 1, b: 1 },
+  startsOnRight: { a: 1, b: 1 },
   cards: {
     a: { yellow: 0, red: 0, black: 0 },
     b: { yellow: 0, red: 0, black: 0 },
@@ -624,6 +656,34 @@ export const slotInCourt = (
   return court === 'right' ? onRight : onRight === 1 ? 2 : 1;
 };
 
+/** Whether the first rally of the game in play (under tennis scoring, of the
+ *  set) is still to come. */
+export const isGameUnplayed = (state: RacquetState): boolean => {
+  const game = state.games[state.games.length - 1] ?? { a: 0, b: 0 };
+  return (
+    !state.hasLostServe &&
+    [game, state.points].every((score) => score.a === 0 && score.b === 0)
+  );
+};
+
+/**
+ * Whether partners may trade service courts now as a logged `partners.swap`:
+ * before the first rally of a game, where the match record says who served
+ * each rally. The scorer trades their names in the match's row instead where
+ * that changes no record: before the match has begun (`isPreMatchLog`), and
+ * under tennis scoring, which keeps none by player. Table tennis logs its own
+ * choice (`serve.choose`).
+ */
+export const canLogPartnerSwap = (
+  state: RacquetState,
+  cfg: RacquetConfig
+): boolean =>
+  state.doubles &&
+  cfg.scoring !== 'tennis' &&
+  cfg.serveRule !== 'alternate' &&
+  !state.matchOver &&
+  isGameUnplayed(state);
+
 /**
  * Display label for a tennis point tally: 0 / 15 / 30 / 40 / AD, or the raw
  * number inside a tiebreak (where points are counted 1, 2, 3…).
@@ -726,10 +786,12 @@ export const unitNoun = (cfg: RacquetConfig): 'set' | 'game' =>
 /**
  * Trim the most recent state-changing event so callers can re-reduce for a true undo.
  *
- * Recognized as "the last thing the operator did": point | game.end | score.correct.
+ * Recognized as "the last thing the operator did": point | game.end |
+ * score.correct | partners.swap.
  * Undoing a `score.correct` reverts the snapshot — without this, Undo after a
  * correction silently no-ops because the correction keeps stomping the trimmed
- * point's contribution on every replay.
+ * point's contribution on every replay. A `partners.swap` belongs to the start
+ * of its game: left in the log once that is undone, it would act on another.
  *
  * Pure: returns a new array.
  */
@@ -738,7 +800,12 @@ export const trimLastPointOrGameEnd = (
 ): RacquetEvent[] => {
   for (let i = events.length - 1; i >= 0; i--) {
     const t = events[i]!.type;
-    if (t === 'point' || t === 'game.end' || t === 'score.correct') {
+    if (
+      t === 'point' ||
+      t === 'game.end' ||
+      t === 'score.correct' ||
+      t === 'partners.swap'
+    ) {
       return [...events.slice(0, i), ...events.slice(i + 1)];
     }
   }

@@ -12,6 +12,7 @@ import {
   intervalSecondsLeft,
   lastPointWinner,
   matchStartEvent,
+  nextGameEvent,
   pointChip,
   pointWords,
   scoreLabel,
@@ -50,11 +51,24 @@ function reduce(
 
 describe('control-derive', () => {
   it('records singles vs doubles in match.start', () => {
-    expect(matchStartEvent('B', true)).toEqual({
+    const start = {
       type: 'match.start',
       serverSide: 'B',
       serverCourt: 'right',
+    };
+    expect(matchStartEvent('B', false)).toEqual({ ...start, isDoubles: false });
+    expect(matchStartEvent('B', true)).toEqual({
+      ...start,
       isDoubles: true,
+      logsPartnerSwaps: true,
+    });
+  });
+
+  it('says in doubles that the scorer who starts a game logs swaps', () => {
+    expect(nextGameEvent(false)).toEqual({ type: 'game.end' });
+    expect(nextGameEvent(true)).toEqual({
+      type: 'game.end',
+      logsPartnerSwaps: true,
     });
   });
 

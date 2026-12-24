@@ -28,6 +28,7 @@ import { Toaster } from '@/components/ui/toast';
 import { queryClient } from '@/data/query-client';
 import { createQueryPersister, persistOptions } from '@/data/query-persist';
 import { syncClient } from '@/data/sync';
+import { useLayoutMode } from '@/hooks/use-layout-mode';
 import appCss from '@/index.css?url';
 import { startClientServices } from '@/app/client-services';
 import { webPlatform } from '@/app/platform';
@@ -181,6 +182,7 @@ function AppProviders({
 function RootLayout() {
   const router = useRouter();
   const isGuarded = useGuardOnLoad();
+  const { mode } = useLayoutMode();
   useEffect(() => startClientServices(router), [router]);
   const forcedTheme = useMatches({
     select: (matches) =>
@@ -191,8 +193,16 @@ function RootLayout() {
   return (
     <AppProviders forcedTheme={forcedTheme}>
       {isGuarded && <Outlet />}
-      {/* Clear the tab bar, the court's bottom bar and the home indicator. */}
-      <Toaster className="bottom-safe-offset-24" />
+      {/* A computer: the middle of the bottom edge, clear of the Start button,
+          the court and the match panel. Elsewhere: above the tab bar, the
+          court's bottom bar and the home indicator. */}
+      <Toaster
+        className={
+          mode === 'desktop'
+            ? 'sm:inset-x-4 sm:mx-auto'
+            : 'bottom-safe-offset-24'
+        }
+      />
       {isNative && <NativeShellEffects />}
     </AppProviders>
   );

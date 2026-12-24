@@ -6,15 +6,17 @@ export type PartnerSwap = { side: SideId; label: string };
 
 /**
  * The doubles partner-swap buttons: before the first rally and at the start
- * of any later game. Table-tennis doubles after game one is different: only
- * the SERVING pair chooses who serves first, and it is an event any scorer
- * may write; everywhere else the swap edits the row, so row editors only.
+ * of any later game. A swap that is logged, once the match has begun
+ * (`canLogPartnerSwap`), is open to any scorer, one that edits the row only
+ * to who may edit it. Table-tennis doubles after game one is different: only
+ * the SERVING pair chooses who serves first, an event too.
  */
 export function partnerSwaps({
   state,
   windows,
   isDoubles,
   isTableTennisChoice,
+  isLogged,
   canEditMatch,
   players,
   nearSide,
@@ -23,6 +25,7 @@ export function partnerSwaps({
   windows: SwapWindows;
   isDoubles: boolean;
   isTableTennisChoice: boolean;
+  isLogged: boolean;
   canEditMatch: boolean;
   players: PlayerNames;
   /** The team drawn at the near end of the court (bottom, or left). */
@@ -31,7 +34,7 @@ export function partnerSwaps({
   if (!isDoubles || !(windows.isPreMatch || windows.isGameStart)) return [];
   const sides: SideId[] = isTableTennisChoice
     ? [state.servingSide]
-    : canEditMatch
+    : isLogged || canEditMatch
       ? ['A', 'B']
       : [];
   return sides.map((side) => ({

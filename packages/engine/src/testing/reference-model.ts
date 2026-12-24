@@ -27,6 +27,8 @@ export type Model = {
   points: GameScore;
   inTiebreak: boolean;
   betweenGames: boolean;
+  /** Rallies (and penalty points) in the game in play. */
+  rallies: number;
   matchOver: boolean;
   winner: SideId | null;
   endReason: 'walkover' | 'retirement' | 'default' | null;
@@ -43,6 +45,8 @@ export type Model = {
   box: Court;
   /** Slot standing in each team's right court (BWF Law 8 positions). */
   rightSlot: { a: Slot; b: Slot };
+  /** Slot each team opens its games with in the right court. */
+  opening: { a: Slot; b: Slot };
   /** Tennis: service games each team has completed, by `serverOf`. */
   serviceGames: { a: number; b: number };
   tiebreaksPlayed: number;
@@ -118,6 +122,7 @@ export const initialModel = (
   points: { a: 0, b: 0 },
   inTiebreak: false,
   betweenGames: false,
+  rallies: 0,
   matchOver: false,
   winner: null,
   endReason: null,
@@ -129,18 +134,20 @@ export const initialModel = (
   run: 0,
   box: 'right',
   rightSlot: { a: 1, b: 1 },
+  opening: { a: 1, b: 1 },
   serviceGames: { a: 0, b: 0 },
   tiebreaksPlayed: 0,
 });
 
 const freshGame = (m: Model, cfg: RacquetConfig): Model => ({
   ...m,
+  rallies: 0,
   points: { a: 0, b: 0 },
   serverNumber: openingServerNumber(cfg, m.doubles),
   target: null,
   run: 0,
   box: 'right',
-  rightSlot: { a: 1, b: 1 },
+  rightSlot: m.opening,
 });
 
 const live = (m: Model): GameScore =>
@@ -151,10 +158,13 @@ const replaceLast = (games: GameScore[], g: GameScore) => [
   g,
 ];
 
-const openNext = (m: Model): Model =>
-  m.betweenGames
-    ? { ...m, games: [...m.games, { a: 0, b: 0 }], betweenGames: false }
-    : m;
+/** A rally begins: between games, in the next one. */
+const openNext = (m: Model): Model => ({
+  ...m,
+  rallies: m.rallies + 1,
+  games: m.betweenGames ? [...m.games, { a: 0, b: 0 }] : m.games,
+  betweenGames: false,
+});
 
 /** Credit a finished rally/side-out game, or set, to `w`. */
 const closeGame = (m: Model, w: SideId, cfg: RacquetConfig): Model => {
@@ -173,6 +183,16 @@ const swapPartners = (m: Model, scorer: SideId, cfg: RacquetConfig) =>
         ...m.rightSlot,
         [k(scorer)]: m.rightSlot[k(scorer)] === 1 ? 2 : 1,
       };
+
+/** Partners may trade places before the first rally of a game, in the sports
+ *  where the serve moves them (not tennis scoring, not table tennis). */
+export const canTradePlaces = (m: Model, cfg: RacquetConfig): boolean =>
+  m.doubles &&
+  m.rallies === 0 &&
+  !m.betweenGames &&
+  !m.matchOver &&
+  cfg.scoring !== 'tennis' &&
+  cfg.serveRule !== 'alternate';
 
 /** Add one to `scorer`'s game score (rally scoring, or a side-out point). */
 const score = (m: Model, scorer: SideId, cfg: RacquetConfig): Model => {
@@ -345,6 +365,15 @@ export const step = (m: Model, ev: RacquetEvent, cfg: RacquetConfig): Model => {
       return m.matchOver || cfg.serveBox !== 'choice' || m.run !== 0
         ? m
         : { ...m, box: ev.court };
+    case 'partners.swap': {
+      if (!canTradePlaces(m, cfg)) return m;
+      const team = k(ev.side);
+      const opening = {
+        ...m.opening,
+        [team]: m.opening[team] === 1 ? 2 : 1,
+      } as Model['opening'];
+      return { ...m, opening, rightSlot: opening };
+    }
     case 'walkover':
       return end(m, 'walkover', ev.winner);
     case 'retirement':

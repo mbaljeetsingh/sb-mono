@@ -147,7 +147,7 @@ describe('matchStats', () => {
     expect(matchStats([start('A'), ...run('AB')], cfg)!.hasPlayers).toBe(false);
   });
 
-  it('has none where partners can trade names between games', () => {
+  it('has none in an older match of several games: its log misses a swap', () => {
     const first = [start('A', true), ...pts('A', 21)];
     const second = [...first, ev('game.end'), ...run('AB')];
     expect(matchStats(second, config('badminton-21', 2))!.hasPlayers).toBe(
@@ -165,6 +165,51 @@ describe('matchStats', () => {
     expect(matchStats(second, config('table-tennis-21', 2))!.hasPlayers).toBe(
       true
     );
+  });
+
+  it('has them while every game was opened by a scorer that logs a swap', () => {
+    const logged = { logsPartnerSwaps: true };
+    const hasPlayers = (...later: Record<string, unknown>[]) =>
+      matchStats(
+        [
+          ev('match.start', { serverSide: 'A', isDoubles: true, ...logged }),
+          ...pts('A', 21),
+          ...later.flatMap((mark) => [ev('game.end', mark), ...run('AB')]),
+        ],
+        config('badminton-21', 2)
+      )!.hasPlayers;
+    expect(hasPlayers()).toBe(true);
+    expect(hasPlayers(logged, logged)).toBe(true);
+    // An older device took over the scoring.
+    expect(hasPlayers({})).toBe(false);
+    expect(hasPlayers(logged, {})).toBe(false);
+  });
+
+  it('follows partners who trade places between games', () => {
+    const stats = matchStats(
+      [
+        ev('match.start', {
+          serverSide: 'A',
+          isDoubles: true,
+          logsPartnerSwaps: true,
+        }),
+        ...pts('A', 21),
+        ev('game.end', { logsPartnerSwaps: true }),
+        ev('partners.swap', { side: 'A' }),
+        ...run('AB'),
+      ],
+      config('badminton-21', 2)
+    )!;
+    expect(stats.hasPlayers).toBe(true);
+    // a1 served all of game 1. In game 2, a2→b1 (A wins), a2→b2 (B).
+    const none = { served: 0, wonServing: 0, received: 0, wonReceiving: 0 };
+    expect(stats.units[0]!.players.a1).toMatchObject({ served: 21 });
+    expect(stats.units[1]!.players).toEqual({
+      a1: none,
+      a2: { ...none, served: 2, wonServing: 1 },
+      b1: { ...none, received: 1 },
+      b2: { ...none, received: 1, wonReceiving: 1 },
+    });
   });
 
   it('has none where the log can’t say who stood where', () => {

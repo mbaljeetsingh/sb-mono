@@ -23,9 +23,9 @@ export function offerUpdate(router: AnyRouter, onReload: () => void) {
   if (hidesUpdateToast(router)) return;
   toast('New version available', {
     id: UPDATE_TOAST_ID,
-    description: isNative
-      ? 'Takes a second, and you stay on this page.'
-      : 'Reload to get the latest Scoreboard.',
+    ...(isNative && {
+      description: 'Takes a second, and you stay on this page.',
+    }),
     duration: Infinity,
     action: {
       label: isNative ? 'Update now' : 'Reload',

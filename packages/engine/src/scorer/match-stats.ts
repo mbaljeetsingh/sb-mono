@@ -267,18 +267,24 @@ const combine = (units: readonly PointStats[]): PointStats => {
 
 /** Whether the log tells partners apart, to the end. Not in tennis and padel,
  *  where a pair chooses who serves first and who receives on which side, and
- *  the scorer can set only one of the two. Nor in a match of several games, or
- *  cut to one since: partners can trade places between games, which trades
- *  their names in the row and so in the games before. In table tennis that
- *  choice is an event. */
+ *  the scorer can set only one of the two. Partners can trade places between
+ *  games: every game must have been opened by a scorer that logs it. An older
+ *  one traded their names in the row, and so in the games before: its match
+ *  must be a single game, never cut to one. In table tennis the choice was
+ *  always an event. */
 const tellsPartnersApart = (
   events: readonly RacquetEvent[],
   cfg: RacquetConfig
-) =>
-  cfg.sport !== 'tennis' &&
-  cfg.sport !== 'padel' &&
-  (cfg.serveRule === 'alternate' ||
-    (cfg.gamesToWin === 1 && !events.some(({ type }) => type === 'game.end')));
+) => {
+  if (cfg.sport === 'tennis' || cfg.sport === 'padel') return false;
+  if (cfg.serveRule === 'alternate') return true;
+  const later = events.filter((e) => e.type === 'game.end');
+  const opened = [...events.filter((e) => e.type === 'match.start'), ...later];
+  return (
+    (opened.length > 0 && opened.every((e) => e.logsPartnerSwaps)) ||
+    (cfg.gamesToWin === 1 && later.length === 0)
+  );
+};
 
 /** The match's stats, or null when it has no rallies (a typed-in result, a
  *  match not started). */

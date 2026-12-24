@@ -30,6 +30,7 @@ import {
 } from './testing/racquet-arbitraries';
 import {
   alternatingTurns,
+  canTradePlaces,
   courtOf,
   isMatchTiebreakSet,
   liveGame,
@@ -369,6 +370,8 @@ const rejected = (d: Draft, m: Model, cfg: RacquetConfig): boolean => {
       const at = cfg.setChoiceAt;
       return m.matchOver || !at || g.a !== at || g.b !== at;
     }
+    case 'partners.swap':
+      return !canTradePlaces(m, cfg);
     default:
       return m.matchOver;
   }
@@ -489,7 +492,8 @@ describe.each(IDS)('%s', (id) => {
   test('undo returns to the exact state before the undone event', () => {
     const undoable = fc.oneof(
       sideArb.map((side): Draft => ({ type: 'point', side })),
-      fc.constant<Draft>({ type: 'game.end' })
+      fc.constant<Draft>({ type: 'game.end' }),
+      sideArb.map((side): Draft => ({ type: 'partners.swap', side }))
     );
     fc.assert(
       fc.property(
@@ -554,6 +558,8 @@ describe.each(IDS)('%s', (id) => {
       { type: 'game.target', to: 10 },
       { type: 'game.target', to: 3 },
       { type: 'game.target', to: 30 },
+      { type: 'partners.swap', side: 'A' },
+      { type: 'partners.swap', side: 'B' },
     ];
     fc.assert(
       fc.property(
@@ -655,6 +661,7 @@ describe('generated matches reach every rule', () => {
         )
           seen.add('set choice');
         if (m.target !== null) seen.add('set two chosen');
+        if (m.opening.a === 2 || m.opening.b === 2) seen.add('partners swap');
       }
     }
     const want = ['won on court', 'level at deuce', 'ended early'];
@@ -666,6 +673,14 @@ describe('generated matches reach every rule', () => {
     if (cfg.cap && cfg.scoring !== 'tennis') want.push('cap tie');
     if (cfg.gameTier?.suddenDeathAtDeuce) want.push('star point');
     if (cfg.setChoiceAt) want.push('set choice', 'set two chosen');
+    if (
+      cfg.gamesToWin > 1 &&
+      !cfg.singlesOnly &&
+      cfg.scoring !== 'tennis' &&
+      cfg.serveRule !== 'alternate'
+    ) {
+      want.push('partners swap');
+    }
     expect(want.filter((w) => !seen.has(w))).toEqual([]);
   });
 });

@@ -1,5 +1,6 @@
 import {
   type GameScore,
+  isGameUnplayed,
   pointLabel,
   type RacquetConfig,
   type RacquetEvent,
@@ -41,6 +42,11 @@ export const pointWords = (chip: string): string => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
+/** In doubles, an event that opens a game says that this scorer logs a swap
+ *  of partners (`partners.swap`). */
+const swapsAreLogged = (isDoubles: boolean) =>
+  isDoubles ? { logsPartnerSwaps: true } : {};
+
 /** Every match.start /control writes records singles vs doubles, so replaying
  *  the log scores the same everywhere without the row's help. */
 export const matchStartEvent = (
@@ -51,6 +57,13 @@ export const matchStartEvent = (
   serverSide,
   serverCourt: 'right',
   isDoubles,
+  ...swapsAreLogged(isDoubles),
+});
+
+/** "Start game N". */
+export const nextGameEvent = (isDoubles: boolean): NewRacquetEvent => ({
+  type: 'game.end',
+  ...swapsAreLogged(isDoubles),
 });
 
 /** The live game, or the live SET under tennis scoring. */
@@ -162,7 +175,8 @@ export const isPreMatchLog = (events: readonly RacquetEvent[]): boolean =>
 export type SwapWindows = {
   /** Nothing played yet (isPreMatchLog). */
   isPreMatch: boolean;
-  /** A later game (a set, under tennis scoring) still at 0–0. */
+  /** The first rally of this game (of the set, under tennis scoring) is
+   *  still to come. */
   isGameStart: boolean;
   /** The sport's ends change is due (deciding-game midpoint, odd games…),
    *  and, given the replay, stays due until the ends actually change. */
@@ -200,13 +214,9 @@ export const swapWindows = (
   replay?: Replay
 ): SwapWindows => {
   const inPlay = !state.matchOver && !state.betweenGames;
-  const unit = currentUnit(state);
-  // Under tennis scoring the unit is the set, so its first game must be
-  // unplayed too, or the window stays open through the whole first game.
-  const isUnplayed = [unit, state.points].every((s) => s.a === 0 && s.b === 0);
   return {
     isPreMatch: isPreMatchLog(events),
-    isGameStart: inPlay && isUnplayed,
+    isGameStart: inPlay && isGameUnplayed(state),
     isEndsChangeDue:
       inPlay &&
       (state.endsChange || (!!replay && isEndsChangeOwed(events, replay))),
