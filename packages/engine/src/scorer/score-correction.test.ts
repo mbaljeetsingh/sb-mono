@@ -157,6 +157,12 @@ describe('correcting the score', () => {
       '21-0 21-19 21-0, won 2-0, A won the match',
     ],
     [
+      'the same for the other side',
+      'B*21 | A*21 | B*21',
+      { 2: '19-21' },
+      '0-21 19-21 0-21, won 0-2, B won the match',
+    ],
+    [
       'the last point of the match, one too many',
       'A*21 | A*21',
       { 2: '20-0' },
@@ -240,6 +246,51 @@ describe('correcting the score', () => {
       );
     });
 
+    it.each(['18-15', '15-15', '10-15'])(
+      'stays between games when one is stopped at %s',
+      (score) => {
+        const match = matchAt('B*15 A*21').correct({ 1: score }, '1-0');
+        const stopped = `${score}, won 1-0, between games, A serves`;
+        expect(read(match.state())).toBe(stopped);
+        expect(read(match.correct({}).state())).toBe(stopped);
+        expect(read(match.correct({ 1: '21-15' }).state())).toBe(
+          '21-15, won 1-0, between games, A serves'
+        );
+      }
+    );
+
+    it.each(['15-15', '10-15'])(
+      'keeps the win of a game given to a side at %s',
+      (given) => {
+        const match = matchAt('B*15 A*21 |').correct({ 1: given }, '1-0');
+        expect(read(match.play('B*3 A*5').correct({ 2: '6-3' }).state())).toBe(
+          `${given} 6-3, won 1-0, in play, A serves`
+        );
+        expect(read(match.correct({ 1: '21-15' }).state())).toBe(
+          '21-15 6-3, won 1-0, in play, A serves'
+        );
+      }
+    );
+
+    it('takes a win given by hand along with its game', () => {
+      const given = () => matchAt('B*15 A*21').correct({ 1: '15-15' }, '1-0');
+      expect(read(given().state())).toBe(
+        '15-15, won 1-0, between games, A serves'
+      );
+      expect(read(given().reset().state())).toBe(
+        '0-0, won 0-0, in play, A serves'
+      );
+      expect(read(given().play('| B*3').reset().state())).toBe(
+        '15-15 0-0, won 1-0, in play, A serves'
+      );
+      expect(read(given().correct({ 1: '15-21' }).state())).toBe(
+        '15-21, won 0-1, between games, B serves'
+      );
+      expect(read(given().correct({}, '0-0').state())).toBe(
+        '15-15, won 0-0, in play, A serves'
+      );
+    });
+
     it('stays at the start of a game, however few they are', () => {
       const match = matchAt('A*21 | B*21 |').correct({}, '1-0');
       expect(read(match.state())).toBe(
@@ -306,6 +357,11 @@ describe('correcting the score', () => {
     expect(read(setTwo.correct({ 1: '10-8' }).state())).toBe(
       '10-8, won 1-0, between games, A serves'
     );
+    // Not in the game before, which was to 9.
+    const second = matchAt(`A*9 | ${level}`, 'squash-classic')
+      .log({ type: 'game.target', to: 10 })
+      .correct({ 1: '9-1', 2: '0-0' });
+    expect(read(second.state())).toBe('9-1 0-0, won 1-0, in play, A serves');
   });
 });
 

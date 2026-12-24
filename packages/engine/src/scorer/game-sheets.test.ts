@@ -20,6 +20,16 @@ const LOGGED: Record<string, object> = {
     gamesWon: { a: 0, b: 0 },
     opensGame: false,
   },
+  // Game 1 went 21–1, with game 2 at its start.
+  f: {
+    type: 'score.correct',
+    games: [
+      { a: 21, b: 1 },
+      { a: 0, b: 0 },
+    ],
+    gamesWon: { a: 1, b: 0 },
+    opensGame: true,
+  },
   // Game 1 is reset.
   z: {
     type: 'score.correct',
@@ -73,6 +83,14 @@ describe('gameSheets', () => {
     expect(out.map((s) => [s.title, s.marks.length])).toEqual([
       ['Game 1, rally by rally', 23],
       ['Game 2, rally by rally', 3],
+    ]);
+  });
+
+  it('keeps the rallies of a game corrected at the start of the next', () => {
+    const out = sheets('badminton-21', `${'A'.repeat(21)}|fcBA|B`);
+    expect(out.map((s) => [s.title, s.marks.length])).toEqual([
+      ['Game 1, rally by rally', 23],
+      ['Game 2, rally by rally', 1],
     ]);
   });
 

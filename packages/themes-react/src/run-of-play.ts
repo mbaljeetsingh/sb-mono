@@ -56,8 +56,12 @@ export function runOfPlay(
     const ev = events[i]!;
     const winner = rallyWinner(ev);
     const next = reduceRacquet(events.slice(0, i + 1), config);
-    // A game set back to 0–0 starts over.
-    if (ev.type === 'score.correct' && isGameUnplayed(next)) {
+    // The game on show, set back to 0–0, starts over.
+    if (
+      ev.type === 'score.correct' &&
+      isGameUnplayed(next) &&
+      completed(next) === game
+    ) {
       marks = [];
       intervalAfter = null;
     }

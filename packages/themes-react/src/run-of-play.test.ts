@@ -94,6 +94,27 @@ describe('runOfPlay', () => {
     ]);
   });
 
+  it('keeps the rallies of a game corrected at the start of the next', () => {
+    const correct = (
+      games: { a: number; b: number }[],
+      gamesWon: { a: number; b: number }
+    ): NewEvent => ({ type: 'score.correct', games, gamesWon });
+    const nextGame = [
+      { a: 21, b: 1 },
+      { a: 0, b: 0 },
+    ];
+    const events = [
+      start(),
+      ...rallies('A'.repeat(21)),
+      { type: 'game.end' } as const,
+      correct(nextGame, { a: 1, b: 0 }),
+    ];
+    expect(run('badminton-21', events)?.marks).toEqual([]);
+    // It wasn't over after all.
+    const back = correct([{ a: 20, b: 1 }], { a: 0, b: 0 });
+    expect(run('badminton-21', [...events, back])?.marks).toHaveLength(21);
+  });
+
   it('has nothing for a result typed in after the match', () => {
     const typed: NewEvent = {
       type: 'score.correct',
