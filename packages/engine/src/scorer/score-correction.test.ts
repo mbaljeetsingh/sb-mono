@@ -186,6 +186,10 @@ describe('correcting the score', () => {
     expect(read(match().correct({ 1: '0-0', 3: '0-0' }).state())).toBe(
       '0-0, won 0-0, in play, A serves'
     );
+    // Not when the game before is still over.
+    expect(read(match().reset().correct({ 1: '21-5' }).state())).toBe(
+      '21-5 0-0 0-0, won 1-0, in play, A serves'
+    );
   });
 
   it('leaves the next rally to the next game', () => {
@@ -201,6 +205,21 @@ describe('correcting the score', () => {
       .correct({ 1: '21-1' });
     expect(read(match.state())).toBe('21-1 5-3, won 1-0, in play, A serves');
     expect(match.state().endReason).toBeNull();
+  });
+
+  it('goes on with a match that an old correction ended a game early', () => {
+    const [won, next] = [
+      { a: 21, b: 0 },
+      { a: 0, b: 0 },
+    ];
+    const match = matchAt('A*21 | A*21').add({
+      type: 'score.correct',
+      games: [won, won, next],
+      gamesWon: { a: 2, b: 0 },
+    });
+    expect(read(match.correct({ 2: '15-21' }).state())).toBe(
+      '21-0 15-21 0-0, won 1-1, in play, B serves'
+    );
   });
 
   it('goes by the format of the moment, when another is picked later', () => {

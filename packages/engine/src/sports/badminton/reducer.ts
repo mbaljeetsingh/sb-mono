@@ -738,29 +738,28 @@ const isWon = (state: RacquetState): boolean =>
   state.matchOver && (state.endReason ?? 'normal') === 'normal';
 
 /**
- * What the games typed come to. They were played up to the last one that has a
- * score, or that was over before the first change. The ones before that are
- * over, whatever their score, and go to the side ahead. That one is over if it
- * was already, or if the rules say so; then the next one, at 0–0, is listed.
+ * What the games typed come to: they were played up to the first one that isn't
+ * over. A game is over, whatever its score, once a later one has a score, or if
+ * it was over and is left alone; it goes to the side ahead. For any other the
+ * rules decide.
  */
 function readTyped(
   state: RacquetState,
   typed: readonly GameScore[],
   cfg: RacquetConfig
 ) {
-  const finished =
-    state.betweenGames || isWon(state) ? state.games : state.games.slice(0, -1);
-  const isLeftAlone = ({ a, b }: GameScore, i: number) =>
-    finished[i]?.a === a && finished[i].b === b;
-  const lastPlayed = typed.findLastIndex(
-    (game, i) => !isAtZero(game) || typed.slice(0, i + 1).every(isLeftAlone)
-  );
+  // An old correction can have ended the match with the next game listed.
+  const isLastOver =
+    (state.betweenGames || isWon(state)) && !isAtZero(liveGame(state));
+  const finished = isLastOver ? state.games : state.games.slice(0, -1);
+  const lastScored = typed.findLastIndex((game) => !isAtZero(game));
   const games: GameScore[] = [];
   let gamesWon = ZERO;
   let isOver = true;
-  for (const [i, game] of typed.slice(0, lastPlayed + 1).entries()) {
-    if (matchWinner(gamesWon, cfg)) break;
-    const isKnownOver = i < lastPlayed || isLeftAlone(game, i);
+  for (const [i, game] of typed.entries()) {
+    const was = finished[i];
+    const isKnownOver =
+      i < lastScored || (was?.a === game.a && was.b === game.b);
     const gameTarget = targetAt(state, i, game, cfg);
     const winner = isKnownOver
       ? leader(game)
@@ -768,12 +767,10 @@ function readTyped(
     if (winner) gamesWon = bump(gamesWon, winner);
     isOver = isKnownOver || winner !== null;
     games.push(game);
+    if (!isOver || matchWinner(gamesWon, cfg)) break;
   }
   const winner = matchWinner(gamesWon, cfg);
-  const isNextListed = !winner && isOver && lastPlayed < typed.length - 1;
-  if (isNextListed) games.push(ZERO);
-  const betweenGames = !winner && isOver && !isNextListed;
-  return { games, gamesWon, winner, betweenGames };
+  return { games, gamesWon, winner, betweenGames: isOver && !winner };
 }
 
 /** Who serves first in the game to begin: the last side to win one. */
