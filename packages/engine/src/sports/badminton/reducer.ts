@@ -739,9 +739,9 @@ const isWon = (state: RacquetState): boolean =>
 
 /**
  * What the games typed come to. They were played up to the last one that has a
- * score, or that was over and is left alone. The ones before that are over,
- * whatever their score, and go to the side ahead. That one is over if it was
- * already, or if the rules say so; then the next one, at 0–0, is listed.
+ * score, or that was over before the first change. The ones before that are
+ * over, whatever their score, and go to the side ahead. That one is over if it
+ * was already, or if the rules say so; then the next one, at 0–0, is listed.
  */
 function readTyped(
   state: RacquetState,
@@ -753,7 +753,7 @@ function readTyped(
   const isLeftAlone = ({ a, b }: GameScore, i: number) =>
     finished[i]?.a === a && finished[i].b === b;
   const lastPlayed = typed.findLastIndex(
-    (game, i) => !isAtZero(game) || isLeftAlone(game, i)
+    (game, i) => !isAtZero(game) || typed.slice(0, i + 1).every(isLeftAlone)
   );
   const games: GameScore[] = [];
   let gamesWon = ZERO;
@@ -776,10 +776,11 @@ function readTyped(
   return { games, gamesWon, winner, betweenGames };
 }
 
-/** Who serves first in the game to begin: the winner of the one before. */
+/** Who serves first in the game to begin: the last side to win one. */
 const openerOf = (state: RacquetState): SideId | null => {
-  const before = state.games[liveGameIndex(state) - 1];
-  return before ? leader(before) : state.matchInitialServer;
+  const before = state.games.slice(0, liveGameIndex(state));
+  const won = before.findLast((game) => leader(game));
+  return won ? leader(won) : state.matchInitialServer;
 };
 
 /**

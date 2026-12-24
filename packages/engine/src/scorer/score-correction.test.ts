@@ -177,6 +177,17 @@ describe('correcting the score', () => {
     expect(read(matchAt(line).correct(typed).state())).toBe(expected);
   });
 
+  it('goes back past a game that nobody played', () => {
+    const match = () =>
+      matchAt('A*21 | B*21 | A*5').correct({ 2: '0-0' }).play('A');
+    expect(read(match().correct({ 1: '20-0', 3: '0-0' }).state())).toBe(
+      '20-0, won 0-0, in play, A serves'
+    );
+    expect(read(match().correct({ 1: '0-0', 3: '0-0' }).state())).toBe(
+      '0-0, won 0-0, in play, A serves'
+    );
+  });
+
   it('leaves the next rally to the next game', () => {
     const match = matchAt('B*15 A*21').correct({ 1: '21-16' });
     expect(read(match.play('B').state())).toBe(
@@ -441,9 +452,14 @@ describe('resetting a game', () => {
   it('stays in its place after a game that nobody played', () => {
     const match = () =>
       matchAt('A*21 | B*21 | A*5').correct({ 2: '0-0' }).play('B');
-    const expected = '21-0 0-0 0-0, won 1-0, in play, B serves';
+    // Game 1 has the last winner, who serves first.
+    const expected = '21-0 0-0 0-0, won 1-0, in play, A serves';
     expect(read(match().reset().state())).toBe(expected);
     expect(read(match().correct({ 3: '0-0' }).state())).toBe(expected);
+    const unwon = matchAt('B*21 | B A*3').correct({ 1: '0-0' }).play('B');
+    expect(read(unwon.reset().state())).toBe(
+      '0-0 0-0, won 0-0, in play, A serves'
+    );
   });
 
   it('has nothing to do where none has begun', () => {
