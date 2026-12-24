@@ -1,4 +1,5 @@
 import {
+  isGameUnplayed,
   pointLabel,
   type RacquetConfig,
   type RacquetEvent,
@@ -57,10 +58,18 @@ export function rallySheet(
 
   // State before each event; a point belongs to the game it was played in.
   let start: RacquetState | null = null;
-  const marks: { side: SideId; slot: 1 | 2; text: string }[] = [];
+  let marks: { side: SideId; slot: 1 | 2; text: string }[] = [];
   let before = reduce([], config);
   log.forEach((event, i) => {
     const after = reduce(log.slice(0, i + 1), config);
+    // A game set back to 0–0 starts over.
+    const isAtZero = isTennis
+      ? after.points.a + after.points.b === 0
+      : isGameUnplayed(after);
+    if (event.type === 'score.correct' && isAtZero) {
+      start = null;
+      marks = [];
+    }
     if (event.type === 'point' && gameKey(before, config) === live) {
       start ??= before;
       marks.push(markFor(event.side, after, config, kind));

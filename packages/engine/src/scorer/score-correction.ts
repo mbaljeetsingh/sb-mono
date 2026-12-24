@@ -3,10 +3,10 @@ import {
   type GameScore,
   isGameUnplayed,
   isGameWon,
+  isMatchTiebreakSet,
   matchWinner,
   type RacquetConfig,
   type RacquetState,
-  type SideId,
 } from '../sports/racquet-shared';
 import type { NewRacquetEvent } from './control-derive';
 
@@ -20,10 +20,18 @@ export type CorrectionCells = { a: string; b: string };
 export type CorrectedScore = { games: GameScore[]; gamesWon: GameScore };
 
 const ZERO: GameScore = { a: 0, b: 0 };
-const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 const total = (score: GameScore) => score.a + score.b;
 const isSame = (x: GameScore | undefined, y: GameScore | undefined) =>
   x?.a === y?.a && x?.b === y?.b;
+const plus = (x: GameScore, y: GameScore): GameScore => ({
+  a: x.a + y.a,
+  b: x.b + y.b,
+});
+/** What's left of `x`, never below zero. */
+const less = (x: GameScore, y: GameScore): GameScore => ({
+  a: Math.max(x.a - y.a, 0),
+  b: Math.max(x.b - y.b, 0),
+});
 
 /** A typed count: a whole number, never negative; junk reads as 0. */
 export const toCount = (raw: string): number =>
@@ -34,62 +42,83 @@ export const correctionCells = (
   games: readonly GameScore[]
 ): CorrectionCells[] => games.map((g) => ({ a: String(g.a), b: String(g.b) }));
 
-const leader = (game: GameScore): SideId | null =>
-  game.a === game.b ? null : game.a > game.b ? 'A' : 'B';
+/** How many of `games` each side leads. */
+const winsIn = (games: readonly GameScore[]): GameScore => ({
+  a: games.filter((game) => game.a > game.b).length,
+  b: games.filter((game) => game.b > game.a).length,
+});
 
-/** Who won the game at `index` by the rules, or null while it isn't over. */
-const winnerAt = (
-  state: RacquetState,
-  config: RacquetConfig,
-  game: GameScore,
-  index: number
-): SideId | null => {
-  // A match tiebreak is the deciding set, written 1–0.
-  if (config.matchTiebreak && index === 2 * config.gamesToWin - 2) {
-    return leader(game);
-  }
-  // The game in play can be to a score of its own (classic squash).
-  const isLive = index === state.games.length - 1;
-  return isGameWon(game, isLive ? effectiveConfig(state, config) : config);
-};
-
-/** Whether the last game listed is over, and among the games won: more can be
- *  won than are listed, when a match is scored from its second game on. */
+/** Whether the last of `games` is over by the rules, with `unlisted` games won
+ *  besides (`unlistedWins`). */
 const isLastOver = (
   state: RacquetState,
   config: RacquetConfig,
-  { games, gamesWon }: CorrectedScore
+  games: readonly GameScore[],
+  unlisted: GameScore
 ): boolean => {
-  const winners = games.map((game, i) => winnerAt(state, config, game, i));
+  const last = games.length - 1;
+  const game = games[last]!;
+  // A match tiebreak is the deciding set, written 1–0.
+  const wonBefore = plus(unlisted, winsIn(games.slice(0, last)));
+  if (isMatchTiebreakSet(wonBefore, config)) return game.a !== game.b;
+  // The game in play can be to a score of its own (classic squash).
+  const isLive = last === state.games.length - 1;
+  const rules = isLive ? effectiveConfig(state, config) : config;
+  return isGameWon(game, rules) !== null;
+};
+
+/** The games won that the score doesn't list: a match can be scored from its
+ *  second game on. */
+const unlistedWins = (
+  state: RacquetState,
+  config: RacquetConfig
+): GameScore => {
+  const { games, gamesWon } = state;
+  const unlisted = less(gamesWon, winsIn(games));
+  // The last game listed counts unless it's still in play.
+  const isOver =
+    matchWinner(gamesWon, config) !== null ||
+    isLastOver(state, config, games, unlisted);
+  return isOver ? unlisted : less(gamesWon, winsIn(games.slice(0, -1)));
+};
+
+/** Whether the last of `games` is still to begin. One that was at 0–0 already
+ *  can be under way: side-out scores nothing for a lost serve, and a tennis
+ *  set nothing until its first game is won. */
+const isLastUnplayed = (
+  state: RacquetState,
+  games: readonly GameScore[]
+): boolean => {
+  const last = games.length - 1;
   return (
-    !!winners[winners.length - 1] &&
-    total(gamesWon) >= winners.filter(Boolean).length
+    total(games[last]!) === 0 &&
+    (isGameUnplayed(state) || !isSame(state.games[last], ZERO))
   );
 };
 
-/** The games won once `games` is the score: as they stand, moved by each
- *  game whose winner changes. */
+/** The games won once `games` is the score. */
 const gamesWonFor = (
   state: RacquetState,
   config: RacquetConfig,
   games: readonly GameScore[]
 ): GameScore => {
-  const won = { ...state.gamesWon };
-  const live = state.games.length - 1;
-  games.forEach((game, i) => {
-    const before = state.games[i];
-    if (isSame(game, before)) return;
-    const wasOver = i < live || isLastOver(state, config, state);
-    const was = before && wasOver ? leader(before) : null;
-    // Whatever its score, a game is over once the next one is under way.
-    const isLeft = total(games[i + 1] ?? ZERO) > 0;
-    const now =
-      winnerAt(state, config, game, i) ?? (isLeft ? leader(game) : null);
-    if (was) won[key(was)] -= 1;
-    if (now) won[key(now)] += 1;
-  });
-  const cap = (n: number) => Math.min(Math.max(n, 0), config.gamesToWin);
-  return { a: cap(won.a), b: cap(won.b) };
+  const isAsItWas = (game: GameScore | undefined, i: number) =>
+    isSame(game, state.games[i]);
+  if (games.every(isAsItWas)) return state.gamesWon;
+  // A game is over once the next one is under way, whatever its score. That
+  // leaves the last one played: over as it was or, once edited, by the rules.
+  const played = isLastUnplayed(state, games) ? games.slice(0, -1) : games;
+  const last = played.length - 1;
+  const wasLeft = last < state.games.length - 1;
+  const unlisted = unlistedWins(state, config);
+  const isOver =
+    (wasLeft && isAsItWas(played[last], last)) ||
+    isLastOver(state, config, played, unlisted);
+  const won = plus(unlisted, winsIn(isOver ? played : played.slice(0, -1)));
+  return {
+    a: Math.min(won.a, config.gamesToWin),
+    b: Math.min(won.b, config.gamesToWin),
+  };
 };
 
 /** The score the form asks for. The games won follow the scores typed, until
@@ -128,11 +157,9 @@ const opening = (
 ) => {
   const isByScore =
     config.scoring === 'tennis' || config.serveRule === 'alternate';
-  const winnerBefore = index > 0 ? leader(games[index - 1]!) : null;
-  const serverSide =
-    index === 0
-      ? state.matchInitialServer
-      : (winnerBefore ?? state.servingSide);
+  const { a, b } = games[index - 1] ?? ZERO;
+  const winnerBefore = a > b ? 'A' : b > a ? 'B' : state.servingSide;
+  const serverSide = index === 0 ? state.matchInitialServer : winnerBefore;
   return { opensGame: true, ...(!isByScore && { serverSide }) };
 };
 
@@ -146,23 +173,24 @@ export const correctionEvent = (
   const { games, gamesWon } = score;
   const last = games.length - 1;
   const isMatchOver = matchWinner(gamesWon, config) !== null;
-  const isBetweenGames = !isMatchOver && isLastOver(state, config, score);
-  // At 0–0 a game can be under way: side-out scores nothing for a lost
-  // serve, and a tennis set has none until its first game is won.
-  const isUnderWay =
-    last === state.games.length - 1 &&
-    total(state.games[last]!) === 0 &&
-    !isGameUnplayed(state);
+  // A last game that's over is played on in when it's left out of those won.
+  const isBetweenGames =
+    !isMatchOver &&
+    isLastOver(state, config, games, unlistedWins(state, config)) &&
+    total(gamesWon) >= total(winsIn(games));
   const opensGame =
-    isBetweenGames ||
-    (!isMatchOver && total(games[last]!) === 0 && !isUnderWay);
+    isBetweenGames || (!isMatchOver && isLastUnplayed(state, games));
+  // The sheet edits games and sets: the points stay with the game in play.
+  const isSameGame =
+    games.length === state.games.length &&
+    !isBetweenGames &&
+    isMatchOver === (matchWinner(state.gamesWon, config) !== null);
   return {
     type: 'score.correct',
     games,
     gamesWon,
-    // The sheet edits games and sets: the points of the game in play stay.
     ...(config.scoring === 'tennis' && {
-      points: isBetweenGames ? ZERO : state.points,
+      points: isSameGame ? state.points : ZERO,
     }),
     ...(opensGame
       ? opening(state, config, games, isBetweenGames ? last + 1 : last)

@@ -20,6 +20,13 @@ const LOGGED: Record<string, object> = {
     gamesWon: { a: 0, b: 0 },
     opensGame: false,
   },
+  // Game 1 is reset.
+  z: {
+    type: 'score.correct',
+    games: [{ a: 0, b: 0 }],
+    gamesWon: { a: 0, b: 0 },
+    opensGame: true,
+  },
 };
 
 function sheets(preset: SportPresetId, winners: string) {
@@ -66,6 +73,13 @@ describe('gameSheets', () => {
     expect(out.map((s) => [s.title, s.marks.length])).toEqual([
       ['Game 1, rally by rally', 23],
       ['Game 2, rally by rally', 3],
+    ]);
+  });
+
+  it('starts over with a game that is reset', () => {
+    const out = sheets('badminton-21', `${'A'.repeat(21)}zBAB`);
+    expect(out.map((s) => [s.title, s.marks.length])).toEqual([
+      ['Game 1, rally by rally', 3],
     ]);
   });
 

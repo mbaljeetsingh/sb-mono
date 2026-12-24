@@ -492,6 +492,32 @@ const opensByRule = (
 ): boolean =>
   cfg.scoring !== 'side-out' || wonBy === null || s.servingSide === wonBy;
 
+/** The log with the score of one game set by hand, as the form does it. */
+const corrected = (
+  played: RacquetEvent[],
+  cfg: RacquetConfig,
+  game: number,
+  { a, b }: { a: number; b: number }
+): RacquetEvent[] => {
+  const s = reduce(played, cfg);
+  const rows = correctionCells(s.games);
+  rows[game] = { a: String(a), b: String(b) };
+  const score = correctionFrom(s, cfg, rows, null);
+  return [...played, stamp(correctionEvent(s, cfg, score))];
+};
+
+/** The score and who has won what. Between two games is the same place as the
+ *  second before its first rally. */
+const standing = (s: RacquetState) => {
+  const isYetToBegin = isGameUnplayed(s);
+  return {
+    games: isYetToBegin ? s.games.slice(0, -1) : s.games,
+    gamesWon: s.gamesWon,
+    isInPlay: !s.matchOver && !s.betweenGames && !isYetToBegin,
+    winner: s.winner,
+  };
+};
+
 /** Fields owned by events that don't touch the score. */
 const scoring = ({
   names: _n,
@@ -724,6 +750,74 @@ describe.each(IDS)('%s', (id) => {
             { ...scoring(replayed), ...ends },
             { ...scoring(s), ...ends }
           );
+        });
+      }),
+      { numRuns: RUNS.cheap }
+    );
+  });
+
+  test('a mistaken correction that is put right leaves the score as it was', () => {
+    const mistakeArb = fc.record({
+      game: fc.nat(),
+      isSwapped: fc.boolean(),
+      a: fc.nat({ max: 25 }),
+      b: fc.nat({ max: 25 }),
+    });
+    fc.assert(
+      fc.property(matchArb(cfg), fc.nat(), mistakeArb, (spec, pick, wrong) => {
+        const log = asScored(buildLog(spec, cfg), cfg);
+        eachStop(log, cfg, pick, ({ played, s }) => {
+          // A correction reopens a match that was ended early.
+          if (s.endReason) return;
+          const at = wrong.game % s.games.length;
+          const isLast = at === s.games.length - 1;
+          // 9–8 in classic squash doesn't say if the game is to 9 or to 10.
+          if (isLast && s.gameTarget === 10) return;
+          const right = s.games[at]!;
+          const typed = wrong.isSwapped ? { a: right.b, b: right.a } : wrong;
+          const mistaken = corrected(played, cfg, at, typed);
+          const { betweenGames, matchOver } = reduce(mistaken, cfg);
+          // Points and a lost serve don't show in the scores typed. They go
+          // with one that ends the game in play, starts it over, or leaves it
+          // for the one before (level, so nobody has won that yet).
+          const isLevel = typed.a === typed.b;
+          const hidden =
+            betweenGames || matchOver || isLevel || isLast
+              ? { points: { a: 0, b: 0 }, hasLostServe: false }
+              : {};
+          const putRight = reduce(corrected(mistaken, cfg, at, right), cfg);
+          check(
+            'put right',
+            standing({ ...putRight, ...hidden }),
+            standing({ ...s, ...hidden })
+          );
+        });
+      }),
+      { numRuns: RUNS.cheap }
+    );
+  });
+
+  test('a last point that is taken back goes on from there', () => {
+    const wins = ({ gamesWon: { a, b } }: RacquetState) => a + b;
+    const points = { a: 0, b: 0 };
+    fc.assert(
+      fc.property(matchArb(cfg), (spec) => {
+        const log = asScored(buildLog(spec, cfg), cfg);
+        const played: RacquetEvent[] = [];
+        reduceEach(log, cfg, (before, s, ev) => {
+          played.push(ev);
+          if (wins(s) === wins(before)) return;
+          // Classic squash: 9–8 doesn't say that it was to 10.
+          if (before.gameTarget === 10) return;
+          const last = s.games.length - 1;
+          const back = corrected(played, cfg, last, before.games[last]!);
+          const taken = reduce(back, cfg);
+          check('taken back', standing(taken), standing({ ...before, points }));
+          check('its points', taken.points, points);
+          // In tennis it takes more than a point to win it again.
+          if (cfg.scoring === 'tennis') return;
+          const again = reduce([...back, stamp(ev)], cfg);
+          check('played again', standing(again), standing(s));
         });
       }),
       { numRuns: RUNS.cheap }

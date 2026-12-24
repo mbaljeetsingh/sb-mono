@@ -32,9 +32,12 @@ const eventsOf = (line: string, isDoubles: boolean): NewRacquetEvent[] =>
 const matchAt = (
   line: string,
   preset: SportPresetId = 'badminton-21',
-  isDoubles = false
+  {
+    isDoubles = false,
+    ...format
+  }: { isDoubles?: boolean; gamesToWin?: number } = {}
 ) => {
-  const { config } = getPreset(preset);
+  const config = { ...getPreset(preset).config, ...format };
   let log: NewRacquetEvent[] = [
     matchStartEvent('A', isDoubles),
     ...eventsOf(line, isDoubles),
@@ -160,6 +163,12 @@ describe('correcting the score', () => {
       '21-0 20-0, won 1-0, in play, A serves',
     ],
     [
+      'the game in play back to its start',
+      'A*21 | A*3 B*5',
+      { 2: '0-0' },
+      '21-0 0-0, won 1-0, in play, A serves',
+    ],
+    [
       'a game left behind, to a score that ends none',
       'A*21 | B*3',
       { 1: '20-15' },
@@ -186,6 +195,22 @@ describe('correcting the score', () => {
     );
   });
 
+  it('puts right a mistake that ended the match', () => {
+    const match = matchAt('A*21 | B*21 | A*21').correct({ 2: '21-19' });
+    expect(read(match.correct({ 2: '19-21' }).state())).toBe(
+      '21-0 19-21 21-0, won 2-1, A won the match'
+    );
+    // Official pickleball, with one serve lost in game 3: game 2 is over,
+    // whatever its score.
+    const third = matchAt('A*11 | B*12 | A', 'pickleball-official');
+    expect(read(third.correct({ 2: '1-0' }).state())).toBe(
+      '11-0 1-0, won 2-0, A won the match'
+    );
+    expect(read(third.correct({ 2: '0-11' }).state())).toBe(
+      '11-0 0-11, won 1-1, between games, B serves'
+    );
+  });
+
   describe('with the games won typed too', () => {
     it('takes them as typed: a match scored from its second game on', () => {
       const match = matchAt('B*3 A*5').correct({}, '1-0');
@@ -197,7 +222,9 @@ describe('correcting the score', () => {
 
     it('counts a game stopped early, and only once', () => {
       const match = matchAt('B*15 A*21 |').correct({ 1: '18-15' }, '1-0');
-      expect(read(match.state())).toBe('18-15 0-0, won 1-0, in play, A serves');
+      const stopped = '18-15 0-0, won 1-0, in play, A serves';
+      expect(read(match.state())).toBe(stopped);
+      expect(read(match.play('B*3').reset().state())).toBe(stopped);
       expect(read(match.correct({ 1: '21-15' }).state())).toBe(
         '21-15 0-0, won 1-0, in play, A serves'
       );
@@ -205,7 +232,9 @@ describe('correcting the score', () => {
 
     it('plays on in a game that they leave out', () => {
       const match = matchAt('B*15 A*20').correct({ 1: '21-15' }, '0-0');
-      expect(read(match.state())).toBe('21-15, won 0-0, in play, A serves');
+      const played = '21-15, won 0-0, in play, A serves';
+      expect(read(match.state())).toBe(played);
+      expect(read(match.correct({}).state())).toBe(played);
       expect(read(match.correct({ 1: '21-16' }).state())).toBe(
         '21-16, won 1-0, between games, A serves'
       );
@@ -238,7 +267,9 @@ describe('correcting the score', () => {
 
   it('leaves the serve alone at 0–0 once a game is under way', () => {
     // Official pickleball: A won game 1 and lost its one serve of game 2.
-    const match = matchAt('A*11 | B', 'pickleball-official', true);
+    const match = matchAt('A*11 | B', 'pickleball-official', {
+      isDoubles: true,
+    });
     expect(read(match.state())).toBe('11-0 0-0, won 1-0, in play, B serves');
     expect(read(match.correct({ 1: '11-4' }).state())).toBe(
       '11-4 0-0, won 1-0, in play, B serves'
@@ -263,15 +294,7 @@ describe('correcting the score', () => {
     }
   });
 
-  it('knows a set tiebreak, a match tiebreak and set two', () => {
-    const sets = 'A*24 | B*24';
-    const tiebreak = matchAt(`${sets} | A*10`, 'tennis-match-tiebreak');
-    expect(read(tiebreak.state())).toBe(
-      '6-0 0-6 1-0, won 2-1, A won the match'
-    );
-    expect(read(tiebreak.correct({ 3: '0-1' }).state())).toBe(
-      '6-0 0-6 0-1, won 1-2, B won the match'
-    );
+  it('knows set two in classic squash', () => {
     const level = 'A*8 B B*8';
     const setTwo = matchAt(level, 'squash-classic').log({
       type: 'game.target',
@@ -299,15 +322,50 @@ describe('correcting a tennis score', () => {
     );
   });
 
-  it('keeps the first game of a set, with its points', () => {
-    const state = at(`${FIRST_SET} | A A B`).correct({ 1: '6-3' }).state();
-    expect(read(state)).toBe('6-3 0-0, won 1-0, in play, B serves');
-    expect(state.points).toEqual({ a: 2, b: 1 });
+  it.each(['6-3', '5-3'])(
+    'keeps the first game of a set, with its points, after %s',
+    (first) => {
+      const state = at(`${FIRST_SET} | A A B`).correct({ 1: first }).state();
+      expect(read(state)).toContain(`${first} 0-0, won 1-0, in play`);
+      expect(state.points).toEqual({ a: 2, b: 1 });
+    }
+  );
+
+  it('goes back to a set that is level, without the points played since', () => {
+    const state = at(`${FIRST_SET} | A A B`).correct({ 1: '5-5' }).state();
+    expect(read(state)).toMatch(/^5-5, won 0-0, in play/);
+    expect(state.points).toEqual({ a: 0, b: 0 });
+  });
+
+  it('knows a match tiebreak by the sets won before it', () => {
+    const preset = 'tennis-match-tiebreak';
+    const decided = matchAt('A*24 | B*24 | A*10', preset);
+    expect(read(decided.state())).toBe('6-0 0-6 1-0, won 2-1, A won the match');
+    expect(read(decided.correct({ 3: '0-1' }).state())).toBe(
+      '6-0 0-6 0-1, won 1-2, B won the match'
+    );
+    // Its first set isn't listed, only counted.
+    const joined = matchAt('', preset).correct({}, '1-0').play('B*24 | A*10');
+    expect(read(joined.state())).toBe('0-6 1-0, won 2-1, A won the match');
+    expect(read(joined.correct({ 2: '0-1' }).state())).toBe(
+      '0-6 0-1, won 1-2, B won the match'
+    );
+    // A match of one set has none.
+    const oneSet = matchAt('A*12 B*4', preset, { gamesToWin: 1 });
+    expect(read(oneSet.correct({ 1: '3-2' }).state())).toMatch(
+      /^3-2, won 0-0, in play/
+    );
   });
 
   it('drops the points of a game that the set ends with', () => {
     const match = at('B*16 A*20 A A').correct({ 1: '6-4' });
     expect(read(match.state())).toMatch(/^6-4, won 1-0, between games/);
+    expect(match.state().points).toEqual({ a: 0, b: 0 });
+  });
+
+  it('drops the points that won the match, once it is in play again', () => {
+    const match = at('A*24 | A*24').correct({ 2: '5-0' });
+    expect(read(match.state())).toMatch(/^6-0 5-0, won 1-0, in play/);
     expect(match.state().points).toEqual({ a: 0, b: 0 });
   });
 });

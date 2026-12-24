@@ -9,6 +9,7 @@
 // log, so it needs nothing here.
 
 import {
+  isGameUnplayed,
   isTypedLog,
   type RacquetConfig,
   type RacquetEvent,
@@ -55,6 +56,11 @@ export function runOfPlay(
     const ev = events[i]!;
     const winner = rallyWinner(ev);
     const next = reduceRacquet(events.slice(0, i + 1), config);
+    // A game set back to 0–0 starts over.
+    if (ev.type === 'score.correct' && isGameUnplayed(next)) {
+      marks = [];
+      intervalAfter = null;
+    }
     if (!winner || prev.matchOver) {
       prev = next;
       continue;

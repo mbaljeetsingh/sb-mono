@@ -30,6 +30,7 @@ export {
   formatHeadline,
   effectiveConfig,
   gameTierOf,
+  isGameUnplayed,
   isMatchTiebreakSet,
   isTiebreakScore,
   pointLabel,

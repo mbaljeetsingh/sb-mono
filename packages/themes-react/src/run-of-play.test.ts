@@ -73,6 +73,27 @@ describe('runOfPlay', () => {
     expect(result?.marks).toEqual(['a', 'b', 'b', 'a']);
   });
 
+  it.each([
+    ['while it is played', 'ABA'],
+    ['once it is won', 'A'.repeat(21)],
+  ])('starts over when a game is reset %s', (_, played) => {
+    const reset: NewEvent = {
+      type: 'score.correct',
+      games: [{ a: 0, b: 0 }],
+      gamesWon: { a: 0, b: 0 },
+      opensGame: true,
+    };
+    const events = [start(), ...rallies(played), reset];
+    expect(run('badminton-21', events)).toEqual({
+      marks: [],
+      intervalAfter: null,
+    });
+    expect(run('badminton-21', [...events, ...rallies('BA')])?.marks).toEqual([
+      'b',
+      'a',
+    ]);
+  });
+
   it('has nothing for a result typed in after the match', () => {
     const typed: NewEvent = {
       type: 'score.correct',

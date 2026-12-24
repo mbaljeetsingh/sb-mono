@@ -9,15 +9,23 @@ const names = {
     ({ A1: 'Arjun', A2: 'Ravi', B1: 'Dev', B2: 'Sam' })[`${side}${slot}`]!,
 };
 
+/** What happened, by a letter each; the rest are rallies won. */
+const LOGGED: Record<string, object> = {
+  '|': { type: 'game.end' },
+  // The second game of a tennis set is reset.
+  z: {
+    type: 'score.correct',
+    games: [{ a: 1, b: 0 }],
+    gamesWon: { a: 0, b: 0 },
+    points: { a: 0, b: 0 },
+  },
+};
+
 function sheet(preset: SportPresetId, winners: string, isDoubles = true) {
   const { config, reducer } = getPreset(preset);
   const events = [
     { type: 'match.start', serverSide: 'A', serverCourt: 'right', isDoubles },
-    ...winners
-      .split('')
-      .map((w) =>
-        w === '|' ? { type: 'game.end' } : { type: 'point', side: w }
-      ),
+    ...winners.split('').map((w) => LOGGED[w] ?? { type: 'point', side: w }),
   ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as MatchEvent[];
   return rallySheet(
     events,
@@ -62,6 +70,11 @@ describe('rallySheet', () => {
       { row: 0, text: '30' },
       { row: 1, text: '15' },
     ]);
+  });
+
+  it('starts over with a tennis game that is reset', () => {
+    const s = sheet('tennis-official', 'AAAAAAzB', false);
+    expect(s.marks).toEqual([{ row: 1, text: '15' }]);
   });
 
   it("opens the next set at game 1, not the finished set's games + 1", () => {
