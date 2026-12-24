@@ -685,9 +685,8 @@ describe.each(IDS)('%s', (id) => {
         const then = reduce(log.slice(0, to + 1), cfg);
         const played = log.slice(0, from + 1);
         const { games, endReason } = reduce(played, cfg);
-        // No score says that the match was ended early, nor does 9–8 in classic
-        // squash say if the game is to 9 or to 10.
-        if (endReason || then.gameTarget === 10) return;
+        // No score says that the match was ended early.
+        if (endReason) return;
         const back = withChange(
           typeScore(
             played,
@@ -793,7 +792,7 @@ describe.each(IDS)('%s', (id) => {
         const played: RacquetEvent[] = [];
         reduceEach(log, cfg, (before, s, ev) => {
           played.push(ev);
-          if (wins(s) === wins(before) || before.gameTarget === 10) return;
+          if (wins(s) === wins(before)) return;
           const back = withChange(typeScore(played, cfg, before.games));
           const taken = reduce(back, cfg);
           check('taken back', standing(taken), standing(before));

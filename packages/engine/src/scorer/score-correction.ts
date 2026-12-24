@@ -31,7 +31,6 @@ const ZERO: GameScore = { a: 0, b: 0 };
 export const toCount = (raw: string): number =>
   Math.max(0, Number.parseInt(raw, 10) || 0);
 
-/** The events that leave the score and the serve alone. */
 const ASIDES: ReadonlySet<RacquetEvent['type']> = new Set([
   'sides.swap',
   'timeout.start',
@@ -39,11 +38,15 @@ const ASIDES: ReadonlySet<RacquetEvent['type']> = new Set([
   'suspension.start',
   'suspension.end',
 ] as const);
+/** Leaves the score and the serve alone. */
+const isAside = (event: RacquetEvent): boolean =>
+  ASIDES.has(event.type) ||
+  (event.type === 'penalty' && event.card === 'yellow');
 
 /** The last correction, while nothing has been scored since, and the log
  *  without it. */
 const lastTyped = (events: readonly RacquetEvent[]) => {
-  const at = events.findLastIndex(({ type }) => !ASIDES.has(type));
+  const at = events.findLastIndex((event) => !isAside(event));
   const last = events[at];
   return last?.type === 'score.correct' && last.typedGames
     ? {

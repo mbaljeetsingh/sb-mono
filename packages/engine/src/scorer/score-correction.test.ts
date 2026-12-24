@@ -263,6 +263,17 @@ describe('correcting the score', () => {
     expect(read(setTwo().correct({ 1: '7-9' }).state())).toBe(
       '7-9, won 0-1, between games, B serves'
     );
+    // Over at 10: back at 8–all it is still to 10, also once the next game is
+    // listed.
+    for (const line of ['B*2', 'B*2 |']) {
+      const back = setTwo().play(line).correct({ 1: '8-8' }).play('B');
+      expect(read(back.state())).toBe('8-9, won 0-0, in play, B serves');
+    }
+    // The next game is to 9 again.
+    const next = setTwo().play('B*2').correct({ 1: '9-10' }).play('B*9');
+    expect(read(next.state())).toBe(
+      '9-10 0-9, won 0-2, between games, B serves'
+    );
     // Chosen in game 2, and not for game 1.
     const second = matchAt('A*9 | A*8 B B*8', 'squash-classic');
     second.add({ type: 'game.target', to: 10 }).correct({ 1: '9-8', 2: '0-0' });
@@ -292,17 +303,18 @@ describe('a correction that is put right', () => {
     );
   });
 
-  it('leaves nothing of it past a change of ends or a timeout', () => {
+  it('leaves nothing of it past a change of ends, a timeout or a warning', () => {
     const match = matchAt('A*21 | B*21 | B*3 A*5');
     const before = match.log();
     match.correct({ 2: '21-15' }).add({ type: 'sides.swap' });
     match.add({ type: 'timeout.start', side: 'A', kind: 'medical' });
+    match.add({ type: 'penalty', side: 'A', card: 'yellow' });
     match.correct({ 2: '0-21' });
     expect(read(match.state())).toBe(
       '21-0 0-21 5-3, won 1-1, in play, A serves'
     );
     expect(match.state().sidesSwapped).toBe(true);
-    expect(match.log()).toHaveLength(before.length + 2);
+    expect(match.log()).toHaveLength(before.length + 3);
   });
 
   it('is logged only when something else is typed', () => {

@@ -700,19 +700,23 @@ const isAtZero = ({ a, b }: GameScore) => a === 0 && b === 0;
 const leader = ({ a, b }: GameScore): SideId | null =>
   a > b ? 'A' : b > a ? 'B' : null;
 
-/** Classic squash's set one or set two, for the game it was chosen in and only
- *  while that is past 8–all. */
+/** Classic squash's set one or set two, only while the game is past 8–all: the
+ *  one chosen in the game in play. A finished game tells by its score, as only
+ *  set two goes that far. */
 const targetAt = (
   state: RacquetState,
   index: number,
   { a, b }: GameScore,
   cfg: RacquetConfig
-): number | null =>
-  index === state.games.length - 1 &&
-  !!cfg.setChoiceAt &&
-  Math.min(a, b) >= cfg.setChoiceAt
-    ? state.gameTarget
-    : null;
+): number | null => {
+  const at = cfg.setChoiceAt;
+  if (!at || Math.min(a, b) < at) return null;
+  if (index === state.games.length - 1 && state.gameTarget) {
+    return state.gameTarget;
+  }
+  const was = state.games[index] ?? ZERO;
+  return Math.max(was.a, was.b) === at + 2 ? at + 2 : null;
+};
 
 /** Who has won a game at this score, with `gamesWon` won before it. */
 const winnerByRules = (
@@ -799,7 +803,7 @@ function applyTypedScore(
     inTiebreak:
       !winner &&
       (isMatchTiebreakSet(gamesWon, cfg) || isTiebreakScore(game, cfg)),
-    gameTarget: targetAt(state, index, game, cfg),
+    gameTarget: betweenGames ? null : targetAt(state, index, game, cfg),
     atInterval: false,
     endsChange: false,
   };
@@ -834,6 +838,7 @@ function applyTypedScore(
   return {
     ...next,
     ...freshGameFields(state, cfg),
+    gameTarget: next.gameTarget,
     servingSide: server ?? state.servingSide,
   };
 }
