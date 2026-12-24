@@ -74,6 +74,9 @@ export function undoSummary(
   if (event.type === 'game.end') {
     return `Start of ${unitNoun(config)} ${after.games.length}`;
   }
+  if (event.type === 'partners.swap') {
+    return `Partner swap, ${team(event.side)}`;
+  }
   if (event.type !== 'point') return 'Score correction';
   const isTennisGameWon =
     config.scoring === 'tennis' && after.points.a + after.points.b === 0;

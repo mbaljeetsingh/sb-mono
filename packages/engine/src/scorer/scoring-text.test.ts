@@ -61,6 +61,15 @@ describe('undoSummary', () => {
     );
   });
 
+  it('describes undoing a swap of partners', () => {
+    const m = match('badminton-21', `${'A'.repeat(21)}|`);
+    const swap = { type: 'partners.swap', side: 'B', id: 'swap', ts: 99_000 };
+    const events = [...m.events, swap] as MatchEvent[];
+    expect(undoSummary(events, m.reduce, m.config, team)).toBe(
+      'Partner swap, Dev / Sam'
+    );
+  });
+
   it('reads tennis points, and a won game as a game', () => {
     const m = match('tennis-official', 'AAB', false);
     expect(undoSummary(m.events, m.reduce, m.config, team)).toBe(

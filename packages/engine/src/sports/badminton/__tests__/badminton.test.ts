@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { RacquetEvent, SideId } from '../../racquet-shared';
 import { applyUndo, badminton15, badminton21, reduce } from '../index';
+import { getPreset } from '../../../registry';
 
 let nextId = 0;
 const ev = (
@@ -835,36 +836,31 @@ describe('badminton doubles — partners trade places between games', () => {
     expect(serve(...swapped, point('A'), reset)).toBe('A2→B1');
   });
 
-  it('holds when the start of the game is undone, and the game starts again', () => {
-    const undone = applyUndo([start('A'), ...game2, swap('A')]);
-    expect(undone.map((e) => e.type)).not.toContain('game.end');
-    expect(serve(...undone.slice(1), ev('game.end'))).toBe('A2→B1');
+  it('is a step of its own to undo, before the start of its game', () => {
+    const log = [start('A'), ...game2, swap('A')];
+    const undone = applyUndo(log);
+    expect(undone).toEqual(log.slice(0, -1));
+    expect(applyUndo(undone)).toEqual(log.slice(0, -2));
   });
 
-  it('counts for the coming game at once when it is logged between games', () => {
-    expect(serve(...game('A'), swap('A'))).toBe('A2→B1');
-    // A rally opens the next game too.
-    expect(serve(...game('A'), swap('A'), point('A'))).toBe('A2→B2');
-  });
-
-  it('waits for its game when the last rally before it is played again', () => {
-    const again = applyUndo(applyUndo([start('A'), ...game2, swap('A')]));
-    const at20 = again.slice(1);
-    expect(play(at20).games).toEqual([{ a: 20, b: 0 }]);
-    expect(serve(...at20, point('A'), ev('game.end'))).toBe('A2→B1');
+  it.each([
+    ['tennis-official', 24],
+    ['table-tennis', 11],
+  ] as const)('is ignored in %s', (preset, rallies) => {
+    const config = { ...getPreset(preset).config, doubles: true };
+    const won = points(Array<SideId>(rallies).fill('A'));
+    const log = [start('A'), ...won, ev('game.end')];
+    expect(reduce(log, config).games).toHaveLength(2);
+    expect(reduce([...log, swap('A')], config)).toEqual(reduce(log, config));
   });
 
   it.each([
     ['in the first game', []],
-    ['once a game is under way', [...game2, point('A')]],
-  ])('moves nobody %s, only in the next one', (_, events) => {
-    expect(serve(...events, swap('A'))).toBe(serve(...events));
-    expect(serve(...events, swap('A'), ev('game.end'))).toBe('A2→B1');
-  });
-
-  it('is ignored after the match', () => {
-    const over = [...game2, ev('walkover', { winner: 'A' })];
-    expect(play([...over, swap('A')])).toEqual(play(over));
+    ['between games', game('A')],
+    ['once the game is under way', [...game2, point('A')]],
+    ['after the match', [...game2, ev('walkover', { winner: 'A' })]],
+  ])('is ignored %s', (_, events) => {
+    expect(play([...events, swap('A')])).toEqual(play(events));
   });
 });
 

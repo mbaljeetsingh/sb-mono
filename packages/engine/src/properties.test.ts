@@ -492,7 +492,8 @@ describe.each(IDS)('%s', (id) => {
   test('undo returns to the exact state before the undone event', () => {
     const undoable = fc.oneof(
       sideArb.map((side): Draft => ({ type: 'point', side })),
-      fc.constant<Draft>({ type: 'game.end' })
+      fc.constant<Draft>({ type: 'game.end' }),
+      sideArb.map((side): Draft => ({ type: 'partners.swap', side }))
     );
     fc.assert(
       fc.property(
@@ -660,8 +661,7 @@ describe('generated matches reach every rule', () => {
         )
           seen.add('set choice');
         if (m.target !== null) seen.add('set two chosen');
-        if (m.rallies === 0 && (m.rightSlot.a === 2 || m.rightSlot.b === 2))
-          seen.add('partners swap');
+        if (m.opening.a === 2 || m.opening.b === 2) seen.add('partners swap');
       }
     }
     const want = ['won on court', 'level at deuce', 'ended early'];

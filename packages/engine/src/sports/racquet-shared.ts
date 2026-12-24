@@ -29,8 +29,9 @@ export type SideId = 'A' | 'B';
 type OpensGame = {
   /**
    * Doubles: the scorer that opened this game logs a swap of partners
-   * (`partners.swap`). An older one renamed the players instead, so its log
-   * can't say which partner played the games before.
+   * (`partners.swap`), in the sports that have one. An older one renamed the
+   * players instead, so its log can't say which partner played the games
+   * before.
    */
   logsPartnerSwaps?: boolean;
 };
@@ -85,10 +86,8 @@ export type RacquetEvent =
   | (BaseEvent & {
       /**
        * Doubles: `side`'s partners trade service courts, so the other one
-       * starts this game and the games after it on the right. Written only
-       * where `canLogPartnerSwap` says so. Undo can take back the start of
-       * its game and rallies before it, but not the swap: in a game under
-       * way it waits for the next one.
+       * starts this game and the games after it on the right. Only valid
+       * where `canLogPartnerSwap` says so; ignored anywhere else.
        */
       type: 'partners.swap';
       side: SideId;
@@ -668,31 +667,23 @@ export const isGameUnplayed = (state: RacquetState): boolean => {
 };
 
 /**
- * Whether partners who trade service courts are in this match's log
- * (`partners.swap`): in doubles, where the match record says who served each
- * rally. Tennis scoring keeps no record by player, so there the scorer trades
- * their names in the match's row. Table tennis logs its own choice
- * (`serve.choose`).
- */
-export const logsPartnerSwaps = (
-  state: RacquetState,
-  cfg: RacquetConfig
-): boolean =>
-  state.doubles && cfg.scoring !== 'tennis' && cfg.serveRule !== 'alternate';
-
-/**
- * Whether partners may trade service courts now, as a logged event: before
- * the first rally of any game but the first (between games, of the coming
- * one). In the first game nothing is written under their names yet, so there
- * the scorer trades those.
+ * Whether partners may trade service courts now as a logged `partners.swap`:
+ * before the first rally of any game but the first, where the match record
+ * says who served each rally. The rest trade their names in the match's row,
+ * which changes no record: in the first game nothing is written under them
+ * yet, and tennis scoring keeps none by player. Table tennis logs its own
+ * choice (`serve.choose`).
  */
 export const canLogPartnerSwap = (
   state: RacquetState,
   cfg: RacquetConfig
 ): boolean =>
-  logsPartnerSwaps(state, cfg) &&
+  state.doubles &&
+  cfg.scoring !== 'tennis' &&
+  cfg.serveRule !== 'alternate' &&
   !state.matchOver &&
-  (state.betweenGames || (state.games.length > 1 && isGameUnplayed(state)));
+  state.games.length > 1 &&
+  isGameUnplayed(state);
 
 /**
  * Display label for a tennis point tally: 0 / 15 / 30 / 40 / AD, or the raw
@@ -796,10 +787,12 @@ export const unitNoun = (cfg: RacquetConfig): 'set' | 'game' =>
 /**
  * Trim the most recent state-changing event so callers can re-reduce for a true undo.
  *
- * Recognized as "the last thing the operator did": point | game.end | score.correct.
+ * Recognized as "the last thing the operator did": point | game.end |
+ * score.correct | partners.swap.
  * Undoing a `score.correct` reverts the snapshot — without this, Undo after a
  * correction silently no-ops because the correction keeps stomping the trimmed
- * point's contribution on every replay.
+ * point's contribution on every replay. A `partners.swap` belongs to the start
+ * of its game: left in the log once that is undone, it would act on another.
  *
  * Pure: returns a new array.
  */
@@ -808,7 +801,12 @@ export const trimLastPointOrGameEnd = (
 ): RacquetEvent[] => {
   for (let i = events.length - 1; i >= 0; i--) {
     const t = events[i]!.type;
-    if (t === 'point' || t === 'game.end' || t === 'score.correct') {
+    if (
+      t === 'point' ||
+      t === 'game.end' ||
+      t === 'score.correct' ||
+      t === 'partners.swap'
+    ) {
       return [...events.slice(0, i), ...events.slice(i + 1)];
     }
   }

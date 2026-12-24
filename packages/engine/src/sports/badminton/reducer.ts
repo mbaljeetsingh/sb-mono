@@ -38,7 +38,6 @@ import {
   isGameWon,
   isMatchTiebreakSet,
   isTiebreakScore,
-  logsPartnerSwaps,
   other,
   slotInCourt,
   tennisGameWinner,
@@ -217,17 +216,13 @@ function applyEvent(
     }
 
     case 'partners.swap': {
-      if (state.matchOver || !logsPartnerSwaps(state, cfg)) return state;
+      if (!canLogPartnerSwap(state, cfg)) return state;
       const team = key(ev.side);
       const startsOnRight = {
         ...state.startsOnRight,
         [team]: state.startsOnRight[team] === 1 ? 2 : 1,
       };
-      return {
-        ...state,
-        startsOnRight,
-        ...(canLogPartnerSwap(state, cfg) && { partnerOnRight: startsOnRight }),
-      };
+      return { ...state, startsOnRight, partnerOnRight: startsOnRight };
     }
 
     case 'walkover':

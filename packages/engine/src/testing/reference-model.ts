@@ -184,10 +184,14 @@ const swapPartners = (m: Model, scorer: SideId, cfg: RacquetConfig) =>
         [k(scorer)]: m.rightSlot[k(scorer)] === 1 ? 2 : 1,
       };
 
-/** Partners may trade places between games in the sports where the serve
- *  moves them: not under tennis scoring, nor in table tennis. */
+/** Partners may trade places before the first rally of any game but the
+ *  first, in the sports where the serve moves them (not tennis scoring, not
+ *  table tennis). */
 export const canTradePlaces = (m: Model, cfg: RacquetConfig): boolean =>
   m.doubles &&
+  m.games.length > 1 &&
+  m.rallies === 0 &&
+  !m.betweenGames &&
   !m.matchOver &&
   cfg.scoring !== 'tennis' &&
   cfg.serveRule !== 'alternate';
@@ -370,10 +374,7 @@ export const step = (m: Model, ev: RacquetEvent, cfg: RacquetConfig): Model => {
         ...m.opening,
         [team]: m.opening[team] === 1 ? 2 : 1,
       } as Model['opening'];
-      // Not in the first game, nor after a game's first rally: from the next.
-      const isAtOnce =
-        m.rallies === 0 && (m.betweenGames || m.games.length > 1);
-      return { ...m, opening, rightSlot: isAtOnce ? opening : m.rightSlot };
+      return { ...m, opening, rightSlot: opening };
     }
     case 'walkover':
       return end(m, 'walkover', ev.winner);
