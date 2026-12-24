@@ -67,7 +67,7 @@ export function SheetCard({
       )}
     >
       <header className="flex items-baseline justify-between gap-4">
-        <h2 className="text-base font-bold">{sheet.title}</h2>
+        <h2 className="shrink-0 text-base font-bold">{sheet.title}</h2>
         <p className="hidden truncate text-[13px] text-muted-foreground sm:block">
           {sheet.note}
         </p>
