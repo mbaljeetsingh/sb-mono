@@ -68,12 +68,25 @@ export function RegularLayout({ view }: { view: ScoringView }) {
         overlay={slots.overlay}
       />
       {slots.context}
-      <div className="flex h-52 shrink-0 gap-4">
-        <RallySheetCard {...parts.sheet} className="min-w-0 flex-[2]" />
-        <div className="flex min-w-0 flex-1 flex-col gap-3">
+      {/* A third of a tablet can be too narrow for the call and for the bar
+          after a game, so their column has a least width, and the sheet gives
+          way. Higher than usual, the row grows and the court gives way:
+          nothing here may end up below the edge. */}
+      <div className="flex min-h-53 shrink-0 gap-4">
+        <RallySheetCard
+          {...parts.sheet}
+          className="min-w-0 flex-[2] max-[700px]:hidden"
+        />
+        <div className="flex min-w-96 flex-1 flex-col gap-3">
           {slots.guard ?? (
             <>
-              <CallCard {...parts.call} className="flex-1" />
+              {/* Takes what Undo leaves and never asks for more, so the
+                  court doesn't jump at a long call. The least height above
+                  holds two lines of one, with the sentence under it. */}
+              <CallCard
+                {...parts.call}
+                className="min-h-0 grow basis-0 overflow-hidden"
+              />
               {parts.canScore && (
                 <UndoButton
                   summary={parts.undo}

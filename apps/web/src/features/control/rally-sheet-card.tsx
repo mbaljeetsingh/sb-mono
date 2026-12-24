@@ -7,9 +7,14 @@ import {
 } from '@sb/engine';
 import type { MatchEvent } from '@sb/sync';
 import { useEffect, useMemo, useRef } from 'react';
+import { useElementSize } from '@/hooks/use-element-size';
 import { cn } from '@/lib/utils';
 
 const MIN_COLUMNS = 24;
+
+/** The longest call in big type: any score ("14 serving 12") and a short name.
+ *  "Advantage Muhammad" no longer fits on one line of the card. */
+const LONGEST_BIG_CALL = 14;
 
 // The live game's score sheet under the court on tablets and desktops. It
 // scrolls to keep the latest rally in view.
@@ -45,29 +50,32 @@ export function SheetCard({
   sheet: RallySheet;
   className?: string;
 }) {
+  const card = useElementSize<HTMLElement>();
   const scroller = useRef<HTMLDivElement>(null);
   const count = sheet.marks.length;
   const columns = Math.max(count + 1, MIN_COLUMNS);
   // Bring the latest rally and the next empty column into view, no further:
   // the sheet pads to MIN_COLUMNS, and scrolling to its very end hid the
-  // first rallies of a game behind empty columns.
+  // first rallies of a game behind empty columns. Again when the width
+  // changes: a tablet was turned, or the sheet had no room until now.
   useEffect(() => {
     const el = scroller.current;
     if (!el) return;
     const shown = ((count + 1) * el.scrollWidth) / columns;
     el.scrollLeft = Math.max(0, shown - el.clientWidth);
-  }, [count, columns]);
+  }, [count, columns, card.width]);
   const teamBreak = sheet.rows.findIndex((r) => r.side === 'B');
 
   return (
     <section
+      ref={card.ref}
       className={cn(
         'flex min-w-0 flex-col gap-2 rounded-2xl bg-card px-4 pt-3 pb-4 text-card-foreground',
         className
       )}
     >
       <header className="flex items-baseline justify-between gap-4">
-        <h2 className="text-base font-bold">{sheet.title}</h2>
+        <h2 className="shrink-0 text-base font-bold">{sheet.title}</h2>
         <p className="hidden truncate text-[13px] text-muted-foreground sm:block">
           {sheet.note}
         </p>
@@ -143,12 +151,19 @@ export function CallCard({
   return (
     <section
       className={cn(
-        'flex flex-col justify-center gap-1 rounded-2xl bg-card px-5 py-4 text-card-foreground',
+        'flex flex-col justify-center gap-1 rounded-2xl bg-card px-5 py-3 text-card-foreground',
         className
       )}
     >
       <span className="text-sm text-muted-foreground">Umpire's call</span>
-      <span className="text-4xl leading-none font-extrabold tracking-tight">
+      <span
+        className={cn(
+          'shrink-0 font-extrabold tracking-tight',
+          text.length > LONGEST_BIG_CALL
+            ? 'line-clamp-3 text-2xl leading-tight'
+            : 'text-4xl leading-none'
+        )}
+      >
         {text}
       </span>
       <span className="truncate text-[15px] text-muted-foreground">
