@@ -738,10 +738,10 @@ const isWon = (state: RacquetState): boolean =>
   state.matchOver && (state.endReason ?? 'normal') === 'normal';
 
 /**
- * What the games typed come to. A game is over once a later one has a score,
- * whatever its own, and goes to the side ahead. The last one with a score is
- * over if the rules say so, or if it was over and is left alone; the next one,
- * at 0–0, is listed once it is.
+ * What the games typed come to. They were played up to the last one that has a
+ * score, or that was over and is left alone. The ones before that are over,
+ * whatever their score, and go to the side ahead. That one is over if it was
+ * already, or if the rules say so; then the next one, at 0–0, is listed.
  */
 function readTyped(
   state: RacquetState,
@@ -750,15 +750,17 @@ function readTyped(
 ) {
   const finished =
     state.betweenGames || isWon(state) ? state.games : state.games.slice(0, -1);
-  const lastPlayed = typed.findLastIndex((game) => !isAtZero(game));
+  const isLeftAlone = ({ a, b }: GameScore, i: number) =>
+    finished[i]?.a === a && finished[i].b === b;
+  const lastPlayed = typed.findLastIndex(
+    (game, i) => !isAtZero(game) || isLeftAlone(game, i)
+  );
   const games: GameScore[] = [];
   let gamesWon = ZERO;
   let isOver = true;
   for (const [i, game] of typed.slice(0, lastPlayed + 1).entries()) {
     if (matchWinner(gamesWon, cfg)) break;
-    const was = finished[i];
-    const isKnownOver =
-      i < lastPlayed || (was?.a === game.a && was.b === game.b);
+    const isKnownOver = i < lastPlayed || isLeftAlone(game, i);
     const gameTarget = targetAt(state, i, game, cfg);
     const winner = isKnownOver
       ? leader(game)

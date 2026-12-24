@@ -438,6 +438,14 @@ describe('resetting a game', () => {
     expect(read(match.state())).toBe('10-15 0-0, won 0-1, in play, B serves');
   });
 
+  it('stays in its place after a game that nobody played', () => {
+    const match = () =>
+      matchAt('A*21 | B*21 | A*5').correct({ 2: '0-0' }).play('B');
+    const expected = '21-0 0-0 0-0, won 1-0, in play, B serves';
+    expect(read(match().reset().state())).toBe(expected);
+    expect(read(match().correct({ 3: '0-0' }).state())).toBe(expected);
+  });
+
   it('has nothing to do where none has begun', () => {
     for (const match of [
       matchAt(''),
