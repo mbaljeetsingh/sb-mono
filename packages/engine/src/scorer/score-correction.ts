@@ -31,11 +31,26 @@ const ZERO: GameScore = { a: 0, b: 0 };
 export const toCount = (raw: string): number =>
   Math.max(0, Number.parseInt(raw, 10) || 0);
 
-/** The games typed last, while nothing has happened since. */
+/** The events that leave the score and the serve alone. */
+const ASIDES: ReadonlySet<RacquetEvent['type']> = new Set([
+  'sides.swap',
+  'timeout.start',
+  'timeout.end',
+  'suspension.start',
+  'suspension.end',
+] as const);
+
+/** The last correction, while nothing has been scored since, and the log
+ *  without it. */
 const lastTyped = (events: readonly RacquetEvent[]) => {
-  const last = events[events.length - 1];
+  const at = events.findLastIndex(({ type }) => !ASIDES.has(type));
+  const last = events[at];
   return last?.type === 'score.correct' && last.typedGames
-    ? { games: last.typedGames, isReset: !!last.startsOver }
+    ? {
+        games: last.typedGames,
+        isReset: !!last.startsOver,
+        rest: events.filter((_, i) => i !== at),
+      }
     : null;
 };
 
@@ -58,16 +73,28 @@ const noChange = (log: RacquetEvent[], config: RacquetConfig): ScoreChange => ({
   state: reduce(log, config),
 });
 
+const logged = (
+  log: RacquetEvent[],
+  config: RacquetConfig,
+  event: Omit<Correction, 'id' | 'ts'>
+) => ({
+  log,
+  event,
+  state: reduce([...log, { ...event, id: '', ts: 0 }], config),
+});
+
 const change = (
   log: RacquetEvent[],
   config: RacquetConfig,
   typed: Pick<Correction, 'typedGames' | 'startsOver' | 'reason'>
 ): ScoreChange => {
-  const event = { type: 'score.correct' as const, ...typed };
-  const state = reduce(
-    [...log, { ...event, games: [], gamesWon: ZERO, id: '', ts: 0 }],
-    config
-  );
+  const type = 'score.correct' as const;
+  const { event, state } = logged(log, config, {
+    type,
+    ...typed,
+    games: [],
+    gamesWon: ZERO,
+  });
   const { games, gamesWon, points } = state;
   const isTennis = config.scoring === 'tennis';
   return {
@@ -93,12 +120,11 @@ export const typeScore = (
     return noChange(log, config);
   }
   const last = lastTyped(events);
-  if (last) {
-    const before = log.slice(0, -1);
-    if (isSame(typed, reduce(before, config).games)) {
-      return noChange(before, config);
-    }
-    if (!last.isReset) return change(before, config, { typedGames: typed });
+  if (last && isSame(typed, reduce(last.rest, config).games)) {
+    return noChange(last.rest, config);
+  }
+  if (last && !last.isReset) {
+    return change(last.rest, config, { typedGames: typed });
   }
   return change(log, config, { typedGames: typed });
 };
@@ -122,10 +148,6 @@ export const resetGame = (
   if (state.betweenGames || state.matchOver || points.a + points.b === 0) {
     return noChange(log, config);
   }
-  const event = { type: 'score.correct' as const, games, gamesWon, reason };
-  return {
-    log,
-    event: { ...event, points: ZERO },
-    state: { ...state, points: ZERO },
-  };
+  const type = 'score.correct' as const;
+  return logged(log, config, { type, games, gamesWon, points: ZERO, reason });
 };

@@ -23,6 +23,14 @@ const LOGGED: Record<string, object> = {
       { a: 0, b: 0 },
     ],
   },
+  // Nothing was played at all.
+  n: {
+    type: 'score.correct',
+    typedGames: [
+      { a: 0, b: 0 },
+      { a: 0, b: 0 },
+    ],
+  },
   // Game 1 is reset.
   z: { type: 'score.correct', typedGames: [{ a: 0, b: 0 }], startsOver: true },
 };
@@ -80,6 +88,15 @@ describe('gameSheets', () => {
       ['Game 1, rally by rally', 23],
       ['Game 2, rally by rally', 1],
     ]);
+  });
+
+  it('drops the games that a correction went back before', () => {
+    const [won, lost] = ['A'.repeat(21), 'B'.repeat(21)];
+    const back = sheets('badminton-21', `${won}|${lost}|BBBc`);
+    expect(back.map((s) => [s.title, s.marks.length])).toEqual([
+      ['Game 1, rally by rally', 21],
+    ]);
+    expect(sheets('badminton-21', `${'A'.repeat(21)}|n`)).toEqual([]);
   });
 
   it('starts over with a game that is reset', () => {

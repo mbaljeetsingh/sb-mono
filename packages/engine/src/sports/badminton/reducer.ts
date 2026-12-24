@@ -704,11 +704,11 @@ const leader = ({ a, b }: GameScore): SideId | null =>
  *  while that is past 8–all. */
 const targetAt = (
   state: RacquetState,
-  row: number,
+  index: number,
   { a, b }: GameScore,
   cfg: RacquetConfig
 ): number | null =>
-  row === state.games.length - 1 &&
+  index === state.games.length - 1 &&
   !!cfg.setChoiceAt &&
   Math.min(a, b) >= cfg.setChoiceAt
     ? state.gameTarget
@@ -729,30 +729,29 @@ const winnerByRules = (
     : tennisGameWinner(game, cfg.matchTiebreak);
 };
 
+/** Won by playing it, not ended early. */
+const isWon = (state: RacquetState): boolean =>
+  state.matchOver && (state.endReason ?? 'normal') === 'normal';
+
 /**
- * What the games typed come to. A game is over once a later one is under way,
- * whatever its score, and goes to the side ahead. The last one is over if the
- * rules say so, or if it was over and is left alone. A row at 0–0 is a game
- * nobody played: after the last one it's the next to begin, once that is over,
- * and anywhere else it's taken out.
+ * What the games typed come to. A game is over once a later one has a score,
+ * whatever its own, and goes to the side ahead. The last one with a score is
+ * over if the rules say so, or if it was over and is left alone; the next one,
+ * at 0–0, is listed once it is.
  */
 function readTyped(
   state: RacquetState,
   typed: readonly GameScore[],
   cfg: RacquetConfig
 ) {
-  const isWon = state.matchOver && (state.endReason ?? 'normal') === 'normal';
   const finished =
-    state.betweenGames || isWon ? state.games : state.games.slice(0, -1);
-  const lastPlayed = typed.map((game) => !isAtZero(game)).lastIndexOf(true);
+    state.betweenGames || isWon(state) ? state.games : state.games.slice(0, -1);
+  const lastPlayed = typed.findLastIndex((game) => !isAtZero(game));
   const games: GameScore[] = [];
   let gamesWon = ZERO;
   let isOver = true;
-  /** The place, in what was typed, of the last game listed. */
-  let row = typed.length - 1;
-
-  for (const [i, game] of typed.entries()) {
-    if (isAtZero(game) || matchWinner(gamesWon, cfg)) continue;
+  for (const [i, game] of typed.slice(0, lastPlayed + 1).entries()) {
+    if (matchWinner(gamesWon, cfg)) break;
     const was = finished[i];
     const isKnownOver =
       i < lastPlayed || (was?.a === game.a && was.b === game.b);
@@ -763,17 +762,12 @@ function readTyped(
     if (winner) gamesWon = bump(gamesWon, winner);
     isOver = isKnownOver || winner !== null;
     games.push(game);
-    row = i;
   }
-
   const winner = matchWinner(gamesWon, cfg);
   const isNextListed = !winner && isOver && lastPlayed < typed.length - 1;
-  if (isNextListed) {
-    games.push(ZERO);
-    row = typed.length - 1;
-  }
+  if (isNextListed) games.push(ZERO);
   const betweenGames = !winner && isOver && !isNextListed;
-  return { games, gamesWon, winner, betweenGames, row };
+  return { games, gamesWon, winner, betweenGames };
 }
 
 /** Who serves first in the game to begin: the winner of the one before. */
@@ -793,9 +787,10 @@ function applyTypedScore(
   startsOver: boolean,
   cfg: RacquetConfig
 ): RacquetState {
-  const { row, ...score } = readTyped(state, typed, cfg);
+  const score = readTyped(state, typed, cfg);
   const { games, gamesWon, winner, betweenGames } = score;
-  const last = games[games.length - 1]!;
+  const index = games.length - 1;
+  const game = games[index]!;
   const next: RacquetState = {
     ...state,
     ...score,
@@ -803,19 +798,19 @@ function applyTypedScore(
     endReason: winner ? 'normal' : null,
     inTiebreak:
       !winner &&
-      (isMatchTiebreakSet(gamesWon, cfg) || isTiebreakScore(last, cfg)),
-    gameTarget: targetAt(state, row, last, cfg),
+      (isMatchTiebreakSet(gamesWon, cfg) || isTiebreakScore(game, cfg)),
+    gameTarget: targetAt(state, index, game, cfg),
     atInterval: false,
     endsChange: false,
   };
 
-  const isSameGame = row === state.games.length - 1 && !startsOver;
+  const isSameGame = index === state.games.length - 1 && !startsOver;
   const wasToBegin = state.betweenGames || isGameUnplayed(state);
   // At 0–0 a game can be under way: a lost serve scores nothing in side-out,
   // nor do a tennis set's first points.
   const isUnderWay =
-    isSameGame && !wasToBegin && isAtZero(state.games[row] ?? ZERO);
-  const isToBegin = betweenGames || (isAtZero(last) && !isUnderWay);
+    isSameGame && !wasToBegin && isAtZero(state.games[index] ?? ZERO);
+  const isToBegin = betweenGames || (isAtZero(game) && !isUnderWay);
   // The same game goes on as it was. One still to begin does too: partners may
   // have traded places since, or a red card left the loser with the serve.
   const goesOn = isToBegin
@@ -827,13 +822,15 @@ function applyTypedScore(
     // Points stay in the tennis game they were played in, unless that is now a
     // tiebreak, or no longer one, or was the last of the match.
     const isSamePoints =
-      next.matchOver === state.matchOver &&
+      isWon(next) === isWon(state) &&
       tennisTierOf(next, cfg) === tennisTierOf(state, cfg);
     return { ...next, points: isSamePoints ? state.points : ZERO };
   }
   // The winner of a game had the serve at its end: for the next one, or for
   // the same one when that isn't over after all.
-  const server = isToBegin ? openerOf(next) : leader(state.games[row] ?? ZERO);
+  const server = isToBegin
+    ? openerOf(next)
+    : leader(state.games[index] ?? ZERO);
   return {
     ...next,
     ...freshGameFields(state, cfg),

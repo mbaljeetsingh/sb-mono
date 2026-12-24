@@ -168,10 +168,10 @@ describe('correcting the score', () => {
       '0-0, won 0-0, in play, A serves',
     ],
     [
-      'a game that nobody played, by clearing it',
+      'a game that nobody played, which stays in its place',
       'A*21 | B*21 | A*5',
       { 2: '0-0' },
-      '21-0 5-0, won 1-0, in play, A serves',
+      '21-0 0-0 5-0, won 1-0, in play, A serves',
     ],
   ])('sets %s', (_, line, typed, expected) => {
     expect(read(matchAt(line).correct(typed).state())).toBe(expected);
@@ -292,6 +292,19 @@ describe('a correction that is put right', () => {
     );
   });
 
+  it('leaves nothing of it past a change of ends or a timeout', () => {
+    const match = matchAt('A*21 | B*21 | B*3 A*5');
+    const before = match.log();
+    match.correct({ 2: '21-15' }).add({ type: 'sides.swap' });
+    match.add({ type: 'timeout.start', side: 'A', kind: 'medical' });
+    match.correct({ 2: '0-21' });
+    expect(read(match.state())).toBe(
+      '21-0 0-21 5-3, won 1-1, in play, A serves'
+    );
+    expect(match.state().sidesSwapped).toBe(true);
+    expect(match.log()).toHaveLength(before.length + 2);
+  });
+
   it('is logged only when something else is typed', () => {
     const match = matchAt('A*21 | A*21 | A').correct({});
     expect(match.log().some(({ type }) => type === 'score.correct')).toBe(
@@ -331,6 +344,19 @@ describe('correcting a tennis score', () => {
     const state = at(`${FIRST_SET} | A A B`).correct({ 1: '6-3' }).state();
     expect(read(state)).toContain('6-3 0-0, won 1-0, in play');
     expect(state.points).toEqual({ a: 2, b: 1 });
+  });
+
+  it('keeps them in a match that was ended early', () => {
+    const match = at(`${FIRST_SET} | A A B`);
+    match.add({ type: 'retirement', retiring: 'B' }).correct({ 1: '6-3' });
+    expect(read(match.state())).toContain('6-3 0-0, won 1-0, in play');
+    expect(match.state().points).toEqual({ a: 2, b: 1 });
+  });
+
+  it('goes back into a set, while the next has only points', () => {
+    const state = at(`${FIRST_SET} | A A B`).correct({ 1: '5-4' }).state();
+    expect(read(state)).toMatch(/^5-4, won 0-0, in play/);
+    expect(state.points).toEqual({ a: 0, b: 0 });
   });
 
   it('drops the points of a game that is over, or not in play', () => {

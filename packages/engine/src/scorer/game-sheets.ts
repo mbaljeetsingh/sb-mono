@@ -19,17 +19,20 @@ export function gameSheets(
   names: Names
 ): RallySheet[] {
   if (config.scoring === 'tennis') return [];
-  const cuts: number[] = [];
+  // By the game's place in the match. A correction can go back into one: its
+  // later sheet has it all, and those after it are gone until they're played.
+  const sheets: RallySheet[] = [];
+  const draw = (game: number, cut: number) => {
+    const log = events.slice(0, cut);
+    sheets[game - 1] = rallySheet(log, reduce, config, names);
+  };
   let at = 0;
+  let last = 1;
   reduceEach(events, config, (before, after) => {
-    if (after.games.length > before.games.length) cuts.push(at);
+    if (after.games.length > before.games.length) draw(last, at);
+    last = after.games.length;
     at += 1;
   });
-  // A correction can go back into a game: its later sheet has it all.
-  const sheets = new Map<string, RallySheet>();
-  for (const cut of [...cuts, events.length]) {
-    const sheet = rallySheet(events.slice(0, cut), reduce, config, names);
-    if (sheet.marks.length) sheets.set(sheet.title, sheet);
-  }
-  return [...sheets.values()];
+  draw(last, events.length);
+  return sheets.slice(0, last).filter((sheet) => sheet.marks.length);
 }

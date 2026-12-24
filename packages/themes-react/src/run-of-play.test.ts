@@ -116,6 +116,12 @@ describe('runOfPlay', () => {
       expect(marks(`${WON}|BAB`, level)).toEqual(['b', 'a', 'b']);
       // Game 2 is over, with no rally in it.
       expect(marks(`${WON}|`, type([21, 0], [2, 21]))).toEqual([]);
+      const emptied = type([21, 0], [0, 0], [1, 2]);
+      expect(marks(`${WON}|${'B'.repeat(21)}|BAB`, emptied)).toEqual([
+        'b',
+        'a',
+        'b',
+      ]);
     });
 
     it('goes back to the rallies of a game that is not over after all', () => {
