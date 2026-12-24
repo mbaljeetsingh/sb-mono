@@ -81,8 +81,8 @@ export function RegularLayout({ view }: { view: ScoringView }) {
           {slots.guard ?? (
             <>
               {/* Takes what Undo leaves and never asks for more, so the
-                  court doesn't jump at a long "Advantage Arjun / Ravi": the
-                  line under the call gives way. */}
+                  court doesn't jump at a long call. The least height above
+                  holds two lines of one, with the sentence under it. */}
               <CallCard
                 {...parts.call}
                 className="min-h-0 grow basis-0 overflow-hidden"
