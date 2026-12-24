@@ -126,14 +126,14 @@ export function useControlActions(
       restart(otherSide(firstServer()));
     },
     swapPartners(side: SideId) {
-      // From the second game on a swap is an event, since renaming would
-      // rewrite who played in earlier games. In table-tennis doubles it is
-      // the serving pair's choice.
+      // Once the match has begun a swap is an event, since renaming would
+      // rewrite who played the rallies before it. In table-tennis doubles it
+      // is the serving pair's choice.
       if (config.serveRule === 'alternate' && state.doubles && !isPreMatch) {
         emit({ type: 'serve.choose', slot: state.serverSlot === 1 ? 2 : 1 });
         return;
       }
-      if (canLogPartnerSwap(state, config)) {
+      if (!isPreMatch && canLogPartnerSwap(state, config)) {
         emit({ type: 'partners.swap', side }, 'select');
         return;
       }

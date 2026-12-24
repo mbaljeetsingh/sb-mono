@@ -137,7 +137,7 @@ export function useScoringParts(
       windows,
       isDoubles: meta.isDoubles,
       isTableTennisChoice,
-      isLogged: canLogPartnerSwap(state, config),
+      isLogged: !windows.isPreMatch && canLogPartnerSwap(state, config),
       canEditMatch: access.canEditMatch,
       players: names.players,
       nearSide,

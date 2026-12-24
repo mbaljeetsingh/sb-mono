@@ -49,8 +49,14 @@ function fakeControl({ canScore = true, isActive = true } = {}) {
   return { control, append, replace };
 }
 
+const RESET_GAME_1: NewRacquetEvent = {
+  type: 'score.correct',
+  games: [{ a: 0, b: 0 }],
+  gamesWon: { a: 0, b: 0 },
+};
+
 /** A doubles match as its scorer's device has it: what an action does lands in
- *  this log and these names. "|" starts the next game. */
+ *  this log and these names. "|" starts the next game, "0" resets game 1. */
 function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   const { config, reducer } = getPreset(preset);
   const events: RacquetEvent[] = [];
@@ -60,11 +66,9 @@ function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   });
   append(matchStartEvent('A', true));
   for (const winner of winners) {
-    append(
-      winner === '|'
-        ? nextGameEvent(true)
-        : { type: 'point', side: winner as SideId }
-    );
+    if (winner === '|') append(nextGameEvent(true));
+    else if (winner === '0') append(RESET_GAME_1);
+    else append({ type: 'point', side: winner as SideId });
   }
   append.mockClear();
   const meta = {
@@ -180,6 +184,12 @@ describe('useControlActions', () => {
 
   it.each<[string, SportPresetId, string, NewRacquetEvent | null]>([
     ['before the match', 'badminton-21', '', null],
+    [
+      'after a reset of game 1',
+      'badminton-21',
+      'AAB0',
+      { type: 'partners.swap', side: 'A' },
+    ],
     ['in tennis', 'tennis-official', `${'A'.repeat(24)}|`, null],
     [
       'in table tennis',
@@ -188,7 +198,7 @@ describe('useControlActions', () => {
       { type: 'serve.choose', slot: 2 },
     ],
   ])(
-    'swapping partners %s trades their names, or logs who serves',
+    'swapping partners %s trades their names, or logs it',
     (_, preset, winners, event) => {
       const { hook, append, meta } = render(doublesMatch(winners, preset));
       act(() => hook.result.current.act.swapPartners('A'));

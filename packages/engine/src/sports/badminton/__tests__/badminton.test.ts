@@ -823,6 +823,13 @@ describe('badminton doubles — partners trade places between games', () => {
     expect(serve(...game2, swap('A'), point('A'), point('B'))).toBe('B2→A2');
   });
 
+  it('before the first rally of game 1 as well, as after a reset', () => {
+    const zero = { games: [{ a: 0, b: 0 }], gamesWon: { a: 0, b: 0 } };
+    const reset = [point('A'), ev('score.correct', zero)];
+    expect(serve(...reset, swap('A'))).toBe('A2→B1');
+    expect(serve(...reset, swap('A'), ...game2)).toBe('A2→B1');
+  });
+
   it('they start the game after it that way too, and this one played again', () => {
     const swapped = [...game2, swap('A')];
     expect(serve(...swapped, ...game('B'), ev('game.end'))).toBe('B1→A2');
@@ -855,7 +862,6 @@ describe('badminton doubles — partners trade places between games', () => {
   });
 
   it.each([
-    ['in the first game', []],
     ['between games', game('A')],
     ['once the game is under way', [...game2, point('A')]],
     ['after the match', [...game2, ev('walkover', { winner: 'A' })]],

@@ -184,12 +184,10 @@ const swapPartners = (m: Model, scorer: SideId, cfg: RacquetConfig) =>
         [k(scorer)]: m.rightSlot[k(scorer)] === 1 ? 2 : 1,
       };
 
-/** Partners may trade places before the first rally of any game but the
- *  first, in the sports where the serve moves them (not tennis scoring, not
- *  table tennis). */
+/** Partners may trade places before the first rally of a game, in the sports
+ *  where the serve moves them (not tennis scoring, not table tennis). */
 export const canTradePlaces = (m: Model, cfg: RacquetConfig): boolean =>
   m.doubles &&
-  m.games.length > 1 &&
   m.rallies === 0 &&
   !m.betweenGames &&
   !m.matchOver &&

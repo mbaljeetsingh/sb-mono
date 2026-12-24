@@ -6,6 +6,11 @@ import { partnerSwaps } from './partner-swaps';
 const players = { a1: 'Arjun', a2: 'Ravi', b1: 'Dev', b2: 'Sam' };
 
 const SWAP_A = { type: 'partners.swap', side: 'A' };
+const RESET_GAME_1 = {
+  type: 'score.correct',
+  games: [{ a: 0, b: 0 }],
+  gamesWon: { a: 0, b: 0 },
+};
 const nextGame = `${'A'.repeat(21)}|`;
 
 /** A match so far: who won each rally, "|" for the start of a game, and what
@@ -27,10 +32,11 @@ function at(preset: SportPresetId, winners: string, since: object[] = []) {
     ...since,
   ].map((e, i) => ({ ...e, id: `e${i}`, ts: i })) as never[];
   const state = reducer(events, { ...config, doubles: true });
+  const windows = swapWindows(events, state);
   return {
     state,
-    windows: swapWindows(events, state),
-    isLogged: canLogPartnerSwap(state, config),
+    windows,
+    isLogged: !windows.isPreMatch && canLogPartnerSwap(state, config),
   };
 }
 
@@ -66,12 +72,15 @@ describe('partnerSwaps', () => {
     }
   });
 
-  it('needs a row editor in the first game, and any scorer after it', () => {
+  it('needs a row editor before the match, and any scorer once it has begun', () => {
     const scorer = { ...base, canEditMatch: false, nearSide: 'A' } as const;
     expect(partnerSwaps({ ...scorer, ...at('badminton-21', '') })).toEqual([]);
-    expect(
-      partnerSwaps({ ...scorer, ...at('badminton-21', nextGame) })
-    ).toHaveLength(2);
+    for (const begun of [
+      at('badminton-21', nextGame),
+      at('badminton-21', 'AAB', [RESET_GAME_1]),
+    ]) {
+      expect(partnerSwaps({ ...scorer, ...begun })).toHaveLength(2);
+    }
   });
 
   it('shows a pair as it stands once they have swapped', () => {

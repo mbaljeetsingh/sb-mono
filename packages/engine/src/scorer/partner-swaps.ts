@@ -6,10 +6,10 @@ export type PartnerSwap = { side: SideId; label: string };
 
 /**
  * The doubles partner-swap buttons: before the first rally and at the start
- * of any later game. A logged swap (`canLogPartnerSwap`) is open to any
- * scorer, one that edits the row only to who may edit it. Table-tennis
- * doubles after game one is different: only the SERVING pair chooses who
- * serves first, an event too.
+ * of any later game. A swap that is logged, once the match has begun
+ * (`canLogPartnerSwap`), is open to any scorer, one that edits the row only
+ * to who may edit it. Table-tennis doubles after game one is different: only
+ * the SERVING pair chooses who serves first, an event too.
  */
 export function partnerSwaps({
   state,

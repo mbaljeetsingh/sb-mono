@@ -668,10 +668,10 @@ export const isGameUnplayed = (state: RacquetState): boolean => {
 
 /**
  * Whether partners may trade service courts now as a logged `partners.swap`:
- * before the first rally of any game but the first, where the match record
- * says who served each rally. The rest trade their names in the match's row,
- * which changes no record: in the first game nothing is written under them
- * yet, and tennis scoring keeps none by player. Table tennis logs its own
+ * before the first rally of a game, where the match record says who served
+ * each rally. The scorer trades their names in the match's row instead where
+ * that changes no record: before the match has begun (`isPreMatchLog`), and
+ * under tennis scoring, which keeps none by player. Table tennis logs its own
  * choice (`serve.choose`).
  */
 export const canLogPartnerSwap = (
@@ -682,7 +682,6 @@ export const canLogPartnerSwap = (
   cfg.scoring !== 'tennis' &&
   cfg.serveRule !== 'alternate' &&
   !state.matchOver &&
-  state.games.length > 1 &&
   isGameUnplayed(state);
 
 /**
