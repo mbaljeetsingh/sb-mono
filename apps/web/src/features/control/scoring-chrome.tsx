@@ -190,8 +190,8 @@ export function TeamsHeading({
 }) {
   return (
     <Tag className={cn('truncate font-bold tracking-tight', className)}>
-      <span className="text-team-a-text">{a}</span>
-      <span className="px-[0.3em] text-foreground">v</span>
+      <span className="text-team-a-text">{a}</span>{' '}
+      <span className="px-[0.09em] text-foreground">v</span>{' '}
       <span className="text-team-b-text">{b}</span>
     </Tag>
   );
