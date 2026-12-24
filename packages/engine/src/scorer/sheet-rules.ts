@@ -1,14 +1,12 @@
 import { getPreset, presetsForSport } from '../registry';
 import type {
-  GameScore,
   RacquetState,
   ScoringMode,
   SideId,
 } from '../sports/racquet-shared';
 
-// The rules and words behind the scorer's sheets (format, score correction,
-// match events) and the result title. Pure, so they're tested apart from the
-// screens.
+// The rules and words behind the scorer's sheets (format, match events) and the
+// result title. Pure, so they're tested apart from the screens.
 
 // ── Format sheet ────────────────────────────────────────────────────────────
 
@@ -38,37 +36,6 @@ export const formatOptions = (
  *  when the match is a single game. */
 export const bestOfFor = (gamesToWin: number): number =>
   gamesToWin >= 2 ? gamesToWin * 2 - 1 : 3;
-
-// ── Score correction ────────────────────────────────────────────────────────
-
-/** One row of the correction form, as typed. */
-export type CorrectionCells = { a: string; b: string };
-
-/** A typed count: a whole number, never negative; junk reads as 0. */
-export const toCount = (raw: string): number =>
-  Math.max(0, Number.parseInt(raw, 10) || 0);
-
-/**
- * The score.correct payload from the form: games with no points dropped,
- * games won capped at what the format allows.
- */
-export const correctionFrom = (
-  rows: readonly CorrectionCells[],
-  won: CorrectionCells,
-  gamesToWin: number
-): { games: GameScore[]; gamesWon: GameScore } => {
-  const cap = (raw: string) => Math.min(toCount(raw), gamesToWin);
-  return {
-    games: rows
-      .map((r) => ({ a: toCount(r.a), b: toCount(r.b) }))
-      .filter((g) => g.a > 0 || g.b > 0),
-    gamesWon: { a: cap(won.a), b: cap(won.b) },
-  };
-};
-
-/** The form's starting cells: the score as it stands. */
-export const correctionCells = (games: readonly GameScore[]) =>
-  games.map((g) => ({ a: String(g.a), b: String(g.b) }));
 
 // ── Match events sheet ──────────────────────────────────────────────────────
 

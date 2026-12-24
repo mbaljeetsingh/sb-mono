@@ -5,6 +5,7 @@ import {
   matchStartEvent,
   type NewRacquetEvent,
   nextGameEvent,
+  resetGame,
   type RacquetEvent,
   type SideId,
   type SportPresetId,
@@ -49,14 +50,8 @@ function fakeControl({ canScore = true, isActive = true } = {}) {
   return { control, append, replace };
 }
 
-const RESET_GAME_1: NewRacquetEvent = {
-  type: 'score.correct',
-  games: [{ a: 0, b: 0 }],
-  gamesWon: { a: 0, b: 0 },
-};
-
 /** A doubles match as its scorer's device has it: what an action does lands in
- *  this log and these names. "|" starts the next game, "0" resets game 1. */
+ *  this log and these names. "|" starts the next game, "0" resets this one. */
 function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   const { config, reducer } = getPreset(preset);
   const events: RacquetEvent[] = [];
@@ -67,7 +62,7 @@ function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
   append(matchStartEvent('A', true));
   for (const winner of winners) {
     if (winner === '|') append(nextGameEvent(true));
-    else if (winner === '0') append(RESET_GAME_1);
+    else if (winner === '0') append(resetGame(events, config).event!);
     else append({ type: 'point', side: winner as SideId });
   }
   append.mockClear();
@@ -90,7 +85,9 @@ function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
       events,
       config,
       append,
-      replace: vi.fn(),
+      replace: vi.fn((next: RacquetEvent[]) => {
+        events.splice(0, events.length, ...next);
+      }),
     },
   } as unknown as ControlMatch;
   /** The match record: each game's players and who started it. */
@@ -102,7 +99,7 @@ function doublesMatch(winners: string, preset: SportPresetId = 'badminton-21') {
     }).map((sheet) =>
       sheet.rows.map(({ name, start }) => (start ? `${name} ${start}` : name))
     );
-  return { control, append, meta, record };
+  return { control, append, events, meta, record };
 }
 
 function setup(options?: { canScore?: boolean; isActive?: boolean }) {
@@ -140,12 +137,39 @@ describe('useControlActions', () => {
     expect(toasts[0]?.kind).toBe('info');
   });
 
-  it('gives corrections the firmer buzz', () => {
-    const { hook, haptics } = setup();
-    act(() =>
-      hook.result.current.act.correctScore([{ a: 1, b: 1 }], { a: 0, b: 0 })
-    );
-    expect(haptics).toEqual(['undo']);
+  it('logs a score set by hand, with the firmer buzz', () => {
+    const { hook, append, haptics } = render(doublesMatch('A'.repeat(20)));
+    const actions = hook.result.current.act;
+    act(() => actions.correctScore([{ a: 21, b: 0 }]));
+    act(() => actions.resetGame());
+    const typed = append.mock.calls.map(([event]) => event);
+    expect(typed).toMatchObject([
+      { typedGames: [{ a: 21, b: 0 }], gamesWon: { a: 1, b: 0 } },
+      { typedGames: [{ a: 0, b: 0 }], gamesWon: { a: 0, b: 0 } },
+    ]);
+    expect(haptics).toEqual(['undo', 'undo']);
+  });
+
+  it('puts a slip right without a trace', () => {
+    const { hook, events } = render(doublesMatch('AAB'));
+    const { correctScore } = hook.result.current.act;
+    const played = [...events];
+    act(() => correctScore([{ a: 21, b: 1 }]));
+    act(() => correctScore([{ a: 1, b: 2 }]));
+    expect(events.slice(0, -1)).toEqual(played);
+    act(() => correctScore([{ a: 2, b: 1 }]));
+    expect(events).toEqual(played);
+  });
+
+  it('leaves the score alone while another device scores', () => {
+    const match = doublesMatch('AAB');
+    match.control.row.scorer.isActive = false;
+    const { hook, events, toasts } = render(match);
+    const played = [...events];
+    act(() => hook.result.current.act.correctScore([{ a: 21, b: 1 }]));
+    act(() => hook.result.current.act.resetGame());
+    expect(events).toEqual(played);
+    expect(toasts).toHaveLength(2);
   });
 
   it("turns a view-only device's court on each tap, even two in a row", () => {

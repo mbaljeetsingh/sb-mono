@@ -1,8 +1,11 @@
 import {
   getPreset,
   type RacquetEvent,
+  resetGame,
+  type ScoreChange,
   type SideId,
   type SportPresetId,
+  typeScore,
 } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
 import { runOfPlay } from './run-of-play';
@@ -71,6 +74,62 @@ describe('runOfPlay', () => {
   it('counts side-outs as rallies under side-out scoring', () => {
     const result = run('pickleball-official', [start(), ...rallies('ABBA')]);
     expect(result?.marks).toEqual(['a', 'b', 'b', 'a']);
+  });
+
+  describe('when the score is set by hand', () => {
+    const { config } = getPreset('badminton-21');
+    const WON = 'A'.repeat(21);
+    /** Rallies by who won them, and "|" for the next game. */
+    const played = (line: string): NewEvent[] =>
+      line
+        .split('')
+        .map((c) => (c === '|' ? { type: 'game.end' } : rally(c as SideId)));
+    const marks = (
+      before: string,
+      set: (events: RacquetEvent[]) => ScoreChange,
+      after = ''
+    ) => {
+      const { log: kept, event } = set(log([start(), ...played(before)]));
+      const events = [...kept, ...(event ? [event] : []), ...played(after)];
+      return run('badminton-21', events)?.marks;
+    };
+    const reset = (events: RacquetEvent[]) => resetGame(events, config);
+    const type =
+      (...games: [a: number, b: number][]) =>
+      (events: RacquetEvent[]) =>
+        typeScore(
+          events,
+          config,
+          games.map(([a, b]) => ({ a, b }))
+        );
+
+    it.each([
+      ['while it is played', 'ABA'],
+      ['once it is won', WON],
+    ])('starts over when a game is reset %s', (_, before) => {
+      expect(marks(before, reset)).toEqual([]);
+      expect(marks(before, reset, 'BA')).toEqual(['b', 'a']);
+    });
+
+    it('goes by the game on show, not by how many are won', () => {
+      const level = type([15, 15], [1, 2]);
+      expect(marks(`${WON}|BAB`, level)).toEqual(['b', 'a', 'b']);
+      // Game 2 is over, with no rally in it.
+      expect(marks(`${WON}|`, type([21, 0], [2, 21]))).toEqual([]);
+      const emptied = type([21, 0], [0, 0], [1, 2]);
+      expect(marks(`${WON}|${'B'.repeat(21)}|BAB`, emptied)).toEqual([
+        'b',
+        'a',
+        'b',
+      ]);
+    });
+
+    it('goes back to the rallies of a game that is not over after all', () => {
+      const back = type([20, 0], [0, 0]);
+      expect(marks(`${WON}|BAB`, back)).toHaveLength(21);
+      expect(marks(`${WON}|BAB`, back, 'A|A')).toEqual(['a']);
+      expect(marks(`${WON}|BAB`, back, 'AA')).toEqual(['a']);
+    });
   });
 
   it('has nothing for a result typed in after the match', () => {

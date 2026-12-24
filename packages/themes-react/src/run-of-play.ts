@@ -9,10 +9,10 @@
 // log, so it needs nothing here.
 
 import {
+  isGameUnplayed,
   isTypedLog,
   type RacquetConfig,
   type RacquetEvent,
-  type RacquetState,
   reduceRacquet,
 } from '@sb/engine';
 import type { SideKey } from './types';
@@ -24,8 +24,6 @@ export type RunOfPlay = {
   /** The interval fell after this many marks; null when it hasn't. */
   intervalAfter: number | null;
 };
-
-const completed = (s: RacquetState) => s.gamesWon.a + s.gamesWon.b;
 
 /** Who a rally-deciding event gave the rally to, or null for events that
  *  aren't rallies. A red card is a fault: the rally goes to the opponent. */
@@ -46,38 +44,28 @@ export function runOfPlay(
   config: RacquetConfig
 ): RunOfPlay | null {
   if (config.scoring === 'tennis') return null;
-  let marks: SideKey[] = [];
-  let intervalAfter: number | null = null;
-  let game = 0;
+  // One strip a game, by its place in the match.
+  const strips: RunOfPlay[] = [];
+  const empty = (): RunOfPlay => ({ marks: [], intervalAfter: null });
   let hasRally = false;
-  let prev = reduceRacquet([], config);
-  for (let i = 0; i < events.length; i++) {
-    const ev = events[i]!;
-    const winner = rallyWinner(ev);
-    const next = reduceRacquet(events.slice(0, i + 1), config);
-    if (!winner || prev.matchOver) {
-      prev = next;
-      continue;
+  let now = reduceRacquet([], config);
+  events.forEach((ev, i) => {
+    const prev = now;
+    now = reduceRacquet(events.slice(0, i + 1), config);
+    const winner = prev.matchOver ? null : rallyWinner(ev);
+    const game = now.games.length - 1;
+    // A game starts here, or starts over; a rally in the break starts one too.
+    if (isGameUnplayed(now) || (winner && prev.betweenGames)) {
+      strips[game] = empty();
     }
-    // A rally belongs to the game that was in play before it: the one that
-    // wins a game still goes on that game's strip.
-    if (completed(prev) !== game) {
-      game = completed(prev);
-      marks = [];
-      intervalAfter = null;
-    }
-    marks.push(winner);
+    if (!winner) return;
     hasRally = true;
-    if (next.atInterval && !prev.atInterval && intervalAfter === null) {
-      intervalAfter = marks.length;
+    const strip = (strips[game] ??= empty());
+    strip.marks.push(winner);
+    if (now.atInterval && !prev.atInterval) {
+      strip.intervalAfter ??= strip.marks.length;
     }
-    prev = next;
-  }
-  if (!hasRally && (prev.matchOver || isTypedLog(events))) return null;
-  // A manual game end or a correction can start the next game with no rally
-  // in it yet: its strip is empty.
-  if (completed(prev) !== game && !prev.betweenGames && !prev.matchOver) {
-    return { marks: [], intervalAfter: null };
-  }
-  return { marks, intervalAfter };
+  });
+  if (!hasRally && (now.matchOver || isTypedLog(events))) return null;
+  return strips[now.games.length - 1] ?? empty();
 }

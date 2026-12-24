@@ -121,6 +121,18 @@ export type RacquetEvent =
       /** Tennis family only: the rally tally inside the current game. Omitted
        * by non-tennis callers and by older logs, which reset it to 0–0. */
       points?: GameScore;
+      /**
+       * The games as the scorer typed them. Who won them, whether the next
+       * one comes now and who serves it are worked out at every replay, by the
+       * format of that moment; `games`, `gamesWon` and `points` only say
+       * what it came to when it was logged, for pages that don't know this
+       * field. Without it those three are the score, whatever they say: logs
+       * from before this existed, and results typed in after the match.
+       */
+      typedGames?: GameScore[];
+      /** "Reset this game": the last game typed starts over, even at 0–0,
+       * where serves can have been lost. */
+      startsOver?: boolean;
       reason?: string;
     })
   | (BaseEvent & {
@@ -493,6 +505,17 @@ export const isGameWon = (
   if (a >= need && a - b >= margin) return 'A';
   if (b >= need && b - a >= margin) return 'B';
   return null;
+};
+
+/** The side with the games to win the match, or null. Level is nobody's, even
+ *  at or above that number: only a slip in a correction can get there. */
+export const matchWinner = (
+  gamesWon: GameScore,
+  cfg: RacquetConfig
+): SideId | null => {
+  const { a, b } = gamesWon;
+  if (a === b || Math.max(a, b) < cfg.gamesToWin) return null;
+  return a > b ? 'A' : 'B';
 };
 
 /**

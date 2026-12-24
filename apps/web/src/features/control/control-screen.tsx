@@ -156,7 +156,6 @@ export function ControlScreen({
       guard: parts.boundary && (
         <GameEndBar
           boundary={parts.boundary}
-          events={events}
           breakSeconds={parts.breakSeconds}
           onUndo={act.undo}
           onNext={state.matchOver ? onFinish : act.startNextGame}
@@ -185,13 +184,12 @@ export function ControlScreen({
       <ScoreCorrectSheet
         open={sheet === 'correct'}
         onOpenChange={close}
-        games={state.games}
-        gamesWon={state.gamesWon}
-        gamesToWin={config.gamesToWin}
+        events={events}
+        config={config}
         unit={parts.unit}
         names={names.teamNames}
-        onApply={(games, gamesWon) => {
-          act.correctScore(games, gamesWon);
+        onApply={(games) => {
+          act.correctScore(games);
           setSheet(null);
         }}
       />

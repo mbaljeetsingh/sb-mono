@@ -35,9 +35,11 @@ import {
   effectiveConfig,
   initialRacquetState,
   isDeuceScore,
+  isGameUnplayed,
   isGameWon,
   isMatchTiebreakSet,
   isTiebreakScore,
+  matchWinner,
   other,
   slotInCourt,
   tennisGameWinner,
@@ -285,8 +287,22 @@ function applyEvent(
       return { ...state, cards, ...endedBy('default', other(ev.side)) };
     }
 
-    case 'score.correct':
-      return applyCorrection(state, ev, cfg);
+    case 'score.correct': {
+      if (!ev.typedGames?.length) return applyCorrection(state, ev, cfg);
+      const next = applyTypedScore(
+        state,
+        ev.typedGames,
+        ev.startsOver ?? false,
+        cfg
+      );
+      // Every game past the interval has had it, and no other.
+      const { intervalAt } = cfg;
+      intervalSeen.clear();
+      next.games.forEach(({ a, b }, i) => {
+        if (intervalAt && Math.max(a, b) >= intervalAt) intervalSeen.add(i);
+      });
+      return next;
+    }
 
     default:
       return state;
@@ -670,6 +686,160 @@ function applyCorrection(
     points: { a: 0, b: 0 },
     inTiebreak: false,
     gameTarget: keepsTarget ? state.gameTarget : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// A score typed by the scorer
+// ---------------------------------------------------------------------------
+
+const ZERO: GameScore = { a: 0, b: 0 };
+const isAtZero = ({ a, b }: GameScore) => a === 0 && b === 0;
+
+/** The side ahead: once a game is over, the one that won it. */
+const leader = ({ a, b }: GameScore): SideId | null =>
+  a > b ? 'A' : b > a ? 'B' : null;
+
+/** Classic squash's set one or set two, only while the game is past 8–all: the
+ *  one chosen in the game in play. A finished game tells by its score, as only
+ *  set two goes that far. */
+const targetAt = (
+  state: RacquetState,
+  index: number,
+  { a, b }: GameScore,
+  cfg: RacquetConfig
+): number | null => {
+  const at = cfg.setChoiceAt;
+  if (!at || Math.min(a, b) < at) return null;
+  if (index === state.games.length - 1 && state.gameTarget) {
+    return state.gameTarget;
+  }
+  const was = state.games[index] ?? ZERO;
+  return Math.max(was.a, was.b) === at + 2 ? at + 2 : null;
+};
+
+/** Who has won a game at this score, with `gamesWon` won before it. */
+const winnerByRules = (
+  game: GameScore,
+  gamesWon: GameScore,
+  cfg: RacquetConfig
+): SideId | null => {
+  if (!cfg.matchTiebreak || !isMatchTiebreakSet(gamesWon, cfg)) {
+    return isGameWon(game, cfg);
+  }
+  // A match tiebreak is a set of its own, written 1–0 or as it was played.
+  return game.a + game.b === 1
+    ? leader(game)
+    : tennisGameWinner(game, cfg.matchTiebreak);
+};
+
+/** Won by playing it, not ended early. */
+const isWon = (state: RacquetState): boolean =>
+  state.matchOver && (state.endReason ?? 'normal') === 'normal';
+
+/**
+ * What the games typed come to: they were played up to the first one that isn't
+ * over. A game is over, whatever its score, once a later one has a score, or if
+ * it was over and is left alone; it goes to the side ahead. For any other the
+ * rules decide.
+ */
+function readTyped(
+  state: RacquetState,
+  typed: readonly GameScore[],
+  cfg: RacquetConfig
+) {
+  // An old correction can have ended the match with the next game listed.
+  const isLastOver =
+    (state.betweenGames || isWon(state)) && !isAtZero(liveGame(state));
+  const finished = isLastOver ? state.games : state.games.slice(0, -1);
+  const lastScored = typed.findLastIndex((game) => !isAtZero(game));
+  const games: GameScore[] = [];
+  let gamesWon = ZERO;
+  let isOver = true;
+  for (const [i, game] of typed.entries()) {
+    const was = finished[i];
+    const isKnownOver =
+      i < lastScored || (was?.a === game.a && was.b === game.b);
+    const gameTarget = targetAt(state, i, game, cfg);
+    const winner = isKnownOver
+      ? leader(game)
+      : winnerByRules(game, gamesWon, effectiveConfig({ gameTarget }, cfg));
+    if (winner) gamesWon = bump(gamesWon, winner);
+    isOver = isKnownOver || winner !== null;
+    games.push(game);
+    if (!isOver || matchWinner(gamesWon, cfg)) break;
+  }
+  const winner = matchWinner(gamesWon, cfg);
+  return { games, gamesWon, winner, betweenGames: isOver && !winner };
+}
+
+/** Who serves first in the game to begin: the last side to win one. */
+const openerOf = (state: RacquetState): SideId | null => {
+  const before = state.games.slice(0, liveGameIndex(state));
+  const won = before.findLast((game) => leader(game));
+  return won ? leader(won) : state.matchInitialServer;
+};
+
+/**
+ * The score as the scorer typed it, game by game. The event says no more than
+ * that. What follows from it is worked out here, so that a format picked later
+ * judges it the way it judges the rallies.
+ */
+function applyTypedScore(
+  state: RacquetState,
+  typed: readonly GameScore[],
+  startsOver: boolean,
+  cfg: RacquetConfig
+): RacquetState {
+  const score = readTyped(state, typed, cfg);
+  const { games, gamesWon, winner, betweenGames } = score;
+  const index = games.length - 1;
+  const game = games[index]!;
+  const next: RacquetState = {
+    ...state,
+    ...score,
+    matchOver: winner !== null,
+    endReason: winner ? 'normal' : null,
+    inTiebreak:
+      !winner &&
+      (isMatchTiebreakSet(gamesWon, cfg) || isTiebreakScore(game, cfg)),
+    gameTarget: betweenGames ? null : targetAt(state, index, game, cfg),
+    atInterval: false,
+    endsChange: false,
+  };
+
+  const isSameGame = index === state.games.length - 1 && !startsOver;
+  const wasToBegin = state.betweenGames || isGameUnplayed(state);
+  // At 0–0 a game can be under way: a lost serve scores nothing in side-out,
+  // nor do a tennis set's first points.
+  const isUnderWay =
+    isSameGame && !wasToBegin && isAtZero(state.games[index] ?? ZERO);
+  const isToBegin = betweenGames || (isAtZero(game) && !isUnderWay);
+  // The same game goes on as it was. One still to begin does too: partners may
+  // have traded places since, or a red card left the loser with the serve.
+  const goesOn = isToBegin
+    ? wasToBegin &&
+      liveGameIndex(next) === liveGameIndex(state) &&
+      openerOf(next) === openerOf(state)
+    : isSameGame;
+  if (goesOn) {
+    // Points stay in the tennis game they were played in, unless that is now a
+    // tiebreak, or no longer one, or was the last of the match.
+    const isSamePoints =
+      isWon(next) === isWon(state) &&
+      tennisTierOf(next, cfg) === tennisTierOf(state, cfg);
+    return { ...next, points: isSamePoints ? state.points : ZERO };
+  }
+  // The winner of a game had the serve at its end: for the next one, or for
+  // the same one when that isn't over after all.
+  const server = isToBegin
+    ? openerOf(next)
+    : leader(state.games[index] ?? ZERO);
+  return {
+    ...next,
+    ...freshGameFields(state, cfg),
+    gameTarget: next.gameTarget,
+    servingSide: server ?? state.servingSide,
   };
 }
 

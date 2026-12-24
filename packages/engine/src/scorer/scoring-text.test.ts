@@ -193,6 +193,47 @@ describe('gameEndBoundary', () => {
     expect(bar.isMatchOver).toBe(false);
   });
 
+  it('takes back a correction, not a point, when that ended the game', () => {
+    const m = match('badminton-21', 'A'.repeat(19) + 'B'.repeat(21));
+    const fix = {
+      type: 'score.correct',
+      typedGames: [{ a: 21, b: 19 }],
+      id: 'fix',
+      ts: 99_000,
+    };
+    const events = [...m.events, fix] as MatchEvent[];
+    const state = m.reduce([...events], m.config);
+    const bar = gameEndBoundary(events, m.reduce, m.config, state, team);
+    expect(bar.winner?.side).toBe('A');
+    expect(bar.undoLabel).toBe('Undo correction');
+    expect(bar.backTo).toBe('Back to 19–21');
+    expect(undoSummary(events, m.reduce, m.config, team)).toBe(
+      'Score correction'
+    );
+  });
+
+  it('counts the break from what ended the game', () => {
+    const m = match('badminton-21', 'A'.repeat(20));
+    const after = (...events: object[]) => {
+      const log = [...m.events, ...events].map((event, i) => ({
+        ...event,
+        id: `e${i}`,
+        ts: i,
+      })) as MatchEvent[];
+      const state = m.reduce([...log], m.config);
+      return gameEndBoundary(log, m.reduce, m.config, state, team).breakSince;
+    };
+    const wins = { type: 'point', side: 'A' };
+    const typed = { type: 'score.correct', typedGames: [{ a: 21, b: 1 }] };
+    const timeout = { type: 'timeout.start', side: 'A', kind: 'medical' };
+    // The match.start and 20 rallies come first.
+    expect(after(wins, typed, timeout)).toBe(21);
+    expect(after(timeout, typed)).toBe(22);
+    expect(after(timeout, { type: 'penalty', side: 'B', card: 'red' })).toBe(
+      22
+    );
+  });
+
   it('lists the games once the match is over', () => {
     const m = match('badminton-21', `${'A'.repeat(21)}|${'A'.repeat(21)}`);
     const bar = gameEndBoundary(m.events, m.reduce, m.config, m.state, team);

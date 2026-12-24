@@ -1,4 +1,5 @@
 import { applyUndo as applyRacquetUndo } from '../sports/badminton';
+import { reduceEach } from '../sports/badminton/reducer';
 import {
   type RacquetConfig,
   type RacquetEvent,
@@ -47,6 +48,17 @@ export function scoreLine(
   return `${scoreLabel(state, config, first)}–${scoreLabel(state, config, second)}`;
 }
 
+/** The rally, start of a game, correction or swap that the engine's undo takes
+ *  back, and its place in the log; null when there is none. */
+function undone(
+  events: readonly RacquetEvent[]
+): { event: RacquetEvent; index: number } | null {
+  const trimmed = applyRacquetUndo([...events]);
+  const index = events.findIndex((event, i) => trimmed[i]?.id !== event.id);
+  const event = events[index];
+  return event ? { event, index } : null;
+}
+
 /** What Undo removes, in words: "Point to Arjun / Ravi, 14–12". null when
  *  there is nothing it would undo. */
 export function undoSummary(
@@ -65,11 +77,9 @@ export function undoSummary(
     lastPointWinner(log) ?? state.winner ?? 'A'
   );
   if (early) return early.summary;
-  const trimmed = applyRacquetUndo([...log]);
-  if (trimmed.length === log.length) return null;
-  const index = log.findIndex((event, i) => trimmed[i]?.id !== event.id);
-  const event = log[index];
-  if (!event) return null;
+  const last = undone(log);
+  if (!last) return null;
+  const { event, index } = last;
   const after = reduce(log.slice(0, index + 1), config);
   if (event.type === 'game.end') {
     return `Start of ${unitNoun(config)} ${after.games.length}`;
@@ -258,13 +268,28 @@ export type GameEndBoundary = {
   lead: string;
   winner: { side: SideId; name: string } | null;
   detail: string;
-  /** "Undo point", or "Undo walkover" when the match ended early. */
+  /** "Undo point", "Undo correction", or "Undo walkover" when the match ended
+   *  early. */
   undoLabel: string;
   /** "Back to 20–19": the score Undo returns to. */
   backTo: string;
   isMatchOver: boolean;
+  /** When the break between games began. */
+  breakSince: number | null;
   /** "Start game 3", or "Finish" once the match is over. */
   nextLabel: string;
+};
+
+/** When the last game ended: at a rally, a red card or a correction. */
+const breakSince = (
+  events: readonly RacquetEvent[],
+  config: RacquetConfig
+): number | null => {
+  let since: number | null = null;
+  reduceEach(events, config, (before, after, event) => {
+    if (after.betweenGames && !before.betweenGames) since = event.ts;
+  });
+  return since;
 };
 
 /** The game-end bar's words, from the log: who won what, the standing, the
@@ -278,7 +303,10 @@ export function gameEndBoundary(
 ): GameEndBoundary {
   const unit = unitNoun(config);
   const title = boundaryTitle(state, config);
-  const lastWinner = lastPointWinner(events) ?? title.winner ?? 'A';
+  const isCorrected = undone(events)?.event.type === 'score.correct';
+  // A correction can give the game to the other side than the last rally did.
+  const lastWinner =
+    (isCorrected ? null : lastPointWinner(events)) ?? title.winner ?? 'A';
   const isOver = state.matchOver;
   const next = state.games.length + 1;
   const early = earlyEndUndo(events, state, reduce, config, lastWinner);
@@ -296,9 +324,10 @@ export function gameEndBoundary(
               ', '
             )}. Court taps are paused, so check the last rally before you finish.`
       : `${scoreLine(state, config, title.winner ?? 'A')}, ${standing(state, config, team)}. Court taps are paused until ${unit} ${next} starts, so a stray tap can’t score it.`,
-    undoLabel: early?.label ?? 'Undo point',
+    undoLabel: early?.label ?? (isCorrected ? 'Undo correction' : 'Undo point'),
     backTo: `Back to ${early ? early.backTo : undoTarget(events, reduce, config, lastWinner)}`,
     isMatchOver: isOver,
+    breakSince: breakSince(events, config),
     nextLabel: isOver ? 'Finish' : `Start ${unit} ${next}`,
   };
 }

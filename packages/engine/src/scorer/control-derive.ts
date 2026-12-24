@@ -155,15 +155,21 @@ export const lastPointWinner = (
   return lastPoint(events)?.side ?? null;
 };
 
+/** Seconds left of a break that began at `since`. */
+export const secondsLeft = (
+  since: number,
+  nowMs: number,
+  breakMs: number
+): number => Math.ceil((since + breakMs - nowMs) / 1000);
+
 /** Seconds left of the 60 s interval, counted from the point that reached it
  *  (timeouts logged during the break must not restart the clock). */
 export const intervalSecondsLeft = (
   events: readonly RacquetEvent[],
-  nowMs: number,
-  intervalMs = 60_000
+  nowMs: number
 ): number | null => {
   const anchor = lastPoint(events);
-  return anchor?.ts ? Math.ceil((anchor.ts + intervalMs - nowMs) / 1000) : null;
+  return anchor?.ts ? secondsLeft(anchor.ts, nowMs, 60_000) : null;
 };
 
 /** Nothing played yet: only the bootstrap match.start, and any change of ends

@@ -1,12 +1,15 @@
 import {
   canLogPartnerSwap,
   type GameScore,
+  resetGame,
+  type ScoreChange,
   type SideId,
   swapTeamPlayers,
   matchStartEvent,
   nextGameEvent,
   isPreMatchLog,
   otherSide,
+  typeScore,
   undoLog,
 } from '@sb/engine';
 import type { NewMatchEvent } from '@sb/sync';
@@ -45,6 +48,12 @@ export function useControlActions(
     append(matchStartEvent(serverSide, isDoubles));
     if (isSwapped) append({ type: 'sides.swap' });
   };
+  const setScore = ({ log, event }: ScoreChange) => {
+    if (!canWrite()) return;
+    haptic('undo');
+    if (log.length < events.length) replace(log);
+    if (event) append(event);
+  };
   const firstServer = () =>
     events[0]?.type === 'match.start' ? events[0].serverSide : 'A';
   const isPreMatch = isPreMatchLog(events);
@@ -75,36 +84,9 @@ export function useControlActions(
       prefs.setSidesSwapped(false);
       restart('A', false);
     },
-    /** Zero the live game, keeping finished ones. Under tennis scoring the
-     *  live entry is the whole set, so the game is the point tier. */
-    resetGame() {
-      const isTennis = config.scoring === 'tennis';
-      emit(
-        {
-          type: 'score.correct',
-          games: isTennis
-            ? state.games
-            : [...state.games.slice(0, -1), { a: 0, b: 0 }],
-          gamesWon: state.gamesWon,
-          ...(isTennis && { points: { a: 0, b: 0 } }),
-          reason: 'Reset current game',
-        },
-        'undo'
-      );
-    },
-    correctScore(games: GameScore[], gamesWon: GameScore) {
-      // The sheet edits games and sets; carry the live point tier through or
-      // a tennis set fix resets the game in progress.
-      emit(
-        {
-          type: 'score.correct',
-          games,
-          gamesWon,
-          ...(config.scoring === 'tennis' && { points: state.points }),
-        },
-        'undo'
-      );
-    },
+    resetGame: () => setScore(resetGame(events, config)),
+    correctScore: (games: GameScore[]) =>
+      setScore(typeScore(events, config, games)),
     startNextGame: () => emit(nextGameEvent(state.doubles)),
     /** Change ends: logged, so the TV and every other device follow. Pre-match
      *  it also mirrors who serves first. A device that can't score only

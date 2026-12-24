@@ -58,14 +58,12 @@ const timeBetween = (
  * so does all that happens in a game without a point, like retiring from it.
  *
  * KNOWN CONSTRAINT — games are segmented by `game.end` events only, here and
- * in `buildPlayedPoints`. A `score.correct` that CHANGES the number of games
- * would desynchronize both: its fabricated games emit no game.end, so their
- * events stay pinned to the previous game's anchor. This is unreachable from
- * the app today — ScoreCorrectSheet edits existing games and can't add or
- * remove one (and "reset current game" keeps the count) — so it can only arise
- * from hand-written events. If the sheet ever grows an "add game" affordance,
- * segmentation must switch from counting game.end to deriving each event's
- * game index from an engine replay.
+ * in `buildPlayedPoints`, and two rare logs don't fit that: a red card between
+ * games opens the next one without a `game.end`, and correcting a finished
+ * game to an unfinished score once the next was started goes back into it, so
+ * it ends twice. From there on both count a game too few or too many. If that
+ * matters one day, take each event's game from an engine replay, as
+ * `gameSheets` does.
  */
 export const buildSnapshotPlan = (
   events: readonly PlanEvent[],
