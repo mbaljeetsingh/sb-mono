@@ -149,6 +149,7 @@ export function ControlScreen({
             onSwapServer: act.swapServer,
             onServeBox: act.chooseServeBox,
             onSetChoice: act.chooseGameTarget,
+            onEndAtSevenNil: act.endAtSevenNil,
             onSwapPartners: act.swapPartners,
           }}
         />

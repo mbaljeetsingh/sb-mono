@@ -40,6 +40,7 @@ import {
   isMatchTiebreakSet,
   isTiebreakScore,
   matchWinner,
+  mercyWinner,
   other,
   slotInCourt,
   tennisGameWinner,
@@ -148,6 +149,11 @@ function applyEvent(
 
     case 'point':
       return applyPoint(state, ev.side, cfg, intervalSeen);
+
+    case 'game.mercy': {
+      const winner = mercyWinner(state, cfg);
+      return winner ? closeGame(state, winner, state.games, cfg) : state;
+    }
 
     case 'game.end': {
       // Explicit transition into the next game (the "Start game N" button),
@@ -750,7 +756,8 @@ function readTyped(
 ) {
   // An old correction can have ended the match with the next game listed.
   const isLastOver =
-    (state.betweenGames || isWon(state)) && !isAtZero(liveGame(state));
+    (state.betweenGames || isWon(state)) &&
+    !isAtZero(state.games[state.games.length - 1] ?? ZERO);
   const finished = isLastOver ? state.games : state.games.slice(0, -1);
   const lastScored = typed.findLastIndex((game) => !isAtZero(game));
   const games: GameScore[] = [];

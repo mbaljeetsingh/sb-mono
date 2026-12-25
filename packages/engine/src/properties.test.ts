@@ -24,7 +24,11 @@ import {
   typeScore,
 } from './scorer/score-correction';
 import { reduceEach } from './sports/badminton/reducer';
-import { type GameScore, isGameUnplayed } from './sports/racquet-shared';
+import {
+  type GameScore,
+  isGameUnplayed,
+  mercyWinner,
+} from './sports/racquet-shared';
 import {
   benignArb,
   buildLog,
@@ -37,6 +41,7 @@ import {
 } from './testing/racquet-arbitraries';
 import {
   alternatingTurns,
+  canEndAtNil,
   canTradePlaces,
   courtOf,
   isMatchTiebreakSet,
@@ -379,6 +384,8 @@ const rejected = (d: Draft, m: Model, cfg: RacquetConfig): boolean => {
     }
     case 'partners.swap':
       return !canTradePlaces(m, cfg);
+    case 'game.mercy':
+      return !canEndAtNil(m, cfg);
     default:
       return m.matchOver;
   }
@@ -580,6 +587,7 @@ describe.each(IDS)('%s', (id) => {
     const undoable = fc.oneof(
       sideArb.map((side): Draft => ({ type: 'point', side })),
       fc.constant<Draft>({ type: 'game.end' }),
+      fc.constant<Draft>({ type: 'game.mercy' }),
       sideArb.map((side): Draft => ({ type: 'partners.swap', side }))
     );
     fc.assert(
@@ -647,6 +655,7 @@ describe.each(IDS)('%s', (id) => {
       { type: 'game.target', to: 30 },
       { type: 'partners.swap', side: 'A' },
       { type: 'partners.swap', side: 'B' },
+      { type: 'game.mercy' },
     ];
     fc.assert(
       fc.property(
@@ -687,6 +696,10 @@ describe.each(IDS)('%s', (id) => {
         const { games, endReason } = reduce(played, cfg);
         // No score says that the match was ended early.
         if (endReason) return;
+        // Nor that the players went on at 7–0, where one was ended: only Undo.
+        const since = played.slice(to + 1);
+        const isEnded = since.some(({ type }) => type === 'game.mercy');
+        if (isEnded && mercyWinner(then, cfg)) return;
         const back = withChange(
           typeScore(
             played,
@@ -792,7 +805,8 @@ describe.each(IDS)('%s', (id) => {
         const played: RacquetEvent[] = [];
         reduceEach(log, cfg, (before, s, ev) => {
           played.push(ev);
-          if (wins(s) === wins(before)) return;
+          // Ended at 7–0, it wasn't won by a point: Undo takes that back.
+          if (wins(s) === wins(before) || ev.type === 'game.mercy') return;
           const back = withChange(typeScore(played, cfg, before.games));
           const taken = reduce(back, cfg);
           check('taken back', standing(taken), standing(before));
@@ -881,6 +895,8 @@ describe('generated matches reach every rule', () => {
           seen.add('set choice');
         if (m.target !== null) seen.add('set two chosen');
         if (m.opening.a === 2 || m.opening.b === 2) seen.add('partners swap');
+        const last = m.games.at(-1)!;
+        if (m.betweenGames && last.a + last.b === 7) seen.add('ended at 7–0');
       }
     }
     const want = ['won on court', 'level at deuce', 'ended early'];
@@ -892,6 +908,7 @@ describe('generated matches reach every rule', () => {
     if (cfg.cap && cfg.scoring !== 'tennis') want.push('cap tie');
     if (cfg.gameTier?.suddenDeathAtDeuce) want.push('star point');
     if (cfg.setChoiceAt) want.push('set choice', 'set two chosen');
+    if (cfg.sport === 'table-tennis') want.push('ended at 7–0');
     if (
       cfg.gamesToWin > 1 &&
       !cfg.singlesOnly &&

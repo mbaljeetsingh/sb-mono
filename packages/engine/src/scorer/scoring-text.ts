@@ -48,8 +48,8 @@ export function scoreLine(
   return `${scoreLabel(state, config, first)}–${scoreLabel(state, config, second)}`;
 }
 
-/** The rally, start of a game, correction or swap that the engine's undo takes
- *  back, and its place in the log; null when there is none. */
+/** The rally, start or end of a game, correction or swap that the engine's undo
+ *  takes back, and its place in the log; null when there is none. */
 function undone(
   events: readonly RacquetEvent[]
 ): { event: RacquetEvent; index: number } | null {
@@ -83,6 +83,10 @@ export function undoSummary(
   const after = reduce(log.slice(0, index + 1), config);
   if (event.type === 'game.end') {
     return `Start of ${unitNoun(config)} ${after.games.length}`;
+  }
+  if (event.type === 'game.mercy') {
+    const winner = boundaryTitle(after, config).winner ?? 'A';
+    return `End of ${unitNoun(config)} ${after.games.length}, ${scoreLine(after, config, winner)}`;
   }
   if (event.type === 'partners.swap') {
     return `Partner swap, ${team(event.side)}`;
@@ -268,8 +272,8 @@ export type GameEndBoundary = {
   lead: string;
   winner: { side: SideId; name: string } | null;
   detail: string;
-  /** "Undo point", "Undo correction", or "Undo walkover" when the match ended
-   *  early. */
+  /** "Undo point", "Undo correction", "Undo win" for a game ended at 7–0, or
+   *  "Undo walkover" when the match ended early. */
   undoLabel: string;
   /** "Back to 20–19": the score Undo returns to. */
   backTo: string;
@@ -280,7 +284,13 @@ export type GameEndBoundary = {
   nextLabel: string;
 };
 
-/** When the last game ended: at a rally, a red card or a correction. */
+/** What Undo takes back, when that isn't a rally. */
+const UNDO_LABELS: Partial<Record<RacquetEvent['type'], string>> = {
+  'score.correct': 'Undo correction',
+  'game.mercy': 'Undo win',
+};
+
+/** When the last game ended: at a rally, a red card, a correction or 7–0. */
 const breakSince = (
   events: readonly RacquetEvent[],
   config: RacquetConfig
@@ -303,10 +313,13 @@ export function gameEndBoundary(
 ): GameEndBoundary {
   const unit = unitNoun(config);
   const title = boundaryTitle(state, config);
-  const isCorrected = undone(events)?.event.type === 'score.correct';
-  // A correction can give the game to the other side than the last rally did.
+  const undoes = undone(events)?.event.type;
+  const undoLabel = undoes && UNDO_LABELS[undoes];
+  // These can give the game to the other side than the last rally did.
+  const { a, b } = currentUnit(state);
+  const ahead = a > b ? 'A' : b > a ? 'B' : null;
   const lastWinner =
-    (isCorrected ? null : lastPointWinner(events)) ?? title.winner ?? 'A';
+    (undoLabel ? ahead : lastPointWinner(events)) ?? title.winner ?? 'A';
   const isOver = state.matchOver;
   const next = state.games.length + 1;
   const early = earlyEndUndo(events, state, reduce, config, lastWinner);
@@ -324,7 +337,7 @@ export function gameEndBoundary(
               ', '
             )}. Court taps are paused, so check the last rally before you finish.`
       : `${scoreLine(state, config, title.winner ?? 'A')}, ${standing(state, config, team)}. Court taps are paused until ${unit} ${next} starts, so a stray tap can’t score it.`,
-    undoLabel: early?.label ?? (isCorrected ? 'Undo correction' : 'Undo point'),
+    undoLabel: early?.label ?? undoLabel ?? 'Undo point',
     backTo: `Back to ${early ? early.backTo : undoTarget(events, reduce, config, lastWinner)}`,
     isMatchOver: isOver,
     breakSince: breakSince(events, config),

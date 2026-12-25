@@ -5,6 +5,7 @@ import {
   unitNoun,
   canLogPartnerSwap,
   completedGames,
+  mercyWinner,
   openServeBox,
   otherSide,
   pointChip,
@@ -132,6 +133,7 @@ export function useScoringParts(
             at: config.setChoiceAt ?? 8,
           }
         : null,
+    canEndAtSevenNil: !isPaused && mercyWinner(state, config) !== null,
     partnerSwaps: partnerSwaps({
       state,
       windows,

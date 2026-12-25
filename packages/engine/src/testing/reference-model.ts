@@ -194,6 +194,17 @@ export const canTradePlaces = (m: Model, cfg: RacquetConfig): boolean =>
   cfg.scoring !== 'tennis' &&
   cfg.serveRule !== 'alternate';
 
+/** Table tennis: the players may end the game while it stands at 7–0. */
+export const canEndAtNil = (m: Model, cfg: RacquetConfig): boolean => {
+  const { a, b } = live(m);
+  return (
+    cfg.sport === 'table-tennis' &&
+    !m.matchOver &&
+    a + b === 7 &&
+    (a === 0 || b === 0)
+  );
+};
+
 /** Add one to `scorer`'s game score (rally scoring, or a side-out point). */
 const score = (m: Model, scorer: SideId, cfg: RacquetConfig): Model => {
   const g = plus(m.games[m.games.length - 1]!, scorer);
@@ -337,6 +348,8 @@ export const step = (m: Model, ev: RacquetEvent, cfg: RacquetConfig): Model => {
         ? sideOutPenaltyPoint(m, opp(ev.side), cfg)
         : rallyWonBy(m, opp(ev.side), cfg);
     }
+    case 'game.mercy':
+      return canEndAtNil(m, cfg) ? closeGame(m, live(m).a ? 'A' : 'B', cfg) : m;
     case 'game.end': {
       if (m.matchOver) return m;
       const next = freshGame(

@@ -6,6 +6,7 @@ import {
   type SideId,
   swapTeamPlayers,
   matchStartEvent,
+  mercyWinner,
   nextGameEvent,
   isPreMatchLog,
   otherSide,
@@ -87,6 +88,10 @@ export function useControlActions(
     resetGame: () => setScore(resetGame(events, config)),
     correctScore: (games: GameScore[]) =>
       setScore(typeScore(events, config, games)),
+    /** Table tennis: the players stop at 7–0, and the side ahead wins the game. */
+    endAtSevenNil() {
+      if (mercyWinner(state, config)) emit({ type: 'game.mercy' });
+    },
     startNextGame: () => emit(nextGameEvent(state.doubles)),
     /** Change ends: logged, so the TV and every other device follow. Pre-match
      *  it also mirrors who serves first. A device that can't score only

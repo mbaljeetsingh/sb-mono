@@ -92,6 +92,14 @@ export type RacquetEvent =
       type: 'partners.swap';
       side: SideId;
     })
+  | (BaseEvent & {
+      /**
+       * Table tennis: the players end the game at 7–0, as many clubs do, and
+       * the side ahead wins it. Only valid at that score, where `mercyWinner`
+       * names a side; ignored anywhere else.
+       */
+      type: 'game.mercy';
+    })
   | (BaseEvent & OpensGame & { type: 'game.end' })
   | (BaseEvent & { type: 'sides.swap' })
   | (BaseEvent & { type: 'team.rename'; side: SideId; name: string })
@@ -519,6 +527,22 @@ export const matchWinner = (
 };
 
 /**
+ * Table tennis: the side ahead at 7–0, where many clubs end the game; null at
+ * any other score. It's a house rule that the formats don't have, so play goes
+ * on unless the scorer ends the game there (`game.mercy`). A result typed in
+ * afterwards can have it too.
+ */
+export const sevenNilWinner = (
+  { a, b }: GameScore,
+  cfg: RacquetConfig
+): SideId | null => {
+  if (cfg.sport !== 'table-tennis') return null;
+  if (a === 7 && b === 0) return 'A';
+  if (a === 0 && b === 7) return 'B';
+  return null;
+};
+
+/**
  * Compute the server for the next rally under `serveRule: 'alternate'`
  * (table tennis), given the current game's score AFTER the just-played point.
  *
@@ -707,6 +731,17 @@ export const canLogPartnerSwap = (
   !state.matchOver &&
   isGameUnplayed(state);
 
+/** Who wins the game in play if the scorer ends it now, at 7–0
+ *  (`game.mercy`); null where that can't be done. */
+export const mercyWinner = (
+  state: RacquetState,
+  cfg: RacquetConfig
+): SideId | null => {
+  const game = state.games[state.games.length - 1];
+  if (!game || state.matchOver || state.betweenGames) return null;
+  return sevenNilWinner(game, cfg);
+};
+
 /**
  * Display label for a tennis point tally: 0 / 15 / 30 / 40 / AD, or the raw
  * number inside a tiebreak (where points are counted 1, 2, 3…).
@@ -809,8 +844,8 @@ export const unitNoun = (cfg: RacquetConfig): 'set' | 'game' =>
 /**
  * Trim the most recent state-changing event so callers can re-reduce for a true undo.
  *
- * Recognized as "the last thing the operator did": point | game.end |
- * score.correct | partners.swap.
+ * Recognized as "the last thing the operator did": point | game.mercy |
+ * game.end | score.correct | partners.swap.
  * Undoing a `score.correct` reverts the snapshot — without this, Undo after a
  * correction silently no-ops because the correction keeps stomping the trimmed
  * point's contribution on every replay. A `partners.swap` belongs to the start
@@ -825,6 +860,7 @@ export const trimLastPointOrGameEnd = (
     const t = events[i]!.type;
     if (
       t === 'point' ||
+      t === 'game.mercy' ||
       t === 'game.end' ||
       t === 'score.correct' ||
       t === 'partners.swap'

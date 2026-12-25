@@ -32,6 +32,9 @@ export type MatchSpec = {
   level: number;
   /** Then ask for this game target (classic squash's set one / set two). */
   choice: number | null;
+  /** Table tennis: before all that, a game this side leads 7–0 when it's ended
+   *  there. */
+  nil: SideId | null;
   actions: Action[];
 };
 
@@ -71,7 +74,8 @@ export const benignArb: fc.Arbitrary<Draft> = fc.oneof(
 );
 
 /** Events the reducer accepts only in some states (squash's box and set
- *  choice, table-tennis doubles' first server, partners trading places). */
+ *  choice, table-tennis doubles' first server, partners trading places, a game
+ *  ended at 7–0). */
 export const guardedArb: fc.Arbitrary<Draft> = fc.oneof(
   courtArb.map((court): Draft => ({ type: 'serve.box', court })),
   fc.constantFrom<1 | 2>(1, 2).map((slot): Draft => ({
@@ -82,7 +86,8 @@ export const guardedArb: fc.Arbitrary<Draft> = fc.oneof(
     type: 'game.target',
     to,
   })),
-  sideArb.map((side): Draft => ({ type: 'partners.swap', side }))
+  sideArb.map((side): Draft => ({ type: 'partners.swap', side })),
+  fc.constant<Draft>({ type: 'game.mercy' })
 );
 
 /** Ways a match ends without being played out. */
@@ -167,6 +172,10 @@ export const matchArb = (cfg: RacquetConfig): fc.Arbitrary<MatchSpec> =>
     choice: fc.option(
       fc.constantFrom(cfg.pointsPerGame, cfg.pointsPerGame + 1)
     ),
+    nil:
+      cfg.sport === 'table-tennis'
+        ? fc.option(sideArb, { freq: 2 })
+        : fc.constant(null),
     actions: fc.array(actionArb, {
       maxLength: cfg.scoring === 'tennis' ? 110 : 50,
       size: 'max',
@@ -229,8 +238,11 @@ export const buildLog = (
   spec: MatchSpec,
   cfg: RacquetConfig
 ): RacquetEvent[] => {
+  const { nil } = spec;
   let log: RacquetEvent[] = [
     stamp(startEvent(spec.server, spec.doubles)),
+    ...(nil ? Array.from({ length: 7 }, () => stamp(point(nil))) : []),
+    ...(nil ? [stamp({ type: 'game.mercy' })] : []),
     ...levelRallies(spec, cfg),
   ];
   if (spec.choice !== null) {
