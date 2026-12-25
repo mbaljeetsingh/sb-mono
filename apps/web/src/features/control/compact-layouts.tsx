@@ -71,14 +71,15 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
 export function CompactLandscapeLayout({ view }: { view: ScoringView }) {
   const { parts, slots, on } = view;
   // The choices open only for a moment (who starts in doubles, squash's
-  // box and set call) carry names: they get a row of their own over the
-  // bar rather than wrapping in its middle.
+  // box and set call, ending a game at 7–0) are spelt out: they get a row of
+  // their own over the bar rather than wrapping in its middle.
   const choices = parts.context;
   const order = halfOrder('landscape', parts.isSquash, parts.nearSide);
   const hasChoices =
     !!choices &&
     (choices.partnerSwaps.length > 0 ||
       choices.setChoice !== null ||
+      choices.canEndAtSevenNil ||
       choices.serveBox !== null);
   return (
     <div className="relative flex h-full flex-col px-safe-or-4 pt-1.5 pb-safe-or-2">

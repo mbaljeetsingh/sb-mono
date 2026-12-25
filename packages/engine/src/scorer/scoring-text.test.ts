@@ -61,6 +61,15 @@ describe('undoSummary', () => {
     );
   });
 
+  it('describes undoing the end of a game at 7–0', () => {
+    const m = match('table-tennis', 'B'.repeat(7));
+    const end = { type: 'game.mercy', id: 'end', ts: 99_000 };
+    const events = [...m.events, end] as MatchEvent[];
+    expect(undoSummary(events, m.reduce, m.config, team)).toBe(
+      'End of game 1, 7–0'
+    );
+  });
+
   it('describes undoing a swap of partners', () => {
     const m = match('badminton-21', `${'A'.repeat(21)}|`);
     const swap = { type: 'partners.swap', side: 'B', id: 'swap', ts: 99_000 };
@@ -210,6 +219,19 @@ describe('gameEndBoundary', () => {
     expect(undoSummary(events, m.reduce, m.config, team)).toBe(
       'Score correction'
     );
+  });
+
+  it('takes back the end of a game at 7–0, not its last point', () => {
+    const m = match('table-tennis', 'B'.repeat(7));
+    const end = { type: 'game.mercy', id: 'end', ts: 99_000 };
+    const events = [...m.events, end] as MatchEvent[];
+    const state = m.reduce([...events], m.config);
+    const bar = gameEndBoundary(events, m.reduce, m.config, state, team);
+    expect(bar.lead).toBe('Game 1 to');
+    expect(bar.winner?.side).toBe('B');
+    expect(bar.undoLabel).toBe('Undo win');
+    expect(bar.backTo).toBe('Back to 7–0');
+    expect(bar.breakSince).toBe(99_000);
   });
 
   it('counts the break from what ended the game', () => {

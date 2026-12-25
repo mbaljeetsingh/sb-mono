@@ -222,6 +222,29 @@ describe('correcting the score', () => {
     );
   });
 
+  it('keeps a game that was ended at 7–0', () => {
+    const at = (line: string) => matchAt(line, 'table-tennis');
+    const end: NewRacquetEvent = { type: 'game.mercy' };
+    const second = () => at('B*5 A*11 | B*7').add(end);
+    expect(read(second().correct({ 1: '11-4' }).state())).toBe(
+      '11-4 0-7, won 1-1, between games, A serves'
+    );
+    const won = matchAt('A*7', 'table-tennis', { gamesToWin: 1 }).add(end);
+    expect(read(won.correct({ 1: '6-0' }).state())).toBe(
+      '6-0, won 0-0, in play, B serves'
+    );
+    expect(read(second().play('|').correct({ 1: '11-4' }).state())).toBe(
+      '11-4 0-7 0-0, won 1-1, in play, A serves'
+    );
+    expect(read(second().reset().state())).toBe(
+      '11-5 0-0, won 1-0, in play, B serves'
+    );
+    // Typed, it may still be going on.
+    expect(read(at('A*5').correct({ 1: '7-0' }).state())).toBe(
+      '7-0, won 0-0, in play, B serves'
+    );
+  });
+
   it('goes by the format of the moment, when another is picked later', () => {
     const oneGame = { gamesToWin: 1 };
     const missed = matchAt('B*15 A*20', 'badminton-21', oneGame);

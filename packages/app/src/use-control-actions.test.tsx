@@ -172,6 +172,15 @@ describe('useControlActions', () => {
     expect(toasts).toHaveLength(2);
   });
 
+  it('ends a table tennis game at 7–0, and at no other score', () => {
+    const { hook, append } = render(doublesMatch('BBBBBBB', 'table-tennis'));
+    act(() => hook.result.current.act.endAtSevenNil());
+    expect(append.mock.calls).toEqual([[{ type: 'game.mercy' }]]);
+    const other = render(doublesMatch('BBBBBB', 'table-tennis'));
+    act(() => other.hook.result.current.act.endAtSevenNil());
+    expect(other.append).not.toHaveBeenCalled();
+  });
+
   it("turns a view-only device's court on each tap, even two in a row", () => {
     const { hook, append } = setup({ canScore: false });
     act(() => {

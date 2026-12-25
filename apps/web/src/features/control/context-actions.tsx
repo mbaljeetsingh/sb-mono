@@ -6,7 +6,8 @@ import { CourtTools, CourtToolsRow, TOOL } from './court-tools';
 // The row over the main actions: the court tools (ends, first server and,
 // on a desktop, the court's view) and the choices that are only open for a
 // moment: which partner starts right before the first rally, squash's
-// service box at the start of a hand and its set-one / set-two call at 8-all.
+// service box at the start of a hand and its set-one / set-two call at 8-all,
+// and ending a table tennis game at 7–0, for those who play it that way.
 // The row is always there, so the court never jumps as they come and go.
 
 export type ContextModel = {
@@ -17,6 +18,7 @@ export type ContextModel = {
   serveFirstName: string;
   serveBox: 'left' | 'right' | null;
   setChoice: { chooser: string; at: number } | null;
+  canEndAtSevenNil: boolean;
   partnerSwaps: PartnerSwap[];
   partnerSwapTitle: string;
 };
@@ -26,6 +28,7 @@ export type ContextHandlers = {
   onSwapServer: () => void;
   onServeBox: () => void;
   onSetChoice: (to: number) => void;
+  onEndAtSevenNil: () => void;
   onSwapPartners: (side: SideId) => void;
 };
 
@@ -77,6 +80,11 @@ export function ContextActions({
             </Button>
           ))}
         </>
+      )}
+      {model?.canEndAtSevenNil && (
+        <Button variant="outline" className={TOOL} onClick={on.onEndAtSevenNil}>
+          End game at 7–0
+        </Button>
       )}
       {model?.partnerSwaps.map(({ side, label }) => (
         <Button

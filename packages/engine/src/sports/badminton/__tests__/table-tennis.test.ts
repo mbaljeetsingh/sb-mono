@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { tableTennis, tableTennis21 } from '../../../registry';
+import { squashPar11, tableTennis, tableTennis21 } from '../../../registry';
 import type { RacquetEvent, SideId } from '../../racquet-shared';
-import { reduce } from '../index';
+import { applyUndo, reduce } from '../index';
 
 let nextId = 0;
 const ev = (
@@ -179,5 +179,73 @@ describe('table tennis classic 21 (serve every 5)', () => {
     for (let i = 0; i < 21; i++) seq.push(point('A'));
     const s = reduce(seq, tableTennis21);
     expect(s.gamesWon).toEqual({ a: 1, b: 0 });
+  });
+});
+
+// A house rule: many clubs end a game at 7–0. The players may play on instead,
+// so it takes an event of its own.
+describe.each([
+  ['11', tableTennis],
+  ['21', tableTennis21],
+])('a game to %s that is ended at 7–0', (_, cfg) => {
+  const points = (side: SideId, n: number) =>
+    Array.from({ length: n }, () => point(side));
+  const mercy = () => ev('game.mercy');
+
+  it('is won by the side ahead, and the next one is played as usual', () => {
+    const log = [start('A'), ...points('B', 7), mercy()];
+    expect(reduce(log, cfg)).toMatchObject({
+      games: [{ a: 0, b: 7 }],
+      gamesWon: { a: 0, b: 1 },
+      betweenGames: true,
+      servingSide: 'B',
+    });
+    const next = [...log, ev('game.end'), ...points('A', 7), mercy()];
+    expect(reduce(next, cfg)).toMatchObject({
+      games: [
+        { a: 0, b: 7 },
+        { a: 7, b: 0 },
+      ],
+      gamesWon: { a: 1, b: 1 },
+      betweenGames: true,
+    });
+  });
+
+  it('can win the match', () => {
+    const log = [start('A'), ...points('A', 7), mercy()];
+    expect(reduce(log, { ...cfg, gamesToWin: 1 })).toMatchObject({
+      gamesWon: { a: 1, b: 0 },
+      matchOver: true,
+      winner: 'A',
+    });
+  });
+
+  it('is back at 7–0 after Undo, and can be played on', () => {
+    const log = [start('A'), ...points('A', 7)];
+    const undone = applyUndo([...log, mercy()]);
+    expect(undone).toEqual(log);
+    expect(reduce([...undone, point('A')], cfg)).toMatchObject({
+      games: [{ a: 8, b: 0 }],
+      gamesWon: { a: 0, b: 0 },
+      betweenGames: false,
+    });
+  });
+
+  it('ends at no other score, and in no other sport', () => {
+    const others = [
+      points('A', 6),
+      points('A', 8),
+      [...points('A', 7), point('B')],
+      // Over already.
+      [...points('A', 7), mercy()],
+    ];
+    for (const rallies of others) {
+      const log = [start('A'), ...rallies];
+      expect(reduce([...log, mercy()], cfg)).toEqual(reduce(log, cfg));
+    }
+    const squash = [start('A'), ...points('A', 7)];
+    expect(reduce([...squash, mercy()], squashPar11)).toEqual(
+      reduce(squash, squashPar11)
+    );
   });
 });

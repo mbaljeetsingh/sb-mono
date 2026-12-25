@@ -13,7 +13,8 @@
 //
 // What counts as a highlight, with zero video analysis:
 //   - match-point  — the point that ends the match (endReason 'normal').
-//   - game-point   — the point that wins a game (except the match winner).
+//   - game-point   — the point that wins a game (except the match winner),
+//                    or its last one if the players end it at 7–0.
 //   - point-saved  — the losing side of a game/match point wins the rally
 //                    instead (engine's side-attributed gamePoint/matchPoint).
 //   - clutch       — a point played from deuce (engine isDeuce: 20–20 for
@@ -153,6 +154,16 @@ const markLongRallies = <P extends PlayedPoint>(
 const clamp = (v: number, lo: number, hi: number) =>
   Math.min(hi, Math.max(lo, v));
 
+/** What was won between two states of the match. */
+const wonBetween = (
+  before: RacquetState,
+  after: RacquetState
+): 'match-point' | 'game-point' | null => {
+  if (!before.matchOver && after.matchOver) return 'match-point';
+  const wins = ({ gamesWon }: RacquetState) => gamesWon.a + gamesWon.b;
+  return wins(after) > wins(before) ? 'game-point' : null;
+};
+
 /** Every point that stood, in the order played, highlights marked. */
 export const buildPlayedPoints = (
   events: readonly RacquetEvent[],
@@ -179,12 +190,18 @@ export const buildPlayedPoints = (
       continue;
     }
     if (ev.type === 'match.start') gameStartTs = ev.ts;
-    if (ev.type !== 'point') continue;
+    if (ev.type !== 'point' && ev.type !== 'game.mercy') continue;
 
     const prevState = reducer(events.slice(0, i), config);
     // Tapped after the match was won: the engine ignores it.
     if (prevState.matchOver) continue;
     const nextState = reducer(events.slice(0, i + 1), config);
+    const won = wonBetween(prevState, nextState);
+    if (ev.type === 'game.mercy') {
+      const last = points.at(-1);
+      if (last && won) last.kind = won;
+      continue;
+    }
 
     const scoreBefore: GamePair = prevState.games[gameIndex] ?? { a: 0, b: 0 };
     const scoreAfter: GamePair = nextState.games[gameIndex] ?? scoreBefore;
@@ -234,24 +251,15 @@ export const buildPlayedPoints = (
       ),
     };
 
-    // A point event that flips matchOver IS a normal completion — walkover /
-    // retirement / default end the match through their own event types and
-    // never reach this branch. (endReason can't gate this: the reducer only
-    // sets it for those terminal events, so a match scored to completion
-    // carries endReason null.)
-    const wonMatch = !prevState.matchOver && nextState.matchOver;
-    const wonGame =
-      nextState.gamesWon.a + nextState.gamesWon.b >
-      prevState.gamesWon.a + prevState.gamesWon.b;
-
     // The loser of this rally, prevState-keyed: if THEY were a point from the
     // game/match and the winner took the rally anyway, that's a save.
     const loser = ev.side === 'A' ? 'b' : 'a';
 
-    if (wonMatch) {
-      points.push({ ...point, kind: 'match-point' });
-    } else if (wonGame) {
-      points.push({ ...point, kind: 'game-point' });
+    // A point that ends the match IS a normal completion: walkover, retirement
+    // and default have events of their own and never get here. (endReason can't
+    // tell: a match scored to completion carries null.)
+    if (won) {
+      points.push({ ...point, kind: won });
     } else if (prevState.matchPoint[loser]) {
       points.push({ ...point, kind: 'point-saved', saved: 'match' });
     } else if (prevState.setPoint?.[loser]) {

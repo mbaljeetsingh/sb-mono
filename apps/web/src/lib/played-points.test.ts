@@ -82,6 +82,32 @@ describe('highlights', () => {
     expect(mp!.side).toBe('A');
   });
 
+  it('has the last point of a game that is ended at 7–0', () => {
+    const tableTennis = getPreset('table-tennis');
+    const sevenNil = (from: number) => [
+      ...Array.from({ length: 7 }, (_, i) =>
+        ev(from + i * 20, { type: 'point', side: 'A' })
+      ),
+      ev(from + 130, { type: 'game.mercy' }),
+    ];
+    const events = [
+      ev(0, { type: 'match.start', serverSide: 'A', serverCourt: 'right' }),
+      ...sevenNil(20),
+      ev(200, { type: 'game.end' }),
+      ...sevenNil(220),
+    ];
+    const clips = buildHighlightClips(
+      events,
+      tableTennis.reducer,
+      { ...tableTennis.config, gamesToWin: 2 },
+      { maxRallies: 0 }
+    );
+    expect(clips.map((c) => [c.kind, c.gameIndex, c.scoreText.after])).toEqual([
+      ['game-point', 0, '7–0'],
+      ['match-point', 1, '7–0'],
+    ]);
+  });
+
   it('picks the longest gaps as rallies, capped at maxRallies, skipping game winners', () => {
     // Three slow points in game 1 (60s, 45s, 90s) plus a slow game-winning
     // point — the winner must come out as game-point, not double-count as a

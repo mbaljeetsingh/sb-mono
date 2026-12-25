@@ -33,6 +33,7 @@ export {
   isGameUnplayed,
   isMatchTiebreakSet,
   isTiebreakScore,
+  mercyWinner,
   pointLabel,
   slotInCourt,
   unitNoun,
