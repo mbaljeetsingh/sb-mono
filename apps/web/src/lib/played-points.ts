@@ -197,13 +197,18 @@ export const buildPlayedPoints = (
     if (prevState.matchOver) continue;
     const nextState = reducer(events.slice(0, i + 1), config);
     const won = wonBetween(prevState, nextState);
+    const scoreBefore: GamePair = prevState.games[gameIndex] ?? { a: 0, b: 0 };
     if (ev.type === 'game.mercy') {
+      // The rally that made it 7–0 won the game, unless that was typed in.
       const last = points.at(-1);
-      if (last && won) last.kind = won;
+      const isWinner =
+        last?.gameIndex === gameIndex &&
+        last.scoreAfter.a === scoreBefore.a &&
+        last.scoreAfter.b === scoreBefore.b;
+      if (won && isWinner) last.kind = won;
       continue;
     }
 
-    const scoreBefore: GamePair = prevState.games[gameIndex] ?? { a: 0, b: 0 };
     const scoreAfter: GamePair = nextState.games[gameIndex] ?? scoreBefore;
     // Under tennis scoring the rally moves `points`, not the set's game tally,
     // so the label has to come off the point tier and through pointLabel.

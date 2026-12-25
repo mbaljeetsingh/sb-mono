@@ -8,6 +8,7 @@ import type { RacquetEvent } from '@sb/engine';
 import { describe, expect, it } from 'vite-plus/test';
 import {
   buildPlayedPoints,
+  type GamePair,
   isHighlight,
   playedGames,
   pointsInVideo,
@@ -106,6 +107,28 @@ describe('highlights', () => {
       ['game-point', 0, '7–0'],
       ['match-point', 1, '7–0'],
     ]);
+  });
+
+  it('has no last point of a game that was typed to 7–0 and ended there', () => {
+    const tableTennis = getPreset('table-tennis');
+    const sevenNil = { a: 7, b: 0 };
+    const typed = (ts: number, typedGames: GamePair[]) =>
+      ev(ts, { type: 'score.correct', typedGames });
+    const events = [
+      ev(0, { type: 'match.start', serverSide: 'A', serverCourt: 'right' }),
+      ev(20, { type: 'point', side: 'B' }),
+      typed(30, [sevenNil]),
+      ev(40, { type: 'game.mercy' }),
+      ev(60, { type: 'game.end' }),
+      typed(70, [sevenNil, sevenNil]),
+      ev(80, { type: 'game.mercy' }),
+    ];
+    const config = { ...tableTennis.config, gamesToWin: 2 };
+    expect(tableTennis.reducer([...events], config).winner).toBe('A');
+    const clips = buildHighlightClips(events, tableTennis.reducer, config, {
+      maxRallies: 0,
+    });
+    expect(clips).toEqual([]);
   });
 
   it('picks the longest gaps as rallies, capped at maxRallies, skipping game winners', () => {
