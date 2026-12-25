@@ -41,6 +41,20 @@ describe('finalGameWinner', () => {
     expect(finalGameWinner({ a: 30, b: 29 }, bwf)).toBe('A');
   });
 
+  it('takes 7–0 in table tennis, where many clubs end the game', () => {
+    for (const preset of ['table-tennis', 'table-tennis-21']) {
+      const cfg = typedResultConfig(preset, 1);
+      expect(finalGameWinner({ a: 7, b: 0 }, cfg)).toBe('A');
+      expect(finalGameWinner({ a: 0, b: 7 }, cfg)).toBe('B');
+      expect(finalGameWinner({ a: 7, b: 1 }, cfg)).toBeNull();
+      expect(finalGameWinner({ a: 8, b: 0 }, cfg)).toBeNull();
+      // Without the house rule, played on to the end.
+      const to = cfg.pointsPerGame;
+      expect(finalGameWinner({ a: to, b: 0 }, cfg)).toBe('A');
+    }
+    expect(finalGameWinner({ a: 7, b: 0 }, single)).toBeNull();
+  });
+
   it('refuses unfinished and overshot games', () => {
     expect(finalGameWinner({ a: 20, b: 19 }, bwf)).toBeNull();
     expect(finalGameWinner({ a: 21, b: 20 }, bwf)).toBeNull();
@@ -197,6 +211,49 @@ describe('checkTypedResult', () => {
       ],
     });
     expect(getPreset('badminton-21').config.pointsPerGame).toBe(21);
+  });
+
+  it('replays a typed 7–0 as a finished match', () => {
+    // The format itself plays on, so the winner is the one saved with it.
+    const result = checkTypedResult(
+      [{ a: 0, b: 7 }],
+      typedResultConfig('table-tennis-21', 1)
+    );
+    if (!result.ok) throw new Error(result.reason);
+    const summary = summarizeMatch(
+      {
+        id: 'm',
+        sport_preset: 'table-tennis-21',
+        config: { gamesToWin: 1 },
+        is_doubles: false,
+      },
+      [
+        {
+          id: '01A',
+          ts: 1,
+          type: 'match.start',
+          serverSide: 'A',
+          serverCourt: 'right',
+          isDoubles: false,
+        },
+        {
+          id: '01B',
+          ts: 2,
+          type: 'score.correct',
+          games: result.games,
+          gamesWon: result.gamesWon,
+          reason: 'typed',
+        },
+      ]
+    );
+    expect(summary).toEqual({
+      status: 'final',
+      scoreline: '0–7',
+      winner: 'B',
+      gamesWon: { a: 0, b: 1 },
+      games: [{ a: 0, b: 7 }],
+      isTyped: true,
+    });
   });
 
   it('replays a typed fix over the first score, and says it was typed', () => {

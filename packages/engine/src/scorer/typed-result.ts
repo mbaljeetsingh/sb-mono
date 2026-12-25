@@ -32,10 +32,16 @@ export const typedResultConfig = (
   gamesToWin: number
 ): RacquetConfig => ({ ...getPreset(presetId).config, gamesToWin });
 
+/** Table tennis: many clubs end a game at 7–0. It's a house rule, so it only
+ *  lets a score be typed in: the formats don't have it, and a game scored live
+ *  plays on. */
+const isSevenNil = ({ a, b }: GameScore, cfg: RacquetConfig): boolean =>
+  cfg.sport === 'table-tennis' && Math.max(a, b) === 7 && Math.min(a, b) === 0;
+
 /**
  * The winner of a game that ended on its last point: won, and not already
  * won one point earlier. 21–15 is final; 25–3 is not (the game ended at
- * 21–3); 30–29 is (the cap).
+ * 21–3); 30–29 is (the cap), and so is 7–0 in table tennis.
  */
 export function finalGameWinner(
   game: GameScore,
@@ -44,6 +50,7 @@ export function finalGameWinner(
   if (![game.a, game.b].every((n) => Number.isInteger(n) && n >= 0)) {
     return null;
   }
+  if (isSevenNil(game, cfg)) return game.a > game.b ? 'A' : 'B';
   const winner = isGameWon(game, cfg);
   if (!winner) return null;
   const before =
