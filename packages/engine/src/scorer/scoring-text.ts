@@ -316,8 +316,10 @@ export function gameEndBoundary(
   const undoes = undone(events)?.event.type;
   const undoLabel = undoes && UNDO_LABELS[undoes];
   // These can give the game to the other side than the last rally did.
+  const { a, b } = currentUnit(state);
+  const ahead = a > b ? 'A' : b > a ? 'B' : null;
   const lastWinner =
-    (undoLabel ? null : lastPointWinner(events)) ?? title.winner ?? 'A';
+    (undoLabel ? ahead : lastPointWinner(events)) ?? title.winner ?? 'A';
   const isOver = state.matchOver;
   const next = state.games.length + 1;
   const early = earlyEndUndo(events, state, reduce, config, lastWinner);

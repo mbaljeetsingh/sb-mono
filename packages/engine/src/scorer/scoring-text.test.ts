@@ -251,6 +251,17 @@ describe('gameEndBoundary', () => {
     expect(bar.backTo).toBe('Back to 7–0');
   });
 
+  it('names it first too when the match then ends early in the break', () => {
+    const m = match('table-tennis', 'A'.repeat(7));
+    const end = { type: 'game.mercy', id: 'end', ts: 98_000 };
+    const gone = { type: 'retirement', retiring: 'A', id: 'gone', ts: 99_000 };
+    const events = [...m.events, end, gone] as MatchEvent[];
+    const state = m.reduce([...events], m.config);
+    const bar = gameEndBoundary(events, m.reduce, m.config, state, team);
+    expect(bar.winner?.side).toBe('B');
+    expect(bar.backTo).toBe('Back to 7–0');
+  });
+
   it('counts the break from what ended the game', () => {
     const m = match('badminton-21', 'A'.repeat(20));
     const after = (...events: object[]) => {
