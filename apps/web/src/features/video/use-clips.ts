@@ -1,8 +1,8 @@
 import { prefKeys } from '@sb/app';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { ulid } from 'ulid';
 import { toast } from '@/components/ui/toast';
-import { useLocalStorage } from '@/hooks/use-local-storage';
+import { readStorage, writeStorage } from '@/hooks/use-local-storage';
 import {
   formatClockMs,
   isHighlight,
@@ -30,7 +30,7 @@ type UseClipsOptions = {
 };
 
 /** What's worth keeping of a video: its highlights, and the clips added by
- *  hand. Those are saved on this device, like where the video lines up. */
+ *  hand. Those are saved on this device too, and read when the video opens. */
 export function useClips({
   matchId,
   fileKey,
@@ -38,11 +38,14 @@ export function useClips({
   durationMs,
   gameCount,
 }: UseClipsOptions) {
-  const [stored, setStored] = useLocalStorage(
-    prefKeys.videoClips(matchId),
-    NONE,
-    isStoredClips
-  );
+  const key = prefKeys.videoClips(matchId);
+  const read = () => readStorage(key, NONE, isStoredClips);
+  const [stored, setStored] = useState(read);
+  const change = (update: (clips: StoredClips) => StoredClips) => {
+    setStored(update);
+    // Over what is stored by now, which another tab may have changed.
+    writeStorage(key, update(read()));
+  };
   const manual = stored[fileKey] ?? NO_CLIPS;
   const clips = useMemo(
     () => buildClips(points.filter(isHighlight), manual, gameCount),
@@ -51,7 +54,7 @@ export function useClips({
 
   const add = (atMs: number) => {
     const clip = manualClipAt(ulid(), atMs, durationMs);
-    setStored((current) => withClip(current, fileKey, clip));
+    change((current) => withClip(current, fileKey, clip));
     toast.success('Clip added to the highlights', {
       description: `${formatClockMs(clip.startMs)} to ${formatClockMs(clip.endMs)}`,
     });
@@ -60,12 +63,12 @@ export function useClips({
   const remove = (id: string) => {
     const removed = manual.find((m) => m.id === id);
     if (!removed) return;
-    setStored((current) => withoutClip(current, fileKey, id));
+    change((current) => withoutClip(current, fileKey, id));
     toast('Clip removed', {
       action: {
         label: 'Undo',
         onAction: () =>
-          setStored((current) => withClip(current, fileKey, removed)),
+          change((current) => withClip(current, fileKey, removed)),
       },
     });
   };
