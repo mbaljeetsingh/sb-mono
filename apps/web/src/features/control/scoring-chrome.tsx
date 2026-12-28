@@ -155,7 +155,7 @@ export function StripTitle({
     <span
       className={cn('flex min-w-0 flex-col items-center gap-0.5', className)}
     >
-      <span className="truncate text-base font-bold">{title}</span>
+      <span className="max-w-full truncate text-base font-bold">{title}</span>
       {badges}
     </span>
   );
