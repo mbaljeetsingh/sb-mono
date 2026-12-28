@@ -147,11 +147,13 @@ export function VideoWorkspace({
   });
   const current =
     points.findLast((p) => p.videoStartMs <= currentMs + SEEK_SLACK_MS) ?? null;
-  const { clips, add, remove } = useClips(
+  const { clips, add, remove } = useClips({
+    matchId,
+    fileKey: recording.key,
     points,
     durationMs,
-    match.games.length
-  );
+    gameCount: match.games.length,
+  });
   // Counted, they say where the rallies start and end.
   const breaks: BreaksSwitch | null =
     isLinedUp && tracking.rallies.size > 0

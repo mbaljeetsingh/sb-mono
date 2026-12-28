@@ -21,6 +21,46 @@ export type Clip = {
   endMs: number;
 };
 
+/** `sb:video-clips:{matchId}`: the clips added by hand, per file
+ *  fingerprint, since their times are the video's own. */
+export type StoredClips = Readonly<Record<string, readonly ManualClip[]>>;
+
+const isManualClip = (value: unknown): value is ManualClip => {
+  const { id, startMs, endMs } = (value ?? {}) as Partial<ManualClip>;
+  return (
+    typeof id === 'string' &&
+    typeof startMs === 'number' &&
+    typeof endMs === 'number'
+  );
+};
+
+export const isStoredClips = (value: unknown): value is StoredClips =>
+  typeof value === 'object' &&
+  value !== null &&
+  !Array.isArray(value) &&
+  Object.values(value).every(
+    (clips) => Array.isArray(clips) && clips.every(isManualClip)
+  );
+
+export const withoutClip = (
+  stored: StoredClips,
+  file: string,
+  id: string
+): StoredClips => ({
+  ...stored,
+  [file]: (stored[file] ?? []).filter((clip) => clip.id !== id),
+});
+
+/** Added once: one that's still there isn't doubled. */
+export const withClip = (
+  stored: StoredClips,
+  file: string,
+  clip: ManualClip
+): StoredClips => ({
+  ...stored,
+  [file]: [...(withoutClip(stored, file, clip.id)[file] ?? []), clip],
+});
+
 const MANUAL_LOOKBACK_MS = 15_000;
 const MANUAL_POST_MS = 5_000;
 

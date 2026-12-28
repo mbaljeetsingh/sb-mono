@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { VideoHighlightClip } from '@/lib/played-points';
-import { buildClips, manualClipAt } from './clips';
+import {
+  buildClips,
+  isStoredClips,
+  manualClipAt,
+  withClip,
+  withoutClip,
+} from './clips';
 import { clipTitle } from './point-row';
 
 const point = (over: Partial<VideoHighlightClip>): VideoHighlightClip => ({
@@ -66,5 +72,38 @@ describe('buildClips', () => {
       startMs: 0,
       endMs: 4_000,
     });
+  });
+});
+
+describe('clips added by hand, as stored', () => {
+  const first = manualClipAt('m1', 20_000, 60_000);
+  const second = manualClipAt('m2', 40_000, 60_000);
+
+  it('belong to their video', () => {
+    const stored = withClip({ 'b.mp4|20': [second] }, 'a.mp4|10', first);
+    expect(stored).toEqual({ 'a.mp4|10': [first], 'b.mp4|20': [second] });
+    expect(withoutClip(stored, 'a.mp4|10', 'm1')).toEqual({
+      'a.mp4|10': [],
+      'b.mp4|20': [second],
+    });
+  });
+
+  it('come back once, however often Undo is pressed', () => {
+    const both = { 'a.mp4|10': [first, second] };
+    const removed = withoutClip(both, 'a.mp4|10', 'm1');
+    const undone = withClip(removed, 'a.mp4|10', first);
+    expect(undone).toEqual({ 'a.mp4|10': [second, first] });
+    expect(withClip(undone, 'a.mp4|10', first)).toEqual(undone);
+  });
+
+  it('are read only in the shape they are written in', () => {
+    expect(isStoredClips({})).toBe(true);
+    expect(isStoredClips({ 'a.mp4|10': [first, second] })).toBe(true);
+    expect(isStoredClips({ 'a.mp4|10': [{ ...first, startMs: '5' }] })).toBe(
+      false
+    );
+    expect(isStoredClips({ 'a.mp4|10': first })).toBe(false);
+    expect(isStoredClips([first])).toBe(false);
+    expect(isStoredClips(null)).toBe(false);
   });
 });

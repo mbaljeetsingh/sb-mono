@@ -25,12 +25,15 @@ export const prefKeys = {
   sidesSwapped: (matchId: string) => `sb:control-sides-swapped:${matchId}`,
   /** Where a match's video lines up with its log, per file and game. */
   renderAnchors: (matchId: string) => `sb:render-anchors:${matchId}`,
+  /** The clips added by hand to a match's video, per file. */
+  videoClips: (matchId: string) => `sb:video-clips:${matchId}` as const,
 } as const;
 
 /** Per-match keys: dropped when the match is deleted. */
 export const matchPrefKeys = (matchId: string): string[] => [
   prefKeys.sidesSwapped(matchId),
   prefKeys.renderAnchors(matchId),
+  prefKeys.videoClips(matchId),
 ];
 
 /** The operator's own data, cleared when the account is deleted. The device
@@ -44,4 +47,5 @@ export const OPERATOR_PREFIXES = [
   prefKeys.lastFormat,
   'sb:control-sides-swapped:',
   'sb:render-anchors:',
+  'sb:video-clips:',
 ] as const;
