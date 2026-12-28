@@ -31,8 +31,9 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
           className="flex-1 items-start"
           badges={
             // One line. What doesn't fit on it wraps out of sight, so a
-            // score is never cut or covered.
-            <span className="flex h-5.5 flex-wrap items-center gap-x-2 overflow-hidden empty:hidden">
+            // score is never cut or covered. The empty box before it lets
+            // even the first thing wrap.
+            <span className="flex h-5.5 max-w-full flex-wrap items-center gap-x-2 overflow-hidden before:-mr-2 before:h-full before:content-[''] empty:hidden">
               {slots.badges}
               <FinishedGames
                 games={parts.completed}
