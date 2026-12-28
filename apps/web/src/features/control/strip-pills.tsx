@@ -13,26 +13,34 @@ import { IntervalBadge } from './interval-badge';
 const PILL =
   'inline-flex h-8 shrink-0 items-center gap-2 rounded-full bg-muted px-3 text-[13px] font-semibold whitespace-nowrap tabular-nums';
 
-/** "Game 1  18 to 21": each finished game, the winner's score in its colour.
- *  `latestOnly` (phones in portrait) keeps the last one, so it fits. */
-export function GamesPill({
+type FinishedGamesProps = {
+  games: GameScore[];
+  unit: string;
+  /** Phones: the last one, so it fits. */
+  latestOnly?: boolean;
+  className?: string;
+};
+
+/** "Game 1  18 to 21": each finished game, the winner's score in its
+ *  colour. */
+export function FinishedGames({
   games,
   unit,
   latestOnly = false,
   className,
-}: {
-  games: GameScore[];
-  unit: string;
-  latestOnly?: boolean;
-  className?: string;
-}) {
+}: FinishedGamesProps) {
   if (games.length === 0) return null;
   const word = unit === 'set' ? 'Set' : 'Game';
   const isOne = latestOnly || games.length === 1;
   const label = isOne ? `${word} ${games.length}` : `${word}s`;
   const shown = latestOnly ? games.slice(-1) : games;
   return (
-    <span className={cn(PILL, className)}>
+    <span
+      className={cn(
+        'inline-flex shrink-0 items-center gap-2 font-semibold whitespace-nowrap tabular-nums',
+        className
+      )}
+    >
       <span className="text-muted-foreground">{label}</span>
       {shown.map((g, i) => (
         // Index as key: games are positional
@@ -44,6 +52,11 @@ export function GamesPill({
       ))}
     </span>
   );
+}
+
+/** The same in a pill. */
+export function GamesPill({ className, ...finished }: FinishedGamesProps) {
+  return <FinishedGames {...finished} className={cn(PILL, className)} />;
 }
 
 /** Live with a red dot (never colour alone), Final once over, or the sync

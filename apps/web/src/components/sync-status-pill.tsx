@@ -25,7 +25,8 @@ export function SyncStatusPill({
       ) : (
         <CloudOff data-icon="inline-start" />
       )}
-      {isOnline ? `Syncing ${pending}` : `Offline — ${pending} queued`}
+      {isOnline ? `Syncing ${pending}` : `Offline — ${pending}`}
+      {!isOnline && <span className="max-[359px]:sr-only"> queued</span>}
     </Badge>
   );
 }

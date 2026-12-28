@@ -7,7 +7,7 @@ import {
   StripTitle,
 } from './scoring-chrome';
 import { ScoringCourt } from './scoring-court';
-import { GamesPill, LivePill } from './strip-pills';
+import { FinishedGames, GamesPill, LivePill } from './strip-pills';
 import { RailTallies } from './team-rail';
 import { UndoButton } from './undo-button';
 
@@ -25,12 +25,25 @@ export function CompactPortraitLayout({ view }: { view: ScoringView }) {
   return (
     <div className="flex h-full flex-col pt-safe px-safe">
       {slots.banner}
-      <header className="grid h-14 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-2 px-3">
-        <span className="flex min-w-0 justify-self-start">
-          <GamesPill games={parts.completed} unit={parts.unit} latestOnly />
-        </span>
-        <StripTitle title={parts.title} badges={slots.badges} />
-        <span className="flex items-center justify-self-end">
+      <header className="flex h-14 shrink-0 items-center gap-2 pr-3 pl-4">
+        <StripTitle
+          title={parts.title}
+          className="flex-1 items-start"
+          badges={
+            // One line. What doesn't fit on it wraps out of sight, so a
+            // score is never cut or covered.
+            <span className="flex h-5.5 flex-wrap items-center gap-x-2 overflow-hidden empty:hidden">
+              {slots.badges}
+              <FinishedGames
+                games={parts.completed}
+                unit={parts.unit}
+                latestOnly
+                className="h-5.5 gap-1.5 text-xs"
+              />
+            </span>
+          }
+        />
+        <span className="flex shrink-0 items-center">
           <LivePill {...parts.live} />
           <HomeButton matchId={view.matchId} />
         </span>
