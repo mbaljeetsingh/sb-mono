@@ -163,6 +163,7 @@ export function ControlScreen({
           onChangeEnds={
             !state.matchOver && !parts.isSquash ? act.swapEnds : undefined
           }
+          isEndsDue={parts.isEndsChangeDue}
         />
       ),
     },

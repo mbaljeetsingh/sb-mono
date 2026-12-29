@@ -145,6 +145,7 @@ describe('control-derive', () => {
       swapWindows(events, reducer(events, oneGame), replay).isEndsChangeDue;
     const at11 = log(matchStartEvent('A', false), ...points('A', 11));
     expect(due(at11)).toBe(true);
+    expect(due([...at11, ...log({ type: 'sides.swap' })])).toBe(false);
     const missed = [...at11, ...log(...points('B', 2))];
     expect(reducer(missed, oneGame).endsChange).toBe(false);
     expect(due(missed)).toBe(true);
@@ -157,6 +158,25 @@ describe('control-derive', () => {
     expect(due(log(matchStartEvent('A', false), ...points('A', 10)))).toBe(
       false
     );
+  });
+
+  it('is due in the break after a tennis set with an odd number of games', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const due = (gamesToB: number, ...more: NewMatchEvent[]) => {
+      const events = log(
+        matchStartEvent('A', false),
+        ...points('B', gamesToB * 4),
+        ...points('A', 24),
+        ...more
+      );
+      const state = reducer(events, config);
+      expect(state.betweenGames).toBe(true);
+      return swapWindows(events, state, { reduce: reducer, config })
+        .isEndsChangeDue;
+    };
+    expect(due(3)).toBe(true);
+    expect(due(3, { type: 'sides.swap' })).toBe(false);
+    expect(due(4)).toBe(false);
   });
 
   it('takes back one that a typed tennis set no longer calls for', () => {

@@ -18,6 +18,7 @@ export function GameEndBar({
   onUndo,
   onNext,
   onChangeEnds,
+  isEndsDue = false,
   className,
 }: {
   boundary: Boundary;
@@ -27,6 +28,8 @@ export function GameEndBar({
   onNext: () => void;
   /** Between games, where ends change. */
   onChangeEnds?: () => void;
+  /** The rules call for the change now: stronger, and says so on a phone too. */
+  isEndsDue?: boolean;
   className?: string;
 }) {
   const { winner } = boundary;
@@ -53,13 +56,17 @@ export function GameEndBar({
         </h2>
         {onChangeEnds && (
           <Button
-            variant="ghost"
+            variant={isEndsDue ? 'secondary' : 'ghost'}
             size="sm"
-            aria-label="Change ends"
+            aria-label={isEndsDue ? 'Change ends now' : 'Change ends'}
             onClick={onChangeEnds}
           >
             <ArrowLeftRight />
-            <span className="max-sm:hidden">Change ends</span>
+            {isEndsDue ? (
+              'Change ends now'
+            ) : (
+              <span className="max-sm:hidden">Change ends</span>
+            )}
           </Button>
         )}
       </div>

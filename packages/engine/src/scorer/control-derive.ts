@@ -228,16 +228,18 @@ export const isEndsChangeOwed = (
 export const swapWindows = (
   events: readonly RacquetEvent[],
   state: RacquetState,
-  /** Keeps a missed ends change due (isEndsChangeOwed). */
+  /** Keeps a missed ends change due, and drops one that's been made
+   *  (isEndsChangeOwed). */
   replay?: Replay
 ): SwapWindows => {
-  const inPlay = !state.matchOver && !state.betweenGames;
   return {
     isPreMatch: isPreMatchLog(events),
-    isGameStart: inPlay && isGameUnplayed(state),
+    isGameStart:
+      !state.matchOver && !state.betweenGames && isGameUnplayed(state),
+    // Between tennis sets too: a set with an odd number of games ends in one.
     isEndsChangeDue:
-      inPlay &&
-      (state.endsChange || (!!replay && isEndsChangeOwed(events, replay))),
+      !state.matchOver &&
+      (replay ? isEndsChangeOwed(events, replay) : state.endsChange),
   };
 };
 
