@@ -35,14 +35,6 @@ type Names = {
 
 const key = (side: SideId) => (side === 'A' ? 'a' : 'b');
 
-/** Which game a state is in: the set's game under tennis scoring. */
-function gameKey(state: RacquetState, config: RacquetConfig): string {
-  const unit = currentUnit(state);
-  return config.scoring === 'tennis'
-    ? `${state.games.length}:${unit.a + unit.b}`
-    : String(state.games.length);
-}
-
 export function rallySheet(
   events: readonly RacquetEvent[],
   reduce: Reduce,
@@ -54,7 +46,10 @@ export function rallySheet(
   const kind =
     isTennis || config.serveRule === 'alternate' ? 'winner' : 'server';
   const now = reduce(log, config);
-  const live = gameKey(now, config);
+  // A tennis game is its points since they were last at zero: which game of
+  // the set that is can be typed over while it's played.
+  const isLive = (state: RacquetState) =>
+    isTennis || state.games.length === now.games.length;
 
   // State before each event; a point belongs to the game it was played in.
   let start: RacquetState | null = null;
@@ -62,17 +57,24 @@ export function rallySheet(
   let before = reduce([], config);
   log.forEach((event, i) => {
     const after = reduce(log.slice(0, i + 1), config);
-    // This game starts here, or starts over.
+    // This game starts here, or starts over. The point that wins a tennis
+    // match leaves its game's points up, though that game is over.
+    const isWon =
+      !before.matchOver && after.matchOver && event.type === 'point';
     const isAtZero = isTennis
-      ? after.points.a + after.points.b === 0
+      ? isWon || after.points.a + after.points.b === 0
       : isGameUnplayed(after);
-    if (isAtZero && gameKey(after, config) === live) {
+    if (isAtZero && isLive(after)) {
       start = null;
       marks = [];
-    }
-    if (event.type === 'point' && gameKey(before, config) === live) {
+    } else if (event.type === 'point' && isLive(before)) {
       start ??= before;
       marks.push(markFor(event.side, after, config, kind));
+    } else if (start && isTennis && event.type === 'score.correct') {
+      // Another game of the set can be the other side's to serve.
+      const isOther = after.servingSide !== before.servingSide;
+      const { servingSide } = start;
+      if (isOther) start = { ...start, servingSide: otherSide(servingSide) };
     }
     before = after;
   });
@@ -130,13 +132,10 @@ function markFor(
       text: String(currentUnit(after)[key(winner)]),
     };
   }
-  const isGameWon = after.points.a + after.points.b === 0;
   return {
     side: winner,
     slot: 1,
-    text: isGameWon
-      ? 'G'
-      : pointLabel(after.points, winner, after.inTiebreak, config),
+    text: pointLabel(after.points, winner, after.inTiebreak, config),
   };
 }
 

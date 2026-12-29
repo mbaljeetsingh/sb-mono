@@ -19,6 +19,9 @@ const LOGGED: Record<string, object> = {
     gamesWon: { a: 0, b: 0 },
     points: { a: 0, b: 0 },
   },
+  // A tennis set typed as 0–0, or 2–0.
+  0: { type: 'score.correct', typedGames: [{ a: 0, b: 0 }] },
+  2: { type: 'score.correct', typedGames: [{ a: 2, b: 0 }] },
 };
 
 function sheet(preset: SportPresetId, winners: string, isDoubles = true) {
@@ -75,6 +78,28 @@ describe('rallySheet', () => {
   it('starts over with a tennis game that is reset', () => {
     const s = sheet('tennis-official', 'AAAAAAzB', false);
     expect(s.marks).toEqual([{ row: 1, text: '15' }]);
+  });
+
+  it('keeps the points of the tennis game being played when the set is typed', () => {
+    const marks = [
+      { row: 0, text: '15' },
+      { row: 0, text: '30' },
+      { row: 1, text: '15' },
+    ];
+    // B served the second game, and A serves it as the first.
+    const back = sheet('tennis-official', 'AAAAAAB0', false);
+    expect(back.title).toBe('Game 1, point by point');
+    expect(back.marks).toEqual(marks);
+    expect(back.rows.map((r) => r.start)).toEqual(['S', 'R']);
+    const on = sheet('tennis-official', 'AAAAAAB2', false);
+    expect(on.title).toBe('Game 3, point by point');
+    expect(on.marks).toEqual(marks);
+    expect(on.rows.map((r) => r.start)).toEqual(['S', 'R']);
+  });
+
+  it('is empty once a tennis match is won', () => {
+    const s = sheet('tennis-official', `${'A'.repeat(24)}|${'A'.repeat(24)}`);
+    expect(s.marks).toEqual([]);
   });
 
   it("opens the next set at game 1, not the finished set's games + 1", () => {

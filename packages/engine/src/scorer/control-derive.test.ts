@@ -159,6 +159,22 @@ describe('control-derive', () => {
     );
   });
 
+  it('takes back one that a typed tennis set no longer calls for', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const due = (a: number, b: number) => {
+      const events = log(matchStartEvent('A', false), ...points('A', 6), {
+        type: 'score.correct',
+        typedGames: [{ a, b }],
+      } as never);
+      const state = reducer(events, config);
+      expect(state.points).toEqual({ a: 2, b: 0 });
+      return swapWindows(events, state, { reduce: reducer, config })
+        .isEndsChangeDue;
+    };
+    expect(due(0, 0)).toBe(false);
+    expect(due(0, 1)).toBe(true);
+  });
+
   it('stays pre-match through a change of ends, which Undo keeps', () => {
     const start = log(matchStartEvent('A', false), { type: 'sides.swap' });
     const fresh = reduce('badminton-21', start);

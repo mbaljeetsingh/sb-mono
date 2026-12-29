@@ -196,18 +196,23 @@ type Replay = {
 
 /** An ends change the rules called for this game that nobody has made: the
  *  rules say to change as soon as it's noticed, so it stays owed until a
- *  sides.swap. Walks back from the latest event, replaying, to the game's
- *  first point at most. */
+ *  sides.swap, or until the set is typed with other games played. Walks back
+ *  from the latest event, replaying, to the game's first point at most. */
 export const isEndsChangeOwed = (
   events: readonly RacquetEvent[],
   { reduce, config }: Replay
 ): boolean => {
+  const isTennis = config.scoring === 'tennis';
+  let gamesTyped: number | null = null;
   for (let i = events.length; i > 0; i--) {
-    if (events[i - 1]?.type === 'sides.swap') return false;
+    const { type } = events[i - 1]!;
+    if (type === 'sides.swap') return false;
     const state = reduce(events.slice(0, i), config);
+    const { a, b } = currentUnit(state);
+    if (gamesTyped !== null && gamesTyped !== a + b) return false;
+    gamesTyped = isTennis && type === 'score.correct' ? a + b : null;
     if (state.endsChange) return true;
-    const tally =
-      config.scoring === 'tennis' ? state.points : currentUnit(state);
+    const tally = isTennis ? state.points : { a, b };
     if (tally.a === 0 && tally.b === 0) return false;
   }
   return false;
