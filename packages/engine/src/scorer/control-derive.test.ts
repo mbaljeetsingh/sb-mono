@@ -179,6 +179,35 @@ describe('control-derive', () => {
     expect(due(2, 1)).toBe(false);
   });
 
+  it('keeps count of the ends from one tennis set to the next', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const due = (...more: NewMatchEvent[]) => {
+      // 6-3 to A, with a change due after the ninth game.
+      const events = log(
+        matchStartEvent('A', false),
+        ...points('B', 12),
+        ...points('A', 24),
+        ...more
+      );
+      return swapWindows(events, reducer(events, config), {
+        reduce: reducer,
+        config,
+      }).isEndsChangeDue;
+    };
+    // A red card in the break opens the next set by itself.
+    expect(due({ type: 'penalty', side: 'B', card: 'red' })).toBe(true);
+    // Back at nine games, before the change that the eleventh called for.
+    expect(
+      due(nextGameEvent(false), { type: 'sides.swap' }, ...points('A', 9), {
+        type: 'score.correct',
+        typedGames: [
+          { a: 6, b: 3 },
+          { a: 0, b: 0 },
+        ],
+      } as never)
+    ).toBe(false);
+  });
+
   it('has it due again when a mistyped tennis set is put right', () => {
     const { reducer, config } = getPreset('tennis-official');
     const typed = (a: number) =>

@@ -35,6 +35,7 @@ import {
   effectiveConfig,
   initialRacquetState,
   isDeuceScore,
+  gamesPlayed,
   isGameUnplayed,
   isGameWon,
   isMatchTiebreakSet,
@@ -569,10 +570,6 @@ function creditSideOutPoint(
 // ---------------------------------------------------------------------------
 // Tennis / padel — the point tier inside each game
 // ---------------------------------------------------------------------------
-
-/** Games completed in the match so far, across every set. */
-const gamesPlayed = (games: GameScore[]): number =>
-  games.reduce((n, g) => n + g.a + g.b, 0);
 
 function applyTennisPoint(
   working: RacquetState,
