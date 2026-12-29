@@ -6,6 +6,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
   padelGolden,
+  padelOfficial,
   padelStar,
   pickleballOfficial,
   pickleballOfficial15,
@@ -208,12 +209,33 @@ describe('table tennis — doubles service order (ITTF 2.14)', () => {
 });
 
 describe('ends changes', () => {
-  it('tennis: after every odd game of the match', () => {
+  it('tennis: after every odd game of a set', () => {
     expect(play(tennisOfficial, loveGame('A')).endsChange).toBe(true);
     expect(play(tennisOfficial, times('A', 8)).endsChange).toBe(false);
     expect(play(tennisOfficial, times('A', 12)).endsChange).toBe(true);
     // Not on a mid-game rally.
     expect(play(tennisOfficial, times('A', 5)).endsChange).toBe(false);
+  });
+
+  it.each([
+    ['tennis', tennisOfficial],
+    ['padel', padelOfficial],
+  ])('%s: counts from one again in the next set', (_, cfg) => {
+    const after = (gamesToB: number, more: number) =>
+      play(cfg, [...times('B', gamesToB * 4), ...times('A', 24 + more * 4)])
+        .endsChange;
+    // 6-3, then 1-0 and 2-0.
+    expect([0, 1, 2].map((more) => after(3, more))).toEqual([
+      true,
+      true,
+      false,
+    ]);
+    // 6-4, then 1-0 and 2-0.
+    expect([0, 1, 2].map((more) => after(4, more))).toEqual([
+      false,
+      true,
+      false,
+    ]);
   });
 
   it('tennis: every six points of a tiebreak', () => {

@@ -1,6 +1,5 @@
 import {
   type GameScore,
-  gamesPlayed,
   isGameUnplayed,
   pointLabel,
   type RacquetConfig,
@@ -195,33 +194,30 @@ type Replay = {
   config: RacquetConfig;
 };
 
-/** Whether the ends have changed an odd number of times once so many tennis
- *  games are played: the reducer calls for it after every odd one. */
-const isAtOtherEnds = (games: number): boolean =>
-  Math.ceil(games / 2) % 2 === 1;
+/** How often the ends have changed by a tennis score: after every odd game of
+ *  each set, as the reducer calls for it. */
+const endsChanges = (sets: readonly GameScore[]): number =>
+  sets.reduce((n, { a, b }) => n + Math.ceil((a + b) / 2), 0);
 
 /** An ends change the rules called for this game that nobody has made: the
  *  rules say to change as soon as it's noticed, so it stays owed until a
- *  sides.swap, unless a tennis score was typed since with a number of games
- *  that has the players where they are. Walks back from the latest event,
- *  replaying, to the game's first point at most. */
+ *  sides.swap, unless a tennis score was typed since that has the players
+ *  where they are. Walks back from the latest event, replaying, to the game's
+ *  first point at most. */
 export const isEndsChangeOwed = (
   events: readonly RacquetEvent[],
   { reduce, config }: Replay
 ): boolean => {
   const isTennis = config.scoring === 'tennis';
-  let gamesNow: number | null = null;
+  let changesNow: number | null = null;
   for (let i = events.length; i > 0; i--) {
     if (events[i - 1]?.type === 'sides.swap') return false;
     const state = reduce(events.slice(0, i), config);
-    const games = gamesPlayed(state.games);
-    gamesNow ??= games;
+    const changes = endsChanges(state.games);
+    changesNow ??= changes;
     if (state.endsChange) {
-      return (
-        !isTennis ||
-        gamesNow === games ||
-        isAtOtherEnds(gamesNow) !== isAtOtherEnds(games - 1)
-      );
+      // Two changes more, or two less, come to the same ends.
+      return !isTennis || (changesNow - changes) % 2 === 0;
     }
     const tally = isTennis ? state.points : currentUnit(state);
     if (tally.a === 0 && tally.b === 0) return false;

@@ -196,9 +196,9 @@ describe('control-derive', () => {
     };
     // A red card in the break opens the next set by itself.
     expect(due({ type: 'penalty', side: 'B', card: 'red' })).toBe(true);
-    // Back at nine games, before the change that the eleventh called for.
+    // Back at nine games, before the change that the tenth called for.
     expect(
-      due(nextGameEvent(false), { type: 'sides.swap' }, ...points('A', 9), {
+      due(nextGameEvent(false), { type: 'sides.swap' }, ...points('A', 5), {
         type: 'score.correct',
         typedGames: [
           { a: 6, b: 3 },
