@@ -1,6 +1,5 @@
 import {
   type GameScore,
-  gamesPlayed,
   isGameUnplayed,
   pointLabel,
   type RacquetConfig,
@@ -195,36 +194,51 @@ type Replay = {
   config: RacquetConfig;
 };
 
-/** Whether the ends have changed an odd number of times once so many tennis
- *  games are played: the reducer calls for it after every odd one. */
-const isAtOtherEnds = (games: number): boolean =>
-  Math.ceil(games / 2) % 2 === 1;
+/** How often the ends have changed by a tennis score: after every odd game of
+ *  each set, as the reducer calls for it. */
+const endsChanges = (sets: readonly GameScore[]): number =>
+  sets.reduce((n, { a, b }) => n + Math.ceil((a + b) / 2), 0);
 
-/** An ends change the rules called for this game that nobody has made: the
- *  rules say to change as soon as it's noticed, so it stays owed until a
- *  sides.swap, unless a tennis score was typed since with a number of games
- *  that has the players where they are. Walks back from the latest event,
- *  replaying, to the game's first point at most. */
+/** An ends change the rules called for this game, or at the end of the tennis
+ *  set before it, that nobody has made: the rules say to change as soon as it's
+ *  noticed, so it stays owed until the ends change, unless a tennis score was
+ *  typed since that has the players where they are. Walks back from the latest
+ *  event, replaying, to the rally that called for it. */
 export const isEndsChangeOwed = (
   events: readonly RacquetEvent[],
   { reduce, config }: Replay
 ): boolean => {
   const isTennis = config.scoring === 'tennis';
-  let gamesNow: number | null = null;
-  for (let i = events.length; i > 0; i--) {
-    if (events[i - 1]?.type === 'sides.swap') return false;
-    const state = reduce(events.slice(0, i), config);
-    const games = gamesPlayed(state.games);
-    gamesNow ??= games;
-    if (state.endsChange) {
-      return (
-        !isTennis ||
-        gamesNow === games ||
-        isAtOtherEnds(gamesNow) !== isAtOtherEnds(games - 1)
-      );
+  const isLevelAtLove = (s: RacquetState) => {
+    const tally = isTennis ? s.points : currentUnit(s);
+    return tally.a === 0 && tally.b === 0;
+  };
+  const score = (s: RacquetState) => JSON.stringify([s.games, s.points]);
+  const latest = reduce([...events], config);
+  let state = latest;
+  let swaps = 0;
+  for (let i = events.length; i > 1; i--) {
+    if (events[i - 1]?.type === 'sides.swap') swaps++;
+    const before = reduce(events.slice(0, i - 1), config);
+    // The flag stays up through a card, a timeout or a change of ends.
+    if (state.endsChange && score(state) !== score(before)) {
+      const typed = isTennis
+        ? endsChanges(latest.games) - endsChanges(state.games)
+        : 0;
+      // Already made, when the rally was undone and entered again.
+      let earlier = i - 1;
+      while (events[earlier - 1]?.type === 'sides.swap') earlier--;
+      const made = swaps + (i - 1 - earlier);
+      // In tennis one more, or one missed before it, comes to the same ends.
+      // Elsewhere a game has only one, called again if its score was typed back.
+      const missed =
+        isTennis &&
+        isEndsChangeOwed(events.slice(0, earlier), { reduce, config });
+      return (typed + made + (missed ? 1 : 0)) % 2 === 0;
     }
-    const tally = isTennis ? state.points : currentUnit(state);
-    if (tally.a === 0 && tally.b === 0) return false;
+    // The rally before this game: nothing earlier is still owed.
+    if (isLevelAtLove(state) && !isLevelAtLove(before)) return false;
+    state = before;
   }
   return false;
 };
@@ -232,16 +246,18 @@ export const isEndsChangeOwed = (
 export const swapWindows = (
   events: readonly RacquetEvent[],
   state: RacquetState,
-  /** Keeps a missed ends change due (isEndsChangeOwed). */
+  /** Keeps a missed ends change due, and drops one that's been made
+   *  (isEndsChangeOwed). */
   replay?: Replay
 ): SwapWindows => {
-  const inPlay = !state.matchOver && !state.betweenGames;
   return {
     isPreMatch: isPreMatchLog(events),
-    isGameStart: inPlay && isGameUnplayed(state),
+    isGameStart:
+      !state.matchOver && !state.betweenGames && isGameUnplayed(state),
+    // Between tennis sets too: a set with an odd number of games ends in one.
     isEndsChangeDue:
-      inPlay &&
-      (state.endsChange || (!!replay && isEndsChangeOwed(events, replay))),
+      !state.matchOver &&
+      (replay ? isEndsChangeOwed(events, replay) : state.endsChange),
   };
 };
 

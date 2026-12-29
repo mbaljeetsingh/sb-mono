@@ -180,6 +180,7 @@ export function useScoringParts(
     },
     undo: undoSummary(events, reduce, config, team),
     boundary,
+    isEndsChangeDue: windows.isEndsChangeDue,
     breakSeconds: preset.breakSeconds,
     context: access.canScore && !boundary ? context : null,
     call: isBoundary

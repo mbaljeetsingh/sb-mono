@@ -35,7 +35,6 @@ import {
   effectiveConfig,
   initialRacquetState,
   isDeuceScore,
-  gamesPlayed,
   isGameUnplayed,
   isGameWon,
   isMatchTiebreakSet,
@@ -571,6 +570,10 @@ function creditSideOutPoint(
 // Tennis / padel — the point tier inside each game
 // ---------------------------------------------------------------------------
 
+/** Games completed in the match so far, across every set. */
+const gamesPlayed = (games: GameScore[]): number =>
+  games.reduce((n, g) => n + g.a + g.b, 0);
+
 function applyTennisPoint(
   working: RacquetState,
   side: SideId,
@@ -599,9 +602,10 @@ function applyTennisPoint(
   const nextSet = bump(curSet, gameWinner);
   const newGames = [...working.games.slice(0, setIdx), nextSet];
   const setWinner = matchTb ? gameWinner : isGameWon(nextSet, cfg);
-  // Ends change after every odd game of the match (a tiebreak counts as one),
-  // which is the ITF odd-game rule including its carry across set breaks.
-  const endsChange = gamesPlayed(newGames) % 2 === 1;
+  // Ends change after the first, third and every other odd game of a set (a
+  // tiebreak counts as one), so also at the end of a set that had an odd
+  // number of them (ITF rule 10, FIP rule 5).
+  const endsChange = (nextSet.a + nextSet.b) % 2 === 1;
 
   if (!setWinner) {
     return {
