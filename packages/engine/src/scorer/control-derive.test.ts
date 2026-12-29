@@ -173,6 +173,27 @@ describe('control-derive', () => {
     };
     expect(due(0, 0)).toBe(false);
     expect(due(0, 1)).toBe(true);
+    // Missed after the first game, and still to make in the third.
+    expect(due(1, 1)).toBe(true);
+    // The change after the third game would have undone it.
+    expect(due(2, 1)).toBe(false);
+  });
+
+  it('has it due again when a mistyped tennis set is put right', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const typed = (a: number) =>
+      ({ type: 'score.correct', typedGames: [{ a, b: 0 }] }) as never;
+    const events = log(
+      matchStartEvent('A', false),
+      ...points('A', 5),
+      typed(0),
+      ...points('B', 1),
+      typed(1)
+    );
+    const replay = { reduce: reducer, config };
+    expect(
+      swapWindows(events, reducer(events, config), replay).isEndsChangeDue
+    ).toBe(true);
   });
 
   it('stays pre-match through a change of ends, which Undo keeps', () => {

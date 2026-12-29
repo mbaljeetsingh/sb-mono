@@ -57,10 +57,9 @@ export function rallySheet(
   let before = reduce([], config);
   log.forEach((event, i) => {
     const after = reduce(log.slice(0, i + 1), config);
-    // This game starts here, or starts over. The point that wins a tennis
-    // match leaves its game's points up, though that game is over.
-    const isWon =
-      !before.matchOver && after.matchOver && event.type === 'point';
+    // This game starts here, or starts over. Winning a tennis match leaves its
+    // last game's points up, though that game is over.
+    const isWon = after.matchOver && (after.endReason ?? 'normal') === 'normal';
     const isAtZero = isTennis
       ? isWon || after.points.a + after.points.b === 0
       : isGameUnplayed(after);

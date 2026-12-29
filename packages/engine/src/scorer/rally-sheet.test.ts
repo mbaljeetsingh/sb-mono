@@ -19,6 +19,8 @@ const LOGGED: Record<string, object> = {
     gamesWon: { a: 0, b: 0 },
     points: { a: 0, b: 0 },
   },
+  r: { type: 'penalty', side: 'B', card: 'red' },
+  x: { type: 'retirement', retiring: 'B' },
   // A tennis set typed as 0–0, or 2–0.
   0: { type: 'score.correct', typedGames: [{ a: 0, b: 0 }] },
   2: { type: 'score.correct', typedGames: [{ a: 2, b: 0 }] },
@@ -97,9 +99,12 @@ describe('rallySheet', () => {
     expect(on.rows.map((r) => r.start)).toEqual(['S', 'R']);
   });
 
-  it('is empty once a tennis match is won', () => {
-    const s = sheet('tennis-official', `${'A'.repeat(24)}|${'A'.repeat(24)}`);
-    expect(s.marks).toEqual([]);
+  it('is empty once a tennis match is won, by a point or a red card', () => {
+    const almost = `${'A'.repeat(24)}|${'A'.repeat(23)}`;
+    expect(sheet('tennis-official', almost).marks).toHaveLength(3);
+    expect(sheet('tennis-official', `${almost}A`).marks).toEqual([]);
+    expect(sheet('tennis-official', `${almost}r`).marks).toEqual([]);
+    expect(sheet('tennis-official', `${almost}x`).marks).toHaveLength(3);
   });
 
   it("opens the next set at game 1, not the finished set's games + 1", () => {
