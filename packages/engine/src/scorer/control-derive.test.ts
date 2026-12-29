@@ -217,10 +217,29 @@ describe('control-derive', () => {
     expect(due(swap, swap)).toBe(true);
     expect(due(swap, swap, next)).toBe(true);
     expect(due(swap, swap, swap)).toBe(false);
+    // Missed at the set's end and again a game later: back where they belong.
+    expect(due(next, ...points('A', 4))).toBe(false);
+    expect(due(next, ...points('A', 3), swap, ...points('A', 1))).toBe(true);
     // The first game of the set calls for the next one.
     expect(due(swap, next, ...points('A', 4))).toBe(true);
     expect(due(swap, next, ...points('A', 4), swap, card)).toBe(false);
     expect(due(swap, next, ...points('A', 8))).toBe(false);
+  });
+
+  it('knows a change was made when the rally is undone and entered again', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const events = applyRacquetUndo(
+      log(matchStartEvent('A', false), ...points('B', 12), ...points('A', 24), {
+        type: 'sides.swap',
+      })
+    );
+    expect(events.at(-1)?.type).toBe('sides.swap');
+    const again = [...events, ...log(...points('A', 1))];
+    const state = reducer(again, config);
+    expect(state.betweenGames).toBe(true);
+    expect(
+      swapWindows(again, state, { reduce: reducer, config }).isEndsChangeDue
+    ).toBe(false);
   });
 
   it('calls for another when the point after a tiebreak change ends the set', () => {
