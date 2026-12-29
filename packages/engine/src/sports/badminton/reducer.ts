@@ -818,9 +818,11 @@ function applyTypedScore(
   const isSameGame = index === state.games.length - 1 && !startsOver;
   const wasToBegin = state.betweenGames || isGameUnplayed(state);
   // At 0–0 a game can be under way: a lost serve scores nothing in side-out,
-  // nor do a tennis set's first points.
+  // nor do a tennis set's first points, or those left when the set goes back.
   const isUnderWay =
-    isSameGame && !wasToBegin && isAtZero(state.games[index] ?? ZERO);
+    isSameGame &&
+    !wasToBegin &&
+    (isAtZero(state.games[index] ?? ZERO) || !isAtZero(state.points));
   const isToBegin = betweenGames || (isAtZero(game) && !isUnderWay);
   // The same game goes on as it was. One still to begin does too: partners may
   // have traded places since, or a red card left the loser with the serve.

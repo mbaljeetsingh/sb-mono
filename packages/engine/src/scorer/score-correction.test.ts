@@ -411,6 +411,22 @@ describe('correcting a tennis score', () => {
     expect(state.points).toEqual({ a: 2, b: 1 });
   });
 
+  it.each<SportPresetId>(['tennis-official', 'padel-official'])(
+    'keeps them when the set goes back to 0-0 in %s',
+    (preset) => {
+      const inSecondGame = () => matchAt('A*4 A A B', preset);
+      const state = inSecondGame().correct({ 1: '0-0' }).state();
+      expect(read(state)).toBe('0-0, won 0-0, in play, A serves');
+      expect(state.points).toEqual({ a: 2, b: 1 });
+      expect(inSecondGame().correct({ 1: '0-1' }).state().points).toEqual({
+        a: 2,
+        b: 1,
+      });
+      // Starting the game over is what clears them.
+      expect(inSecondGame().reset().state().points).toEqual({ a: 0, b: 0 });
+    }
+  );
+
   it('keeps them in a match that was ended early', () => {
     const match = at(`${FIRST_SET} | A A B`);
     match.add({ type: 'retirement', retiring: 'B' }).correct({ 1: '6-3' });
