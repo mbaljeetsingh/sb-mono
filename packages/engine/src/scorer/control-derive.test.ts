@@ -271,7 +271,9 @@ describe('control-derive', () => {
     const games = (['A', 'B'] as const).flatMap((s) => points(s, 4));
     const events = log(
       matchStartEvent('A', false),
-      ...[...games, ...games, ...games],
+      ...games,
+      ...games,
+      ...games,
       ...points('B', 2),
       ...points('A', 4)
     );
