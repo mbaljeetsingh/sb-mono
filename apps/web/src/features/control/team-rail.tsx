@@ -8,6 +8,7 @@ import { Keycap } from './keycap';
 // The rail beside a team's end of the court: its name, read bottom to top,
 // the games it has won as pips, any penalty cards and, in tennis and padel,
 // its games in the set. Decoration over the tap zones, so taps pass through.
+// A name too long for its end is cut short: the rest of the rail keeps its room.
 
 export type RailInfo = {
   side: SideId;
@@ -40,7 +41,7 @@ export function TeamRail({
   return (
     <div
       className={cn(
-        'pointer-events-none flex flex-col items-center justify-center gap-3.5',
+        'pointer-events-none flex flex-col items-center justify-center gap-3.5 *:shrink-0',
         isA ? 'text-team-a-text' : 'text-team-b-text',
         className
       )}
@@ -49,15 +50,19 @@ export function TeamRail({
       {keycap && <Keycap>{keycap}</Keycap>}
       <span
         className={cn(
-          'flex rotate-180 items-center gap-1.5 text-sm font-bold whitespace-nowrap [writing-mode:vertical-rl]',
+          'flex min-h-0 shrink! rotate-180 items-center gap-1.5 text-sm font-bold [writing-mode:vertical-rl]',
           hasPoint &&
             (isA
               ? 'rounded-full bg-team-a-fill px-1 py-3 text-team-a-fill-foreground'
               : 'rounded-full bg-team-b-fill px-1 py-3 text-team-b-fill-foreground')
         )}
       >
-        {hasPoint && <Flag className="size-3.5 rotate-90" aria-hidden="true" />}
-        {hasPoint ? `${rail.point}, ${rail.name}` : rail.name}
+        {hasPoint && (
+          <Flag className="size-3.5 shrink-0 rotate-90" aria-hidden="true" />
+        )}
+        <span className="min-h-0 truncate">
+          {hasPoint ? `${rail.point}, ${rail.name}` : rail.name}
+        </span>
       </span>
       {rail.setGames !== null && (
         <span
