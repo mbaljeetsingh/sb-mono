@@ -145,7 +145,11 @@ describe('control-derive', () => {
       swapWindows(events, reducer(events, oneGame), replay).isEndsChangeDue;
     const at11 = log(matchStartEvent('A', false), ...points('A', 11));
     expect(due(at11)).toBe(true);
-    expect(due([...at11, ...log({ type: 'sides.swap' })])).toBe(false);
+    const swap = { type: 'sides.swap' } as const;
+    const card = { type: 'penalty', side: 'B', card: 'yellow' } as const;
+    expect(due([...at11, ...log(swap)])).toBe(false);
+    expect(due([...at11, ...log(swap, card, ...points('B', 1))])).toBe(false);
+    expect(due([...at11, ...log(swap, swap)])).toBe(true);
     const missed = [...at11, ...log(...points('B', 2))];
     expect(reducer(missed, oneGame).endsChange).toBe(false);
     expect(due(missed)).toBe(true);
@@ -177,6 +181,71 @@ describe('control-derive', () => {
     expect(due(3)).toBe(true);
     expect(due(3, { type: 'sides.swap' })).toBe(false);
     expect(due(4)).toBe(false);
+  });
+
+  it('stays due after a tennis set until the ends change, whatever comes between', () => {
+    const { reducer, config } = getPreset('tennis-official');
+    const due = (...more: NewMatchEvent[]) => {
+      // 6-3 to A.
+      const events = log(
+        matchStartEvent('A', false),
+        ...points('B', 12),
+        ...points('A', 24),
+        ...more
+      );
+      return swapWindows(events, reducer(events, config), {
+        reduce: reducer,
+        config,
+      }).isEndsChangeDue;
+    };
+    const swap: NewMatchEvent = { type: 'sides.swap' };
+    const card: NewMatchEvent = {
+      type: 'penalty',
+      side: 'B',
+      card: 'yellow',
+    };
+    const next = nextGameEvent(false);
+    // Missed: the next set opens with it, and its first game keeps it.
+    expect(due(next)).toBe(true);
+    expect(due(card, next, card)).toBe(true);
+    expect(due(next, ...points('A', 2))).toBe(true);
+    // Made: a card or the next set doesn't bring it back.
+    expect(due(swap, card)).toBe(false);
+    expect(due(swap, next)).toBe(false);
+    expect(due(next, swap, ...points('A', 2))).toBe(false);
+    // Tapped twice, the players are where they were.
+    expect(due(swap, swap)).toBe(true);
+    expect(due(swap, swap, next)).toBe(true);
+    expect(due(swap, swap, swap)).toBe(false);
+    // The first game of the set calls for the next one.
+    expect(due(swap, next, ...points('A', 4))).toBe(true);
+    expect(due(swap, next, ...points('A', 4), swap, card)).toBe(false);
+    expect(due(swap, next, ...points('A', 8))).toBe(false);
+  });
+
+  it('calls for another when the point after a tiebreak change ends the set', () => {
+    const { reducer, config } = getPreset('tennis-fast4');
+    const games = (['A', 'B'] as const).flatMap((s) => points(s, 4));
+    const events = log(
+      matchStartEvent('A', false),
+      ...[...games, ...games, ...games],
+      ...points('B', 2),
+      ...points('A', 4)
+    );
+    const due = (...more: NewMatchEvent[]) => {
+      const all = [...events, ...log(...more)];
+      return swapWindows(all, reducer(all, config), {
+        reduce: reducer,
+        config,
+      }).isEndsChangeDue;
+    };
+    const swap: NewMatchEvent = { type: 'sides.swap' };
+    expect(due()).toBe(true);
+    expect(due(swap)).toBe(false);
+    expect(
+      reducer([...events, ...log(...points('A', 1))], config)
+    ).toMatchObject({ games: [{ a: 4, b: 3 }], betweenGames: true });
+    expect(due(swap, ...points('A', 1))).toBe(true);
   });
 
   it('takes back one that a typed tennis set no longer calls for', () => {

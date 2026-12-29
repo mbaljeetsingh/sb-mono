@@ -199,28 +199,38 @@ type Replay = {
 const endsChanges = (sets: readonly GameScore[]): number =>
   sets.reduce((n, { a, b }) => n + Math.ceil((a + b) / 2), 0);
 
-/** An ends change the rules called for this game that nobody has made: the
- *  rules say to change as soon as it's noticed, so it stays owed until a
- *  sides.swap, unless a tennis score was typed since that has the players
- *  where they are. Walks back from the latest event, replaying, to the game's
- *  first point at most. */
+/** An ends change the rules called for this game, or at the end of the tennis
+ *  set before it, that nobody has made: the rules say to change as soon as it's
+ *  noticed, so it stays owed until the ends change, unless a tennis score was
+ *  typed since that has the players where they are. Walks back from the latest
+ *  event, replaying, to the rally that called for it. */
 export const isEndsChangeOwed = (
   events: readonly RacquetEvent[],
   { reduce, config }: Replay
 ): boolean => {
   const isTennis = config.scoring === 'tennis';
-  let changesNow: number | null = null;
-  for (let i = events.length; i > 0; i--) {
-    if (events[i - 1]?.type === 'sides.swap') return false;
-    const state = reduce(events.slice(0, i), config);
-    const changes = endsChanges(state.games);
-    changesNow ??= changes;
-    if (state.endsChange) {
+  const isLevelAtLove = (s: RacquetState) => {
+    const tally = isTennis ? s.points : currentUnit(s);
+    return tally.a === 0 && tally.b === 0;
+  };
+  const score = (s: RacquetState) => JSON.stringify([s.games, s.points]);
+  const latest = reduce([...events], config);
+  let state = latest;
+  let swaps = 0;
+  for (let i = events.length; i > 1; i--) {
+    if (events[i - 1]?.type === 'sides.swap') swaps++;
+    const before = reduce(events.slice(0, i - 1), config);
+    // The flag stays up through a card, a timeout or a change of ends.
+    if (state.endsChange && score(state) !== score(before)) {
+      const typed = isTennis
+        ? endsChanges(latest.games) - endsChanges(state.games)
+        : 0;
       // Two changes more, or two less, come to the same ends.
-      return !isTennis || (changesNow - changes) % 2 === 0;
+      return (typed + swaps) % 2 === 0;
     }
-    const tally = isTennis ? state.points : currentUnit(state);
-    if (tally.a === 0 && tally.b === 0) return false;
+    // The rally before this game: nothing earlier is still owed.
+    if (isLevelAtLove(state) && !isLevelAtLove(before)) return false;
+    state = before;
   }
   return false;
 };
