@@ -703,6 +703,10 @@ export const slotInCourt = (
   return court === 'right' ? onRight : onRight === 1 ? 2 : 1;
 };
 
+/** Tennis games completed in the match so far, across every set. */
+export const gamesPlayed = (games: readonly GameScore[]): number =>
+  games.reduce((n, g) => n + g.a + g.b, 0);
+
 /** Whether the first rally of the game in play (under tennis scoring, of the
  *  set) is still to come. */
 export const isGameUnplayed = (state: RacquetState): boolean => {
