@@ -226,6 +226,30 @@ describe('control-derive', () => {
     expect(due(swap, next, ...points('A', 8))).toBe(false);
   });
 
+  it('calls again when a score typed back is played on', () => {
+    const typed = (a: number, b: number) =>
+      ({ type: 'score.correct', typedGames: [{ a, b }] }) as never;
+    const due = (
+      preset: 'badminton-21' | 'tennis-official',
+      ...more: NewMatchEvent[]
+    ) => {
+      const { reducer, config } = getPreset(preset);
+      const oneGame = { ...config, gamesToWin: 1 };
+      const events = log(matchStartEvent('A', false), ...more);
+      return swapWindows(events, reducer(events, oneGame), {
+        reduce: reducer,
+        config: oneGame,
+      }).isEndsChangeDue;
+    };
+    // 11 by a mistap, put back to 10, then 11 for real.
+    expect(
+      due('badminton-21', ...points('A', 11), typed(10, 0), ...points('A', 1))
+    ).toBe(true);
+    expect(
+      due('tennis-official', ...points('A', 4), typed(0, 0), ...points('A', 4))
+    ).toBe(true);
+  });
+
   it('knows a change was made when the rally is undone and entered again', () => {
     const { reducer, config } = getPreset('tennis-official');
     const events = applyRacquetUndo(

@@ -225,15 +225,15 @@ export const isEndsChangeOwed = (
       const typed = isTennis
         ? endsChanges(latest.games) - endsChanges(state.games)
         : 0;
-      // One missed before it, or already made when the rally was undone and
-      // entered again. Two changes more, or two less, come to the same ends.
+      // Already made, when the rally was undone and entered again.
       let earlier = i - 1;
       while (events[earlier - 1]?.type === 'sides.swap') earlier--;
       const made = swaps + (i - 1 - earlier);
-      const missed = isEndsChangeOwed(events.slice(0, earlier), {
-        reduce,
-        config,
-      });
+      // In tennis one more, or one missed before it, comes to the same ends.
+      // Elsewhere a game has only one, called again if its score was typed back.
+      const missed =
+        isTennis &&
+        isEndsChangeOwed(events.slice(0, earlier), { reduce, config });
       return (typed + made + (missed ? 1 : 0)) % 2 === 0;
     }
     // The rally before this game: nothing earlier is still owed.
